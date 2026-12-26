@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { OKEN, RAMUR } from '../../varldar/oknen';
+import { DRIVA, OKEN, RAMUR } from '../../varldar/oknen';
 import { boll, brada, farga, ihop, kantad, pa, piller, prick, ring as bojd, ror, slump, svarv } from '../former';
 import { Samling } from '../kontor/samling';
-import { snitt } from '../kontor/snitt';
+import { snitt, VAGG } from '../kontor/snitt';
 import { Stel } from '../kontor/stel';
 import { Visare } from '../pilar';
 import { Ring, VEMFARG } from '../ringar';
@@ -61,7 +61,7 @@ export function bollen(s: Scen): Del {
   for (let rad = 0; rad < 4; rad++) for (let i = 0; i < 20; i++) {
     const x = -14.6 + i * 1.5 + (rad % 2) * 0.72, y = -0.05 + rad * 1.47;
     if ((x > h0 - 0.72 && x < h1 + 0.72 && rad > 1) || (x > 6.8 && rad < 2) || (rad === 3 && x < RAMUR.steg + 0.6)) continue;
-    const s = sten(1.47, 1.49, 0.86 - rad * 0.03, i * 4 + rad, ton(i + rad)), vrid = slump(i, rad) * 0.06 - 0.03;
+    const s = sten(1.47, 1.49, 0.86 - rad * 0.03, i * 4 + rad, ton(i + rad), 0.14, 1), vrid = slump(i, rad) * 0.06 - 0.03;
     if (rad && x > RAMUR.rasar && x < h0) faller.push({ g: flytta(kantad(s), 0, -0.745, 0), x, y: y + 0.745, vrid });
     else mur.push(flytta(s, x, y, RAMUR.z, [0, vrid, 0]));
   }
@@ -74,6 +74,13 @@ export function bollen(s: Scen): Del {
     else mur.push(flytta(bild, x, 3.55, RAMUR.z + 0.42));
   }
   skarm(vy, RAMUR.z, 3, mur, 0.05, LUFT);
+  // Tröskeln: murens grund längs krönets kant. När muren har rasat syns det att dynen slutar där och att man hoppar ner.
+  const troskel: G[] = [];
+  for (let i = 0; i < 10; i++) {
+    const x = 3.3 + i * 0.98, h = (u: number) => DRIVA.topp * (u > DRIVA.x0 ? 1 : (1 - cos(((u - DRIVA.kant) / (DRIVA.x0 - DRIVA.kant)) * P)) / 2), l = h(x + 0.45) - h(x - 0.45);
+    troskel.push(flytta(sten(Math.hypot(0.94, l), 0.6, 0.5, i + 40, i % 3 ? undefined : ['#ffe9c4', '#eec795'], 0.14, 1).translate(0, -0.6, 0).rotateZ(Math.atan2(l, 0.94)), x, h(x) + 0.03 + 0.03 * slump(i, 4), DRIVA.kron - 0.86, [0, (slump(i, 9) - 0.5) * 0.12, 0]));
+  }
+  skarm(vy, RAMUR.z, 3, troskel, 0.05, VAGG, false);
   // Blocken i den spruckna biten är blekare, och de flyger åt alla håll när bollen kommer.
   const lost = Array.from({ length: 8 }, (_, i) => ({ x: h0 + 0.53 + (i % 4) * 1.05, y: 3.3 + Math.floor(i / 4) * 1.22, vx: ((i % 4) - 1.5) * 2.6 + slump(i, 1), vy: 3.5 + slump(i, 2) * 4 + Math.floor(i / 4) * 1.6, vz: -4.5 - slump(i, 3) * 4 })), block = new Stel(vy, lost.map((_d, i) => kantad(pa(sten(1.05, 1.24, 0.74, i + 31, ['#ffe6c6', '#e9b98c'], 0.2), 0, -0.62, 0))), RAMUR.z, 3, 0.05, LUFT);
   // Resten av muren åt vänster rasar i en våg efter bollen, framåt och ner i sanden, så att hundarna syns på andra sidan.

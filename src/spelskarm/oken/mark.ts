@@ -4,7 +4,7 @@ import { AVSATS, DAMM, DRIVA, GROTTA, LOS, OKEN, SJO } from '../../varldar/oknen
 import { tillSanden } from '../../regler/oken/sandkant';
 import type { Varldsvy } from '../varldsvy';
 import { klam, mjuk } from './del';
-import { sandfarg } from './farg';
+import { dynfarg, sandfarg } from './farg';
 
 /**
  * Öknens mark: en enda mjuk yta av sand, med stenläggning, gräs och het sand målade i samma skuggare.
@@ -106,7 +106,7 @@ export function marken(vy: Varldsvy) {
   for (let z = 47.6; z < 215; z += 28) lagg(z, z + 28, grova);
   // Bergsryggen och grottan har sin egen sten, så där finns ingen sand.
   for (const [fran, till] of [[48, GROTTA.z0 - 0.7], [GROTTA.z1 + 0.9, AVSATS.z - 9]]) for (let z = fran; z > till; z -= BIT) {
-    const z1 = Math.max(z - BIT, till), m = new THREE.Mesh(stycke(z1, z), sandfarg);
+    const z1 = Math.max(z - BIT, till), m = new THREE.Mesh(stycke(z1, z), z1 < DRIVA.fot && z > DRIVA.kron ? dynfarg : sandfarg);
     m.receiveShadow = true;
     vy.rot.add(m);
     vy.bitar.push({ g: m, z: (z + z1) / 2, d: z - z1 });

@@ -45,7 +45,7 @@ c=mix(c,mix(kf,topp*.55+dis*.12,mork*.62),1.-storm);}}
 // Uppifrån toppen syns öknen långt där nere: rader av dyner med långa blå skuggor från kvällssolen, en sjö som speglar himlen och några andra pyramider vid horisonten.
 if(hogt>.01&&el<.07){
 vec3 lj=${glsl('#ffb27a')},sk=mix(${glsl('#9a5f8f')},topp,.22),kn=${glsl('#ffe3a6')};float azs=atan(sold.x,-sold.z),nara=exp(-abs(az-azs)*2.6);
-for(int k=0;k<3;k++){float f=float(k),a0=k==0?-.47:k==1?.2:.33,b=k==0?.1:k==1?.062:.036,h=b*.74*(1.-abs(az-a0)/b);if(el<h&&el>-.02)c=mix(c,mix(mix(sk,lj,step(0.,(az-a0-(b*.74-el)*.12)*sign(azs-a0))*.75),dis,.42+f*.1),hogt);}
+for(int k=0;k<3;k++){float f=float(k),a0=k==0?-.47:k==1?.2:.33,b=k==0?.1:k==1?.062:.036,h=b*.74*(1.-abs(az-a0)/b);if(el<h&&el>-.02)c=mix(c,mix(mix(sk,lj,step(0.,(az-a0-(b*.74-el)*.12)*sign(azs-a0))*(.75-.5*kvall)),dis,(.42+f*.1)*(1.-.35*kvall)),hogt);}
 float t=cameraPosition.y/max(-d.y,.004);vec2 p=cameraPosition.xz+d.xz*t;
 float w=p.y*.031+p.x*.007+n3(vec3(p*.0105,3.))*1.9+n3(vec3(p*.037,9.))*.42,f=fract(w),fin=1.-smoothstep(.14,.5,fwidth(w));
 float sol=mix(.52,smoothstep(.08,.26,f)*(1.-smoothstep(.63,.68,f)),fin),kam=smoothstep(.075,0.,abs(f-.615))*fin;

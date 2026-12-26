@@ -62,10 +62,12 @@ for(int i=1;i<3;i++){vec3 fd=vec3(lyktor[i].x,1.5,lyktor[i].y)-${W};float w=lykt
 outgoingLight*=(wt*gk*sk+sf)/(wt+wf);
 outgoingLight+=diffuseColor.rgb*vec3(1.5,.62,.16)*wt*gk*sk*exp(-gl*gl*.16);}
 `;
-/** Bakom den som är sist tonar berget ut i samma färg som mörkret, sist av allt. */
+/** Bakom den som är sist tonar berget ut i samma färg som mörkret, sist av allt. Klippan utanför gör det aldrig, men väggarna inne i gången (`vQ`) ända ut i munnen. */
 const BAKOM = (W: string) => `#include <fog_fragment>
 #ifdef USE_FOG
-gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(bak+2.6,bak+5.4,${W}.z+n3(${W}*3.1)*.8)*step(${W}.z,${(Z0 - 0.6).toFixed(2)}));
+gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(bak+2.6,bak+5.4,${W}.z+n3(${W}*3.1)*.8)*step(${W}.z,${(W === 'vQ' ? Z0 + 0.6 : Z0 - 0.6).toFixed(2)}));
+// De två sista rummen är smalare än det förra. Där tonar den första biten ut, annars syns kanten på golvet och väggarna.
+if(dar<-142.&&dar>-1e4)gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,min(1.,borta)*smoothstep(max(bak+.6,dar-2.2),max(bak+1.6,dar-.3),${W}.z+n3(${W}*2.3)*.7-.35));
 #endif
 `;
 const bakom = (m: THREE.Material, W: string) => {
@@ -177,11 +179,11 @@ export function golv(z0: number, z1: number, x0: number, x1: number): G {
     return [x, (ibro(z) ? -2.1 : -0.03 + 0.03 * B(x * 0.7, 3, z * 0.7)) + kant * 0.35, z];
   }));
 }
-/** Bergsryggen sedd utifrån: en hög klippa tvärs över öknen med munnen i mitten. Åt sidorna kommer den närmare. */
+/** Bergsryggen sedd utifrån: en hög klippa tvärs över öknen med munnen i mitten. Åt sidorna kommer den närmare, och längst ut sluttar den ner i sanden. */
 export function klippan(v: Valv, bredd: number, hojd: number): G {
   const n = 64, m = 13, fram = v.z + v.d / 2, xs = Array.from({ length: n + 1 }, (_, k) => { const q = (k / n) * 2 - 1; return Math.sign(q) * bredd * (0.4 * Math.abs(q) + 0.6 * Math.abs(q) ** 2.2); });
   return natet(m + 1, n + 1, (r, k) => {
-    const x = xs[k], y = (r / m) * hojd - 0.4, ut = klam((Math.abs(x) - 13.6) / 12), topp = hojd - 3.4 * B(x * 0.13, 1, 4) - 1.6 * B(x * 0.5, 2, 9);
+    const x = xs[k], y = (r / m) * hojd - 0.4, ut = klam((Math.abs(x) - 13.6) / 12), slut = klam((bredd - Math.abs(x)) / 13), topp = (hojd + 0.6 - 3.4 * B(x * 0.13, 1, 4) - 1.6 * B(x * 0.5, 2, 9)) * slut ** 0.75 - 0.6;
     // Varje lager sticker ut lite olika långt.
     const hylla = 0.7 * B(1, Math.floor(y * 0.75 + 1.4 * B(x * 0.12, 3, 3)), 6), h = klam((y - 2) / 3);
     return [x, Math.min(y, topp), fram - 0.1 - 0.25 * B(x * 0.5, y * 0.5, 2) - y * 0.05 + h * hylla * 1.3 + ut * ut * (3 - 2 * ut) * 7 + 0.8 * h * B(x * 0.28, y * 0.3, 8)];

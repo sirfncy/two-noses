@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { DRIVA } from '../../varldar/oknen';
 import { glsl, malatMaterial } from '../former';
+import { titthal } from '../kontor/snitt';
 
 /** Öknens färger: sanden i aprikos och rosa, skuggorna i djupt blått, vattnet i turkos och guldet i pyramiden. */
 export const SAND = { ljus: '#fbd59a', mellan: '#f3b87c', rosa: '#ee9f7b', mork: '#d67d5c' } as const;
@@ -58,7 +60,7 @@ sand*=mix(vec3(1.),vec3(.95,.86,.83),kr*(1.-stenlagt)*.8);`;
  * Sanden. I varje hörn ligger `slag`: het i solen, stenlagd, hur grönt det är och hur djupt i en sänka det ligger.
  * Het sand i solen är orange och darrar. I skuggan är samma sand blå och alldeles lugn, så att det syns var man kan gå.
  */
-export const sandfarg = varmt('okensand', `
+const sanden = (namn: string, forst = '', huvud = '', uniformer = {}) => varmt(namn, `${forst}
 float stenlagt=vS.y;
 ${SANDGRUND}
 sand=mix(sand,${glsl(SAND.mork)},vS.w*.55);
@@ -81,7 +83,7 @@ diffuseColor.rgb=sand;
 // Små korn som glittrar till.
 vec3 gc=vec3(vQ.x*5.2,1.,vQ.z*5.2),gi=floor(gc);float gh=h3(gi),gd=length(fract(gc).xz-vec2(.3+.4*h3(gi+7.),.3+.4*h3(gi+13.)));
 float korn=step(.972,gh)*(1.-smoothstep(.05,.14,gd))*smoothstep(.3,1.,sin(tid*(.7+gh)+gh*900.))*(1.-plan);`, {
-  huvud: 'varying vec4 vS;\n', horn: ['attribute vec4 slag;varying vec4 vS;\n', 'vS=slag;'],
+  huvud: `varying vec4 vS;\n${huvud}`, uniformer, horn: ['attribute vec4 slag;varying vec4 vS;\n', 'vS=slag;'],
 }, `
 outgoingLight+=vec3(1.,.9,.7)*korn*.5*(.25+.75*solig);
 float kn=n3(vec3(vQ.x*.8,3.,vQ.z*.8))-.5,het=smoothstep(.34,.6,vS.x+(kn*.8+(fi-.5)*.3)*step(.01,vS.x)*step(vS.x,.99))*eld*(1.-mork);
@@ -99,6 +101,13 @@ outgoingLight=mix(outgoingLight,mix(${glsl('#566fca')},${glsl('#8a9fe6')},smooth
 float gld=smoothstep(.34,.6,vS.x+(kn*.8+(fi-.5)*.3)*step(.01,vS.x)*step(vS.x,.99))*eld*mork*step(vQ.z,-55.);
 if(gld>.001){float va=n3(vec3(vQ.x*.34,4.,vQ.z*.3)),kam=smoothstep(-.6,.95,sin((vQ.z*2.3+vQ.x*.42+va*4.6)*3.1416)),sk=.5+.5*sin(vQ.z*.75+vQ.x*.3+va*5.-tid*1.5);
 outgoingLight=mix(outgoingLight,mix(vec3(.4,.06,.09),vec3(1.2,.27,.07),kam*(.35+.5*sk)),gld*.9);}`, true);
+export const sandfarg = sanden('okensand');
+/** Dynen med muren på. Den som har hoppat ner bakom krönet syns genom ett titthål i sanden, precis som bakom en vägg. */
+const KRON = DRIVA.kron - 0.8;
+export const dynfarg = sanden('okendyn', `if(vQ.z>${(KRON - 0.02).toFixed(2)}&&vQ.y>.4&&min(krona(s0,1.45),krona(s1,1.75))<.72+.36*(kpr(gl_FragCoord.xy*.25)*.0625+kpr(gl_FragCoord.xy*.5)*.25+kpr(gl_FragCoord.xy)))discard;
+`, `uniform vec3 s0,s1;float kpr(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}
+float krona(vec3 D,float R){if(D.z>${KRON.toFixed(2)}||D.y>vQ.y+.4)return 9.;vec3 a=D-cameraPosition,q=vQ-cameraPosition;float t=dot(q,a)/dot(a,a);return t>.965?9.:length(q-a*t)/(R*(.5+.5*t))+1.-smoothstep(.1,.9,${KRON.toFixed(2)}-D.z);}
+`, (({ s0, s1 }) => ({ s0, s1 }))(titthal.uniformer()));
 
 /** Sten som alltid är sval: blågrå, med ljusa drag. */
 export const svalfarg = varmt('okensval', `

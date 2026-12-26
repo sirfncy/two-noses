@@ -24,7 +24,7 @@ const GULD = { topp: '#170f2b', dis: '#1c1232', glod: '#3a2348', upp: '#9c8fe0',
 /** Solen går ner medan tidsmaskinen kommer upp. */
 const SKYMNING = { topp: '#2a2f7e', dis: '#d9767c', glod: '#ffb074', upp: '#a7a2f2', ner: '#c87d8e', luft: 1.22, solf: '#d7a6ff', sol: 1.35, hojd: -0.05, inne: 0 };
 const STUNDER: Stund[] = [
-  { z: 100, ...NATT }, { z: 66, ...NATT }, { z: 32, ...GRYNING }, { z: 7, ...MORGON },  { z: -34, ...MORGON }, { z: -42, ...MORGON, luft: 2.05 }, { z: -50, ...MORGON, luft: 2.05 }, { z: -58, ...MORGON }, { z: GROTTA.z0 + 5, ...MORGON }, { z: GROTTA.z0 - 3.4, ...GROTT }, { z: GROTTA.z1 + 1.6, ...GROTT }, { z: GROTTA.z1 - 2.4, ...MIDDAG, luft: 1.85 }, { z: GROTTA.z1 - 12, ...MIDDAG }, { z: -272, ...MIDDAG }, { z: -318, ...MIDDAG, sol: 2.6 }, { z: PYRAMID.port + 1, ...MIDDAG, sol: 2.3, luft: 1.35 }, { z: PYRAMID.port - 7, ...GULD, luft: 1.15 }, { z: PYRAMID.sal - 4, ...GULD },
+  { z: 100, ...NATT }, { z: 66, ...NATT }, { z: 32, ...GRYNING }, { z: 7, ...MORGON },  { z: -34, ...MORGON }, { z: -42, ...MORGON, luft: 2.05 }, { z: -50, ...MORGON, luft: 2.05 }, { z: -58, ...MORGON }, { z: GROTTA.z0 + 5, ...MORGON }, { z: GROTTA.z0 - 2.2, ...GROTT }, { z: GROTTA.z1 + 1.6, ...GROTT }, { z: GROTTA.z1 - 2.4, ...MIDDAG, luft: 1.85 }, { z: GROTTA.z1 - 12, ...MIDDAG }, { z: -272, ...MIDDAG }, { z: -318, ...MIDDAG, sol: 2.6 }, { z: PYRAMID.port + 1, ...MIDDAG, sol: 2.3, luft: 1.35 }, { z: PYRAMID.port - 7, ...GULD, luft: 1.15 }, { z: PYRAMID.sal - 4, ...GULD },
   { z: -395, ...GULD }, { z: -406, ...GULD, luft: 1.12, sol: 1.25 }, { z: -522, ...GULD, luft: 1.12, sol: 1.25 }, { z: -592, ...GULD, luft: 1.12, sol: 1.25 }, { z: -606, ...KVALL }, { z: -622, ...KVALL }, { z: -640, ...SKYMNING },
 ];
 const [c0, c1] = [new THREE.Color(), new THREE.Color()], [NATTTOPP, NATTDIS, NATTUPP, NATTNER, NATTSOL] = ['#1b1c55', '#c0637e', '#7484e6', '#6a4f9c', '#9fb2ff'].map((f) => new THREE.Color(f));
@@ -44,15 +44,17 @@ export function himlen(vy: Varldsvy) {
   vy.fjarran.add(himmel.g);
   nu = 1e9;
 }
+/** Så nära utgången ska den sista vara innan solen tar över. */
+export const UTSOL = 4.5;
 /** Platsen i kapitlet. Uppe på taket och under flygturen är det inte hur långt in de har gått som räknas. */
 function platsen(v: Varld) {
   if (gryning.nu < 1) return 100 - 93 * gryning.nu;
-  const { matta: M, grotta, maskin } = iOknen(v), H = v.hundar, m = (H[0].z + H[1].z) / 2, forst = Math.min(H[0].z, H[1].z);
+  const { matta: M, grotta, maskin } = iOknen(v), H = v.hundar, m = (H[0].z + H[1].z) / 2, forst = Math.min(H[0].z, H[1].z), sist = Math.max(H[0].z, H[1].z);
   if (M.lage === 'framme' || H.every((h) => h.y > PYRAMID.tak - 2 && !h.ombord)) return -622 - 18 * mjuk(maskin.tid, 1.2, 5.4);
   // Inne i gångarna är det guldmörker hela vägen, och kvällen tar över just när mattan far ut genom toppen.
   if (M.lage === 'flyger') { const u = M.vag.upp + 4; return M.s < u ? -522 - (70 * M.s) / u : -592 - 14 * klam((M.s - u) / 8) - 16 * klam((M.s - u - 8) / 60); }
-  // Ut ur grottan kommer solen med den som är först.
-  if (grotta.klar && m > GROTTA.z1 - 3 && forst < GROTTA.z1 - 0.2) return GROTTA.z1 - 3;
+  // Ut ur grottan kommer solen med den som är först, men bara när den andra är i sista rummet. Annars står grottan där som kulisser mitt i solen.
+  if (grotta.klar && m > GROTTA.z1 - 3 && forst < GROTTA.z1 - 0.2 && sist < GROTTA.z1 + UTSOL) return GROTTA.z1 - 3;
   return Math.max(m, PYRAMID.kammare - 2);
 }
 /** Middagssolen står högt, snett bakom kameran. Inne i pyramiden kommer ljuset uppifrån och på taket lågt från vänster. */

@@ -43,8 +43,8 @@ export function pyramiden({ vy, o, fast }: Scen): Del {
   // ---------- Utsidan ----------
   // Sockeln som ormen är trappan upp på, och terrassen ovanpå.
   for (const x of [-34.5, -11.5, 11.5, 34.5]) {
-    ute.lagg(block(23, G0 - 0.5, 4), x, 0, AVSATS.z - 2).lagg(block(23, 0.02, 9.4), x, G0 - 0.02, AVSATS.z - 4.7);
-    fast.sten.lagg(sten(23.02, 0.62, 4.3, x, ['#fff4dc', STEN.mellan], 0.16), x, G0 - 0.6, AVSATS.z - 2.02);
+    ute.lagg(block(23, G0 - 0.2, 4), x, -0.3, AVSATS.z - 2).lagg(block(23, 0.02, 9.4), x, G0 - 0.02, AVSATS.z - 4.7);
+    fast.sten.lagg(sten(23.02, 0.62, 4.3, x, ['#fff4dc', STEN.mellan], 0.16), x, G0 - 0.67, AVSATS.z - 2.02);
   }
   // En fris med tecken i guld och blått längs sockeln.
   fast.sten.lagg(ihop([kantad(pa(farga(brada(92, 0.16, 0.1, '#fff'), F.guld), 0, 8.02, 0), 0.5), kantad(pa(farga(brada(92, 0.34, 0.08, '#fff'), F.lapis), 0, 7.74, 0), 0.4), kantad(pa(farga(brada(92, 0.1, 0.1, '#fff'), F.korall), 0, 7.48, 0), 0.4)]), 0, 0, AVSATS.z + 0.03);
@@ -54,6 +54,8 @@ export function pyramiden({ vy, o, fast }: Scen): Del {
     for (const s of [-1, 1]) mur.push(pa(block(32, 2.42, 2.4), s * (VAGGX + 16), y, z - 1.2));
     if (k > 3) mur.push(pa(block(VAGGX * 2, 2.42, 2.4), 0, y, z - 1.2));
   }
+  // Taket över den första salen är det femte steget, draget ända fram till porten. Utan det ser man rakt ner i salen när hundarna står långt isär på terrassen.
+  mur.push(pa(block(VAGGX * 2 + 1.3, 2.42, 7.3), 0, G0 + 9.6, PYRAMID.port - 4.8));
   // Portbyggnaden, som smalnar av uppåt.
   const PH = 9.4, PB = PYRAMID.portb, portz = PYRAMID.port;
   for (const s of [-1, 1]) mur.push(pa(block(VAGGX - PB / 2 + 0.3, PH, 1.3), s * (PB / 2 + (VAGGX - PB / 2) / 2), G0, portz));
@@ -75,11 +77,13 @@ export function pyramiden({ vy, o, fast }: Scen): Del {
   for (const s of [-1, 1]) fast.sten.lagg(paSockel(null, S.b * 0.94, S.sockel, S.d * 0.94, s < 0 ? F.lapis : F.korall), s * S.x, G0, S.z, -s * 0.06);
   // ---------- Golvet, sidorna och pelarna inne ----------
   const Z0 = portz + 0.65, Z1 = PYRAMID.kammare - 0.6;
-  for (let z = Z0; z > Z1; z -= 12) {
-    const l = Math.min(12, z - Z1), m = z - l / 2;
+  for (let z = Z0, forst = true; z > Z1; forst = false) {
+    // Den första biten av väggarna är lägre, så att de ryms under taket.
+    const l = forst ? 10.9 : Math.min(12, z - Z1), m = z - l / 2;
     // Golvet och väggarna har inga egna linjer, annars syns skarvarna.
     inne.lagg(kantad(block(VAGGX * 2 + 0.4, 0.02, l), 0), 0, G0 - 0.02, m);
-    for (const s of [-1, 1]) inne.lagg(kantad(block(0.6, 14, l), 0), s * (VAGGX + 0.3), G0, m);
+    for (const s of [-1, 1]) inne.lagg(kantad(block(0.6, forst ? 11.9 : 14, l), 0), s * (VAGGX + 0.3), G0, m);
+    z -= l;
   }
   for (const [i, z] of [-336.6, -344.5, -352.4, -360.3, -368.2, -376.6, -384.4, -394, -407, -415, -423].entries()) for (const s of [-1, 1]) fast.sten.lagg(tempelpelare(11.6, 0.95, [[F.lapis, F.turkos, F.korall], [F.turkos, F.lapis, F.guldmork]][i % 2] as [string, string, string]), s * (VAGGX + 0.85), G0, z);
   // Bakväggen i mattans kammare, med det runda hålet som mattan flyger ut genom.
@@ -109,12 +113,13 @@ export function pyramiden({ vy, o, fast }: Scen): Del {
       MORKPORT.uniforms.syns.value = mjuk(mz, -330.5, -323.5);
       svart.visible = MORKPORT.uniforms.syns.value > 0.01 && mz < -232;
       if (syns) morker(0.56 * (1 - uteluft), portz + 0.2, -9e4);
-      // Väggarna öppnas när båda är igenom.
+      // Väggarna öppnas när båda är igenom. Öppningen siktar en bit framför hundarna, annars blir stolparna närmast kvar som ihåliga lådor.
       const bak = Math.max(H[0].z, H[1].z), igenom = (z: number) => mjuk(z - bak, 0.2, 2.6);
-      oppna(fasad, igenom(portz - 0.6), 0, G0 + 4, bak, 24);
-      oppna(dorrvagg, igenom(PYRAMID.dorr - 0.6), 0, G0 + 4, bak, 20);
-      oppna(bildvagg, igenom(PYRAMID.bildvagg - 0.6), 0, G0 + 4, bak, 20);
-      oppna(glasvagg, igenom(GLAS - 0.6), 0, G0 + 4, bak, 26);
+      oppna(fasad, igenom(portz - 0.6), 0, G0 + 4, bak - 6 * igenom(portz - 0.6), 24);
+      oppna(dorrvagg, igenom(PYRAMID.dorr - 0.6), 0, G0 + 4, bak - 6 * igenom(PYRAMID.dorr - 0.6), 20);
+      // Den här väggen går man förbi till höger om. Öppningen börjar där och äter sig in i väggen.
+      oppna(bildvagg, igenom(PYRAMID.bildvagg - 0.6), 5 * (1 - igenom(PYRAMID.bildvagg - 0.6)), G0 + 4, bak - 6 * igenom(PYRAMID.bildvagg - 0.6), 20);
+      oppna(glasvagg, igenom(GLAS - 0.6), 0, G0 + 4, bak - 6 * igenom(GLAS - 0.6), 26);
       // ---------- Gnistorna ----------
       gnistor.forEach((q, i) => {
         const h = H[i], med = o.ping.klar && !uppe && h.z < portz && o.ping.tid > 1.1;

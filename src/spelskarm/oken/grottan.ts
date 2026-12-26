@@ -17,7 +17,7 @@ import { Korn } from './korn';
 import { Lagor } from './lagor';
 import { blandning, dagsljus, Ogon } from './morkret';
 import { okenvatten } from './soluret';
-import { bytljus } from './stamning';
+import { bytljus, UTSOL } from './stamning';
 import { oppna } from './tempel';
 
 /**
@@ -133,6 +133,8 @@ export function grottan(s: Scen): Del {
   mur(berget([klippan(v0, 34, 13.5), tvarvagg(v0, -5.9, 5.9, 7.2, 2, 0.2)]), Z0, 10, vaggar[0]);
   const huvud = mur(berget([sten.huvud.translate(0, 0, fram - 0.1), ...[-1, 1].map((k) => droppsten(0.34, 1.25, k, true).translate(k * 1.72, 3.95, fram + 0.1))]), Z0 + 2, 8, vaggar[0]);
   huvud.castShadow = true;
+  // Huvudet är öppet baktill, så skuggan tas från båda sidorna. Annars läcker solen in i smala streck.
+  vaggar[0].material.shadowSide = THREE.DoubleSide;
   const drag = new Samling(0.06), ogonlock = drag.lagg(vy, sten.ogon, 0, 0, fram - 0.1), nos = drag.lagg(vy, sten.nos, 0, 0, fram - 0.1);
   drag.bygg(vy, Z0 + 2, 8, vaggar[0]);
   // Tungan är stigen in.
@@ -147,7 +149,7 @@ export function grottan(s: Scen): Del {
   mur(berget(stolpar), (GA.z0 + GA.z1) / 2, 12, gallret);
 
   // Vid sidan av det sista rummet står mörkret kvar, så att öknen utanför inte syns förrän de är ute.
-  const svart = new THREE.Mesh(berget([-1, 1].map((k) => klump(34, 16, 0.1, 2).translate(k * 21.65, -3, Z1 + 1.15))), new THREE.MeshBasicMaterial({ color: '#000000' }));
+  const svart = new THREE.Mesh(berget([-1, 1].map((k) => klump(34, 16, 0.1, 2).translate(k * 22.25, -3, Z1 + 1.15))), new THREE.MeshBasicMaterial({ color: '#000000' }));
   vy.rot.add(svart);
 
   // ---------- Bäcken ----------
@@ -330,7 +332,7 @@ vec3 fv=normalize(normalize(cameraPosition-vQ)+normalize(fackla.xyz-vQ));bv+=vec
       (svart.material as THREE.MeshBasicMaterial).color.copy((bild.scen.fog as THREE.Fog).color);
       dag.g.visible = forst > Z1 - 1.2 && mz < Z1 + 44;
       dag.u.styrka.value = (0.5 + 0.5 * dagen) * mjuk(forst, Z1 - 0.9, Z1 + 0.6);
-      if (!syntes && q.klar && forst < Z1 + 0.7) { syntes = true; blixt = 0; bytt = false; }
+      if (!syntes && q.klar && forst < Z1 + 0.7 && bak < Z1 + UTSOL) { syntes = true; blixt = 0; bytt = false; }
       if (blixt >= 0 && blixt < 4) {
         blixt += dt;
         if (!bytt && blixt > 0.34) { bytt = true; bytljus(); }

@@ -152,6 +152,8 @@ export function toppen({ vy, o, liten, stor }: Scen): Del {
     rita(bild, t, dt) {
       const flyger = M.lage === 'flyger', uppe = M.framme || H.every((h) => h.y > Y - 2 && !h.ombord);
       rot.visible = uppe || (flyger && M.s > bladen[0] - 6);
+      // Från gången under toppen syns bara bladen. Resten kommer först när mattan har svängt uppåt, annars sticker trappstegen ner genom taket.
+      golvet.visible = stilla.visible = guldet.visible = uppe || (flyger && M.s > M.vag.upp + 2);
       if (!rot.visible) { stangda = 9; return; }
       const s = flyger ? M.forr.s + (M.s - M.forr.s) * vy.andel : 0;
       // ---------- Bladen ----------
