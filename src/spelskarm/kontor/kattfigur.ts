@@ -38,6 +38,8 @@ export const STALLNING = {
   sprang: { kropp: [0, 3, -0.6], lut: 0.9, roll: 0, skala: [0.92, 1.12, 0.92], huvud: [0, 4.6, 3.6], fot: [2.2, 1.6, -5.2], fotlut: 0.9, tass: [1.9, 3.4, 6.6] },
   snurrar: { ...VILA, tass: [6.2, 4.6, 2.4], fot: [3.4, 1.4, 5], roll: 0 },
   yr: { kropp: [0, 2.9, -1.6], lut: 0.35, roll: 0, skala: [1.08, 0.9, 1.08], huvud: [0, 2.6, 3.1], fot: [3.6, 0.8, -3.2], fotlut: 0, tass: [4.9, 0.75, 2.4] },
+  // Medan han välter är han lika rund som annars. Först när han har landat blir magen platt som en studsmatta.
+  valter: { kropp: [0, 3.05, 0.5], lut: -PI / 2, roll: 0, skala: [1.08, 1, 0.98], huvud: [0, 6.9, -5.9], fot: [2.9, 3.6, 5.2], fotlut: -1.45, tass: [5.4, 5.6, -2.6] },
   rygg: { kropp: [0, 2.4, 0.5], lut: -PI / 2, roll: 0, skala: [1.16, 1.02, 0.75], huvud: [0, 6.9, -5.9], fot: [2.9, 3.2, 5.2], fotlut: -1.45, tass: [5.4, 5.6, -2.6] },
 } satisfies Record<string, Stallning>;
 /** Vad ansiktet visar. Allt är 0–1, utom `arg` som går från −1, ledsen, till 1, arg. */
@@ -52,9 +54,9 @@ const kropp = (lista: Klot[], steg: number, farg: (x: number, y: number, z: numb
   return mala(nat((x, y, z) => f(Math.abs(x), y, z), [[a[0] - luft, a[1] - luft, a[2] - luft], [b[0] + luft, b[1] + luft, b[2] + luft]], steg), farg);
 };
 /** Kroppen: magen, bröstet och låren smälter ihop. Origo är mitt i den. */
+const KROPPEN: Klot[] = [[[0.9, -0.75, 0.3], [0.9, -0.75, 0.3], 3.15, 3.15, 2], [[0, 1.5, 0], [0, 2.1, 0.5], 2.9, 2.35, 2], [[2.6, -1.9, 0.2], [2.7, -2.1, 1], 1.55, 1.4, 1.2]], PALSEN = klotfalt(KROPPEN);
 function kroppen(): G {
-  const lista: Klot[] = [[[0.9, -0.75, 0.3], [0.9, -0.75, 0.3], 3.15, 3.15, 2], [[0, 1.5, 0], [0, 2.1, 0.5], 2.9, 2.35, 2], [[2.6, -1.9, 0.2], [2.7, -2.1, 1], 1.55, 1.4, 1.2]];
-  return kropp(lista, 0.27, (x, y, z) => {
+  return kropp(KROPPEN, 0.27, (x, y, z) => {
     const bib = hypot(x * 0.8, (y + 0.3) * 0.62);
     if (z > 1.2 && bib < 2.05 + sin(Math.atan2(y, x) * 9) * 0.16) return LJUS;
     return z < 1.9 && strimma(y + Math.abs(x) * 0.18 + z * 0.12, 2.9, 0.5) ? RAND : PALS;
@@ -194,6 +196,14 @@ export class Kattfigur {
   }
   /** Var en framtass vilar just nu, i världen. */
   vilar(i: 0 | 1, ut: THREE.Vector3) { return this.g.localToWorld(ut.set((i ? 1 : -1) * this.nu.tass[0], this.nu.tass[1], this.nu.tass[2])); }
+  /** En punkt strax utanför pälsen, i världen: `y` längs ryggraden och vinkeln `v` runt om, där noll är mitt på magen. Kalla `ordna()` först. */
+  paPalsen(y: number, v: number, utanfor: number, ut: THREE.Vector3) {
+    const x = sin(v), z = cos(v);
+    let r = 0, till = 7;
+    for (let i = 0; i < 11; i++) { const m = (r + till) / 2; if (PALSEN(Math.abs(x * m), y, z * m) < 0) r = m; else till = m; }
+    return this.kropp.localToWorld(ut.set(x * (r + utanfor), y, z * (r + utanfor)));
+  }
+  ordna() { this.g.updateWorldMatrix(true, true); }
   /** Ansiktet glider mellan minerna. */
   visa(m: Min, t: number, dt: number, blick: { x: number; y: number }) {
     const q = this.min;

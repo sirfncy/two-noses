@@ -14,8 +14,8 @@ import { skarm as skarmen, snitt, type Snitt } from './snitt';
 
 /** Kontorsstolsracet: stolen, banan med sina skärmar, skrivbord, dörrar, backar och ramper, de små städrobotarna och märkena som säger när man ska trycka. Allt läser samma listor som reglerna. */
 const { sin, cos, abs, atan2, hypot, max, min } = Math, KANT = 5.95, RAM = '#5d6884', GULD = '#e9b44c', CREME = '#fff6e2', TYG = ['#7fb0a6', '#e8a27c', '#8c9fd0', '#e3c078', '#c98fa6'];
-/** Allt som står tvärs över banan delar på ett eget titthål, som är så stort att det som de just har farit igenom aldrig står i vägen. */
-let oppning: Snitt, borden: Snitt[] = [];
+/** Allt som står tvärs över banan delar på ett eget titthål, som är så stort att det som de just har farit igenom aldrig står i vägen. De höga väggarna vid starten och i mål har ett eget, och borden var sitt. */
+let oppning: Snitt, malet: Snitt, borden: Snitt[] = [];
 const skarm = (vy: Varldsvy, z: number, d: number, del: G[], y = 0) => skarmen(vy, z, d, y ? del.map((g) => g.translate(0, y, 0)) : del, 0.05, oppning);
 const lutning = (z: number) => atan2(banhojden(z - 0.5) - banhojden(z + 0.5), 1);
 
@@ -156,13 +156,13 @@ function dorrarna({ vy, k }: Scen) {
 function andarna({ vy, k }: Scen) {
   const T = 6.2, vagg = (z: number, b: number, h: number, f: string): G[] => [...[-1, 1].flatMap((s) => [pa(lada(14 - b, T, 0.5, f, 0.08), s * (b + (14 - b) / 2), T / 2, z), pa(lada(14 - b, 1.1, 0.58, '#8fa9c4', 0.08), s * (b + (14 - b) / 2), 0.55, z), pa(lada(0.4, h, 0.8, RAM, 0.09), s * (b + 0.1), h / 2, z)]), pa(lada(b * 2 + 0.3, T - h, 0.52, f, 0.08), 0, (T + h) / 2, z), pa(lada(28, 0.3, 0.8, CREME, 0.08), 0, T, z)];
   const z0 = RACET.start, z1 = RACET.mal + 0.6, b0 = 2.9, h0 = 3.8, rutor = (z: number, y: number) => Array.from({ length: 24 }, (_, i) => pa(brada(0.5, 0.42, 0.06, (i % 12 + (i > 11 ? 1 : 0)) % 2 ? '#fffdf6' : K.mork), ((i % 12) - 5.5) * 0.5, y + (i > 11 ? 0.42 : 0), z));
-  skarm(vy, z0, 2, [...vagg(z0, b0, h0, '#ecd9bd'), pa(lada(6.6, 1.3, 0.3, CREME, 0.1), 0, h0 + 0.95, z0 + 0.34), ...rutor(z0 + 0.52, h0 + 0.74)]);
+  skarmen(vy, z0, 2, [...vagg(z0, b0, h0, '#ecd9bd'), pa(lada(6.6, 1.3, 0.3, CREME, 0.1), 0, h0 + 0.95, z0 + 0.34), ...rutor(z0 + 0.52, h0 + 0.74)], 0.05, malet);
   const S = new Samling(0.05), L = 9, port = S.lagg(vy, Array.from({ length: L }, (_, i) => pa(kloss(b0 * 2 - 0.1, h0 / L + 0.01, 0.16, i % 2 ? K.rod : CREME, 0.05), 0, -(i + 0.5) * (h0 / L), 0)), 0, h0, z0);
-  S.bygg(vy, z0, 3, oppning);
+  S.bygg(vy, z0, 3, malet);
   // Branddörrarna i mål är öppna tills de har farit igenom.
-  skarm(vy, z1, 2, [...vagg(z1, 3.8, 4.9, '#dfc6a6'), ...rutor(z1 + 0.32, 5.1)]);
+  skarmen(vy, z1, 2, [...vagg(z1, 3.8, 4.9, '#dfc6a6'), ...rutor(z1 + 0.32, 5.1)], 0.05, malet);
   const M = new Samling(0.05), blad = [-1, 1].map((s) => M.lagg(vy, [pa(lada(3.75, 4.8, 0.24, K.rod, 0.1), -s * 1.88, 2.42, 0), pa(lada(1, 1.5, 0.3, '#bfe3ef', 0.1), -s * 2.6, 3.4, 0), pa(piller(0.09, 2, K.metall), -s * 2.2, 1.7, 0.2, [0, 0, P / 2]), pa(piller(0.09, 2, K.metall), -s * 2.2, 1.7, -0.2, [0, 0, P / 2])], s * 3.78, 0, z1));
-  M.bygg(vy, z1, 10, oppning);
+  M.bygg(vy, z1, 10, malet);
   return () => {
     port.scale.y = max(0.03, 1 - k.race.start);
     blad.forEach((m, i) => { m.rotation.y = (i ? 1 : -1) * k.race.slut * 1.5 * (i ? -1 : -1); });
@@ -283,7 +283,7 @@ class Marke {
 
 export function stolsracet(s: Scen): Del {
   const { vy, k, liten, stor } = s, q = k.race;
-  (oppning = snitt('', 'racsnitt')), (borden = [0, 1].map(() => snitt('', 'racsnitt')));
+  (oppning = snitt('', 'racsnitt')), (malet = snitt('', 'racsnitt')), (borden = [0, 1].map(() => snitt('', 'racsnitt')));
   const { iris } = oppning;
   banan(s);
   const delar = [dorrarna(s), andarna(s), robotarna(s), ladorna(s), stolen(s)] as ((t: number, dt: number) => void)[];
@@ -296,7 +296,8 @@ export function stolsracet(s: Scen): Del {
   for (let i = 0; i < RIV; i++) riv.setMatrixAt(i, o.matrix);
   riv.frustumCulled = false;
   vy.rot.add(riv);
-  let nr = 0, sist = 0, damm = 0, vid = 0;
+  let nr = 0, sist = 0, damm = 0, vid = 0, borta = 0;
+  const bort = new THREE.Vector4();
   return { rita(bild, t, dt) {
     const H = vy.v.hundar, inne = nara(vy, STOLEN.z, PARKERAD.z, 34, 20);
     riv.visible = inne;
@@ -305,11 +306,14 @@ export function stolsracet(s: Scen): Del {
     delar.forEach((d) => d(t, dt));
     const star = q.fas === 'star';
     PORTAR.filter((p) => p.typ === 'bord').forEach((p, n) => borden[n].iris.value.set(q.x, q.y + 1.4, q.z + 0.4, star || q.klar ? 0 : 10 * klam((p.z - p.d + 2 - q.z) / 3.5)));
-    // I mål är det väggen med branddörrarna som är i vägen, tills hundarna har gått vidare.
-    const mal = q.fas === 'mal' || (q.klar && H.some((h) => h.z > RACET.mal - 9)), [E0, S0] = [H[liten], H[stor]];
-    vid = mot(vid, star ? 0 : mal ? 11 : q.klar ? 0 : 8.5, q.klar && !mal ? 6 : 14, dt);
-    if (mal) iris.value.set((E0.x + S0.x) / 2, 1.6, (E0.z + S0.z) / 2, vid);
-    else iris.value.set(q.x, q.y + 1.4, q.z + 0.4, vid);
+    vid = mot(vid, star || q.klar ? 0 : 8.5, q.klar ? 6 : 14, dt);
+    iris.value.set(q.x, q.y + 1.4, q.z + 0.4, vid);
+    // De två höga väggarna, vid starten och i mål, tunnas ut helt när de far igenom. Mitten ligger bakom väggen, annars delas den snett där hundarna är.
+    const borjan = q.z > -700 && !q.klar, forbi = borjan ? !star && q.z < RACET.start + 1.4 : (q.fas === 'mal' && q.z < RACET.mal + 3.4) || (q.klar && H.some((h) => h.z > RACET.mal - 18));
+    borta = mot(borta, +forbi, borjan ? 4 : 7, dt);
+    bort.set(borjan ? q.x : (H[0].x + H[1].x) / 2, 1.6, (borjan ? RACET.start : RACET.mal) - 6, 26 * borta * borta);
+    if (borjan) malet.iris.value.copy(bort);
+    else malet.iris.value.copy(iris.value).lerp(bort.setW(26), borta);
     [liten, stor].forEach((i, n) => {
       const e = tassar[n], h = H[i], [x, z] = n ? UPP.stor : UPP.liten, visa = star && !q.pa[i] && k.jalusin.klar;
       e.tass.g.visible = true;

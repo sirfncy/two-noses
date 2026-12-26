@@ -9,6 +9,22 @@ import { K, P, stall, type G } from './form';
 import { hundprick } from './kopiavy';
 import { Samling } from './samling';
 
+/** Ljuset i kopiatorn: en mjuk strimma som sveper under glaset. Runt om syns bara ett svagt sken på golvet. */
+function svepljuset() {
+  const x = { value: -9 }, m = new THREE.Mesh(new THREE.PlaneGeometry(PLATTOR.x * 2 + 4.4, 4.4).rotateX(-P / 2), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { x },
+    vertexShader: 'varying vec2 vP;void main(){vP=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `uniform float x;varying vec2 vP;
+void main(){float r=length(vec2(abs(vP.x)-${PLATTOR.x.toFixed(2)},vP.y)),glas=1.-smoothstep(1.,1.12,r),d=abs(vP.x-x),runt=max(0.,1.-r/2.2);
+float a=glas*(1.1*exp(-d*d*16.)+.45*exp(-d*d*1.6))+(1.-glas)*runt*runt*.7*exp(-d*d*.7);
+if(a<.01)discard;gl_FragColor=vec4(vec3(1.,.93,.66)*a,1.);
+#include <colorspace_fragment>
+}`,
+  }));
+  m.position.y = 0.15;
+  m.renderOrder = 3;
+  return { m, x };
+}
 /** Den första halvan av finalen: glasplattorna som byter storlek på hundarna, bläckdammen mellan sina bänkar och de tre stora stämplarna. */
 const { sin, cos, max, min } = Math, BLA = VEMFARG.skall, GUL = VEMFARG.klibb, B = 8.4, MITT = (BLACK.z0 + BLACK.z1) / 2, LANGD = BLACK.z0 - BLACK.z1, HOGT = 17;
 const BLACKET = '#2f3f9e';
@@ -69,12 +85,13 @@ diffuseColor.rgb=f;}`, { huvud: 'uniform vec4 plask;\n', uniformer: u }));
     return lagg(vy, [cyl(1.1, 1.1, 0.05, '#dff3f6', 34), ...hundprick(r, f).map((g) => pa(g, 0, 0.035, 0, [-P / 2, 0, 0]))], x, 0.08, z, { kant: 0, skugga: false });
   }));
   PLATTOR.z.forEach((z) => pensel.smatt(z, pa(lada(1.6, 0.05, 0.3, '#5d6884', 0.02), 0, 0.03, z), ...[-0.4, 0, 0.4].map((x) => prick(new THREE.Vector3(x, 0.06, z), new THREE.Vector3(0, 1, 0), 0.07, K.mint))));
-  const ljus = lagg(vy, [lada(0.24, 0.1, 2.3, '#fffbe0', 0.04)], 0, 0.16, PLATTOR.z[0], { kant: 0, skugga: false, material: new THREE.MeshBasicMaterial({ color: '#fffbe0' }) });
+  const ljus = svepljuset();
+  vy.rot.add(ljus.m);
   const tassar = PLATTOR.z.flatMap((z) => (['skall', 'klibb'] as const).map((vem, i) => new Tassplats(vy, vem, (i ? 1 : -1) * PLATTOR.x, 0.12, z, 'klick', 1.02, 0.01)));
   const knappar = [knappover(vy, 'skall', -1.3, 0, 0, 0.62), knappover(vy, 'klibb', 1.3, 0, 0, 0.62)], upp = knappover(vy, 'klibb', 0, 0, 0, 0.6);
   const a = new THREE.Vector3(), b = new THREE.Vector3(), lyft = STAMPLAR.z.map((_, n) => +q.fast[n]), sedan = [9, 9, 9];
   return { rita(_, t, dt) {
-    if (!nara(vy, PLATTOR.z[0] + 8, PLATTOR.z[1] - 6)) return void ([...tassar].forEach((m) => (m.g.visible = false)), [...knappar, upp].forEach((m) => (m.g.visible = false)), (ljus.visible = false));
+    if (!nara(vy, PLATTOR.z[0] + 8, PLATTOR.z[1] - 6)) return void ([...tassar].forEach((m) => (m.g.visible = false)), [...knappar, upp].forEach((m) => (m.g.visible = false)), (ljus.m.visible = false));
     const H = vy.v.hundar, L = H[liten], behov = q.klar && vy.v.moment()?.id !== 'jalusin' ? -1 : q.behov;
     u.plask.value.w += dt;
     STAMPLAR.z.forEach((z, n) => {
@@ -105,8 +122,9 @@ diffuseColor.rgb=f;}`, { huvud: 'uniform vec4 plask;\n', uniformer: u }));
     tassar.forEach((m, i) => { m.g.visible = true; const p = i >> 1, h = H[i % 2 ? stor : liten], dit = q.platta(h, (i % 2 ? stor : liten) as 0 | 1) === p; m.rita(t, dt, behov === p, dit, false, q.ihop.sedan[i % 2 ? stor : liten] < 0.35 ? 1 : 0); });
     // Ljuset sveper från vänster till höger under båda.
     const p = q.svep[1] < 1 ? 1 : 0, f = q.svep[p];
-    ljus.visible = f < 0.8;
-    ljus.position.set(-3.1 + min(1, f / 0.75) * 6.2, 0.16, PLATTOR.z[p]);
+    ljus.m.visible = f < 0.8;
+    ljus.m.position.z = PLATTOR.z[p];
+    ljus.x.value = -4.2 + min(1, f / 0.75) * 8.4;
     glasen.forEach((g, i) => { const pp = i >> 1, fs = q.svep[pp]; g.position.y = mot(g.position.y, q.platta(H[i % 2 ? stor : liten], (i % 2 ? stor : liten) as 0 | 1) === pp || fs < 0.8 ? 0.05 : 0.08, 14, dt); });
   }, handelse(vy_, h) {
     const w = vy_.varld;

@@ -22,7 +22,7 @@ import { genomsnitt, VAGG } from './snitt';
 const { sin, cos, abs, max, min, exp, hypot, sign } = Math, V = THREE.Vector3, KRONA = 1.72;
 const LAGET: Record<string, Stallning> = {
   sover: STALLNING.sover, vaknar: STALLNING.sitter, sitter: STALLNING.sitter, istolen: STALLNING.sitter, hoppar: STALLNING.sprang, sprang: STALLNING.sprang, star: STALLNING.star, reser: STALLNING.star, ruskar: STALLNING.star, suckar: STALLNING.star, puttar: STALLNING.star,
-  valter: STALLNING.rygg, rygg: STALLNING.rygg, jagar: STALLNING.smyger, siktar: STALLNING.siktar, snurrar: STALLNING.snurrar, glider: STALLNING.yr, yr: STALLNING.yr,
+  valter: STALLNING.valter, rygg: STALLNING.rygg, jagar: STALLNING.smyger, siktar: STALLNING.siktar, snurrar: STALLNING.snurrar, glider: STALLNING.yr, yr: STALLNING.yr,
 };
 
 /** Tassens skugga på golvet: den växer och mörknar tills tassen slår ner. Kanten har den hunds färg som han siktar på. */
@@ -199,10 +199,11 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
       const lucka = D === 4 ? mjuk(q.sedan, INST.kontor.katten.slut.oppnar - 0.75, INST.kontor.katten.slut.oppnar) * GLANT : 0, slut_ = film.nu as { t?: number } | null, sl = D === 5 ? slut_?.t ?? 0 : 0;
       if (D < 5) (dorr.rotation.y = lucka), (golv.u.oppen.value = lucka * 4);
 
-      // Den som han skymmer syns i ett runt hål genom honom. Det öppnas först när han verkligen är i vägen.
+      // Den som han skymmer syns i ett runt hål genom honom. Det öppnas först när han verkligen är i vägen, och aldrig när de studsar på magen.
+      const pamagen = D === 2 && (G.lage === 'mage' || G.lage === 'biten');
       for (const n of [0, 1] as const) {
         const w = KATTSNITT.hal[n], h = HH[n];
-        w.set(h.x, h.y + 0.55, h.z, forst ? 0 : mot(w.w, D < 4 && figur.skymmer(a.set(h.x, h.y + 0.55, h.z), bild.kam.position) ? HALET[+(n === stor)] : 0, 7, dt));
+        w.set(h.x, h.y + 0.55, h.z, forst ? 0 : mot(w.w, D < 4 && !pamagen && figur.skymmer(a.set(h.x, h.y + 0.55, h.z), bild.kam.position) ? HALET[+(n === stor)] : 0, 7, dt));
       }
       const hal = VAGG.iris.value;
       // Böckerna och hyllorna framför dörren tunnas ut tillsammans med väggen.
@@ -286,7 +287,15 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
         if (D >= 4 && i === 0) {
           // Vänster tass sträcks bakåt och puttar upp dörren.
           const u = mjuk(q.sedan, INST.kontor.katten.slut.oppnar - 1.5, INST.kontor.katten.slut.oppnar - 0.6);
-          if (u > 0 || D === 5) (c.lerp(a.set(2.7, 6.2, UTGANG.z + 1.9 - 3.2 * mjuk(sl, 0.1, 1.1)), D === 5 ? 1 - mjuk(sl, 1.2, 2) : u)), (fart = 14), luta(i, -1.2, P, 0, dt);
+          if (u > 0 || D === 5) {
+            a.set(2.7, 6.2, UTGANG.z + 1.9 - 3.2 * mjuk(sl, 0.1, 1.1));
+            // Sedan svingar han tillbaka den i en båge runt magen, annars går armen rakt igenom honom när kameran åker förbi.
+            const n = mjuk(sl, 1.0, 1.8);
+            if (D < 5) c.lerp(a, u);
+            else figur.g.localToWorld(b.set(-7, 8.4, 1)), c.multiplyScalar(n * n).addScaledVector(b, 2 * n * (1 - n)).addScaledVector(a, (1 - n) * (1 - n));
+            fart = 14;
+            luta(i, -1.2 * (1 - n), blanda(P, B.vinkel, n), 0, dt);
+          }
         }
         ettan(i, c.x, c.y, c.z, forst ? 99 : fart, dt);
         figur.tassar[i].position.copy(tass[i]);
@@ -402,12 +411,14 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
         const A = spring ? a.set(G.haller ? Ms.x : G.ande.x, G.haller ? Ms.y : 0.12, G.haller ? Ms.z : G.ande.z) : a.set(3, 0.2, B.z + 6), E = spring ? b.copy(nystan.position) : b.set(-3, 0.2, B.z + 6);
         const va = Math.atan2(A.x - B.x, A.z - B.z), vb = Math.atan2(E.x - B.x, E.z - B.z), kort = Math.atan2(sin(vb - va), cos(vb - va)), hel = kort + 2 * P * Math.round((G.summa - kort) / (2 * P)), ra = hypot(A.x - B.x, A.z - B.z), re = hypot(E.x - B.x, E.z - B.z);
         // Tråden går rakt tills den lilla har kommit en bit runt, och ligger sedan om magen i varv.
+        const liggande = mage || lage === 'valter' || !spring, losa_ = lage === 'valter' ? 0.9 * (1 - mjuk(tid, 0, 0.4)) : 0, hela = sign(G.summa || 1) * 2 * P * Math.round(max(1, G.varv));
+        if (liggande) figur.ordna();
         const lind = spring ? mjuk(abs(hel), 0.9, 2.2) : 1, R = 4.35, tot = spring ? hel : sign(G.summa || 1) * 2 * P * max(1, G.varv);
         tradp.forEach((r, n) => {
           if (bakom && n >= TR - KOPPEL) { const g = (n - TR + KOPPEL) / (KOPPEL - 1); r.lerpVectors(nystan.position, M, g); r.y -= sin(g * P) * 0.12; return; }
           const f = n / (TR - 1 - (bakom ? KOPPEL : 0)), v = va + tot * mjuk(f, 0.06, 0.94), u = mjuk(f, 0, 0.13) * (1 - mjuk(f, 0.87, 1)), rad = blanda(blanda(ra, re, f), R, u * lind);
-          const liggande = mage || lage === 'valter' ? 1 : 0;
-          if (liggande) { const w = f * tot; r.set(B.x + sin(w) * 4.15, 2.5 + cos(w) * 2.72 * (1 + 0.2 * pust) + 0.1, B.z + 1.4 - f * 2.6); if (r.y < 0.15) r.y = 0.15; return; }
+          // Ligger han på rygg sitter varven runt magen och följer med när den dallrar. Trådens ändar är under honom.
+          if (liggande) { figur.paPalsen(1.75 - f * 2.5, P + f * hela, 0.13 + losa_, r); r.y = max(0.1, r.y); return; }
           r.set(B.x + sin(v) * rad, blanda(blanda(A.y, E.y, f), 2 + f * 2 + sin(v * 2) * 0.12, u * lind), B.z + cos(v) * rad);
           if (lind < 1 && u > 0) { const rak = c.lerpVectors(A, E, f); r.lerp(rak, 1 - lind); }
         });
