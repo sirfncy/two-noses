@@ -218,12 +218,13 @@ export class Bjornungvy {
     // ---------- Stocken ----------
     const ner = P / 2 + Math.atan2(d.kant.h - 0.1, d.stock.langd), studs = q.stock >= 1 && this.lossad < 9 ? 0.05 * Math.exp(-(this.lossad - 0.9) * 6) * Math.abs(Math.sin((this.lossad - 0.9) * 12)) : 0;
     this.stock.rotation.x = q.stock ? q.stock * ner - studs : Math.sin(t * 1.4) * 0.008;
-    this.tapp.visible = !q.stock;
+    // Vyn har redan sagt om det är nära nog att ritas.
+    this.tapp.visible &&= !q.stock;
 
     // ---------- Snön på valven ----------
     d.valv.forEach((z, k) => {
       const l = q.sno[k], snart = q.vantar[k] > 0 && q.vantar[k] < 0.8, m = this.lass[k];
-      m.visible = l > 0.03;
+      m.visible &&= l > 0.03;
       m.scale.set(0.6 + 0.4 * l, Math.max(0.03, l), 0.6 + 0.4 * l);
       const L = v.hundar[v.med('skall')], darr = Math.hypot(L.x, L.z - z) < U.nas ? 0.02 : 0.006;
       m.rotation.z = Math.sin(t * 9 + k) * darr;
