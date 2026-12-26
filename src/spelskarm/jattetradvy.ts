@@ -77,12 +77,13 @@ function stammen(): G[] {
   for (const [x, y, z, s] of [[-3.3, 5.4, -484.24, 0.24], [-3.05, 9.3, -484.55, 0.2], [-3.4, 2.2, -484.2, 0.17]] as const) del.push(...barkoga(x, y, z, s).map((q) => lys(q, 0)));
   return del;
 }
-/** Rötterna runt om. */
-function rotter(): G[] {
+/** Rötterna runt om. När stammen inte ritas är de `laga`: då dyker de ner i marken också inåt, annars ser man ändarna som avsågade runda skivor. */
+function rotter(laga = false): G[] {
   const del: G[] = [];
   ROTBEN.forEach(([grader, l, r], i) => {
     const a = (grader / 180) * P, vid = (ut: number, y: number, v = 0): P3 => [MX + Math.sin(a + v) * ut, y, MZ + Math.cos(a + v) * ut], b = TRAD.r - 0.4, s = i % 2 ? 0.05 : -0.05;
-    del.push(lys(rotform([vid(b - 1.2, r * 2.6), vid(b - 0.1, r * 1.5), vid(b + l * 0.42, r * 0.72, s), vid(b + l * 0.72, r * 0.31, -s), vid(b + l, -r * 0.2, s * 2), vid(b + l * 1.1, -0.6, s * 3)], (t) => r * (1.05 - 0.8 * t), { n: 18, sidor: 10, fro: 320 + i, ton: '#8f9fa6', mossa: 0.4 }), 0.1));
+    const inat: P3[] = laga ? [vid(b - 0.6, -r * 1.1), vid(b + l * 0.1, -r * 0.25), vid(b + l * 0.42, r * 0.12, s), vid(b + l * 0.72, r * 0.05, -s)] : [vid(b - 1.2, r * 2.6), vid(b - 0.1, r * 1.5), vid(b + l * 0.42, r * 0.72, s), vid(b + l * 0.72, r * 0.31, -s)];
+    del.push(lys(rotform([...inat, vid(b + l, -r * 0.2, s * 2), vid(b + l * 1.1, -0.6, s * 3)], (t) => r * (laga ? 0.72 - 0.47 * t : 1.05 - 0.8 * t), { n: 18, sidor: 10, fro: 320 + i, ton: '#8f9fa6', mossa: 0.4 }), 0.1));
   });
   return del;
 }
@@ -151,7 +152,7 @@ export function jattetradet(vy: Varldsvy, ljus: Sken) {
     return g;
   };
   const stam = hel([...stammen(), ...foten()], 0.055);
-  hel(rotter(), 0.055);
+  const rotben = hel(rotter(), 0.055), lagaben = hel(rotter(true), 0.055);
   // ---------- Hyllorna ----------
   const hyllor = new THREE.InstancedMesh(konturform(hyllform()), tradljus, d.hyllor.length), hyllkant = new THREE.InstancedMesh(hyllor.geometry, kontur(0.04), d.hyllor.length), o = new THREE.Object3D(), fart = d.hyllor.map(() => 0), lage = [...trad.ute];
   hyllkant.instanceMatrix = hyllor.instanceMatrix;
@@ -197,8 +198,7 @@ export function jattetradet(vy: Varldsvy, ljus: Sken) {
     const [h0, h1] = vy.v.hundar, zm = (h0.z + h1.z) / 2, nara = zm < d.glanta + 46, klar = trad.fas === 'klar', vaknar = trad.fas === 'vaknar', e_ = vy.hundpa[sk], k = vy.v.hundar[kl], { lykta } = trad;
     // Kameran flyger ner genom kronan. Då är stammen bakom den, och där nere är rötterna kvar.
     const dolt = klar || (vaknar && trad.t > 8.7);
-    stam.userData.dolt = dolt;
-    if (dolt) stam.visible = false;
+    for (const [q, bort] of [[stam, dolt], [rotben, dolt], [lagaben, !dolt]] as const) (q.userData.dolt = bort), bort && (q.visible = false);
     for (const q of [kropp, krona, kronkant, droppar.g, knopp.g, rep.g]) q.visible = nara;
     // Kronan göms av dimman tills man är halvvägs genom labyrinten.
     krona.visible = kronkant.visible = zm < d.glanta + 30;

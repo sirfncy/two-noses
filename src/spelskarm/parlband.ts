@@ -32,7 +32,7 @@ export class Parlband {
   readonly plats = PLATS.map(() => new THREE.Vector3());
   private kulor = new Flock(boll(R, '#ffffff', 20), PLATS.length, 0.03, PARLOR, parlfarg);
   private sken: THREE.InstancedMesh;
-  private styrka = new THREE.InstancedBufferAttribute(new Float32Array(PLATS.length), 1);
+  private styrka = new THREE.InstancedBufferAttribute(new Float32Array(PLATS.length + 1), 1);
   /** Sekunder sedan porten började öppna sig. */
   private portTid = -1;
   private mun = new THREE.Vector3();
@@ -54,8 +54,8 @@ export class Parlband {
       fragmentShader: `varying vec2 vU;varying vec4 vF;void main(){float d=length(vU),a=pow(max(0.,1.-d),2.4)*vF.a;gl_FragColor=vec4(mix(vF.rgb,vec3(1.,.95,.9),.35*a),a);
 #include <colorspace_fragment>
 }`,
-    }), PLATS.length);
-    PARLOR.forEach((f, i) => this.sken.setColorAt(i, new THREE.Color(f)));
+    }), PLATS.length + 1);
+    [...PARLOR, '#ffd98a'].forEach((f, i) => this.sken.setColorAt(i, new THREE.Color(f)));
     this.sken.frustumCulled = false;
     this.sken.renderOrder = 4;
     this.g.add(this.kulor.g, this.sken);

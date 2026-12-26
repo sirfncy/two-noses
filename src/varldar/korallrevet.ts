@@ -54,7 +54,7 @@ export const FORSEN: Forsplan = {
 export const KRABBAN = { x: 0, z: FORSEN.z0 + 2.4 };
 /** Jätterockan: den vilar efter strömmen, dyker genom valven i dalen, hoppar ur vattnet över kammen och landar framför ravinen. */
 export const ROCKAN: Rockaplan = {
-  x: 0, z: -399, langd: 128, yta: 24, hopp: [76, 104], sats: 22,
+  x: 0, z: -399, langd: 128, yta: 24, hopp: [76, 104], sats: 22, valv: [20, 34], rasat: 56,
   godis: [[17, -2.6], [30, 2.6], [44, -2.6], [60, 2.6], [90, 1.15]],
   hojd: [[0, 0.55], [9, 3], [24, 2.4], [40, 2.6], [54, 5], [76, 24], [104, 24], [117, 7], [128, 2.6]],
 };

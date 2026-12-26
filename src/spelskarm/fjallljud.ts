@@ -101,6 +101,7 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr' | 'hund'>, lit
   dricker: () => ({ in: [['klunk', 0.5, 0.05, { fart: 1.3 }], ['klunk', 0.5, 0.28, { fart: 1.35 }], ['klunk', 0.5, 0.5, { fart: 1.4 }]], annars: () => [0, 0.25, 0.5].forEach((om) => sinus(500, 700, 0.07, 0.14, om)) }),
   varm: () => ({ in: [['anga', 0.4, 0, { fart: 1.1 }]], annars: () => brus(0.5, 2600, 0.2), ton: () => ([-5, -3, -1, 0, 2].forEach((k, i) => klang(skala(k), 0.8, { styrka: 0.12, om: i * 0.06 })), sinus(175, 349, 0.5, 0.14)) }),
   tinar: () => ({ in: [['anga', 0.4, 0, { fart: 1.2 }], ['plask', 0.2, 0.1, { fart: 1.3 }]], annars: () => brus(0.5, 3000, 0.22), ton: () => (isklang(2, 0.08), isklang(4, 0.08, 0.1)) }),
+  vallfryser: () => ({ in: [['is-knak', 0.36, 0, { fart: 0.8 }]], annars: () => brus(0.2, 2400, 0.4), ton: () => (isklang(0, 0.06), isklang(-3, 0.06, 0.1)) }),
   fryser: () => ({ in: [['is-knak', 0.3, 0, { fart: 1.3 }]], annars: () => brus(0.06, 3200, 0.3), ton: () => isklang(-2, 0.06) }),
   svalnat: () => ({ in: [['svep', 0.2, 0, { fart: 0.6 }]], annars: () => brus(0.4, 1200, 0.14), ton: () => sinus(349, 175, 0.5, 0.12) }),
   slappt: () => ({ in: [['is-knak', 0.55, 0, { fart: 0.8 }], ['is-klirr', 0.3, 0.03, { langd: 0.6 }], ['svep', 0.4, 0.1, { fart: 0.7 }]], annars: () => (brus(0.1, 2600, 0.5), brus(0.5, 900, 0.3, 0.05)), ton: () => (pomf(1.2), sinus(147, 294, 0.6, 0.18, 0.1)) }),
@@ -125,6 +126,11 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr' | 'hund'>, lit
   insnoad: () => ({ in: [['tass-sno', 0.6, 0, { fart: 0.55 }], ['snoras', 0.2, 0.02, { fart: 1.3, langd: 0.5 }]], annars: () => brus(0.2, 620, 0.4), ton: () => (pomf(1.1), sinus(262, 175, 0.3, 0.1, 0.05)) }),
   loss: (h) => ({ in: [['snoras', 0.55, 0, { fart: 1.35 }], ['svep', 0.4, 0, { fart: 0.7 }]], annars: () => brus(0.4, 1100, 0.5), ton: () => (h.nr ? (brus(0.17, 4400, 0.4), tonen(440, 175, 0.22, { typ: 'triangle', styrka: 0.24 })) : [0, 2, 4].forEach((k, i) => klang(skala(k - 5), 0.4, { styrka: 0.13, om: i * 0.07 }))) }),
   blasibort: () => ({ in: [['svep', 0.5, 0, { fart: 0.55 }], ['snoras', 0.2, 0.05, { fart: 1.5, langd: 0.5 }]], annars: () => brus(0.5, 900, 0.4), ton: () => sinus(698, 262, 0.55, 0.15) }),
+  // Kastbyn: vinden drar efter andan, tar i och far förbi.
+  kastby: () => ({ in: [['svep', 0.34, 0, { fart: 0.4 }]], annars: () => brus(0.9, 500, 0.25), ton: () => sinus(262, 587, 0.9, 0.13) }),
+  bytar: (h) => ({ in: [['svep', 0.62, 0, { fart: 0.62 }], ['snoras', 0.42, 0.03, { fart: 1.2 }]], annars: () => brus(0.7, 1000, 0.5), ton: () => (h.nr ? pomf(1.2, 0.02) : sinus(587, 440, 0.5, 0.1)) }),
+  bytog: () => ({ in: [['svep', 0.5, 0, { fart: 0.8 }], ['snoras', 0.4, 0.05, { fart: 1, langd: 0.8 }]], annars: () => brus(0.6, 800, 0.45), ton: () => sinus(698, 220, 0.7, 0.15) }),
+  stodemot: () => ({ in: [['tass-sno', 0.4, 0, { fart: 0.7 }]], ton: () => [-5, -3, 0].forEach((k, i) => klang(skala(k), 0.35, { styrka: 0.11, om: i * 0.08 })) }),
   mojnar: () => ({ in: [['glitter', 0.2, 0.5]], ton: () => [-5, -3, 0, 2, 4, 5].forEach((k, i) => skenklang(k, 0.08, 0.2 + i * 0.32, 2.6, 0.3)) }),
   // Isbjörnen: låga morranden av en långsam snarkning, och ett rytande som rullar ut över molnen. Hundarna rullar sig vita med ett litet glitter.
   rullasno: (_, liten) => ({ in: [['snoras', 0.4, 0.05, { fart: liten ? 1.4 : 1.15, langd: 1 }], ['tass-sno', 0.5, 0.2, { fart: 0.8 }], ['tass-sno', 0.42, 0.62, { fart: 0.9 }], ['tass-sno', 0.36, 1, { fart: 1 }]], annars: () => brus(0.9, 700, 0.3), ton: () => pomf(liten ? 0.5 : 0.9) }),
@@ -389,7 +395,7 @@ export class Fjallslingor {
     }
 
     // Vinden tar i och ger efter, som om den andades.
-    if (storm.value > 0.01) runt('miljo-vind', 0.13 + storm.value * (0.14 + 0.035 * Math.sin(this.tid * 1.9)), 1 + storm.value * (0.16 + 0.1 * Math.sin(this.tid * 1.3)), 0.35);
+    if (storm.value > 0.01) runt('miljo-vind', 0.13 + storm.value * (0.14 + 0.035 * Math.sin(this.tid * 1.9)) + f.blast.byn * 0.14, 1 + f.blast.byn * 0.2 + storm.value * (0.16 + 0.1 * Math.sin(this.tid * 1.3)), 0.35);
     // I byarna visslar den, två toner upp och ner.
     if (storm.value > 0.5 && this.dags('by', 1.7, 2.9)) {
       const [lag, hog] = [[-5, -3], [-3, -2], [-4, -2]][Math.floor(slumpa(0, 3))].map((k) => skala(k)), pan = slumpa(-0.5, 0.5);

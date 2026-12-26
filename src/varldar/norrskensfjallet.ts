@@ -119,14 +119,11 @@ const LAVINEN: Lavinplan = {
   is: [[-483, -488.5], [-536.5, -541], [-578, -582.5]],
   platser: [-396, -435.5, -457, -482, -503, -528, -547, -568, -594],
 };
-/** Först guppen och grenarna var för sig, sedan stolparna, vindbyarna med ben åt sidorna och till sist två saker tätt efter varandra. */
+/** Hopp och duckning visas en gång var. Resten är det som bara liften har: att hålla bygeln rak med sin tyngd när det blåser från sidorna och när den ena måste över på vännens sida. */
 const LIFTEN: Liftplan = {
   id: 'liften', x: 0, bas: -644.4, topp: -813, hojd: BACKEN, av: [[-1.6, S, -815.6], [1.6, S, -815.2]],
-  hinder: [
-    { typ: 'gupp', z: -664 }, { typ: 'gren', z: -677 }, { typ: 'gupp', z: -689 }, { typ: 'stolpe', z: -702, sida: -1 }, { typ: 'gren', z: -714 }, { typ: 'stolpe', z: -739, sida: 1 },
-    { typ: 'gupp', z: -751 }, { typ: 'gupp', z: -756.5 }, { typ: 'gren', z: -767 }, { typ: 'gupp', z: -774 }, { typ: 'stolpe', z: -786, sida: -1 }, { typ: 'gren', z: -793.5 },
-  ],
-  byar: [[-717, -727, 1.1], [-727, -737, -0.8]],
+  hinder: [{ typ: 'gupp', z: -667 }, { typ: 'gren', z: -682 }, { typ: 'stolpe', z: -716, sida: -1 }, { typ: 'stolpe', z: -761, sida: 1 }, { typ: 'gren', z: -799 }],
+  byar: [[-690, -705, 1.25], [-724, -737, -1.35], [-737, -750, 1.6], [-768, -779, -1.5], [-779, -791, 1.7]],
 };
 /** Skålarna i ordning, så att ingen behöver räkna dem. */
 export const SKALNR = { start: 0, vaggen: 1, blasten: 2, bjornen: 3, kronet: 4, dalen: 5, toppen: 6 } as const;
@@ -333,7 +330,8 @@ const vidStora = (v: Varld) => { const q = isbit(v, 'stora'), h = stor(v); retur
 /** Först vännens hög, sedan sin egen på vägen till sitt block. Den börjar när vännen står redo, annars ligger snön där igen. */
 const sopaKrocken = (v: Varld): Mal | null => {
   const s = isbit(v, 'stora'), l = isbit(v, 'lilla'), a = iVagen(v, 'stora'), b = iVagen(v, 'lilla'), h = liten(v), egen = f(v).isen.hogarna(l)[0].d, bort = egen.r * 0.75 + 0.2;
-  if (s.vx || l.vx) return null;
+  // Har dess eget block åkt för långt går den undan, så att det kan glida hem.
+  if (s.vx || l.vx || forbi(l, -1)) return null;
   if ((a || b) && !vidStora(v)) return { x: -1.6, z: -178.4, nara: 0.5 };
   if (a) return { x: a.d.x + a.d.r * 0.75 + 0.2, z: a.d.z, nara: 0.1 };
   // Rakt igenom sin egen hög på vägen, även om det bara har hunnit lägga sig lite snö där.
@@ -354,8 +352,11 @@ const krokvagen = (v: Varld, i: 0 | 1): Mal | null => {
  */
 const medVagen = (m: Moment, forbi: number, ga: Moment['skall'], ga2 = ga, fel?: Moment['fel']): Moment => {
   let lost = false;
+  // Har båda en gång kommit förbi räcker det, så länge ingen har gått långt tillbaka. Annars backar datorns hund undan för vännen, över gränsen, och hoppar fram igen, om och om igen.
+  const varit = new WeakSet<Varld>();
+  const forbi_ = (v: Varld) => { if (over(v, forbi)) varit.add(v); else if (!over(v, forbi + 2.5)) varit.delete(v); return varit.has(v); };
   return {
-    ...m, klar: (v) => (lost = m.klar(v)) && over(v, forbi),
+    ...m, klar: (v) => (lost = m.klar(v)) && forbi_(v),
     skall: (v, i) => (m.klar(v) ? ga : m.skall)(v, i), klibb: (v, i) => (m.klar(v) ? ga2 : m.klibb)(v, i), fel: (v, i) => !!(m.klar(v) ? fel : m.fel)?.(v, i),
     get direkt() { return lost || m.direkt; },
     get nara() { return lost ? LANGT : m.nara; },
@@ -652,7 +653,7 @@ const godis: Godis[] = [
   iDrivan(2, -11.6, 12.4, -236), iDrivan(2, -5, R3, -254.2), iDrivan(2, -9.4, I2, -270.6), iDrivan(2, 8.3, I2, -324.8),
   // Släden
   vid(3, 6.4, S + 0.7, -388),
-  ...iBacken([2.4, -410], [-1.4, -443, 1.5], [3.4, -462.5], [-2.6, -486], [1.6, -499.5, 1.25]), vid(2, -5.4, I2 + 1.8, -327.4), ...iBacken([0.8, -539], [-1.6, -573, 1.5], [2.6, -580.4]), vid(3, 3.4, D + 0.7, -629), ...paLiften([-1.85, -722], [1.5, -732]),
+  ...iBacken([2.4, -410], [-1.4, -443, 1.5], [3.4, -462.5], [-2.6, -486], [1.6, -499.5, 1.25]), vid(2, -5.4, I2 + 1.8, -327.4), ...iBacken([0.8, -539], [-1.6, -573, 1.5], [2.6, -580.4]), vid(3, 3.4, D + 0.7, -629), ...paLiften([-1.85, -697.5], [1.5, -773.5]),
   paBanan(-1.5, -859), iLuften(0, -3), iLuften(1, 3.2), paBanan(0.6, -936.4), iLuften(2, -3.6), 
   iLuften(3, 0, 1.4), paBanan(0.4, -999), iLuften(4, 1.8, 1.1), paBanan(0.6, -1045),
   ...iHoppet([0.24, -2.4], [0.68, 2.5], [0.38, -2.8]),

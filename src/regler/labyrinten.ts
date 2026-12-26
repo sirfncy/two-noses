@@ -430,6 +430,8 @@ export class LabyrintLage {
     const { v, bygg, d, hack, port: p, lykta: q } = this, k = v.hundar[this.kl], [r0] = d.rader, g = d.gangar;
     if (this.klar) return this.rorAllt();
     if (!this.inne && this.forbi(r0 - 1.3)) hack.bakom.ror(1, bygg, 0.7);
+    // Smet någon ut igen medan den stängdes finns ingen annan väg in. Då ångrar den sig, och stängs när alla är inne.
+    else if (this.inne && !hack.bakom.rorSig && (q.z > r0 + TJOCK / 2 || v.hundar.some((h) => !h.bubbla && h.z > r0 + TJOCK / 2))) hack.bakom.ror(0, bygg);
     if (!p.port.vaken) this.byter(), this.inne && this.iGangarna();
     if (p.port.vaken && !this.delat) this.paSkivan();
     if (this.skiva.varv === 2 && !this.delat && this.skiva.vrider < 0) this.delar();

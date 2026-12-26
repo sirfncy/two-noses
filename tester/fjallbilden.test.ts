@@ -1,0 +1,72 @@
+import { expect, test } from 'vitest';
+import { visad } from './vyn';
+import * as THREE from 'three';
+import { INST } from '../src/installningar';
+import { lostaFore } from '../src/regler/bana';
+import type { Fjallet } from '../src/regler/fjallet';
+import { Kompis } from '../src/regler/kompis';
+import { STILLA } from '../src/regler/styrning';
+import type { Varld } from '../src/regler/varld';
+import { FJALL, SKALNR, norrskensfjallet as bana } from '../src/varldar/norrskensfjallet';
+import { spelare, stall } from './spela';
+
+/** Det som syns på fjället, mätt i hela bilden. */
+const { skapa, vidSkal } = spelare(bana), f = (v: Varld) => v.egna as Fjallet, L = 0, S = 1;
+type Bild = Awaited<ReturnType<typeof visad>>;
+/** Var hunden är på höjden i bilden: tassarna och hjässan, där -1 är nederkanten och 1 överkanten. */
+const hojden = (v: Varld, b: Bild, i: 0 | 1) => { const p = b.hundar[i].f.g.position, y = (upp: number) => new THREE.Vector3(p.x, p.y + upp, p.z).project(b.kam).y; return [y(0), y(v.typer[i].kropp.hojd)] as const; };
+
+test.each([['går ihop', false], ['väntar redan vid den bortre vallen', true]] as const)('när Echo knuffar flaket och Kåda %s syns båda hundarna hela, en bit från bildens kant', async (_, langtFore) => {
+  const d = FJALL.unge, v = await skapa(vidSkal(SKALNR.blasten, [...lostaFore(bana, SKALNR.blasten), 'snokanonen', ...FJALL.bagar.map((q) => q.id), 'bjornen'])), bort = d.vallar.at(-1)!.star;
+  stall(v, L, 4.5, d.strand[0] + 1.4, d.y);
+  stall(v, S, langtFore ? bort[0] : -4.2, langtFore ? bort[1] : d.strand[0] + 1.4, d.y);
+  const b = await visad(v), k = [new Kompis(true), new Kompis(true)];
+  let ute = 0;
+  for (let n = 0; n < (langtFore ? 9 : 90) / INST.steg && !f(v).ungen.klar; n++) {
+    v.steg([k[0].las(v, 0), langtFore ? STILLA : k[1].las(v, 1)]);
+    v.handelser.length = 0;
+    b.rita();
+    // En kort stund får hunden vara nära kanten, medan kameran hinner efter.
+    if (n > 120 && Math.min(hojden(v, b, L)[0], hojden(v, b, S)[0]) < -0.86) ute += INST.steg;
+  }
+  if (!langtFore) expect(f(v).ungen.klar).toBe(true);
+  expect(ute).toBeLessThan(0.6);
+}, 120000);
+
+test('pilen vid norrskensbandet pekar mot klippan bara så länge guldbenet finns där', async () => {
+  const q0 = FJALL.bagar.find((q) => q.vagar.length > 1)!, nr = FJALL.bagar.indexOf(q0), guld = bana.ben.findIndex((q) => Math.abs(q.z - q0.stjarna[2]) < 16);
+  for (const taget of [false, true]) {
+    const v = await skapa(vidSkal(SKALNR.blasten, [...lostaFore(bana, SKALNR.blasten), 'snokanonen', FJALL.bagar[0].id]));
+    if (taget) v.ben.add(guld);
+    stall(v, L, q0.knut[0] - 1.5, q0.knut[2] + 2.5, q0.knut[1]);
+    stall(v, S, q0.knut[0], q0.knut[2] + 0.3, q0.knut[1]);
+    const b = await visad(v), q = f(v).sken.bagar[nr];
+    /** Åt vilket håll pilen pekar: -1 är mot klippan, 1 vidare och 0 ingen pil alls. */
+    const pilen = () => { let hall = 0; b.scen.traverse((o) => { if (o.visible && o.scale.x > 0.6 && Math.abs(Math.abs(o.position.x - q0.knut[0]) - 1.3) < 0.02 && Math.abs(o.position.z - q0.knut[2]) < 0.02) hall = Math.sign(o.position.x - q0.knut[0]); }); return hall; };
+    const sikta = (x: number) => { for (let n = 0; n < 150; n++) v.steg([STILLA, { ...STILLA, x, hallerFormaga: true, formaga: n ? 0 : 1 }]), b.rita(); return [q.haller, Math.round(q.sikte), pilen()]; };
+    // Rakt fram leder bandet vidare. Åt vänster går det upp till klippan.
+    expect({ taget, fram: sikta(0) }).toEqual({ taget, fram: [true, 0, taget ? 0 : -1] });
+    expect({ taget, klippan: sikta(-1) }).toEqual({ taget, klippan: [true, 1, taget ? 1 : 0] });
+  }
+}, 60000);
+
+test('på toppen är halsduken stor i bild när de drar, och när kapitlet är klart ryms hundarna hela under skylten', async () => {
+  const v = await skapa(vidSkal(SKALNR.toppen, bana.moment.map((q) => q.id).filter((q) => q !== 'halsduken'))), b = await visad(v), k = [new Kompis(true), new Kompis(true)];
+  let n = 0, bredast = 0, klart = 0;
+  for (; n < 60 / INST.steg && klart < 7 / INST.steg; n++) {
+    v.steg(v.klar ? [STILLA, STILLA] : [k[0].las(v, 0), k[1].las(v, 1)]);
+    v.handelser.length = 0;
+    if (v.klar) klart++;
+    // Så långt ner når skylten när den är hel, i 16:9.
+    if (klart === Math.round(3.4 / INST.steg)) b.vy.skylt = 0.77;
+    b.rita();
+    const [a, o] = [L, S].map((i) => b.hundar[i].f.g.position.clone().project(b.kam).x);
+    if (f(v).halsduk.dragen > 0 && !v.klar) bredast = Math.max(bredast, Math.abs(a - o) / 2);
+  }
+  expect(v.klar).toBe(true);
+  expect(bredast).toBeGreaterThan(0.45);
+  for (const i of [L, S] as const) {
+    const [nere, uppe] = hojden(v, b, i).map((y) => (1 - y) / 2);
+    expect({ i, nere: nere < 0.945, uppe: uppe > 0.77 }).toEqual({ i, nere: true, uppe: true });
+  }
+}, 120000);

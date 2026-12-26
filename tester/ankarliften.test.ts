@@ -38,11 +38,11 @@ async function upp(spel: [Spel, Spel], sekunder = 240) {
   return { v, q, tid: n * INST.steg, hande, lutning, ryck };
 }
 
-test('två som kan åker hela vägen upp på en halv minut, utan att tippa', async () => {
+test('två som kan åker hela vägen upp på under en halv minut, utan att tippa', async () => {
   const r = await upp([dator(), dator()]);
   expect({ lage: r.q.lage, missar: r.q.missar }).toEqual({ lage: 'framme', missar: 0 });
-  expect(r.tid).toBeGreaterThan(30);
-  expect(r.tid).toBeLessThan(42);
+  expect(r.tid).toBeGreaterThan(20);
+  expect(r.tid).toBeLessThan(28);
   const antal = (typ: string) => r.hande.filter((h) => h[0] === typ).length, hinder = (typ: string) => d.hinder.filter((q) => q.typ === typ).length;
   expect([antal('overgupp'), antal('undergren'), antal('svangde')]).toEqual([hinder('gupp'), hinder('gren'), hinder('stolpe')]);
   // Båda får svänga över till vännens sida.
@@ -59,6 +59,14 @@ test.each([L, S] as const)('en långsam spelare kommer upp med datorn som hund %
 test('två långsamma kommer också upp', async () => {
   const r = await upp([sen(0.4), sen(0.4)]);
   expect({ lage: r.q.lage, lang: r.tid > 130 }).toEqual({ lage: 'framme', lang: false });
+});
+test('vinden kräver att de flyttar sin tyngd: den som bara hoppar och duckar tippar', async () => {
+  // Som datorn, men utan att röra spaken eller hålla emot när det blåser.
+  const stel = (): Spel => { const k = new Kompis(true); return (v, i) => { const s = k.las(v, i), q = lift(v); return { ...s, x: 0, hallerFormaga: s.hallerFormaga && q.framfor?.q.typ === 'gren' && q.framfor.om < 1 }; }; };
+  const r = await upp([stel(), stel()]);
+  expect(r.q.lage).toBe('framme');
+  expect(r.hande.filter((h) => h[0] === 'valter').length).toBeGreaterThan(1);
+  expect(d.byar.reduce((a, [fran, till]) => a + fran - till, 0)).toBeGreaterThan(60);
 });
 test.each([L, S] as const)('gör hund %i ingenting alls kommer de upp ändå', async (still) => {
   const r = await upp(still === L ? [() => STILLA, dator()] : [dator(), () => STILLA]);

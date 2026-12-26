@@ -395,7 +395,11 @@ export class Sladen {
     if (this.lage !== 'aker') return s;
     const n = this.d.sprickor.findIndex((q) => q.z + q.d / 2 < this.z), q = this.d.sprickor[n];
     if (this.v.typer[i].formaga === 'klibb') {
-      if (!q) return s;
+      // Efter den sista sprickan styr den mot benen, så långt fram som man ser.
+      if (!q) {
+        const ben = this.v.bana.godis.filter((b, m) => !this.v.godis.has(m) && b.z < this.z - 1 && b.z > this.z - 22 && b.z > this.d.hopp.fran[2]).sort((a, b) => b.z - a.z)[0];
+        return ben ? { ...s, x: klam((ben.x - this.x) * 0.9 - this.sida * 0.12, -1, 1) } : s;
+      }
       const mal = [...q.granar].sort((a, b) => Math.abs(a.ramp - this.x) - Math.abs(b.ramp - this.x))[0];
       return { ...s, x: klam((mal.ramp - this.x) * 0.9 - this.sida * 0.12, -1, 1) };
     }
