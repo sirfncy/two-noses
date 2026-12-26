@@ -109,8 +109,8 @@ export function kameran(v: Varld) {
   }
   // Hos pansarödlan ska nosen till vänster och stenen till höger synas samtidigt, och porten bakom.
   if (d.klubba.nu) return { ...ut, hojd: 0.62, titt: 0.6, bort: 6, x: 1.6, z: Math.max(p.z, q.z, d.klubba.d.plats[1]) - 1 };
-  // Hos rovödlorna är hundarna på var sin sida. Kameran står still för varje bur, så att båda, stammen och buren syns.
-  if (d.rov.nu && Math.min(p.z, q.z) < -635) { const n = Math.min(3, d.rov.fangna), z = d.rov.d.stammar[Math.min(2, n)].fran[1]; return { hojd: 0.72, titt: 0.6, bort: 7.5, mer: 34, x: 0, z: n > 2 ? -656.5 : z }; }
+  // Hos rovödlorna är hundarna på var sin sida. Kameran ser ner över gläntan och går fram till nästa bur först när den sista hunden är med.
+  if (d.rov.nu && Math.min(p.z, q.z) < -635) { const n = Math.min(3, d.rov.fangna), z = d.rov.d.stammar[Math.min(2, n)].fran[1]; return { hojd: 0.95, titt: 0.2, bort: 1, mer: 34, x: 0, z: Math.max((n > 2 ? -656.5 : z) - 0.4, Math.max(p.z, q.z) - 4.5) }; }
   // Bredvid tyrannosaurien, så att både den och hundarna får plats.
   if (d.jakt.pagar) return { ...ut, x: 1.1, z: d.jakt.z + (d.jakt.lage === 'reser' ? 1.5 : 0.6) };
   return ut;
