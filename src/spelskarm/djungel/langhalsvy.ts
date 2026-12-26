@@ -3,6 +3,7 @@ import { INST } from '../../installningar';
 import { KLIPPA } from '../../varldar/djungeln';
 import { boll, cyl, farga, ihop, kantad, pa, ring, ror, slump } from '../former';
 import { Samling } from '../kontor/samling';
+import { skarm } from '../kontor/snitt';
 import { mjukdjur } from '../oken/form';
 import { Taktring } from '../oken/taktring';
 import { VEMFARG } from '../ringar';
@@ -126,7 +127,8 @@ export function langhalsarna(s: Scen): Del {
   const S = skallra.d, frukter = S.frukter.map((q, n) => tva.lagg(vy, [
     kantad(pa(farga(new THREE.SphereGeometry(0.62, 18, 12), (_x, y) => (y > 0.3 ? '#8fd0ff' : Math.abs(y) < 0.1 ? '#fff6df' : n > 1 ? '#2f74d6' : '#3f97ee')), 0, 0, 0)), kantad(pa(cyl(0.05, 0.16, 0.34, GRON.mellan, 7), 0, 0.68, 0), 0.7), ...[0, 1, 2, 3].map((i) => kantad(pa(boll(0.2, GRON.gras, 7), Math.sin(i * 1.57) * 0.24, 0.55, Math.cos(i * 1.57) * 0.24, [0.5, i * 1.57, 0], [0.6, 0.3, 1.2]), 0.5)),
   ], ...q));
-  S.frukter.forEach(([x, y, z], n) => fast.stort.lagg(ihop([kantad(ror([[-23, y + 4, z + 1], [-16, y + 5, z + 0.4], [x - 2, y + 4.6, z], [x + 1.6, y + 4.1, z]], 0.26, (a, b, e) => (brus(a, b * 3, e * 3 + n) > 0.55 ? F.barkmork : F.bark), 12, 7)), ...([[-3.6, 0.9], [1.4, 0.42]] as const).map(([u, r], i) => pa(lov(r, i + n * 2, 0.6, undefined, 5), x + u, y + (i ? 4.25 : 5.1), z + 0.2))]), 0, 0, 0));
+  // Går den ena i förväg hamnar grenarna mellan kameran och hundarna. Då öppnas ett titthål i dem.
+  skarm(vy, (S.frukter[0][2] + S.frukter[S.frukter.length - 1][2]) / 2, Math.abs(S.frukter[0][2] - S.frukter[S.frukter.length - 1][2]) + 2, S.frukter.flatMap(([x, y, z], n) => [kantad(ror([[-23, y + 4, z + 1], [-16, y + 5, z + 0.4], [x - 2, y + 4.6, z], [x + 1.6, y + 4.1, z]], 0.26, (a, b, e) => (brus(a, b * 3, e * 3 + n) > 0.55 ? F.barkmork : F.bark), 12, 7)), ...([[-3.6, 0.9], [1.4, 0.42]] as const).map(([u, r], i) => pa(lov(r, i + n * 2, 0.6, undefined, 5), x + u, y + (i ? 4.25 : 5.1), z + 0.2))]));
   const takt = new Taktring(0.86, 'skall');
   vy.rot.add(takt.g);
   const skallknapp = knappover(vy, 'skall', 0, 0, 0, 0.66), pahuvudet = knappover(vy, 'klibb', 0, 0, 0, 0.78);

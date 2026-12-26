@@ -89,7 +89,7 @@ diffuseColor.rgb=f;}`, { huvud: 'uniform vec4 plask;\n', uniformer: u }));
   vy.rot.add(ljus.m);
   const tassar = PLATTOR.z.flatMap((z) => (['skall', 'klibb'] as const).map((vem, i) => new Tassplats(vy, vem, (i ? 1 : -1) * PLATTOR.x, 0.12, z, 'klick', 1.02, 0.01)));
   const knappar = [knappover(vy, 'skall', -1.3, 0, 0, 0.62), knappover(vy, 'klibb', 1.3, 0, 0, 0.62)], upp = knappover(vy, 'klibb', 0, 0, 0, 0.6);
-  const a = new THREE.Vector3(), b = new THREE.Vector3(), lyft = STAMPLAR.z.map((_, n) => +q.fast[n]), sedan = [9, 9, 9];
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), lyft = STAMPLAR.z.map((_, n) => +q.fast[n]), sedan = [9, 9, 9], hojder = [1, 1, 1], hakar = [0.5, 0.5, 0.5];
   return { rita(_, t, dt) {
     if (!nara(vy, PLATTOR.z[0] + 8, PLATTOR.z[1] - 6)) return void ([...tassar].forEach((m) => (m.g.visible = false)), [...knappar, upp].forEach((m) => (m.g.visible = false)), (ljus.m.visible = false));
     const H = vy.v.hundar, L = H[liten], behov = q.klar && vy.v.moment()?.id !== 'jalusin' ? -1 : q.behov;
@@ -99,13 +99,16 @@ diffuseColor.rgb=f;}`, { huvud: 'uniform vec4 plask;\n', uniformer: u }));
       lyft[n] = q.fast[n] && q.forbi[n] ? min(1, lyft[n] + dt * 1.5) : 0;
       // Så länge haken bara håller på nåder sjunker stämpeln och skakar mer och mer.
       const slinter = q.fast[n] && !q.forbi[n] ? q.slinter[n] : 0;
-      const y = -0.12 + q.hojd(n) * STAMPLAR.y - 0.3 * slinter * slinter + sin(t * 34) * 0.035 * slinter + lyft[n] * lyft[n] * (3 - 2 * lyft[n]) * (HOGT - STAMPLAR.y), dar = !q.fast[n] && q.hojd(n) === 1 ? 0 : 1;
+      // Fastnar den på väg ner dras den upp till haken, i stället för att stå där på en gång.
+      hojder[n] = q.fast[n] ? min(1, hojder[n] + dt * 2.6) : q.hojd(n);
+      const y = -0.12 + hojder[n] * STAMPLAR.y - 0.3 * slinter * slinter + sin(t * 34) * 0.035 * slinter + lyft[n] * lyft[n] * (3 - 2 * lyft[n]) * (HOGT - STAMPLAR.y), dar = !q.fast[n] && q.hojd(n) === 1 ? 0 : 1;
       stampel[n].position.set(0, y + (q.hojd(n) === 1 && !q.fast[n] ? sin(t * 26) * 0.015 : 0), z);
       // Där uppe är den borta, så att kameran får plats.
       stampel[n].visible = lyft[n] < 1;
       const drag = sedan[n] < 0.8 ? sin(min(1, sedan[n] / 0.8) * P) : 0;
       ringar[n].position.set(2.5, 2.5 - drag * 1.1 + sin(t * 2 + n) * 0.03 + lyft[n] * lyft[n] * 14, z + 1.15);
-      hake[n].rotation.z = lyft[n] * 1.5 + (1 - lyft[n]) * (q.fast[n] ? 1.1 - slinter * 0.6 : dar ? 0.5 : -0.12) + (sedan[n] < 0.4 ? sin(sedan[n] * 40) * 0.12 : 0);
+      hakar[n] = mot(hakar[n], q.fast[n] ? 1.1 - slinter * 0.6 : dar ? 0.5 : -0.12, 24, dt);
+      hake[n].rotation.z = lyft[n] * 1.5 + (1 - lyft[n]) * hakar[n] + (sedan[n] < 0.4 ? sin(sedan[n] * 40) * 0.12 : 0);
       rep[n].satt(a.copy(ringar[n].position).setY(ringar[n].position.y + 0.42), b.set(2.5, 19, z + 1.15), 0);
     });
     // Vågen reser sig ur bläcket och lägger sig igen när den har kommit en bit.

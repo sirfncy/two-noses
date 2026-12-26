@@ -76,10 +76,11 @@ export function aningar(s: Scen): Del {
   sam.bygg(vy, -435, 850);
   const tradens = utanSkugga(vy.bitar.at(-1)!.g), flock = new Flygare(vy, 7, -395, 850), iSkal = new Stegringar(0.78), iSpar = new Stegringar(0.7 * SPARSKALA);
   vy.rot.add(iSkal.g, iSpar.g);
-  const vantar = { nr: 0, steg: 0, om: 0, tid: 9, lyft: -1, oro: 0, rort: false };
+  const vantar = { nr: 0, steg: 0, om: 0, tid: 9, lyft: -1, trad: 0, oro: 0, rort: false };
   // Den som börjar en bit in i banan ska inte få alla på en gång.
   const mitt = () => (H[0].z + H[1].z) / 2;
   while (vantar.nr < ANINGAR.length && mitt() < ANINGAR[vantar.nr].z - 6) vantar.nr++;
+  vantar.trad = Math.min(vantar.nr, ANINGAR.length - 1);
   /** Ett steg: ju närmare den är, desto tydligare. */
   function steget(nara: number, sida: number) {
     const z = mitt();
@@ -99,6 +100,8 @@ export function aningar(s: Scen): Del {
       v.tid += dt;
       v.oro = mot(v.oro, 0, 0.7, dt);
       if (v.lyft >= 0) v.lyft += dt;
+      // Fåglarna flyger klart även om hundarna springer vidare fort. Sedan sitter de i nästa träd.
+      if (v.lyft >= 5 && v.trad < Math.min(v.nr, ANINGAR.length - 1)) (v.trad = Math.min(v.nr, ANINGAR.length - 1)), (v.lyft = -1);
       tradens.visible &&= aktiv;
       flock.syns(aktiv && v.lyft < 5);
       if (!aktiv) return;
@@ -112,8 +115,8 @@ export function aningar(s: Scen): Del {
           v.steg++;
           v.om = 1.15 - 0.3 * a.nara;
           if (v.steg === 1) knaket(0.3 + 0.6 * a.nara, a.sida * 0.6);
-          if (v.steg === 2) (v.lyft = 0), vingarna(0.3 + 0.6 * a.nara, a.sida * 0.5);
-        } else if (z < a.z - 22 || (z < a.z - 8 && v.tid > 6)) (v.nr++), (v.steg = 0), (v.om = 0), (v.lyft = -1);
+          if (v.steg === 2) (v.lyft = 0), (v.trad = nu), vingarna(0.3 + 0.6 * a.nara, a.sida * 0.5);
+        } else if (z < a.z - 22 || (z < a.z - 8 && v.tid > 6)) (v.nr++), (v.steg = 0), (v.om = 0);
       }
       // Varje steg får träden där den går att luta och svänga tillbaka.
       trad[nu].forEach(({ g }, n) => {
@@ -122,9 +125,9 @@ export function aningar(s: Scen): Del {
       });
       // Fåglarna lyfter ur träden och flyger lågt tvärs över vägen, mitt i bild, bort från det som kommer.
       flock.djur.forEach((_q, n) => {
-        const { g, h } = trad[nu][n % 2], e = Math.max(0, v.lyft - n * 0.09), x = g.position.x + (slump(n, 2) - 0.5) * 2.6, y = g.position.y + h + 1.3 + slump(n, 4) * 0.3, gz = g.position.z + 0.6 + slump(n, 6) * 1.2;
+        const { g, h } = trad[v.trad][n % 2], sida = ANINGAR[v.trad].sida, e = Math.max(0, v.lyft - n * 0.09), x = g.position.x + (slump(n, 2) - 0.5) * 2.6, y = g.position.y + h + 1.3 + slump(n, 4) * 0.3, gz = g.position.z + 0.6 + slump(n, 6) * 1.2;
         if (v.lyft < 0 || !e) flock.stall(n, x, y, gz, slump(n, 7) * 6, 0, v.tid, 1.5);
-        else flock.stall(n, x - a.sida * e * (7.5 + n * 0.5), y + Math.sin(e * 2.4 + n) * 0.5 - mjuk(e, 0, 0.6) * (h - 3.4) + Math.max(0, e - 1.9) ** 2 * 1.5, gz + e * (1.2 - n * 0.5), a.sida * -P * 0.5, 1, v.tid + n, 1.5);
+        else flock.stall(n, x - sida * e * (7.5 + n * 0.5), y + Math.sin(e * 2.4 + n) * 0.5 - mjuk(e, 0, 0.6) * (h - 3.4) + Math.max(0, e - 1.9) ** 2 * 1.5, gz + e * (1.2 - n * 0.5), sida * -P * 0.5, 1, v.tid + n, 1.5);
       });
       // Hundarna stannar upp, spetsar öronen och tittar dit.
       const oro = mjuk(klam(v.oro));

@@ -78,6 +78,8 @@ export function agget(s: Scen): Del {
   const paddor = A.stenar.flatMap((z, n) => [-1, 1].map((q) => { const p = skoldpadda(sak, n * 2 + q); p.g.position.set(q * A.stockar.ut, -1.4, z); vy.rot.add(p.g); return p; }));
   sak.bygg(vy, -412, 90);
   // Tjuvarna: små och nyfikna, tre åt gången som mest.
+  /** Hur långt ut åt sidan varje tjuv var när den blev skrämd. */
+  const skramd = new WeakMap<object, { ut: number; z: number }>();
   const tj = new Samling(0.032), tjuvar = [0, 1, 2, 3].map((n) => { const q = new Springare(smadino(tj, [SKINN.sma2, SKINN.sma3, SKINN.sma][n % 3]), n); vy.rot.add(q.q.g); return q; });
   tj.bygg(vy, -434, 40);
   const knapp = [knappover(vy, 'skall', 0, 0, 0, 0.72), knappover(vy, 'klibb', 0, 0, 0, 0.72)], skallknapp = knappover(vy, 'skall', 0, 0, 0, 0.62);
@@ -143,12 +145,15 @@ export function agget(s: Scen): Del {
         const j = agg.tjuvar[n];
         q.q.g.visible = !!j;
         if (!j) return;
-        const drar = j.lage === 'drar', bort = j.lage === 'flyr' ? mjuk(j.t, 0, 1.1) : j.lage === 'kommer' ? 1 - mjuk(j.t / N.tjuvtid) : 0, sx = ex + j.sida * (1.2 + bort * 9), sz = (drar || j.lage === 'kommer' ? ez : j.z) + (j.lage === 'kommer' ? 0 : 0) + bort * 0.6;
-        q.rita(sx, 0, sz, (j.lage === 'flyr' ? j.sida : -j.sida) * (P / 2), t, dt, j.lage === 'flyr' && j.t < 0.3 ? 0.5 : drar ? Math.abs(Math.sin(t * 13)) * 0.06 : 0);
+        // Den som blir skrämd springer därifrån den är, också om den bara hade hunnit halvvägs. Hundarna bär vid sidan av ägget, därför står tjuvarna utanför dem, där de syns.
+        const drar = j.lage === 'drar', flyr = j.lage === 'flyr', m = skramd.get(j) ?? { ut: 10.2, z: ez + 0.3 };
+        const ut = flyr ? blanda(m.ut, 10.2, mjuk(j.t, 0, 1.1)) : j.lage === 'kommer' ? 2.05 + 8.15 * (1 - mjuk(j.t / N.tjuvtid)) : 2.05, sx = ex + j.sida * ut, sz = flyr ? m.z + 0.6 * mjuk(j.t, 0, 1.1) : ez + 0.3;
+        if (!flyr) skramd.set(j, { ut, z: sz });
+        q.rita(sx, 0, sz, flyr ? j.sida * (P / 2) : Math.atan2(-j.sida * ut, -0.3), t, dt, flyr && j.t < 0.3 ? 0.5 : drar ? Math.abs(Math.sin(t * 13)) * 0.06 : 0);
         if (drar) { q.q.kropp.rotation.x = -0.3 + Math.sin(t * 13) * 0.08; q.q.huvud.rotation.x = 0.5; stallben(q.q.ben[0], q.q.kropp, -0.16, 0, 0.2); stallben(q.q.ben[1], q.q.kropp, 0.16, 0, 0.12); }
       });
       const tjuv = agg.tjuvar.find((q) => q.lage !== 'flyr');
-      skallknapp.g.position.set(ex + (tjuv?.sida ?? 1) * 1.3, 2, ez);
+      skallknapp.g.position.set(ex + (tjuv?.sida ?? 1) * 2.3, 2, ez + 0.3);
       skallknapp.rita(t, dt, !!tjuv, true);
     },
     handelse(_v, h) {

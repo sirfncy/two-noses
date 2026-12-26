@@ -17,7 +17,10 @@ const { sin, cos, abs, atan2, hypot, max, min } = Math, KANT = 5.95, RAM = '#5d6
 /** Allt som står tvärs över banan delar på ett eget titthål, som är så stort att det som de just har farit igenom aldrig står i vägen. De höga väggarna vid starten och i mål har ett eget, och borden var sitt. */
 let oppning: Snitt, malet: Snitt, borden: Snitt[] = [];
 const skarm = (vy: Varldsvy, z: number, d: number, del: G[], y = 0) => skarmen(vy, z, d, y ? del.map((g) => g.translate(0, y, 0)) : del, 0.05, oppning);
-const lutning = (z: number) => atan2(banhojden(z - 0.5) - banhojden(z + 0.5), 1);
+/** Precis förbi kanten på en ramp, eller i steget dit. */
+const overKanten = (z: number) => RAMPER.some((r) => z < r.kant + 0.6 && z > r.kant - 1.5);
+/** Hur mycket vägen lutar. Vid kanten på en ramp räknas bara det som är bakom kanten, annars dyker stolen med nosen före strax innan den hoppar. */
+const lutning = (z: number) => { const r = RAMPER.find((q) => z > q.kant && z - 0.5 <= q.kant), a = r ? r.kant + 0.01 : z - 0.5; return atan2(banhojden(a) - banhojden(a + 1), 1); };
 
 /** En vinkel som pekar åt sidan: hitåt är öppningen. */
 const vinkel = (x: number, y: number, z: number, s: number, h = 1): G[] => [-1, 1].map((q) => pa(brada(0.95 * h, 0.27 * h, 0.05, K.rod), x, y + q * 0.27 * h, z, [0, 0, -q * s * 0.72]));
@@ -253,7 +256,7 @@ function stolen({ vy, k, stor }: Scen) {
   sits.add(vimpel);
   // Den far genom hela banan och är aldrig längre från hundarna än så att den syns. Därför göms den för hand.
   S.bygg(vy, (RACET.start + RACET.mal) / 2, RACET.start - RACET.mal + 30);
-  let ner = 0, vx = 0;
+  let ner = 0, vx = 0, hojd = 0;
   return (t: number, dt: number) => {
     const q = k.race;
     fot.visible = vy.v.hundar.some((h) => abs(h.z - q.z) < 44);
@@ -263,9 +266,12 @@ function stolen({ vy, k, stor }: Scen) {
     vx = mot(vx, q.vx, 8, dt);
     // Stolen luktar sig i kurvorna, och skakar lite när hon bromsar.
     const lut = klam(vx * 0.035, -0.2, 0.2) + (q.lutar[0] + q.lutar[1]) * -0.03, skak = q.bromsar && q.fart > 0.6 ? sin(t * 60) * 0.02 : 0;
-    fot.position.set(q.x + skak, q.y + (iVag && q.fart > 1 ? abs(sin(q.rullat * 2.1)) * 0.02 : 0), q.z);
-    fot.rotation.set(q.fas === 'flyger' ? klam(0.28 - (q.z - h.z) * 0, -0.3, 0.3) * sin(klam((q.y - 1) / 2) * P) : lutning(q.z), q.fas === 'krock' || q.fas === 'mal' || q.fas === 'klar' ? q.vinkel : q.vinkel * 0.7, -lut, 'YXZ');
-    sits.rotation.y = q.fas === 'krock' ? q.vinkel * 0.6 : 0;
+    // I steget när stolen lämnar rampen är marken redan nere på golvet. Den som just har hoppat är aldrig lägre än kanten.
+    hojd = q.fas === 'flyger' && q.y < hojd && overKanten(q.z) ? hojd : q.y;
+    fot.position.set(q.x + skak, hojd + (iVag && q.fart > 1 ? abs(sin(q.rullat * 2.1)) * 0.02 : 0), q.z);
+    fot.rotation.set(q.fas === 'flyger' ? klam(0.28 - (q.z - h.z) * 0, -0.3, 0.3) * sin(klam((hojd - 1) / 2) * P) : lutning(q.z), q.fas === 'krock' ? q.vinkel * 0.5 : q.fas === 'tillbaka' ? 0 : q.fas === 'mal' || q.fas === 'klar' ? q.vinkel : q.vinkel * 0.7, -lut, 'YXZ');
+    // I krocken snurrar sitsen fortare än hjulen, precis lika fort som den lilla som sitter i den. Båda slutar rakt fram.
+    sits.rotation.y = q.fas === 'krock' ? q.vinkel * 0.5 : 0;
     trampa.rotation.x = blanda(-1.42, 0, ner);
     const v = q.fart > 0.3 ? atan2(q.vx, q.fart) : 0;
     rullar.forEach((r) => r.rotation.set(-q.rullat / 0.17, -v, 0, 'YXZ'));
@@ -319,6 +325,7 @@ export function stolsracet(s: Scen): Del {
   for (let i = 0; i < RIV; i++) riv.setMatrixAt(i, o.matrix);
   riv.frustumCulled = false;
   vy.rot.add(riv);
+  const hogst = [0, 0];
   let nr = 0, sist = 0, damm = 0, vid = 0, borta = 0;
   const bort = new THREE.Vector4();
   return { rita(bild, t, dt) {
@@ -353,6 +360,9 @@ export function stolsracet(s: Scen): Del {
       const E = bild.hundar[liten], S = bild.hundar[stor], f = min(1, abs(q.fart) / 6.4), flyger = q.fas === 'flyger';
       E.hallning = flyger ? { luft: true, vy: 2.4 } : { ligger: 0.14 + 0.16 * abs(q.lutar[liten]), fart: 0 };
       S.hallning = flyger ? { luft: true, vy: 2 } : q.fas === 'krock' ? { skakar: klam(1 - q.tid) } : q.fas === 'tillbaka' ? { fart: 1 } : q.fas === 'mal' || q.aker ? { ligger: 0.3 + 0.12 * abs(q.lutar[stor]), fart: 0 } : q.bromsar ? { ligger: 0.42, fart: 0 } : { fart: f, knuffar: f > 0.1 };
+      // Hundarna följer med stolen över kanten, se `hojd` ovan.
+      const kanten = flyger && overKanten(q.z);
+      [E, S].forEach((h, i) => { const p = h.f.g.position; hogst[i] = p.y = kanten ? max(p.y, hogst[i]) : p.y; });
       E.f.g.rotation.z = -q.lutar[liten] * 0.26;
       if (q.aker || q.fas === 'mal') S.f.g.rotation.z = -q.lutar[stor] * 0.24;
       const w = vy;

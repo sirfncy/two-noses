@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { INST } from '../../installningar';
 import { HUNDAR } from '../../karaktarer';
+import { vrid } from '../../regler/kontor/grund';
 import { ROBOT, VAGEN, VAGGAR, type Robotlage } from '../../regler/kontor/roboten';
 import { boll, cyl, dimma, farga, glsl, ihop, lada, malat, malatMaterial, pa, piller, prick, ring, slump, svarv, tiden } from '../former';
 import { manga } from '../gardsdjur';
@@ -149,7 +150,9 @@ export function stadroboten({ vy, k, liten, stor }: Scen): Del {
       // Kroppen: den gungar när den kör, reser sig när den lyssnar, darrar när den tar i och svajar när den är yr.
       const kor = klam(q.fart / 3), yr = q.lage === 'yr' ? mjuk(sedanByt, 0, 0.6) : 0, sover = q.lage === 'sover' ? 1 : 0, tar = q.lage === 'knuffar' ? 1 : 0, varv = q.snurrar > 0 ? (1 - mjuk(1 - q.snurrar / T.snurr)) * P * 2 : 0;
       robot.position.set(q.x, 0, q.z);
-      robot.rotation.y = q.vinkel + varv;
+      // Snurren slutar med nosen mot den som den ska jaga nu.
+      const nasta = q.vem < 0 ? null : H[q.vem as 0 | 1], anmot = q.snurrar > 0 && nasta ? vrid(q.vinkel, Math.atan2(nasta.x - q.x, nasta.z - q.z)) * mjuk(1 - q.snurrar / T.snurr) : 0;
+      robot.rotation.y = q.vinkel + varv + anmot;
       hel.position.y = sin(t * 13) * 0.01 * kor + sin(t * 1.6) * 0.012 * sover + (q.lage === 'lyssnar' ? 0.05 * mjuk(sedanByt, 0, 0.12) : 0) - Math.abs(darr(dunk, 20, 6)) * 0.06;
       hel.rotation.set(0.05 * kor * (1 - tar) - 0.05 * tar + sin(t * 3.1) * 0.05 * yr - (q.lage === 'lyssnar' ? 0.07 : 0), 0, sin(t * 2.4) * 0.07 * yr + sin(t * 31) * 0.006 * tar + sin(t * 9) * 0.008 * kor);
       const snurr = sover ? 0 : q.lage === 'tvattar' ? 22 : q.lage === 'lyssnar' || yr ? 1.5 : 9;

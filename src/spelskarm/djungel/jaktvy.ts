@@ -63,10 +63,12 @@ export function jakt(s: Scen): Del {
   const platser = [new Tassplats(vy, 'skall', D.spar[0], 0, D.start - 1.6), new Tassplats(vy, 'klibb', D.spar[1], 0, D.start - 1.6)];
   const skramd = fagelk.map(() => 9), fallit = D.trad.map(() => 9);
   const R = { x: 0, z: 0, y: 1.15, luta: 0.9, vrid: 0, fas: 0, upp: 0, sida: 0, gap: 0, blund: 0.6, bugar: 0, fran: false, steg: 0 };
+  let hjassa: THREE.Object3D | null = null;
   let sprack = J.lage === 'framme' ? 9 : -1, skak = 0, glod = 0;
   jakten = {
     rex(q, t, dt) {
       const L = J.lage, T = J.tid;
+      hjassa = q.huvud;
       if (!R.fran) (R.fran = true), Object.assign(R, { x: q.g.position.x, z: q.g.position.z }, L === 'framme' ? { x: 1.4, z: D.trad[n0 - 1].z + 4.6, y: 2.2, vrid: P, luta: 0.3 } : {});
       // Vart den ska: ut genom porten och bredvid deras spår, bakom dem i farten, och till sist med hakan på jättens stam.
       const [rx, rz] = J.rexen, res = L === 'reser' ? mjuk(T, 0.2, 1.3) : 1, x0 = R.x, z0 = R.z;
@@ -143,6 +145,13 @@ export function jakt(s: Scen): Del {
       // Hundarna: full fart, öronen bakåt, och en blick bakåt innan det börjar.
       if (J.pagar) for (const n of [0, 1] as const) {
         const hund = bild.hundar[n ? stor : liten], iLuft = J.luft[n] >= 0 || J.lage === 'dyker', springer = J.lage === 'springer';
+        // De som krockade landar uppe på huvudet, mellan taggarna och ögonen, och åker med där tills de hoppar av.
+        if (J.lage === 'bars' && hjassa) {
+          const f = J.tid / N.bars, w = mjuk(f, 0, 0.28) * (1 - mjuk(f, 0.76, 1));
+          hjassa.updateWorldMatrix(true, false);
+          hund.f.g.position.lerp(hjassa.localToWorld(v.set(n ? -0.62 : 0.62, 1.12, n ? 0.05 : 0.3)), w);
+          hund.f.g.position.y += f < 0.5 ? Math.sin(w * P) * 0.8 : 0;
+        }
         hund.hallning = { ...hund.hallning, fart: springer ? 1 : 0, luft: iLuft || (J.lage === 'bars' && J.tid / N.bars < 0.28), vy: H[n ? stor : liten].vy, haller: false, ...(J.lage === 'reser' ? { titta: { sida: 0.2, upp: 0.5 * mjuk(J.tid, 0.8, 1.8) } } : {}) };
       }
       lianer.forEach((q, i) => {

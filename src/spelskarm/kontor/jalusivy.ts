@@ -57,7 +57,7 @@ float v=fract((z+abs(p.x)*.8)/3.);f=mix(f,${glsl('#ffd35c')},smoothstep(.0,.02,v
 
   const hall = new Tassplats(vy, 'klibb', X, 0, HANDTAGET.z + 2.1, 'hall', 1.15, 1.5), start = new Tassplats(vy, 'skall', 0, 0, BAND.z0 + 1.1), kopp = knappover(vy, 'skall', KOPPEN.x, 1.6, KOPPEN.z, 0.6), skall = new Tassplats(vy, 'skall', SPARREN.x + 1.6, 0, SPARREN.z + 0.4, 'klick');
   const a = new THREE.Vector3(), b = new THREE.Vector3();
-  let ner = 0, vinkel = +q.klar;
+  let ner = 0, vinkel = +q.klar, oppen = q.oppen;
   return { rita(_, t, dt) {
     if (!nara(vy, BAND.z0 + 6, SPARREN.z - 4)) return void ((hall.g.visible = start.g.visible = skall.g.visible = false), (kopp.g.visible = false));
     hall.g.visible = start.g.visible = skall.g.visible = true;
@@ -65,8 +65,9 @@ float v=fract((z+abs(p.x)*.8)/3.);f=mix(f,${glsl('#ffd35c')},smoothstep(.0,.02,v
     u.gatt.value = q.stracka % 1260;
     ner = mot(ner, +haller, 14, dt);
     handtag.position.set(X, HANDTAGET.y - 0.45 * ner + (haller ? 0 : sin(t * 2.2) * 0.02), zs + 0.4);
-    // Lamellerna åker upp i lådan en efter en.
-    const skak = q.duns < 0.6 ? darr(q.duns, 40, 7) * 0.12 : 0, hojd = JALUSI.h / LAMELL, upp = q.oppen * (JALUSI.h - 0.1);
+    // Lamellerna åker upp i lådan en efter en. När spärren slår om rullas den upp fort, men aldrig i ett enda ryck.
+    oppen += Math.max(-7 * dt, Math.min(7 * dt, q.oppen - oppen));
+    const skak = q.duns < 0.6 ? darr(q.duns, 40, 7) * 0.12 : 0, hojd = JALUSI.h / LAMELL, upp = oppen * (JALUSI.h - 0.1);
     lameller.forEach((m, i) => { const y = hojd * (i + 0.5) + upp; m.position.set(0, Math.min(y, JALUSI.h + 0.4), zv + skak * sin((y / JALUSI.h) * P)); });
     pennor.forEach((m, i) => { const p = q.pennor[i]; m.visible = p.pa; m.position.set(0, p.y, p.z); m.rotation.set(p.ny < 0.5 ? (0.5 - p.ny) * 5 : 0, 0, p.ny < 0.75 ? sin(p.ny * 26) * 0.05 * (0.75 - p.ny) : 0); });
     rep[0].satt(a.copy(handtag.position).setY(handtag.position.y + 0.55), b.set(...T1), 0);

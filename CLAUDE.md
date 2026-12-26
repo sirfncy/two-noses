@@ -364,6 +364,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Mellan två golv går den bara på det som står i `bro()`, som pappret. Ute i vattnet eller bollhavet går den till närmaste strand, aldrig rakt mot målet.
 - Inget får stå så att det blir en ficka på golvet där en hund får plats men inte kommer ut, det testas för varje decimeter. Inget får heller hänga lägre än en hund är hög, då kilas den fast under kanten. Ett moment där båda ska förbi en vägg är klart precis bakom väggen, annars finns det en remsa där den ena står och väntar.
 - Bilden börjar i `src/spelskarm/kontorvy.ts`, med en `Del` per pussel i `src/spelskarm/kontor/`. `form.ts` har färgerna (`K`) och sakerna längs väggarna, `rum.ts` golven och fönstren, `stamning.ts` ljuset från morgon till skymning.
+- Flyttar eller vrider en regel en hund i ett enda steg, som när röret suger tag i den, glider den dit i bild på 0,2 sekunder (`kontor/mjukhopp.ts`). Det gäller bara korta flyttar, upp till 3,2 m.
 - Mattorna har runda hörn. Den stora i receptionen är också reglernas (musen ser var tassarna är): fråga `mattkant(x, z)` i `kontor/musen.ts`, och hörnens radie är `MATTHORN` där. Andra mattor görs med `rundmatta()` i `form.ts`.
 - Allt som kan komma mellan kameran och en hund byggs med `snittsak()` i `snitt.ts` och tunnas ut i ett titthål med mjuk kant runt hunden. Använd det aldrig på något som hundarna står på, då blir det hål i golvet.
 - `Samling` ritar allt stelt som rör sig i ett ritanrop, `Stel` många likadana saker och `iEtt` i `dockor.ts` hela familjen.

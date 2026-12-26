@@ -28,7 +28,7 @@ export function unge(s: Scen): Del {
   const hatt = solhatt();
   vy.rot.add(hatt);
   const u: Unge = (ungen = { q, hatt, g: q.g, plats: null, hattpa: agg.lage === 'klackt', vinka: 0, hoppa: () => (rider = 0) });
-  const p = new THREE.Vector3(bx, 0, bz), mal = new THREE.Vector3(), v = new THREE.Vector3(), fran = new THREE.Vector3();
+  const p = new THREE.Vector3(bx, 0, bz), mal = new THREE.Vector3(), vart = new THREE.Vector3(), v = new THREE.Vector3(), fran = new THREE.Vector3();
   let yl = 9, vinkel = 0, ylar = 0, skutt = 9, hopp = 0, rider = 0, hoppat = 0;
   let luften: { t: number; tid: number; x: number; y?: number } | null = null, skarm = 0, lavaz = 0, skymt = 0, sida = 2.4;
   const kam = new THREE.Vector3(0, 9, 99);
@@ -91,7 +91,9 @@ export function unge(s: Scen): Del {
             luften.t += dt;
             const e = klam(luften.t / luften.tid);
             const hoj = vattnet(luften.x, sist.z + 0.5) ? FLODYTA + 0.09 : sist.y;
-            mal.set(luften.x, fast2 ? hoj : luften.y ?? hoj, flott ? klam(sist.z + 0.5, d.lava.z - 1.5, d.lava.z + 1.5) : sist.z + 0.5);
+            // Hundarna flyttar sig medan den seglar. Byter den hund att följa svänger den dit, i stället för att hoppa.
+            vart.set(luften.x, fast2 ? hoj : luften.y ?? hoj, flott ? klam(sist.z + 0.5, d.lava.z - 1.5, d.lava.z + 1.5) : sist.z + 0.5);
+            mal.lerp(vart, luften.t <= dt ? 1 : Math.min(1, dt * 7));
             if (fast2) luften.y = hoj;
             p.lerpVectors(fran, mal, e);
             p.y = blanda(fran.y, mal.y, mjuk(e, 0, 0.5)) + Math.sin(e ** 0.7 * P) * (1.3 + luften.tid * 0.9);

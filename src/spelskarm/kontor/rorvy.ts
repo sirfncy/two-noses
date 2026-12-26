@@ -59,12 +59,12 @@ export function rorposten({ vy, pensel, k, liten, stor }: Scen): Del {
   // ---------- Fläkten på muren: ratten som den lilla springer på, axeln, kuggarna och propellern bakom galler ----------
   const FX = -1.25, FY = H + 1.05, FZ = Z - 0.1;
   pensel.stort(Z,
-    pa(lada(4.6, 0.16, 2, '#4d9fb4', 0.07), -0.4, H + 0.06, Z), pa(cyl(0.3, 0.36, 0.2, K.mork, 20), RATT.x, H + 0.2, RATT.z),
     // Stagen som håller rören uppe. De sitter i väggarna, som är 9,4 m höga, och sträcker sig upp till de rör som ligger högre.
     ...([[-13.8, 9.2, -160, -10.55, 11.4, -160], [-13.8, 8.3, -166, -10.8, 8.2, -166], [13.8, 9.2, -160, 10.75, 10.8, -160], [13.8, 9.2, -166, 11.05, 9.85, -166]] as const).map(([x, y, z, x2, y2, z2]) => ror([[x, y, z], [(x + x2) / 2, (y + y2) / 2 + 0.05, (z + z2) / 2], [x2, y2, z2]], 0.09, STAL, 8, 8)));
-  // Kameran ser över muren när de har landat på andra sidan. Därför tunnas fläkten ut framför dem.
+  // Kameran ser över muren när de har landat på andra sidan. Därför tunnas allt som står på den ut framför dem: fläkten, skivan den står på, ratten och kuggarna.
   const flakt = new Samling(0.045);
   flakt.lagg(vy, [
+    pa(lada(4.6, 0.16, 2, '#4d9fb4', 0.07), -0.4, H + 0.06, Z), pa(cyl(0.3, 0.36, 0.2, K.mork, 20), RATT.x, H + 0.2, RATT.z),
     pa(ring(0.86, 0.2, '#f6fafb', P * 2, [12, 36]), FX, FY, FZ + 0.1), pa(cyl(0.86, 0.86, 0.5, '#31566a', 32), FX, FY, FZ - 0.25, [P / 2, 0, 0]), pa(lada(1.3, 0.4, 0.9, '#f6fafb', 0.12), FX, H + 0.22, FZ),
     ...[0, 1, 2].map((i) => pa(piller(0.03, 1.62, STAL), FX, FY, FZ + 0.32, [0, 0, (i * P) / 3])),
     // Luften går från fläkten in i den storas rör.
@@ -72,10 +72,10 @@ export function rorposten({ vy, pensel, k, liten, stor }: Scen): Del {
     // Ventilen som pyser.
     pa(cyl(0.11, 0.11, 0.5, MASSING, 14), FX - 0.35, FY + 0.95, FZ - 0.2), pa(cyl(0.2, 0.2, 0.1, MASSING, 16), FX - 0.35, FY + 1.2, FZ - 0.2),
   ], 0, 0, 0);
-  const ratten = S.lagg(vy, [skiva(RATT.r, 0.16, VEMFARG.skall, 40), pa(cyl(0.7, 0.7, 0.05, '#e8f3fc', 34), 0, 0.17, 0), ...Array.from({ length: 12 }, (_, i) => { const v = (i / 12) * P * 2; return stall(lada(0.1, 0.05, 0.34, '#ffffff', 0.02), sin(v) * 0.8, 0.18, cos(v) * 0.8, v); })], RATT.x, RATT.y - 0.18, RATT.z);
+  const ratten = flakt.lagg(vy, [skiva(RATT.r, 0.16, VEMFARG.skall, 40), pa(cyl(0.7, 0.7, 0.05, '#e8f3fc', 34), 0, 0.17, 0), ...Array.from({ length: 12 }, (_, i) => { const v = (i / 12) * P * 2; return stall(lada(0.1, 0.05, 0.34, '#ffffff', 0.02), sin(v) * 0.8, 0.18, cos(v) * 0.8, v); })], RATT.x, RATT.y - 0.18, RATT.z);
   const propeller = flakt.lagg(vy, [pa(boll(0.17, MASSING, 14), 0, 0, 0.1), ...[0, 1, 2, 3].map((i) => pa(boll(0.3, i % 2 ? '#ffffff' : '#a6dff0', 12), cos((i * P) / 2) * 0.42, sin((i * P) / 2) * 0.42, 0, [0.35, 0, (i * P) / 2], [1.25, 0.62, 0.16]))], FX, FY, FZ + 0.14);
   // Remmen mellan ratten och fläkten är två kugghjul som griper i varandra.
-  const kuggar = [0.34, 0.34].map((r, i) => S.lagg(vy, [cyl(r, r, 0.12, i ? STAL : MASSING, 20), ...Array.from({ length: 10 }, (_, j) => stall(lada(0.13, 0.12, 0.12, i ? STAL : MASSING, 0.03), sin((j * P) / 5) * r, 0, cos((j * P) / 5) * r, (j * P) / 5))], i ? -0.42 : RATT.x - 0.36, H + 0.24, Z + 0.86));
+  const kuggar = [0.34, 0.34].map((r, i) => flakt.lagg(vy, [cyl(r, r, 0.12, i ? STAL : MASSING, 20), ...Array.from({ length: 10 }, (_, j) => stall(lada(0.13, 0.12, 0.12, i ? STAL : MASSING, 0.03), sin((j * P) / 5) * r, 0, cos((j * P) / 5) * r, (j * P) / 5))], i ? -0.42 : RATT.x - 0.36, H + 0.24, Z + 0.86));
   // ---------- Mätaren på murens framsida ----------
   const MX = 0.15, MY = 2, MZ = FRAM + 0.24;
   pensel.stort(FRAM, pa(cyl(0.98, 0.98, 0.2, MASSING, 40), MX, MY, MZ, [P / 2, 0, 0]), pa(cyl(0.86, 0.86, 0.05, '#fffaf0', 40), MX, MY, MZ + 0.11, [P / 2, 0, 0]),

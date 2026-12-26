@@ -12,6 +12,8 @@ import { motkameran } from './langhalsvy';
 import { mossten, P, type G } from './vaxter';
 
 const N = INST.dino.ritt;
+/** När den missade stocken når vattnet, räknat i tiden från ringen till händelsen. */
+const VID_YTAN = 1.143;
 /** En stock på längden: bark runt om och årsringar i ändarna. */
 export function stocken(r: number, l: number, fro = 0): G {
   const g = farga(new THREE.CylinderGeometry(r, r * 0.94, l, 14, 3), (x, y, z) => (Math.abs(y) > l / 2 - 0.01 ? (Math.sin(Math.hypot(x, z) * 26) > 0.2 ? '#f0cd93' : '#d8a868') : brus(Math.atan2(z, x) * 3 + fro, y * 0.7, fro) > 0.56 ? F.barkmork : brus(x * 2 + fro, y * 0.9, z * 2) > 0.66 ? '#8fb551' : F.bark));
@@ -62,6 +64,8 @@ export function ritten(s: Scen): Del {
   const stenar = R.galopp.hinder.map((h, k) => (h.typ === 'sten' ? [0, 1, 2, 3].map((n) => saker.lagg(vy, [mossten(n ? 0.72 : 1.25, n ? 1.2 : 2.1, k * 4 + n).translate(0, n ? -0.6 : -1.05, 0)], XS, 0, h.z)) : []));
   /** Hur länge varje stock har väntat i sin hållare, i sekunder. */
   const vantat = broar.map((b) => b.map(() => 9));
+  /** Hur stocken låg i luften när långhalsen fick tag i den. */
+  const tagna = broar.map((b) => b.map(() => ({ p: new THREE.Vector3(XL + 1.2, 6.1, R.start), r: new THREE.Vector3(0.2, 0.97, P) })));
   const kast = R.galopp.hinder.map((h, k) => (h.typ === 'ravin' ? [0, 1, 2, 3].map((n) => saker.lagg(vy, stocken(0.5, 4.3, k * 5 + n), 0, 0, h.z)) : []));
   saker.bygg(vy, (R.start + R.galopp.till) / 2, Math.abs(R.galopp.till - R.start) + 10);
   R.hinder.forEach((h, k) => {
@@ -114,12 +118,15 @@ export function ritten(s: Scen): Del {
           // Halsen sträcker sig efter stocken i luften, eller ner efter den som ligger.
           let hx = Math.sin(t * 0.8) * 0.25 * (1 - k), hy = 4.5 + upp * 1.4 + Math.sin(t * 1.5) * 0.05, hz = 2.5, nick = 0.05;
           if (st) { const f2 = klam(st.t / st.rattTid); (hy = blanda(4.5, 5.2, mjuk(f2))), (nick = -0.55 * mjuk(f2, 0.2, 1)), (hx = 0.9 * mjuk(f2, 0.2, 1)); }
+          const miss = ritt.stockar.find((a) => a.lage === 'plums'), e2 = miss ? miss.t - miss.tid : 0;
+          // Missade den tittar den ner i vattnet och skakar på huvudet.
+          if (miss && !st) (hx = -0.5), (hy = 3.3), (hz = 3), (nick = 0.62);
           if (lagg) { const w = v0.copy(lagg).sub(q.g.position).applyAxisAngle(OPP, -v); hx = klam(w.x, -4.6, 4.6) * 0.86; hz = Math.max(1.6, w.z * 0.9 - 0.4); hy = Math.max(1.4, w.y + 1.1); nick = 0.55; }
           if (galopp && ritt.gjorde[0] < 0.5) { const f3 = Math.sin((ritt.gjorde[0] / 0.5) * P); hx -= 1.6 * f3; hy -= 1.5 * f3; hz += 0.8 * f3; nick = 0.5 * f3; }
           if (klar) { const e = mjuk(ritt.tid, 3, 4.6); hy = blanda(hy, 4.9, e); nick = -0.1 * e; }
           const p = q.huvud.position;
           p.set(mot(p.x, hx, 9, dt), mot(p.y || hy, hy, 9, dt), mot(p.z || hz, hz, 9, dt));
-          q.huvud.rotation.set(mot(q.huvud.rotation.x, nick, 9, dt), Math.atan2(p.x, 3.4) * 0.8, 0);
+          q.huvud.rotation.set(mot(q.huvud.rotation.x, nick, 9, dt), Math.atan2(p.x, 3.4) * 0.8 + (miss ? Math.sin(e2 * 15) * 0.32 * mjuk(e2, 0.25, 0.45) * (1 - mjuk(e2, 0.8, 1)) : 0), 0);
           bage(q.hals!, [0, 1.9 + upp, 1.1], [0, 1.2, 0.5], [p.x * 0.96, p.y - 0.12, p.z - 0.12], [-p.x * 0.18, -0.5, -0.9], (u) => 0.42 - 0.18 * u);
           bage(q.svans!, [0, 1.5 + upp, -1.4], [0, -0.1, -0.8], [sv * 1.4, 1.05 + upp, -3.8], [0, 0.2, 0.8], (u) => 0.38 * (1 - u) + 0.05);
         }
@@ -154,7 +161,7 @@ export function ritten(s: Scen): Del {
       const { z } = h;
       if (h.typ === 'dino:duns' || h.typ === 'dino:krossar' || h.typ === 'dino:snubblar') vy.puff(XS, 1.1, z, '#d8c3a4', 14, 5);
       if (h.typ === 'dino:igropen') vy.puff(XL, 0.1, z, '#c7a782', 14, 4);
-      if (h.typ === 'dino:stockplums' || h.typ === 'dino:plaskar') for (const x of h.typ === 'dino:plaskar' ? [XL, XS] : [XL + 1]) vy.puff(x, -0.4, z, '#d8f4ee', 14, 5);
+      if (h.typ === 'dino:plaskar') for (const x of [XL, XS]) vy.puff(x, -0.4, z, '#d8f4ee', 14, 5);
       if (h.typ === 'dino:krossar') { const k = R.galopp.hinder.findIndex((q) => Math.abs(q.z - z) < 0.5); if (k >= 0) roj[k] = 0; }
       if (h.typ === 'dino:kastar' || h.typ === 'dino:snapp' || h.typ === 'dino:fangad') snapp[0] = 0;
       if (h.typ === 'dino:stangar' || h.typ === 'dino:krossar') snapp[1] = 0;
@@ -177,19 +184,19 @@ export function ritten(s: Scen): Del {
         }
         const y1 = antal > 1 ? -0.44 : -0.68;
         if (ritt.lagda[k] > n) { q.position.set(mal, y1, h.ravin); q.rotation.set(0, 0, n); return; }
-        if (st?.lage === 'flyger') {
-          const u = st.t / st.rattTid;
-          q.position.set(blanda(XS, XL + 1.2, u), 0.7 + 5.4 * (1 - (2.1 * (Math.min(u, 1.35) - 0.62) / 1.24) ** 2 * 0.9 + 0.12), blanda(h.z, h.fanga - 1.4, Math.min(1, u)));
-          q.rotation.set(0.2, 1.57 - u * 0.6, u * P * 3);
+        // I luften möter stocken ringen precis när det är dags att snappa. Missas den far den förbi framför nosen, ner i vattnet.
+        const luft = st?.lage === 'flyger' ? st : plums, tagen = tagna[k][n];
+        if (luft) {
+          const u = Math.min(1, luft.t / luft.rattTid), over = Math.max(0, luft.t - luft.rattTid), p = over / (luft.tid - luft.rattTid), blott = over - (luft.tid - luft.rattTid) * VID_YTAN;
+          q.position.set(blanda(XS, XL + 1.2, u) - Math.min(1, p) ** 2, u < 1 ? 0.7 + 5.4 * u + 8.8 * u * (1 - u) : blott > 0 ? blanda(-0.3, -2.8, mjuk(blott, 0.12, 0.7)) + darr(blott, 11, 4) * 0.35 : 6.1 - 4.9 * p * p, blanda(blanda(h.z, h.fanga - 1.4, u), h.ravin - 0.4, Math.min(1, p)));
+          q.rotation.set(0.2, 1.57 - u * 0.6 + Math.min(1, p) * 0.5, u * P * 3 + Math.min(p, VID_YTAN) * 1.6 + mjuk(blott, 0, 0.7) * 0.5);
+          if (plums) { vantat[k][n] = 0; if (blott >= 0 && blott - dt < 0) for (const x of [-1.6, 0, 1.6]) vy.puff(q.position.x + x, -0.3, h.ravin - 0.4, '#d8f4ee', 9, 6); }
+          else tagen.p.copy(q.position), tagen.r.set(q.rotation.x, q.rotation.y, q.rotation.z % (P * 2));
         } else if (st) {
-          const e = mjuk(st.l);
-          q.position.set(blanda(XL + 1.2, mal, e), blanda(6.1, y1, e) + Math.sin(e * P) * 0.6, blanda(h.fanga - 1.4, h.ravin, e));
-          q.rotation.set(0, blanda(0.97, 0, e), n * e);
-        } else if (plums) {
-          vantat[k][n] = 0;
-          const e = plums.t - plums.tid;
-          q.position.set(XL + 1.4 - e * 2, Math.max(-2.6, 2.4 - e * e * 9), h.ravin - 0.4);
-          q.rotation.set(0.3, 1 + e * 3, e * 5);
+          // Den tar stocken där den är just då, och lägger ner den.
+          const e = mjuk(st.l), { p, r } = tagen;
+          q.position.set(blanda(p.x, mal, e), blanda(p.y, y1, e) + Math.sin(e * P) * 0.6, blanda(p.z, h.ravin, e));
+          q.rotation.set(blanda(r.x, 0, e), blanda(r.y, 0, e), blanda(r.z, n, e));
         } else {
           // Nästa stock väntar i hållaren.
           const fore = ritt.lagda[k] + ritt.stockar.filter((a) => a.n === k && a.lage !== 'plums').length, plats = n - fore;

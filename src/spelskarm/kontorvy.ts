@@ -4,6 +4,7 @@ import type { Kapitelvy } from './kapitelvy';
 import { blacket } from './kontor/blacketvy';
 import { akvariet } from './kontor/bubbelvy';
 import type { Del, Scen } from './kontor/del';
+import { Mjukhopp } from './kontor/mjukhopp';
 import { dammen } from './kontor/dammen';
 import { dominon } from './kontor/dominovy';
 import { sistaDorren } from './kontor/dorrvy';
@@ -40,7 +41,7 @@ import { trappan } from './kontor/trappvy';
 import { tryggt } from './tryggt';
 
 /** Kapitel 10 i bild och ljud: entrén, kontorslandskapet, glashissen och den sista dörren. Delarna ligger i `src/spelskarm/kontor/`. */
-let delar: Del[] = [], slutet: Slutet | null = null;
+let delar: Del[] = [], slutet: Slutet | null = null, mjukhopp = new Mjukhopp();
 const [a, b] = [new THREE.Vector3(), new THREE.Vector3()];
 
 export const kontorvy: Kapitelvy = {
@@ -51,6 +52,7 @@ export const kontorvy: Kapitelvy = {
     rummet(vy, bana, pensel);
     delar = [musen(s), ...entren(s), papegojan(s), dammen(s), halslagaren(s), hamstern(s), lamporna(s), kaffet(s), kopian(s), krafterna(s), akvariet(s), rorposten(s), pappret(s), flakten(s), planet(s), hallen(s), garden(s), hissen(s), dominon(s), robotrummen(s), stadroboten(s), blacket(s), jalusin(s), stolsracet(s), trappan(s), sistaDorren(s), laset(s), kungkatten(s)];
     slutet = new Slutet(vy);
+    mjukhopp = new Mjukhopp();
   },
   // Allt ritas av kapitlets egna filer. Blocken är bara kroppar.
   block: () => true,
@@ -73,6 +75,7 @@ export const kontorvy: Kapitelvy = {
     titta(a.copy(x).setY(x.y + 0.45), b.copy(y).setY(y.y + 0.65));
     for (const h of bild.hundar) h.hallning = {};
     delar.forEach((d) => tryggt(d, () => d.rita?.(bild, t, dt)));
+    if (!film.nu) mjukhopp.rita(bild.hundar, dt);
     film.nu?.efter(vy, bild, t, dt);
   },
 };

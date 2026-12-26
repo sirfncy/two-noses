@@ -109,27 +109,35 @@ export function flygodlorna(s: Scen): Del {
   const knappar = (['skall', 'klibb'] as const).map((v) => knappover(vy, v, 0, 0, 0, 0.72)), ringar = (['skall', 'klibb'] as const).map((v) => { const q = new Taktring(0.62, v); q.g.rotation.x = P / 2; q.g.renderOrder = 8; vy.rot.add(q.g); return q; }), sitt = (['skall', 'klibb'] as const).map((v, n) => knappover(vy, v, D.sitt[n][0], 2.9, D.sitt[n][2], 0.72));
   const mun = [new THREE.Vector3(), new THREE.Vector3()], p = Array.from({ length: 13 }, () => new THREE.Vector3()), hang = new THREE.Vector3(), v = new THREE.Vector3(), lut = [0, 0], vinge = [0, 0], fel = [0, 0];
   let traff = 0, mums = 0, ungenMed = false;
+  /** Hur långt runt stenen lianen ligger, och var stenen är. Far stenen iväg rätar den ut sig, i stället för att byta plats på en gång. */
+  let runt = 0, stenz = 0, slappt = 9;
+  const sist = frukter.map(() => new THREE.Vector3(D.bo[0], 1.9, D.bo[1]));
   /** Lianens punkter just nu. Var och en räknas ut ur vad reglerna säger, så att den aldrig hoppar. */
-  function lianen(t: number) {
+  function lianen(t: number, dt: number) {
     const [a, b] = mun, q = R.hinder;
     if (R.bada) {
-      const bort = a.distanceTo(b), svacka = Math.sqrt(Math.max(0, (N.spand * 1.12) ** 2 - bort * bort)) * 0.45 + 0.08, runt = q?.typ === 'sten' ? mjuk(R.hakad) : 0, stolpe = R.fastnat > 0 && q ? Math.sin(klam(R.fastnat / N.fastnar) * P) : 0;
+      const bort = a.distanceTo(b), svacka = Math.sqrt(Math.max(0, (N.spand * 1.12) ** 2 - bort * bort)) * 0.45 + 0.08, stolpe = R.fastnat > 0 && q ? Math.sin(klam(R.fastnat / N.fastnar) * P) : 0;
+      if (q?.typ === 'sten' && R.hakad > 0) stenz = q.z;
+      runt = Math.max(q?.typ === 'sten' ? mjuk(R.hakad) : 0, runt - dt * 4.5);
+      slappt = 0;
       p.forEach((u, i) => {
         const f = i / 12;
         u.lerpVectors(a, b, f).y -= 4 * svacka * f * (1 - f) * (1 - runt);
         if (stolpe) u.z = blanda(u.z, Math.max(u.z, q!.z + 1), stolpe * Math.sin(f * P));
         // Runt stenen: från den enas mun, bakom den och fram till den andras.
-        if (runt && q) { const w = (f - 0.5) * 3.5, r = Math.min(1, Math.min(f, 1 - f) * 6); v.set(Math.sin(w) * 3.6, 6.1 + Math.sin(t * 2) * 0.02, q.z - Math.cos(w) * 3.5 + Math.sin((R.rycker / N.rycker) * P) * 0.5); u.lerp(v, runt * r); }
+        if (runt) { const w = (f - 0.5) * 3.5, r = Math.min(1, Math.min(f, 1 - f) * 6); v.set(Math.sin(w) * 3.6, 6.1 + Math.sin(t * 2) * 0.02, stenz - Math.cos(w) * 3.5 + Math.sin((R.rycker / N.rycker) * P) * 0.5); u.lerp(v, runt * r); }
       });
-      hang.copy(b).lerp(a, 0.5);
       return;
     }
     // Den ena håller och resten hänger ner från hennes mun, tills den kastas över i en båge.
     const n = R.haller[0] ? 0 : 1, m = mun[n], c = mun[n ? 0 : 1], sida = n ? -1 : 1, f = R.kast < 0 ? 0 : klam(R.kast / R.kasttid, 0, 1.25);
     v.set(m.x + sida * (0.7 + Math.sin(t * 2.4) * 0.45), m.y - 3.5, m.z + 0.9 + Math.sin(t * 1.9) * 0.2);
     if (f > 0) v.lerp(c, f), (v.y += Math.sin(Math.min(1, f) * P) * 1.5 + (f > 1 ? -(f - 1) * 8 : 0));
-    hang.lerp(v, 0.35 + 0.65 * mjuk(f, 0, 0.12));
-    p.forEach((u, i) => { const g = i / 12; u.lerpVectors(m, hang, g); u.y -= Math.sin(g * P) * 0.9 * (R.kast < 0 ? 0.15 : 1 - Math.min(1, f) * 0.7); });
+    // Den lösa änden börjar i munnen som släppte, och svingar ner därifrån.
+    if (!slappt) hang.copy(c);
+    slappt += dt;
+    hang.lerp(v, blanda(0.06, 0.35, mjuk(slappt, 0, 0.6)) + 0.65 * mjuk(f, 0, 0.12));
+    p.forEach((u, i) => { const g = (n ? 12 - i : i) / 12; u.lerpVectors(m, hang, g); u.y -= Math.sin(g * P) * 0.9 * (R.kast < 0 ? 0.15 : 1 - Math.min(1, f) * 0.7); });
   }
   return {
     rita(bild, t, dt) {
@@ -164,7 +172,7 @@ export function flygodlorna(s: Scen): Del {
       // Ungen hoppar upp bakom den stora och åker med.
       const med = flyger || (R.lage === 'vantar' && R.pa[1]);
       if (ungen && med !== ungenMed) (ungenMed = med), ungen.hoppa(), (ungen.plats = med ? (ut) => (odlor[1].g.localToWorld(ut.set(0, 0.02, -1.2)), P + lut[1] * 0.2) : null);
-      lianen(t);
+      lianen(t, dt);
       rep.borja();
       if (R.lage !== 'klar') for (let i = 0; i < 12; i++) rep.lagg(p[i], p[i + 1], 0);
       rep.klar();
@@ -173,10 +181,12 @@ export function flygodlorna(s: Scen): Del {
         const r = R.rojt[q.k];
         if (r !== 1) return void (q.m.position.copy(q.fran), (q.m.position.x += Math.sin(t * 1.4 + n) * 0.05), q.m.rotation.set(0, n, Math.sin(t * 1.4 + n) * 0.06), q.m.scale.setScalar(1 + (nu === q.q ? 0.08 + Math.sin(t * 5) * 0.05 : 0)));
         q.tagen += dt;
-        const f = 0.34 + (hanger++ % 4) * 0.11, k = Math.min(11, Math.floor(f * 12)), fall = mjuk(klam(q.tagen / 0.35)), ibo = R.lage === 'klar' ? mjuk(klam((mums - n * 0.18) / 0.6)) : 0;
+        const f = 0.34 + (hanger++ % 4) * 0.11, k = Math.min(11, Math.floor(f * 12)), fall = mjuk(klam(q.tagen / 0.35)), ibo = R.lage === 'klar' ? mjuk(klam((mums - n * 0.09) / 0.65)) : 0;
         v.lerpVectors(p[k], p[k + 1], f * 12 - k).y -= 0.3;
         q.m.position.lerpVectors(q.fran, v, fall);
-        if (R.lage === 'klar') q.m.position.set(D.bo[0] + Math.cos(n * 1.7) * 0.5, 0.52 + Math.sin(ibo * P) * 1.2 + (1 - ibo) * 1.4, D.bo[1] + Math.sin(n * 1.7) * 0.5);
+        // Framme kastas frukterna från lianen ner i boet, en efter en.
+        if (R.lage === 'klar') q.m.position.set(D.bo[0] + Math.cos(n * 1.7) * 0.5, 0.52, D.bo[1] + Math.sin(n * 1.7) * 0.5).lerp(sist[n], 1 - ibo).y += Math.sin(ibo * P) * 1.6;
+        else sist[n].copy(q.m.position);
         q.m.rotation.set(0, n, Math.sin(t * 3 + n) * 0.2 * (1 - ibo));
         q.m.scale.setScalar(0.85);
       });
