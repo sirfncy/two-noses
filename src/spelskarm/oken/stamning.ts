@@ -118,13 +118,28 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
 type Lage = [z: number, hojd: number, titt: number, bort: number, mer: number];
 const LAGEN: Lage[] = [
   [12, 0.44, 2.3, 0.5, 34], [3, 0.5, 1.7, 0.8, 30], [-6, 0.74, 0.3, 3.2, 20], [-38, 0.74, 0.3, 3.2, 20], [-43, 0.36, 4, 3, 26], [-49, 0.36, 4, 3, 36], [-55, 0.5, 1.8, 1.5, 40], [-78, 0.52, 1.6, 1.5, 34], [-86, 0.38, 3.8, 2.5, 30], [-95, 0.4, 3.4, 2, 24], [-101.5, 0.66, 0.6, 0.6, 12], [-170, 0.66, 0.6, 0.6, 12], [-181, 0.52, 1.8, 1.5, 28], [-190, 0.62, 0.9, 1.5, 26],
-  [-228, 0.62, 0.9, 1.5, 24], [-240, 0.64, 0.9, 1.9, 14], [-258, 0.64, 0.9, 1.9, 14], [-274, 0.6, 1.2, 2, 26], [-283, 0.78, 0.2, 3.6, 22], [-303, 0.78, 0.2, 3.6, 22], [-309, 0.52, 3, 5.5, 26], [-315, 0.52, 3, 5.5, 26], [-326, 0.56, 2.2, 1, 22], [-338, 0.66, 0.6, 0, 8], [-353, 0.6, 2, 3.5, 8], [-369, 0.6, 1.4, 1, 6], [-378, 0.66, 0.6, 0, 4], [-385, 0.6, 1.2, 1.5, 8], [-393, 0.44, 4.4, 6, 16], [-399, 0.44, 4.4, 6, 16], [-406, 0.6, 1.2, 1.5, 6], [-430, 0.66, 0.6, 0, 4], [-442, 0.66, 0.6, 0, 4], [-450, 0.36, 2.6, 2, 40],
+  [-228, 0.62, 0.9, 1.5, 24], [-240, 0.64, 0.9, 1.9, 14], [-258, 0.64, 0.9, 1.9, 14], [-273, 0.6, 1.2, 2, 26], [-277, 0.95, 0.2, 3, 22], [-281, 0.95, 0.2, 3, 22], [-285, 0.78, 0.2, 3.6, 22], [-303, 0.78, 0.2, 3.6, 22], [-309, 0.52, 3, 5.5, 26], [-315, 0.52, 3, 5.5, 26], [-326, 0.56, 2.2, 1, 22], [-338, 0.66, 0.6, 0, 8], [-353, 0.6, 2, 3.5, 8], [-369, 0.6, 1.4, 1, 6], [-378, 0.66, 0.6, 0, 4], [-385, 0.6, 1.2, 1.5, 8], [-393, 0.44, 4.4, 6, 16], [-399, 0.44, 4.4, 6, 16], [-406, 0.6, 1.2, 1.5, 6], [-430, 0.66, 0.6, 0, 4], [-442, 0.66, 0.6, 0, 4], [-450, 0.36, 2.6, 2, 40],
 ];
 function laget(z: number) {
   let i = 0;
   while (i < LAGEN.length - 2 && z < LAGEN[i + 1][0]) i++;
   const [a, b] = [LAGEN[i], LAGEN[i + 1]], f = klam((a[0] - z) / (a[0] - b[0]));
   return (n: 1 | 2 | 3 | 4) => a[n] + (b[n] - a[n]) * f;
+}
+const PORTEN = -46, PORTEN_R = 8;
+const HOJD = 0.2, TITT = 2, HALV = Math.tan(Math.PI / 10);
+/**
+ * Bilden i timglaset är en ruta som precis rymmer båda hundarna, avsatsen som den lilla ska upp på och repet som den stora håller i. Den följer med uppåt,
+ * så att sanden längst ner hamnar utanför och hundarna är stora hela vägen. Till vänster finns det luft, för där kan rutan med QR-koden ligga. När glaset snurrar rymmer den nästan hela hjulet.
+ */
+function glasrutan(v: Varld, r: number) {
+  const [p, q] = v.hundar, { glas } = iOknen(v), { vaningar, handtag } = glas.d, smal = typeof innerWidth === 'number' ? innerWidth / innerHeight : 16 / 9, w = (a: number, b: number) => a + (b - a) * r;
+  const tak = vaningar[Math.min(glas.vaning, vaningar.length - 1)], x0 = Math.min(p.x, q.x, glas.avsats(Math.min(glas.vaning, vaningar.length - 1))[0]) - 2.2, x1 = Math.max(p.x, q.x, 3) + 1.5;
+  const y0 = Math.min(p.y, q.y) - 1.2, y1 = Math.max(p.y + 2, q.y + 2, glas.uppe ? handtag[0][1] + 1.8 : tak + 3);
+  const bort = w(Math.max((y1 - y0) / 2, (x1 - x0) / 2 / smal, 3.4) / HALV, Math.max(28, 23.4 / 2 / HALV / smal));
+  // Var kameran siktar i glaset när den står så långt bort, se `folj` i vy.ts.
+  const k = bort / (bort + 3.2), lyft = bort * HOJD + (0.9 + TITT - bort * HOJD) * k, isar = Math.max(0, Math.hypot(p.x - q.x, (p.z - q.z) * 1.5) - 6) * 0.75;
+  return { x: w((x0 + x1) / 2, 0) / (0.85 + 0.15 * k), y: w(y0, 8.4) + bort * HALV - lyft, bort: bort / Math.max(1, 1.35 / smal) - 12.5 - isar };
 }
 /** Hur långt bilden har kommit i sina långsamma åkningar. De följer reglernas steg, så att farten är densamma på alla skärmar. */
 let langsamt = 0, iGlaset = 0, runt = 0, vidGallret = 0, vidVakten = 0, uppfor = 0, sist = 0;
@@ -136,6 +151,12 @@ export function kameran(v: Varld) {
   sist = v.stegNr;
   langsamt = mot(langsamt, k, 1.8);
   const ut = { hojd: m(1), titt: m(2) + langsamt * 2.1, bort: m(3) + langsamt * 3.6, mer: m(4) + langsamt * 3 };
+  // Framför solporten tittar kameran lågt och uppåt. Kommer någon för nära tittar den ner så mycket att tassarna är kvar i bilden.
+  const mitt = (p.z + q.z) / 2, nara = Math.abs(mitt - PORTEN) < PORTEN_R ? Math.min(1, (PORTEN_R - Math.abs(mitt - PORTEN)) / 2) : 0;
+  if (nara > 0) {
+    const a = 12.5 + ut.bort + Math.max(0, Math.hypot(p.x - q.x, (p.z - q.z) * 1.5) - 6) * 0.75, C = a * ut.hojd, d = a - (Math.max(p.z, q.z) - mitt) - 1.1;
+    ut.titt -= nara * Math.max(0, ut.titt - (C - 0.9 - Math.tan(Math.atan(C / d) - Math.PI / 10) * (a + 3.2)));
+  }
   // Uppför ormens rygg ser den ner i slingan, annars skymmer ormen dem.
   uppfor = mot(uppfor, orm.uppe && Math.min(p.y, q.y) < PYRAMID.golv - 1 && Math.max(p.z, q.z) < -305 ? 1 : 0, 2.2);
   ut.hojd += uppfor * 0.34;
@@ -160,7 +181,6 @@ export function kameran(v: Varld) {
     return { ...ut, x: x + (GROTTA.galler.x - 0.7 - x) * w, bort: ut.bort + 1.2 * w };
   }
   const g = mjuk(iGlaset, 0.02, 0.98), r = mjuk(runt, 0.02, 0.98), till = (a: number, b: number) => a + (b - a) * g;
-  // På en surfplatta är bilden smalare, och då står kameran längre bort så att hela bredden får plats.
-  const smal = typeof innerWidth === 'number' ? Math.max(1, (1.66 * innerHeight) / innerWidth) : 1;
-  return { x: (p.x + q.x) / 2 * 0.8 * (1 - g), z: till((p.z + q.z) / 2, OKEN.glas.z), hojd: till(ut.hojd, 0.24), titt: till(ut.titt, 2.7 + r * 6.6), bort: till(ut.bort, (20.3 + r * 12.5) * smal - 12.5), mer: till(ut.mer, 14 + r * 14) };
+  const f = glasrutan(v, r);
+  return { x: till((p.x + q.x) / 2 * 0.8, f.x), y: till(Math.min(p.y, q.y), f.y), z: till((p.z + q.z) / 2, OKEN.glas.z), hojd: till(ut.hojd, HOJD), titt: till(ut.titt, TITT), bort: till(ut.bort, f.bort), mer: till(ut.mer, 14 + r * 14) };
 }

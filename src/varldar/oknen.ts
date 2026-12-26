@@ -66,7 +66,7 @@ export const MUR = { x: 10.9, z0: -236.4, z1: -257.4, topp: 4.2, hylla: { z0: -2
 export const BRUNN = { x: -3.5, z: -246.5, r: 1.05, h: 0.85 } as const, STOLPE: [x: number, z: number] = [3, -240];
 export const DRIVA = { x0: 6.4, x1: H, kant: 2.6, fot: -265.4, kron: -275.6, topp: 3.4 } as const;
 /** Muren tvärs över öknen, ovanpå dynens krön. Bara mitt för bollen är den så sprucken att den går att trycka sönder. */
-export const RAMUR = { z: -276, d: 0.9, topp: 5.7, lag: 4.4, steg: 1.6, hal: [8.1, 12.3] } as const;
+export const RAMUR = { z: -276, d: 0.9, topp: 5.7, lag: 4.4, steg: 1.6, hal: [8.1, 12.3], /** Därifrån och fram till hålet rasar muren när bollen kommer, och bara den nedersta raden blir kvar. */ rasar: -10.4, kvar: 1.4 } as const;
 /** Mellan oasen och ormen är sanden för lös. Två pelare har sjunkit så djupt att bara toppen sticker upp. */
 export const LOS = { z0: -282.4, z1: -305, halv: H + 0.5, topp: 0.28, pelare: [[-5.7, -289.7, 1.9], [5.8, -292.4, 1.9]] as [number, number, number][], virvel: -294.8 };
 const KORG: [number, number, number, number] = [0, -317.5, 4.4, 2.6];
@@ -119,7 +119,7 @@ export const OKEN: Okenplan = {
   oas: { stand: [-10.6, -189.5], kamel: [10.4, -193], hagring: [[-10.6, -266], [-3.4, -270.5], [-11.2, -272.4], [-6.4, -268]] },
   boll: {
     x: 10.2, r: 2.2, z: -263.6, fot: DRIVA.fot, kron: DRIVA.kron, topp: DRIVA.topp, vid: RAMUR.z + RAMUR.d / 2 + 2.05,
-    mur: { z: RAMUR.z, b: RAMUR.hal[1] - RAMUR.hal[0], d: RAMUR.d, topp: RAMUR.topp }, slut: -279.4, blubb: -285, blomma: [1.6, 1.15, -267.6],
+    mur: { z: RAMUR.z, b: RAMUR.hal[1] - RAMUR.hal[0], d: RAMUR.d, topp: RAMUR.topp, kvar: RAMUR.kvar, rasar: [[RAMUR.rasar, RAMUR.steg, RAMUR.lag], [RAMUR.steg, RAMUR.hal[0], RAMUR.topp]] }, slut: -279.9, blubb: -285, blomma: [1.6, 1.15, -267.6],
   },
   vila: {
     dadel: { x: 10.4, z: -193, vinkel: -Math.PI / 2, k: 1.04, korg: [6.9, -191.1] },
@@ -132,7 +132,7 @@ export const OKEN: Okenplan = {
   los: LOS,
   orm: {
     korg: KORG, liten: [-3.4, -309.4], stor: [4.4, -309.7], strang: [4.4, -311.4],
-    verser: [['bla', 'gul', 'bla', 'gul'], ['bla', 'bla', 'gul', 'bla', 'gul', 'gul'], ['gul', 'bla', 'gul', 'bla', 'bla', 'gul', 'bla', 'bada']],
+    verser: [['bla', 'gul', 'bla', 'bla', 'gul', 'gul'], ['gul', 'bla', 'bada', 'gul', 'bla', 'bla', 'gul', 'bada']],
     vag: ORMVAG, av: [-0.5, AVSATS.topp, -326.2],
   },
   vakt: { z: PYRAMID.port, golv: G, b: PYRAMID.portb + 0.2, h: 5.5, plattor: VAKTPLATTOR },
@@ -205,12 +205,16 @@ const strand: Block[] = Array.from({ length: 14 }, (_, k) => {
   return [flak(-H, SJO.x - halv, z0, z1, 0), flak(SJO.x + halv, H, z0, z1, 0)];
 }).flat();
 /** Sanden mot muren, i smala remsor som blir lägre åt vänster. */
-const driva: Block[] = [[DRIVA.x0, DRIVA.x1, 1] as const, ...Array.from({ length: 8 }, (_, k) => { const b = (DRIVA.x0 - DRIVA.kant) / 8, x = DRIVA.x0 - k * b; return [x - b, x, (1 + Math.cos(((k + 0.5) / 8) * Math.PI)) / 2] as const; })].map(([x0, x1, del]) => ({ ...flak(x0, x1, DRIVA.fot, DRIVA.kron, 0, DRIVA.topp * del + 1), slutt: DRIVA.topp * del }));
+const driva: Block[] = [[DRIVA.x0, DRIVA.x1, 1] as const, ...Array.from({ length: 8 }, (_, k) => { const b = (DRIVA.x0 - DRIVA.kant) / 8, x = DRIVA.x0 - k * b; return [x - b, x, (1 + Math.cos(((k + 0.5) / 8) * Math.PI)) / 2] as const; })].flatMap(([x0, x1, del]) => [
+  { ...flak(x0, x1, DRIVA.fot, DRIVA.kron, 0, DRIVA.topp * del + 1), slutt: DRIVA.topp * del },
+  // Krönet, som ligger bakom muren tills den har rasat.
+  ...(DRIVA.topp * del > RAMUR.kvar ? [flak(x0, x1, DRIVA.kron, DRIVA.kron - 0.8, DRIVA.topp * del)] : []),
+]);
 block.push(
   flak(-H, H, -191, SJO.z + SJO.rz, 0), flak(SJO.x - SJO.rx - 1, SJO.x + SJO.rx + 1, SJO.z + SJO.rz, SJO.z - SJO.rz, -SJO.djup, 2), ...strand, flak(-H, H, SJO.z - SJO.rz, AVSATS.z, 0),
-  // Muren: lägre längst till vänster, och ett hål där bollen ska igenom.
-  ...([[-H, RAMUR.steg, RAMUR.lag], [RAMUR.steg, RAMUR.hal[0], RAMUR.topp], [RAMUR.hal[1], H, RAMUR.topp]] as const).map(([x0, x1, topp]) => ({ ...flak(x0, x1, RAMUR.z + RAMUR.d / 2, RAMUR.z - RAMUR.d / 2, topp, topp + 0.2), typ: 'mur' as const })),
-  ...driva, flak(DRIVA.x0 - 1.4, H, DRIVA.kron, DRIVA.kron - 0.8, DRIVA.topp),
+  // Muren: lägre längst till vänster, och ett hål där bollen ska igenom. Det som rasar när bollen kommer har sina kroppar i `bollen.ts`.
+  ...([[-H, RAMUR.rasar, RAMUR.lag], [RAMUR.rasar, RAMUR.hal[0], RAMUR.kvar], [RAMUR.hal[1], H, RAMUR.topp]] as const).map(([x0, x1, topp]) => ({ ...flak(x0, x1, RAMUR.z + RAMUR.d / 2, RAMUR.z - RAMUR.d / 2, topp, topp + 0.2), typ: 'mur' as const })),
+  ...driva,
   // Vattenledningen.
   flak(MUR.x, H, MUR.hylla.z0, MUR.hylla.z1, MUR.hylla.topp, MUR.hylla.topp + 0.2), flak(MUR.x, H, MUR.z0, MUR.z1, MUR.topp, MUR.topp + 0.2),
   // Locket till ormens korg, lutat mot pyramidens fot.

@@ -3,11 +3,13 @@ import { DAMM, LYSSNAREN, OBELISK, OKEN } from '../../varldar/oknen';
 import { halvhog } from '../benhogar';
 import { benform, boll, brada, cyl, farga, glsl, ihop, kantad, pa, ring, ror, svarv, vattenmaterial } from '../former';
 import { Samling } from '../kontor/samling';
+import { snitt, type Snitt } from '../kontor/snitt';
 import { Visare } from '../pilar';
-import { darr, knappover, mot, nara, Tassplats, type Del, type Scen } from './del';
+import { darr, knappover, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { F, SAND, sol, STEN } from './farg';
 import { guldring, obelisk, P, pelare, sten, tecken, tona, type G, type V3 } from './form';
 import { flytta, GULDSNITT, skarm } from './stilla';
+import { oppna } from './tempel';
 
 /**
  * Soluret. Den stora drar runt visaren, och solen på sin arm följer med, precis som den riktiga på himlen. Obeliskens skugga är vägen ut till ön.
@@ -94,7 +96,15 @@ export function soluret(s: Scen): Del {
   hog(steg(2.2, 1.9), OBELISK.x, 0, OBELISK.z);
   hog(ihop(Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * P * 2; return pa(tecken[(['tass', 'sol', 'ben'] as const)[i % 3]]([F.lapis, F.turkos, F.korall][i % 3]), sin(a) * 2.14, 0.82, cos(a) * 2.14, [0, a, 0], [1.3, 1.3, 1]); })), OBELISK.x, 0, OBELISK.z);
   hog(obelisk(OBELISK.h - 1.7, OBELISK.r, 2), OBELISK.x, 1.7, OBELISK.z);
-  OKEN.hetta.stolpar.slice(1).forEach((p, i) => { const ivattnet = p.x < DAMM.x1; hog(pelare(p.h + (ivattnet ? 1.6 : 0), p.r * 0.9, i, i % 2 ? [F.turkos, F.lapis, F.korall] : [F.lapis, F.turkos, F.korall]), p.x, ivattnet ? -1.6 : 0, p.z); });
+  const idammen: { q: Snitt; x: number; z: number }[] = [];
+  OKEN.hetta.stolpar.slice(1).forEach((p, i) => {
+    const ivattnet = p.x < DAMM.x1, g = pelare(p.h + (ivattnet ? 1.6 : 0), p.r * 0.9, i, i % 2 ? [F.turkos, F.lapis, F.korall] : [F.lapis, F.turkos, F.korall]);
+    if (!ivattnet) return hog(g, p.x, 0, p.z);
+    // Kameran åker förbi pelarna i dammen. Var och en har därför en egen öppning, så att den försvinner när hundarna är förbi den.
+    const q = snitt('', 'okenpelare');
+    skarm(vy, p.z, 3, [flytta(kantad(g), p.x, -1.6, p.z)], 0.05, q);
+    idammen.push({ q, x: p.x, z: p.z });
+  });
   // De är så höga att de kan hamna framför en hund. Då blir det ett titthål i dem.
   skarm(vy, -25, 26, hoga);
   // Skuggan där den lilla ska vara, och nästa skugga på den storas väg.
@@ -131,6 +141,8 @@ export function soluret(s: Scen): Del {
     rita(_b, t, dt) {
       if (!nara(vy, 4, -38, 34, 14)) return;
       const L = H[liten], S = H[stor], [hx, hz] = q.spets(0.4), iDag = q.lage === 'dag' || q.forbi;
+      const kam = vy.kamera?.position.z ?? 0, sist = Math.max(L.z, S.z);
+      for (const { q: p, x: px, z: pz } of idammen) oppna(p, mjuk(kam - pz, 10.5, 7.5) * mjuk(pz - sist, 0.5, 2.5), px, 3, pz - 6, 14);
       // Visaren och armen med solen.
       visare.rotation.y = q.vinkel;
       lutar = mot(lutar, q.haller ? 0.03 : 0, 8, dt);

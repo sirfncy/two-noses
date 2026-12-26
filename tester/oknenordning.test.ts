@@ -6,7 +6,7 @@ import { iOknen } from '../src/regler/oknen';
 import { Ihop, Lugnet } from '../src/regler/samspel';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
-import { DAMM, OKEN, oken } from '../src/varldar/oknen';
+import { DAMM, OKEN, oken, RAMUR } from '../src/varldar/oknen';
 import { spelare, stall } from './spela';
 
 /** Det som bara händer när människor spelar i Öknen: sena tryck, och en som missar gång på gång. */
@@ -212,4 +212,29 @@ test('kamelritten: sitter spelaren redan på kamelen kommer datorns hund, även 
     for (let n = 0; n < steg(12) && !v.hundar[annan].ombord; n++) (bars ||= v.hundar[annan].bubbla > 0), v.steg(styr(STILLA, bubbla && !bars ? { ...STILLA, hamtas: n > 10 } : ai.las(v, annan)));
     expect([jag, bubbla, bars, v.hundar[annan].ombord]).toEqual([jag, bubbla, bubbla, 'oasritt']);
   }
+});
+
+test('muren rasar undan åt vänster när bollen slår igenom, så att hundarna syns på andra sidan', async () => {
+  const v = await skapa(vidSkal(2, lostaFore(oken, 2))), B = iOknen(v).boll, k = [new Kompis(true), new Kompis()], hojd = (x: number) => v.golvet(0, x, RAMUR.z, 6);
+  // Innan står den hel, hela vägen fram till sprickorna.
+  expect(hojd(-3)).toBeCloseTo(RAMUR.lag, 1);
+  expect(hojd(5)).toBeCloseTo(RAMUR.topp, 1);
+  for (let n = 0; n < steg(120) && B.lage === 'ligger'; n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+  expect(B.lage).not.toBe('ligger');
+  for (let n = 0; n < 5; n++) v.steg([STILLA, STILLA]);
+  for (const x of [-9, -3, 1]) expect(hojd(x)).toBeCloseTo(RAMUR.kvar, 1);
+  // Längst till vänster och till höger om hålet står den kvar.
+  expect(hojd(-12)).toBeCloseTo(RAMUR.lag, 1);
+  expect(hojd(13.5)).toBeCloseTo(RAMUR.topp, 1);
+  v.frigor();
+});
+
+test('bilden på väggen: datorns Echo som står tätt intill Kåda backar, tar sats och kommer upp', async () => {
+  const v = await skapa(vidSkal(3, [...lostaFore(oken, 3), 'solsalen'])), M = iOknen(v).mumie, k = [new Kompis(true, true), new Kompis(true, true)], [x, z] = OKEN.mumie.marke;
+  stall(v, 1, x - 0.1, z + 0.07, OKEN.mumie.golv);
+  stall(v, 0, x + 0.55, z + 0.45, OKEN.mumie.golv);
+  let uppe = false;
+  for (let n = 0; n < steg(15) && !uppe; n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]), (uppe = M.somPaBilden());
+  expect(uppe).toBe(true);
+  v.frigor();
 });

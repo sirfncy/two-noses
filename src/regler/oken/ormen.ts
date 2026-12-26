@@ -92,7 +92,7 @@ export class Ormen {
     this.tid += DT;
     if (haller && !this.hollNyss) this.bygg.hand('oken:strang', this.d.strang[0], 1.4, this.d.strang[1], stor), this.spela(stor);
     this.hollNyss = haller;
-    const mal = this.uppe ? 1 : (this.vers + (this.lage === 'svarar' ? 0.5 : 0)) * N.varv - (this.lage === 'gaspar' ? 0.05 : 0);
+    const mal = this.uppe ? 1 : Math.min(1, (this.vers + (this.lage === 'svarar' ? 0.5 : 0)) * N.varv) - (this.lage === 'gaspar' ? 0.05 : 0);
     this.rest += klam(mal - this.rest, -0.5 * DT, 0.42 * DT);
     if (this.lage === 'sover') {
       this.redo = this.nara(0) && this.nara(1) ? this.redo + DT : 0;

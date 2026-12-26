@@ -23,11 +23,11 @@ export const berg = {
   bak: { value: 1e5 },
   /** Där rummet börjar som den sista är i. Rummen de har lämnat försvinner helt, men i det egna rummet är väggarna kvar, svarta som mörkret runt om. */
   dar: { value: 1e5 },
-  /** Öppningen som rummet försvinner genom: mitten och hur stor den är. Den växer samtidigt som öppningen i väggen de har gått igenom. */
-  hal: { value: new THREE.Vector4() },
+  /** Hur mycket av de rummen som är borta, från 0 till 1. De tunnas ut i prickar, medan öppningen växer i väggen de har gått igenom. */
+  borta: { value: 0 },
 };
-const UNI = { fackla: berg.fackla, klot: berg.klot, okand: berg.okand, bak: berg.bak, dar: berg.dar, rumshal: berg.hal };
-const HUVUD = 'uniform vec4 fackla,klot[12],rumshal;uniform float okand,bak,dar;';
+const UNI = { fackla: berg.fackla, klot: berg.klot, okand: berg.okand, bak: berg.bak, dar: berg.dar, borta: berg.borta };
+const HUVUD = 'uniform vec4 fackla,klot[12];uniform float okand,bak,dar,borta;';
 /** Det som hänger i taket glider upp ur bilden när hundarna har gått förbi, så att det aldrig hänger framför kameran. Färgen säger att det hänger (r) och var (g). */
 const HANGER = '\n#ifdef USE_COLOR\nif(color.r>1.5)transformed.y+=7.*smoothstep(.2,3.6,color.g-bak);\n#endif\n';
 /** Märker en droppsten som hängande vid z. */
@@ -73,10 +73,18 @@ const bakom = (m: THREE.Material, W: string) => {
   m.onBeforeCompile = (s, r) => { fore.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', BAKOM(W)); };
   return m;
 };
-const BORTA = (W: string) => `if(${W}.z>dar-.4&&${W}.z<${(Z0 - 1.6).toFixed(2)}&&${W}.y>.6&&distance(${W},rumshal.xyz)<rumshal.w)discard;`;
+/** Det som ligger kvar när rummet försvinner, som golvet, är märkt med lite mer blått än vitt. */
+const KVAR = 1.004;
+export function kvar(g: G): G {
+  const c = g.attributes.color as THREE.BufferAttribute;
+  for (let i = 0; i < c.count; i++) c.setZ(i, KVAR);
+  return g;
+}
+const PRICKAR = 'float bpr2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}\n';
+const BORTA = (W: string) => `if(borta>0.&&vColor.b<1.002&&${W}.z>dar-.4&&${W}.z<${(Z0 - 1.6).toFixed(2)}&&bpr2(gl_FragCoord.xy*.25)*.0625+bpr2(gl_FragCoord.xy*.5)*.25+bpr2(gl_FragCoord.xy)<borta)discard;`;
 
 /** Golv, sidoväggar och stenar. */
-export const bergfarg = bakom(varmt('okenberg', `if(vColor.r>1.5)diffuseColor.rgb=vec3(1.);${BORTA('vQ')}${STENEN('vQ')}`, { huvud: HUVUD, uniformer: UNI, horn: ['uniform float bak;\n', HANGER] }, LJUS('vQ')), 'vQ');
+export const bergfarg = bakom(varmt('okenberg', `if(vColor.r>1.5)diffuseColor.rgb=vec3(1.);${BORTA('vQ')}${STENEN('vQ')}`, { huvud: HUVUD + PRICKAR, uniformer: UNI, horn: ['uniform float bak;\n', HANGER] }, LJUS('vQ')), 'vQ');
 /** Sanden i högarna som har rasat ner i gången. */
 export const hogfarg = varmt('okenhog', `vec3 hW=vec3(vRum.x,vQ.y*1.6,vRum.y);${STENEN('hW', true)}`, { huvud: HUVUD, uniformer: UNI }, LJUS('hW'));
 /** Kristaller som gnistrar till när ljuset från facklan sveper förbi. */
@@ -164,10 +172,10 @@ export function golv(z0: number, z1: number, x0: number, x1: number): G {
   for (let i = 0; i <= n; i++) zs.push(z0 + ((z1 - z0) * i) / n);
   for (const k of [bro.z0, bro.z1]) if (k < z0 && k > z1) zs.push(k + 0.01, k - 0.01);
   zs.sort((a, b) => b - a);
-  return natet(zs.length, m + 1, (r, k) => {
+  return kvar(natet(zs.length, m + 1, (r, k) => {
     const x = x0 - 1 + ((x1 - x0 + 2) * k) / m, z = zs[r], kant = Math.max(0, x0 + 0.1 - x, x - x1 + 0.1);
     return [x, (ibro(z) ? -2.1 : -0.03 + 0.03 * B(x * 0.7, 3, z * 0.7)) + kant * 0.35, z];
-  });
+  }));
 }
 /** Bergsryggen sedd utifrån: en hög klippa tvärs över öknen med munnen i mitten. Åt sidorna kommer den närmare. */
 export function klippan(v: Valv, bredd: number, hojd: number): G {

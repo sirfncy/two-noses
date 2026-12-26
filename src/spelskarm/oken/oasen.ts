@@ -114,16 +114,17 @@ export function oasen(s: Scen): Del {
   const { vy, o, liten, stor, fast } = s, q = o.oas, H = vy.v.hundar, LUFT = snitt('', 'oaspalm');
   sjon(s);
   // ---------- Palmerna, marknaden och lyktorna ----------
-  const fram: G[] = [], bak: G[] = [];
+  const fram: G[] = [], bak: G[] = [], smatt: G[] = [];
   PALMER.forEach(([x, z, h, lutar], i) => { const p = palm(h, lutar, i); (z > -205 ? fram : bak).push(flytta(p.stam, x, -0.05, z), flytta(p.blad, x, -0.05, z)); });
-  TALT.forEach(([x, z], i) => { const v = Math.atan2(-x, 6); fram.push(flytta(talt(i), x, 0, z, v), ...varor(i).map((g) => flytta(kantad(g), x, 0, z, v))); });
+  TALT.forEach(([x, z], i) => { const v = Math.atan2(-x, 6); fram.push(flytta(talt(i), x, 0, z, v)); smatt.push(...varor(i).map((g) => flytta(kantad(g), x, 0, z, v))); });
   // Snörena med lyktor hänger längs gatans båda sidor, och tvärs över där man kommer in.
   const sto: V3[] = [-1, 1].flatMap((k) => [-179.4, -190.2, -201.4].map((z): V3 => [k * 14.65, 4.9, z]));
   sto.forEach(([x, , z]) => fram.push(flytta(stolpe(5), x, 0, z)));
-  for (const k of [0, 3]) for (const n of [0, 1]) fram.push(...girlang(sto[k + n], sto[k + n + 1], 0.9, 5, k + n * 2));
-  fram.push(...girlang([-14.65, 4.9, -179.4], [14.65, 4.9, -179.4], -0.9, 11, 1));
+  for (const k of [0, 3]) for (const n of [0, 1]) smatt.push(...girlang(sto[k + n], sto[k + n + 1], 0.9, 5, k + n * 2));
+  smatt.push(...girlang([-14.65, 4.9, -179.4], [14.65, 4.9, -179.4], -0.9, 11, 1));
   // Marknaden är bakom kameran när de har kommit runt sjön. Då behövs inte dess skuggor heller.
-  const marknaden = skarm(vy, -193, 26, fram, 0.05, LUFT);
+  // Det som ligger på borden och hänger i snörena är så litet att skuggan inte syns, men den kostar lika mycket som sakerna själva.
+  const marknaden = [skarm(vy, -193, 26, fram, 0.05, LUFT), skarm(vy, -193, 26, smatt, 0.05, LUFT, false)];
   skarm(vy, -219, 28, bak, 0.05, LUFT);
   // Utanför banan, på dynerna.
   for (let i = 0; i < 15; i++) {
@@ -147,7 +148,7 @@ export function oasen(s: Scen): Del {
   return {
     rita(bild, t, dt) {
       [liten, stor].forEach((i, n) => hatt[n].rita(bild.hundar[i], q.hatt[i], q.bytte[i]));
-      if (Math.max(H[0].z, H[1].z) < -204.5) marknaden.visible = false;
+      if (Math.max(H[0].z, H[1].z) < -204.5) for (const g of marknaden) g.visible = false;
       if (!nara(vy, -178, -282, 34, 14)) return;
       for (const v of vagor) v.z = Math.min(9, v.z + dt * 1.3);
       // Tassarna gör ringar i vattnet.

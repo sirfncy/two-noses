@@ -45,7 +45,7 @@ export function rovodlorna(s: Scen): Del {
   // Träden böjer sig in över var sin bur, med en krona överst.
   const toppar = D.burar.map(({ plats: [x, z], trad: [tx, tz] }, n) => {
     const dx = x - tx, dz = z - tz;
-    hoga.push(ihop([kantad(ror([[0, -0.2, 0], [-dx * 0.12, 1.6, -dz * 0.12], [dx * 0.12, 3.7, dz * 0.1], [dx * 0.6, 5.1, dz * 0.6], [dx * 1.08, TOPP, dz * 1.08]], 0.27, (_x, y) => (Math.sin(y * 7) > 0.5 ? '#8a6a48' : '#b08a5a'), 18, 10)), kantad(pa(boll(0.5, F.barkmork, 10), 0, 0, 0, [0, 0, 0], [1.2, 0.7, 1.2]))]).translate(tx, 0, tz), ormbunke(1.9, n * 3 + 2, 9).translate(x + dx * 0.1, TOPP + 0.05, z + dz * 0.1));
+    hoga.push(ihop([kantad(ror([[0, -0.2, 0], [-dx * 0.12, 1.6, -dz * 0.12], [dx * 0.12, 3.7, dz * 0.1], [dx * 0.6, 5.1, dz * 0.6], [dx * 1.08, TOPP, dz * 1.08]], 0.27, (_x, y) => (Math.sin(y * 7) > 0.5 ? '#8a6a48' : '#b08a5a'), 18, 10)), kantad(pa(boll(0.5, F.barkmork, 10), 0, 0, 0, [0, 0, 0], [1.2, 0.7, 1.2]))]).translate(tx, 0, tz), ormbunke(1.05, n * 3 + 2, 7).translate(x + dx * 0.1, TOPP + 0.05, z + dz * 0.1));
     return { hjul: new THREE.Vector3(x, TOPP - 0.2, z), gren: new THREE.Vector3(tx + dx * 0.25, 4, tz + dz * 0.25) };
   });
   skarm(vy, pz + 13, 26, hoga, 0.05);

@@ -21,7 +21,10 @@ async function vid(n: number) {
 }
 
 test('rummen går från lätt till svårt, och stenarna behöver varandra', () => {
-  expect(RUINEN.map((r) => losning(r, starten(r))?.length)).toEqual([2, 7, 9]);
+  expect(RUINEN.map((r) => losning(r, starten(r))?.length)).toEqual([2, 5, 5]);
+  // I det sista rummet ska alla stenarna över skivan, och den måste vändas.
+  expect(losning({ ...RUINEN[2], skiva: undefined }, starten(RUINEN[2]))).toBeNull();
+  expect(losning(RUINEN[2], starten(RUINEN[2]))?.filter((d) => d.typ === 'vrid').length).toBe(1);
   for (const r of RUINEN) {
     // Utan pelaren går inget rum att lösa, så båda hundarna behövs.
     expect(losning({ ...r, pelare: [[-9, -9]] }, starten(r))).toBeNull();
@@ -67,20 +70,16 @@ test.each([[0, null], [0, 0], [0, 1], [1, null], [1, 0], [1, 1], [2, null], [2, 
 test('snöret rullar hem stenarna, även dem i vattnet när resten inte klarar sig utan dem', async () => {
   const v = await vid(1), S = iDjungeln(v).sten, q = S.rum[1], L = v.med('skall') as 0 | 1, K = v.med('klibb') as 0 | 1;
   // Sten A puttas i vattnet först. Då har sten B inget som stoppar den.
-  const [px, pz] = q.r.plattor[0];
-  const putta = async (n: number, x: number, z: number, vantar = false) => {
+  const putta = async (n: number, x: number, z: number) => {
     const s = q.stenar[n];
     stall(v, K, s.x - x * 1.7, s.z - z * 1.7);
-    if (vantar) stall(v, L, px, pz);
-    else stall(v, L, s.x + 3, s.z + 1);
+    stall(v, L, s.x + 3, s.z + 1);
     kor(v, 0.6, () => [STILLA, STILLA]);
     // Utan pelaren sitter stenen fast tills den lilla skäller.
-    const st = { ...STILLA, x, z }, skall = (nr: number) => ({ ...STILLA, formaga: +(!vantar && nr % 30 === 25) });
+    const st = { ...STILLA, x, z }, skall = (nr: number) => ({ ...STILLA, formaga: +(nr % 30 === 25) });
     kor(v, 1, (nr) => (K ? [skall(nr), st] : [st, skall(nr)]), () => q.rullar);
     kor(v, 4, () => [STILLA, STILLA], () => !q.rullar);
   };
-  await putta(0, -1, 0, true);
-  expect(q.stenar[0].ruta).toEqual([2, 0]);
   await putta(0, 0, -1);
   expect([q.stenar[0].skal, q.plan]).toEqual([0, null]);
   stall(v, L, ...q.r.snore);
@@ -90,7 +89,7 @@ test('snöret rullar hem stenarna, även dem i vattnet när resten inte klarar s
   kor(v, 0.5, (n) => { const s = n > 2 ? bit : STILLA; return L ? [STILLA, s] : [s, STILLA]; });
   kor(v, 2, () => [STILLA, STILLA]);
   expect(q.stenar.map((s) => s.ruta)).toEqual(q.r.stenar);
-  expect(q.plan?.length).toBe(7);
+  expect(q.plan?.length).toBe(5);
 });
 
 test('datorns stora hund stannar inte vid hörnet av en sten', async () => {

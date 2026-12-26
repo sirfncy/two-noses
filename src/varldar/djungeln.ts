@@ -32,13 +32,13 @@ export const TOPPEN = HYLLOR.at(-1)!.topp;
 export const OAR: [number, number][] = [[-835, -842], [-847, -851.6], [-856.6, -861.2], [-866.2, -870.8], [-875.8, -880.4], [-885.4, -893]].map(([z0, z1]) => [fram(z0), fram(z1)]);
 
 /**
- * Ruinen med de runda stenarna. Först en sten och en pelare, sedan två stenar där den ena är stopp för den andra, och sist tre stenar och skivan som vänder dem.
- * I det sista rummet måste en sten flyttas undan för att bli rätt. `losning` i `stenspar.ts` visar att det går, och provet går igenom alla lägen.
+ * Ruinen med de runda stenarna. Först en sten och en pelare, sedan två stenar där den ena är stopp för den andra, och sist skivan, som alla tre stenarna ska rulla över.
+ * I det sista rummet kommer de från var sitt håll, så skivan måste vändas emellan. `losning` i `stenspar.ts` visar att det går, och provet går igenom alla lägen.
  */
 export const RUINEN: readonly Stenrum[] = [
   { kant: -99, x0: -4.6, ut: 2, spar: [[[0, 1], [4, 1]], [[2, -1], [2, 1]]], stenar: [[0, 1]], pelare: [[3, 1]], plattor: [[7.6, -92.4]], snore: [-9, -93] },
-  { kant: -114.5, x0: -5.75, ut: 2, spar: [[[1, 0], [4, 0]], [[1, 1], [4, 1]], [[2, -1], [2, 1]], [[3, 0], [3, 2]]], stenar: [[4, 0], [4, 1]], pelare: [[1, 0]], plattor: [[-9.2, -110.6]], snore: [9.4, -108.4] },
-  { kant: -134.5, x0: -5.75, ut: 3, spar: [[[2, 1], [5, 1]], [[0, 2], [4, 2]], [[3, -1], [3, 2]], [[4, 1], [4, 3]]], stenar: [[2, 1], [5, 1], [0, 2]], pelare: [[4, 3]], skiva: { ruta: [3, 2], vand: 0 }, plattor: [[9, -126.4]], vev: [-1.6, -124.8], snore: [-9.4, -126.4] },
+  { kant: -114.5, x0: -5.75, ut: 2, spar: [[[1, 0], [4, 0]], [[1, 1], [4, 1]], [[2, -1], [2, 1]], [[3, 0], [3, 2]]], stenar: [[2, 1], [4, 1]], pelare: [[1, 0]], plattor: [[-9.2, -110.6]], snore: [9.4, -108.4] },
+  { kant: -134.5, x0: -5.75, ut: 3, spar: [[[2, 1], [5, 1]], [[0, 2], [4, 2]], [[3, -1], [3, 2]], [[4, 1], [4, 3]]], stenar: [[0, 2], [4, 1], [4, 2]], pelare: [[4, 3]], skiva: { ruta: [3, 2], vand: 0 }, plattor: [[9, -126.4]], vev: [-1.6, -124.8], snore: [-9.4, -126.4] },
 ];
 
 /** Kanterna på ravinen som flygödlorna bär dem genom. */
@@ -60,9 +60,9 @@ export const DJUNGEL: Djungelplan = {
     spar: [-5, 5], start: -185.5, rygg: [2.3, 2.05],
     hinder: [
       { typ: 'sten', z: -201, grop: -205 }, { typ: 'lagg', z: -211, ravin: -216 },
-      { typ: 'flyg', z: -225, fanga: -228, ravin: -233.5, antal: 1 }, { typ: 'flyg', z: -242, fanga: -245, ravin: -250.5, antal: 1 }, { typ: 'flyg', z: -259, fanga: -262, ravin: -267.5, antal: 2 },
+      { typ: 'flyg', z: -225, fanga: -228, ravin: -233.5, antal: 1 }, { typ: 'flyg', z: -242, fanga: -245, ravin: -250.5, antal: 2 },
     ],
-    galopp: { fran: -275, till: -365, hinder: [{ typ: 'sten', z: -289 }, { typ: 'ravin', z: -300 }, { typ: 'sten', z: -311 }, { typ: 'ravin', z: -321 }, { typ: 'sten', z: -330.5 }, { typ: 'ravin', z: -339.5 }, { typ: 'sten', z: -350 }, { typ: 'ravin', z: -353 }] },
+    galopp: { fran: -254, till: -365, hinder: [{ typ: 'sten', z: -284 }, { typ: 'ravin', z: -300 }, { typ: 'sten', z: -316 }, { typ: 'ravin', z: -333 }, { typ: 'sten', z: -350 }, { typ: 'ravin', z: -353 }] },
     av: [[-2.2, 0, -367.5], [2.2, 0, -367.5]],
   },
   agg: {
@@ -79,8 +79,8 @@ export const DJUNGEL: Djungelplan = {
     ],
   },
   rov: {
-    stammar: [{ fran: [-8.6, -642], till: [6.4, -642] }, { fran: [8.6, -648.5], till: [-6.4, -648.5] }, { fran: [-8.6, -655], till: [3, -655] }, { fran: [10.6, -655], till: [3, -655] }],
-    burar: [{ plats: [6.4, -642], rep: [10.6, -641.7], trad: [8.4, -643.9] }, { plats: [-6.4, -648.5], rep: [-10.6, -648.2], trad: [-8.4, -650.4] }, { plats: [3, -655], trad: [5.1, -656.7] }],
+    stammar: [{ fran: [-6, -642], till: [3, -642] }, { fran: [6, -648.5], till: [-3, -648.5] }, { fran: [-6.6, -655], till: [1.4, -655] }, { fran: [8, -655], till: [1.4, -655] }],
+    burar: [{ plats: [3, -642], rep: [7, -641.7], trad: [3.5, -644.7] }, { plats: [-3, -648.5], rep: [-7, -648.2], trad: [-3.5, -651.2] }, { plats: [1.4, -655], trad: [1.9, -657.6] }],
     hem: [[0, -645.2], [0, -651.7], [0, -651.6]], slapp: [[-7.2, -658.4], [-2.8, -658.4]], port: [-5, -661.5, 2], brada: [0.4, -659.7], foljer: -680,
   },
   chili: { buskar: [{ x: 4.4, z: -669, frukt: [1.6, -669.2] }, { x: 5.4, z: -683.4, frukt: [2.6, -683.6] }], snar: [-674, -682, -690], gejsrar: [[0, -678], [0, -686]] },

@@ -8,7 +8,7 @@ import { glans } from '../kontor/guldbandet';
 import { Samling } from '../kontor/samling';
 import { Ring } from '../ringar';
 import { Repen } from '../slang';
-import { berg, berget, bergfarg, bergvagg, droppsten, golv, hangande, hogfarg, hogform, klippan, klump, kristaller, kristallfarg, sidvagg, tvarvagg, type Valv } from './berg';
+import { berg, berget, bergfarg, bergvagg, droppsten, golv, hangande, hogfarg, hogform, klippan, klump, kristaller, kristallfarg, kvar, sidvagg, tvarvagg, type Valv } from './berg';
 import { darr, klam, knappover, mjuk, mot, Tassplats, type Del, type Scen } from './del';
 import { F } from './farg';
 import { Fladdermossen, svarmhem } from './fladdermoss';
@@ -30,6 +30,8 @@ const VALVH = [3.7, 3.05, 3.5, 3.35, 3.7, 3.7, 3.4, 3.05, 3.9];
 /** Väggarna som har en målning: x, y, bredd, höjd och vilken bild. */
 const MALADE: Record<number, [number, number, number, number, number]> = { 3: [-7.7, 0.75, 7.4, 3.24, 0], 4: [-0.4, 0.75, 7.4, 3.24, 1], 5: [-7, 0.75, 7.4, 3.24, 2] };
 const valv = (i: number): Valv => ({ ...portar[i], h: VALVH[i] });
+/** Så många meter fortsätter ett rum bakåt, där det är bredare än det förra. Mörkret börjar 2,6 meter bakom den sista hunden. */
+const UT = 6;
 /** Rummet som man ser en vägg ifrån. */
 const rummet = (z: number) => rum.find((r) => z + 0.9 <= r[0] && z + 0.9 >= r[1]) ?? rum[0];
 
@@ -77,6 +79,14 @@ function bron(): G {
 /** En trissa som ett rep går över. */
 const trissa = (): G => ihop([kantad(pa(cyl(0.2, 0.2, 0.09, '#c08a55', 18), 0, 0, 0, [P / 2, 0, 0])), kantad(pa(cyl(0.07, 0.07, 0.2, F.guldmork, 10), 0, 0, 0, [P / 2, 0, 0]), 0.5), ...[0, 1, 2, 3].map((i) => kantad(pa(cyl(0.022, 0.022, 0.1, '#6e4527', 6), sin(i * P * 0.5) * 0.12, cos(i * P * 0.5) * 0.12, 0, [P / 2, 0, 0]), 0.3))]);
 
+/** Glansen runt elden. Den tunnas ut ner mot golvet, annars syns en rak kant där den skär det. */
+function eldglans(farg: string, r: number, styrka: number) {
+  const g = glans(farg, r, styrka), m = g.material as THREE.ShaderMaterial;
+  m.vertexShader = m.vertexShader.replace('varying vec2 vP;', 'varying vec2 vP;varying float vH;').replace(/}$/, 'vH=(inverse(viewMatrix)*m).y;}');
+  m.fragmentShader = m.fragmentShader.replace('varying vec2 vP;', 'varying vec2 vP;varying float vH;').replace('styrka*d*d', 'styrka*d*d*smoothstep(0.,1.2,vH)');
+  return g;
+}
+
 export function grottan(s: Scen): Del {
   const { vy, o, liten, stor, fast } = s, q = o.grotta, H = vy.v.hundar;
   // ---------- Berget: golv, sidor, stenar och droppstenar, ett stycke per rum ----------
@@ -92,10 +102,13 @@ export function grottan(s: Scen): Del {
       if (slump(i, k + n) > 0.72) continue;
       delar.push(hangande(droppsten(0.2 + l * 0.12, l, i, true).translate((k < 0 ? x0 : x1) - k * (0.35 + 0.7 * slump(i, 8)), 7.4 - slump(i, 2) * 0.8, z), z));
     }
-    const m = new THREE.Mesh(berget(delar), bergfarg);
+    // Är rummet bredare än det förra fortsätter golv och väggar en bit bakåt, bakom det förra rummets väggar. När de försvinner tonar det nya rummet ut i mörkret i stället för att sluta tvärt.
+    const f = rum[n - 1], bort = f && f[2] > x0 ? UT : 0;
+    if (bort) delar.push(golv(a + bort, a, x0, f[2] - 1.8), golv(a + bort, a, f[3] + 1.8, x1), kvar(sidvagg(a + bort, a + 0.3, x0, -1)), kvar(sidvagg(a + bort, a + 0.3, x1, 1)));
+    const m = new THREE.Mesh(berget(delar), bergfarg), mitt = (a + bort + b) / 2, d = a + bort - b;
     m.receiveShadow = true;
     vy.rot.add(m);
-    vy.bitar.push({ g: m, z: (a + b) / 2, d: a - b, klipp: klippt(m, (a + b) / 2, a - b) });
+    vy.bitar.push({ g: m, z: mitt, d, klipp: klippt(m, mitt, d) });
   });
   // Kristaller längs väggarna, som gnistrar till när facklan går förbi.
   const klungor = ([[-4.3, -104.4, 1], [4.3, -109.6, 0.8], [-13, -118.2, 1.2], [8.6, -121.4, 1], [8.7, -131.4, 1.3], [-8.4, -132.6, 0.9], [8.6, -140, 0.9], [-7.6, -147.6, 1.1], [7.6, -145, 0.8], [-7.7, -158.4, 1], [7.7, -160.6, 1.2], [3.9, -164.6, 0.8], [-3.9, -171.6, 0.9]] as const).map(([x, z, l], i) => kristaller(i * 1.7, ['#9d7bea', '#4fd0d8', '#e58ad0'][i % 3]).scale(l, l, l).translate(x, 0, z)), glitter = new THREE.Mesh(berget(klungor), kristallfarg);
@@ -173,7 +186,7 @@ vec3 fv=normalize(normalize(cameraPosition-vQ)+normalize(fackla.xyz-vQ));bv+=vec
   });
 
   // ---------- Elden, ögonen, fladdermössen och dagsljuset ----------
-  const lagor = new Lagor([...fat.map(([x, z]): V3 => [x, 1.5, z]), [0, -50, 0]], 0.8), sken = [...fat.map(([x, z]) => { const g = glans('#ff9f38', 2.4, 0.5); g.position.set(x, 1.4, z); return g; }), glans('#ffb04a', 2.2, 0.55)], gnista = new Korn(46);
+  const lagor = new Lagor([...fat.map(([x, z]): V3 => [x, 1.5, z]), [0, -50, 0]], 0.8), sken = [...fat.map(([x, z]) => { const g = eldglans('#ff9f38', 2.4, 0.5); g.position.set(x, 1.4, z); return g; }), eldglans('#ffb04a', 2.2, 0.55)], gnista = new Korn(46);
   const styrka = fat.map((_, n): number => (q.eld[n] ? 1 : 0)), ogon = new Ogon(18), moss = new Fladdermossen(q, svarmhem), dag = dagsljus(8.6, 6.4), vitt = blandning();
   dag.g.position.set(0, 2.7, Z1 - 0.35);
   for (const g of [lagor.g, ...sken, gnista.g, ogon.g, moss.g, ...moss.ringar.map((r) => r.g), vitt.g]) vy.rot.add(g);
@@ -208,11 +221,12 @@ vec3 fv=normalize(normalize(cameraPosition-vQ)+normalize(fackla.xyz-vQ));bv+=vec
     rita(bild, t, dt) {
       const L = H[liten], S = H[stor], mz = (L.z + S.z) / 2, bak = Math.max(L.z, S.z), forst = Math.min(L.z, S.z);
       berg.bak.value = bak;
-      const har_ = rum.findIndex((r) => bak <= r[0] && bak > r[1]), dorr = portar[[0, 2, 3, 6][har_] ?? 0];
+      const har_ = rum.findIndex((r) => bak <= r[0] && bak > r[1]);
       berg.dar.value = har_ < 0 ? (bak < Z1 ? Z1 - 9 : 1e5) : rum[har_][0];
-      berg.hal.value.set(dorr.x, 2, bak, har_ < 0 ? 40 : 26 * mjuk(berg.dar.value - bak, 0.2, 2.6));
+      berg.borta.value = har_ < 0 ? 1.4 : 1.4 * mjuk(berg.dar.value - bak, 0.1, 1.5);
       const igenom = (z: number) => mjuk(z - bak, 0.2, 2.6);
-      portar.forEach((p, i) => { if (Math.abs(p.z - mz) < 90) oppna(vaggar[i], igenom(p.z - (i ? 0 : 0.6)), p.x, 2, bak, i ? 17 : 26); });
+      // Öppningen siktar längre och längre in, så att hela väggen ligger mellan den och kameran när hundarna är igenom. Annars blir flisor kvar nere vid golvet.
+      portar.forEach((p, i) => { const w = igenom(p.z - (i ? 0 : 0.6)); if (Math.abs(p.z - mz) < 90) oppna(vaggar[i], w, p.x, 2, bak - 6 * w, i ? 17 : 26); });
       // Gallret är borta från kameran och fram till hundarna, så att bjälken aldrig skymmer dem.
       oppna(gallret, 1, GA.x, 3, bak + 16.4, 14);
       if (mz > Z0 + 70 || mz < Z1 - 26) {

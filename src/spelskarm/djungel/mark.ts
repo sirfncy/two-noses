@@ -100,6 +100,8 @@ function slag(x: number, z: number, djup = botten(klam(x, -KANT, KANT), z)): [nu
   if (z < -176 && z > -365) (mitt = 5), (bredd = 1.9);
   else if (z < -375 && z > -400) { const v = G.vag; let i = 0; while (i < v.length - 2 && z < v[i + 1][1]) i++; const [p, q] = [v[i], v[i + 1]]; mitt = p[0] + ((q[0] - p[0]) * klam((p[1] - z) / (p[1] - q[1]))); }
   else if (z < -832 && z > LAVA0) (mitt = -2.2), (bredd = 3.6);
+  // Hos rovödlorna är gräset nertrampat i en ljus glänta, så att hundarna syns var de än står.
+  else if (z < -634 && z > -662) (bredd = 2.5 + 7 * mjuk(z, -636, -640) * (1 - mjuk(z, -657, -661))), (mitt *= 1 - (bredd - 2.5) / 7);
   const dit = z < -176 && z > -365 ? Math.abs(a - mitt) : Math.abs(x - mitt), stig = 1 - mjuk(dit + n * 1.6, bredd - 0.9, bredd + 0.9);
   const strand = VATTEN.some(([p, q]) => (z > p && z < p + 1.4) || (z < q && z > q - 1.4)) || (z < GYTTJA[0] + 1.6 && z > GYTTJA[1] - 1.6) ? 0.75 : 0;
   return [Math.max(stig, strand * 0.8) * (djup > -0.5 ? 1 : 0.4), djup < -0.6 ? 0.9 : z < GYTTJA[0] + 1 && z > GYTTJA[1] - 1.2 ? 0.55 : 0, aska, klam((djup < -0.6 ? 0.35 : 0) + (a > KANT ? mjuk(a, 15, 26) * 0.55 : 0))];
