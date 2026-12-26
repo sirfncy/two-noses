@@ -292,9 +292,9 @@ gl_FragColor=vec4(f,1.);
     this.fjarran.add(himmel, new THREE.Mesh(ihop(kullar), platt()), skyar);
     this.rot.add(this.fjarran);
     if (b.staket !== undefined) {
-      // Samma plank som i resan till nästa kapitel. Bakom skymtar åkern, om någon ser över kanten.
+      // Samma plank som i resan till nästa kapitel, lika brett som åkern bakom, så att ingen ände syns från humlan. Bakom skymtar åkern, om någon ser över kanten.
       const z = b.staket, aker = new THREE.Mesh(farga(new THREE.PlaneGeometry(110, 60, 110, 1).rotateX(-P / 2).translate(0, 0.03, -30.4), (x) => (Math.floor(x / 1) % 2 ? '#c99a5b' : '#b8874c')), malat);
-      this.lagg(heltStaket(16), 0, 0, z);
+      this.lagg(heltStaket(31), 0, 0, z);
       this.lagg(aker, 0, 0, z);
     }
     dorrarna(this);

@@ -36,7 +36,7 @@ function karna(grov = false): G {
   ]);
 }
 /** Löven, som ligger om varandra och pekar ut och neråt. Svarar med ovansidorna, som målas, och undersidorna, som bara behövs till konturen. */
-function lovverk(N = 40, storre = 1, delar = 3): [G, G] {
+function lovverk(N = 40, storre = 1, delar = 3, gavlar = true): [G, G] {
   const del: G[] = [], TON = ['#2f8576', '#43a183', '#5fbd8e', '#2c7480', '#86d09c', '#3a937e'], n = new THREE.Vector3(), d = new THREE.Vector3(), s = new THREE.Vector3(), m = new THREE.Matrix4();
   for (let i = 0; i < N; i++) {
     // Tätast ovanpå och på framsidorna, där kameran ser dem.
@@ -51,6 +51,16 @@ function lovverk(N = 40, storre = 1, delar = 3): [G, G] {
     s.crossVectors(n, d);
     m.makeBasis(s, n, d).setPosition(u * BIT + d.x * l * 0.34, y + d.y * l * 0.34 + n.y * 0.02, z + d.z * l * 0.34 + n.z * 0.02);
     del.push(lys(tjocktlov(l, TON[(i * 5 + (y > 1.1 ? 2 : 0)) % 6], 0.16, 0.36, delar).applyMatrix4(m), 0.35 + 0.6 * slump(i, 4)));
+  }
+  // Gavlarna. Där häcken tar slut, vid öppningarna och på skivan, syns de. Mellan två bitar är de gömda.
+  if (gavlar) for (const sida of [-1, 1]) for (let i = 0; i < 7; i++) {
+    const l = 0.62 + slump(i, sida + 5) * 0.16, rad = i < 3 ? 0 : i < 5 ? 1 : 2;
+    n.set(sida, 0, 0);
+    d.set(sida * 0.42, -0.9, (slump(i, sida + 7) - 0.5) * 0.7).normalize();
+    n.addScaledVector(d, -n.dot(d)).normalize();
+    s.crossVectors(n, d);
+    m.makeBasis(s, n, d).setPosition(sida * (0.52 - rad * 0.004) * BIT + d.x * l * 0.34, [0.62, 0.98, 1.34][rad] + d.y * l * 0.34, [[-0.3, 0.02, 0.32], [-0.17, 0.18], [-0.2, 0.2]][rad][i - [0, 3, 5][rad]] + d.z * l * 0.34);
+    del.push(lys(tjocktlov(l, TON[(i * 5 + rad) % 6], 0.16, 0.36, delar).applyMatrix4(m), 0.35 + 0.6 * slump(i, sida + 9)));
   }
   const hel = konturform(ihopLys(del));
   return [halva(hel, false), halva(hel, true)];
@@ -109,7 +119,7 @@ export function hackarna(vy: Varldsvy, lab: LabyrintLage, sankt: (x: number, z: 
   lagg(nara, karna(true), skuggvall, true);
   lagg(nara, over, hackljus);
   lagg(nara, under, kontur(0.026));
-  const grova = lovverk(18, 1.45, 2)[0];
+  const grova = lovverk(18, 1.45, 2, false)[0];
   grova.deleteAttribute('kontur');
   lagg(fjarran, ihopLys([karna(true), grova]), hackljus);
   vy.rot.add(g);
