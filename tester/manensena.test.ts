@@ -60,9 +60,10 @@ test('bron av skall: den som trycker när ringen kommer åker med, men den som b
     v.frigor();
     return ut;
   };
-  expect(await prova(0.35)).toEqual(['flyger', 0]);
-  expect(await prova(0.6)).toEqual(['flyger', 0]);
-  expect(await prova(-0.4)).toEqual(['flyger', 0]);
+  expect(await prova(0.2)).toEqual(['flyger', 0]);
+  expect(await prova(0.5)).toEqual(['flyger', 0]);
+  expect(await prova(-0.1)).toEqual(['flyger', 0]);
+  expect(await prova(-0.6)).toEqual(['tom', 1]);
   expect(await prova(1.2)).toEqual(['tom', 1]);
   expect(await prova('hela')).toEqual(['tom', 1]);
   const { v, bro } = await borja();
@@ -93,7 +94,8 @@ test('planetens hjärta fjädrar: den som står där ensam studsar av, och två 
     return ut;
   };
   expect(await prova(0, 4)).toEqual({ klar: true, missar: 0 });
-  expect(await prova(0.5, 4)).toEqual({ klar: true, missar: 0 });
+  expect(await prova(0.3, 4)).toEqual({ klar: true, missar: 0 });
+  expect((await prova(0.8, 9)).missar).toBeGreaterThan(0);
   expect((await prova(1.4, 9)).missar).toBeGreaterThan(0);
   expect((await prova(1.4, 9)).klar).toBe(true);
   // Kommer den andra aldrig studsar den första om och om igen.
