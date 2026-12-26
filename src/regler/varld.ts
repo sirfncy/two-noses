@@ -1587,6 +1587,7 @@ export class Varld {
             this.hoppaAv(h, i, [klam(q.x + sida * c, 1 - this.bana.bredd / 2, this.bana.bredd / 2 - 1), 0, q.z - sida * s]);
           });
       }
+      q.ankorna((typ, x, z) => this.hand(typ, x, 0, z));
       const fritt = (x: number, z: number) => this.hundar.every((h) => h.ombord || Math.hypot(h.x - x, h.z - z) > 3.2 || Math.hypot(h.x - x, h.z - z) > Math.hypot(h.x - q.x, h.z - q.z));
       if (q.vila(fritt)) {
         this.maskinBro[n]?.form.setEnabled(true);

@@ -19,7 +19,7 @@ export interface Hog {
 }
 type Plats = { x: number; z: number };
 /** Gruset som skopan hämtar, och hur mycket smalare högen blir för varje lass. */
-export const GRUS = { r: 3.1, h: 2.5, fro: 1, lass: 0.13 };
+export const GRUS = { r: 3.1, h: 2.5, fro: 1, lass: 0.195 };
 /** Jorden över jättepumpan som maskinerna tar bort, och högarna som de lägger den i. */
 export const JORDEN = { r: 2.7, h: 2.5 }, TIPPAD = { r: 2.1, h: 1.5 };
 /** Ett rör som ligger halvt nergrävt: radien, insidan, längden, hur högt mitten ligger och hur mycket den ena änden sticker upp. */

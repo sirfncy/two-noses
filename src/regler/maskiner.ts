@@ -1,4 +1,5 @@
 import { INST } from '../installningar';
+import { Ankorna, type Ankplats } from './ankorna';
 import type { Block } from './bana';
 import { STILLA, type Styrning } from './styrning';
 
@@ -9,8 +10,8 @@ export type Del = { byt?: boolean } & (
   | { gor: 'plog'; vag: Punkt[]; borjat: number; aven?: [x: number, z: number, r: number][]; /** Stenar i jorden, så många meter in på vägen och åt vilket håll de flyger: 1 är höger. Plogen studsar upp av dem och måste sänkas igen. */ stenar?: [s: number, sida: 1 | -1][] }
   /** Dra åt ett håll medan den andra håller repet spänt. */
   | { gor: 'dra'; mot: Punkt; langd: number }
-  /** Kör in med skopan nere, eller tippa ut lasten. */
-  | { gor: 'lasta' | 'tippa'; x: number; z: number }
+  /** Kör in med skopan nere, eller tippa ut lasten. Med `ankor` ligger det ankor precis där, och de måste tutas undan först. */
+  | { gor: 'lasta' | 'tippa'; x: number; z: number; ankor?: Ankplats }
   /** Gräv, ta upp ett rör ur jorden eller lägg ner det. */
   | { gor: 'grav' | 'ta' | 'lagg'; x: number; z: number }
 );
@@ -140,7 +141,7 @@ const HORN: Record<Maskin['typ'], [fram: number, sida: number, r: number][]> = {
 /** Skopan som vilar på marken framför grävmaskinen: så långt närmare än `rack`, radien och höjden. */
 const VILAR = { skopa: { nara: 0.45, r: 0.62, h: 1 }, klo: { nara: 0.4, r: 0.85, h: 2.2 } };
 
-export type MaskinHandelse = 'motor' | 'byt' | 'nekad' | 'skop' | 'lass' | 'tipp' | 'rortag' | 'rorlagt' | 'fara' | 'ryck' | 'jordtipp' | 'tuta' | 'maskinklar' | 'flotte' | 'plogsten';
+export type MaskinHandelse = 'motor' | 'byt' | 'nekad' | 'skop' | 'lass' | 'tipp' | 'rortag' | 'rorlagt' | 'fara' | 'ryck' | 'jordtipp' | 'tuta' | 'maskinklar' | 'flotte' | 'plogsten' | 'flaxar' | 'kvackar';
 
 /** Var en maskin är och vad den gör. Helt utan fysik och bild. */
 export class MaskinLage {
@@ -196,6 +197,8 @@ export class MaskinLage {
   private vantar = 0;
   /** Sekunder in i slaget mot pumpan, annars −1. */
   slag = -1;
+  /** Ankorna som simmar där ett av lassen ska ner. */
+  readonly ankor: Ankorna | null = null;
   private sikte = { x: 0, z: 0, vinkel: 0, rack: 0, arm: 1 };
   /** Förra steget, så att bilden kan ligga mitt emellan två. */
   readonly forr = { x: 0, z: 0, vinkel: 0, plogvinkel: 0, rullat: 0, arm: 1, rack: 7 };
@@ -205,6 +208,8 @@ export class MaskinLage {
     [this.x, this.z, this.vinkel] = klar ? m.slut : [m.x, m.z, m.vinkel];
     this.plogvinkel = this.vinkel;
     this.minns();
+    const plats = m.delar.flatMap((d) => (d.gor === 'tippa' && d.ankor ? [d.ankor] : []))[0];
+    if (plats) this.ankor = new Ankorna(plats);
     const plog = m.delar.find((d) => d.gor === 'plog');
     if (plog) {
       const v = (this.vag = mjukVag(plog.vag)), slut = v.langd - SLAP;
@@ -299,6 +304,21 @@ export class MaskinLage {
     return this.nu?.gor !== 'plog' || !this.urSpar() || this.bredvid();
   }
 
+  /** Ankorna, om det är nu de ska få lasset på sig. */
+  private get hotade() {
+    return this.nu?.gor === 'tippa' && this.nu.ankor ? this.ankor : null;
+  }
+  /** Dit kameran ska titta medan lastaren kommer med lasset som ankorna ligger i vägen för. */
+  get blickar(): Punkt | null {
+    const d = this.nu;
+    return this.hotade && d?.gor === 'tippa' && this.avst(d) < INST.ankor.nyfikna ? this.hotade.d.ivagen : null;
+  }
+  /** Lastaren är framme, men ankorna ligger i vägen. Då ska den som kör tuta. */
+  get tutas() {
+    const a = this.hotade;
+    return !!a && this.framme() && a.lage === 'ivagen' && !a.fritt;
+  }
+
   /** Vart den som kör ska, och hur redskapet ska vara just nu. Visas med pilar, och datorn läser samma sak. */
   mal(): { dit: Punkt; nere: boolean } {
     const d = this.nu, har: Punkt = [this.x, this.z];
@@ -306,7 +326,7 @@ export class MaskinLage {
     if (d.gor === 'plog') return { dit: this.vag!.vid(this.urSpar() ? this.f : this.f + 4), nere: this.gravbart() };
     if (d.gor === 'dra') return { dit: [this.x + d.mot[0] * 4, this.z + d.mot[1] * 4], nere: true };
     if (d.gor === 'lasta') return { dit: [d.x, d.z], nere: this.avst(d) < 6 };
-    if (d.gor === 'tippa') return { dit: [d.x, d.z], nere: this.redo && this.avst(d) < NARA.tippa };
+    if (d.gor === 'tippa') return { dit: [d.x, d.z], nere: this.redo && this.avst(d) < NARA.tippa && (this.hotade?.fritt ?? true) };
     return { dit: [d.x, d.z], nere: this.mittFor(d) && !this.redo };
   }
   /** Är grävarmen precis över platsen? */
@@ -326,7 +346,9 @@ export class MaskinLage {
   styr(kor: boolean, { dit, nere } = this.mal()): Styrning {
     if (!kor) return { ...STILLA, z: nere === this.nere ? 0 : nere ? 1 : -1 };
     const x = dit[0] - this.x, z = dit[1] - this.z, l = Math.hypot(x, z) || 1;
-    return { ...STILLA, x: x / l, z: z / l };
+    // Datorns hund tutar när vännen har skopan uppe, och en gång till om ankorna ligger kvar.
+    const sedan = (this.ankor?.vantat ?? 0) - INST.ankor.tutar, tutar = this.tutas && this.redo && sedan >= 0 && sedan % INST.ankor.igen < DT;
+    return { ...STILLA, x: x / l, z: z / l, formaga: tutar ? 1 : 0 };
   }
 
   /** Ett steg när båda är ombord. k är den som kör, r den som sköter redskapet. */
@@ -338,7 +360,10 @@ export class MaskinLage {
     }
     const d = this.nu;
     if (!d) return;
-    if (k.formaga + k.hopp > 0) hand('tuta', this.x, this.z);
+    if (k.formaga + k.hopp > 0) {
+      hand('tuta', this.x, this.z);
+      if (this.hotade && d.gor === 'tippa' && this.avst(d) < INST.ankor.hors && this.hotade.skrams()) hand('flaxar', this.hotade.djur[0].x, this.hotade.djur[0].z);
+    }
     // Den vaknar och skakar igång så fort båda sitter där.
     if (!this.igang) {
       this.igang = true;
@@ -357,6 +382,11 @@ export class MaskinLage {
     if (this.nere && !this.gravbart()) {
       this.nere = false;
       hand('nekad', this.x, this.z);
+    }
+    // Ligger ankorna i vägen stannar skopan uppe.
+    if (this.nere && this.hotade && !this.hotade.fritt && this.framme()) {
+      this.nere = false;
+      if (r.formaga + r.hopp > 0) hand('nekad', this.x, this.z);
     }
     this.studs -= DT;
     this.arm = klam(this.arm + ((this.nere && this.studs <= 0 ? -1 : 1) * DT) / (this.m.typ === 'traktor' ? M.plog : this.m.typ === 'lastare' ? M.skopa : M.arm), 0, 1);
@@ -496,8 +526,9 @@ export class MaskinLage {
     }
     if (!nara) this.redo = false;
     else if (this.arm > 0.8) this.redo = true;
-    if (!this.redo || this.arm > 0.45) return;
+    if (!this.redo || this.arm > 0.45 || (this.hotade && !this.hotade.fritt)) return;
     this.last = false;
+    this.hotade?.slapp();
     this.del++;
     hand(this.m.sjalv ? 'jordtipp' : 'tipp', d.x, d.z);
   }
@@ -529,6 +560,13 @@ export class MaskinLage {
     hand(d.gor === 'ta' ? 'rortag' : 'ryck', d.x, d.z);
   }
 
+  /** Ankorna simmar vidare vad som än händer med lastaren. De kommer när den är på väg med lasset. */
+  ankorna(hand: (typ: MaskinHandelse, x: number, z: number) => void) {
+    const a = this.ankor, d = this.nu, nu = this.hotade;
+    if (!a) return;
+    if (nu && d?.gor === 'tippa' && this.avst(d) < INST.ankor.nyfikna) a.kom();
+    if (a.steg(!!nu && this.framme(), !!nu && this.nere && this.redo)) hand('kvackar', a.djur[0].x, a.djur[0].z);
+  }
   /** Vattnet rinner efter plogen, och när jobbet är klart kör maskinen undan av sig själv. Sant när diket precis blev fullt. */
   vila(fritt: (x: number, z: number) => boolean): boolean {
     let full = false;

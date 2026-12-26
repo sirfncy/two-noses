@@ -1,15 +1,16 @@
 import * as THREE from 'three';
 import type { Klot } from '../karaktarer/typ';
+import { ANKOR } from '../regler/ankorna';
 import type { MaskinLage } from '../regler/maskiner';
 import { DIKE } from './kanal';
 import { boll, farga, ihop, kontur, konturform, malat, pa, ror, sak, slump } from './former';
 import { kropp, ogonen, rena } from './gardsdjur';
 import { ljud } from './ljud';
+import { YTA } from './plask';
 import type { Varldsvy } from './varldsvy';
 
-/** Ankorna i diket. De står på den torra botten och väntar på vatten, och när det kommer simmar de runt på rad. */
 const P = Math.PI, klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), narmare = (v: number) => Math.atan2(Math.sin(v), Math.cos(v));
-const UNGAR = 4;
+const UNGAR = ANKOR - 1;
 
 /** Mamman är vit med orange näbb. Origo är vid vattenlinjen, tittar åt +z. */
 function mamma() {
@@ -26,14 +27,23 @@ const unge = () => ihop([
 /** Fötterna syns bara när de står på botten. */
 const fotter = (r: number, h: number) => ihop([-1, 1].flatMap((s) => [ror([[s * r, h, 0], [s * r, 0.02, 0.01]], h * 0.13, '#f08a24', 2, 5), pa(farga(new THREE.CircleGeometry(h * 0.62, 7, P * 0.2, P * 0.6).rotateX(-P / 2).rotateY(P), '#f59a2a'), s * r, 0.02, -h * 0.1)]));
 
-export function ankorna(vy: Varldsvy, q: MaskinLage) {
-  const bro = q.m.bro!, mitt: [number, number] = [bro.x + 7.2, bro.z - 1.6], g = new THREE.Group(), mor = new THREE.Group(), ben = new THREE.Mesh(fotter(0.12, 0.3), malat);
-  mor.add(sak(mamma(), 0.03), ben);
-  g.add(mor);
-  const form = konturform(unge()), sma = new THREE.InstancedMesh(form, malat, UNGAR), kant = new THREE.InstancedMesh(form, kontur(0.02), UNGAR), fot = new THREE.InstancedMesh(fotter(0.055, 0.14), malat, UNGAR), o = new THREE.Object3D();
+/** Mamman och ungarna i en grupp: `sma` är ungarna, och `kant` är konturen som ligger där de är. */
+function familj() {
+  const g = new THREE.Group(), mor = new THREE.Group(), form = konturform(unge()), sma = new THREE.InstancedMesh(form, malat, UNGAR), kant = new THREE.InstancedMesh(form, kontur(0.02), UNGAR);
+  mor.add(sak(mamma(), 0.03));
   kant.instanceMatrix = sma.instanceMatrix;
   sma.castShadow = true;
-  for (const m of [sma, kant, fot]) (m.frustumCulled = false), g.add(m);
+  g.add(mor, sma, kant);
+  for (const m of [sma, kant]) m.frustumCulled = false;
+  return { g, mor, sma, o: new THREE.Object3D() };
+}
+
+/** Ankorna i det första diket. De står på den torra botten och väntar på vatten, och när det kommer simmar de runt på rad. */
+export function ankorna(vy: Varldsvy, q: MaskinLage) {
+  const bro = q.m.bro!, mitt: [number, number] = [bro.x + 7.2, bro.z - 1.6], { g, mor, sma, o } = familj(), ben = new THREE.Mesh(fotter(0.12, 0.3), malat), fot = new THREE.InstancedMesh(fotter(0.055, 0.14), malat, UNGAR);
+  mor.add(ben);
+  fot.frustumCulled = false;
+  g.add(fot);
   vy.lagg(g, mitt[0], 0, mitt[1]);
   vy.bitar.at(-1)!.d = 6;
   // Var och en följer efter den framför. Mamman går en liten runda, och när hon simmar är rundan större.
@@ -72,5 +82,49 @@ export function ankorna(vy: Varldsvy, q: MaskinLage) {
     ben.position.y = -0.28;
     ben.visible = fot.visible = simmar < 0.6;
     sma.instanceMatrix.needsUpdate = fot.instanceMatrix.needsUpdate = true;
+  });
+}
+
+/** En vinge som är utfälld åt höger. Den syns bara när mamman flaxar. */
+const vinge = () => rena(pa(boll(0.3, '#fffaf0', 10), 0.3, 0, -0.04, [0, 0.25, 0], [1.15, 0.2, 0.72]));
+/**
+ * Ankorna där hjullastaren ska tippa. Var de simmar står i reglerna (`src/regler/ankorna.ts`), och här syns hur de guppar på vattnet, tittar upp på lastaren och flaxar undan när någon tutar.
+ */
+export function backankorna(vy: Varldsvy, q: MaskinLage) {
+  const a = q.ankor!, { g, mor, sma, o } = familj(), vingar = [1, -1].map((s) => { const v = new THREE.Group(), m = sak(vinge(), 0.025); m.scale.x = s; v.position.set(s * 0.17, 0.32, -0.04); v.add(m); mor.add(v); return { v, s }; });
+  const mitt = (a.d.ivagen[0] + a.d.hemma[0]) / 2, forr = a.djur.map((d) => ({ x: d.x, z: d.z, fart: 0 }));
+  vy.lagg(g, mitt, 0, a.d.hemma[1]);
+  vy.bitar.at(-1)!.d = 6;
+  let flax = 0, kvack = 3, plask = 0;
+  vy.uppdatera.push((t, dt) => {
+    if (!g.visible) return;
+    const yta = vy.vattenyta(a.d.hemma[0], a.d.hemma[1]) || YTA;
+    flax += (+(a.flaxar > 0) - flax) * Math.min(1, dt * 9);
+    // De småpratar när någon är i närheten.
+    if (vy.v.hundar.some((h) => Math.hypot(h.x - a.djur[0].x, h.z - a.djur[0].z) < 14) && (kvack -= dt) < 0) (kvack = 4 + Math.random() * 5), ljud.kvack(1);
+    const stank = a.flaxar > 0 && (plask -= dt) < 0;
+    if (stank) plask = 0.07;
+    a.djur.forEach((d, i) => {
+      const f = forr[i], l = Math.hypot(d.x - f.x, d.z - f.z);
+      if (dt > 0) f.fart += (l / dt - f.fart) * Math.min(1, dt * 8);
+      [f.x, f.z] = [d.x, d.z];
+      // Uppskrämda studsar de fram över vattnet med bröstet högt, annars guppar de lugnt.
+      const hopp = flax * Math.abs(Math.sin(t * 13 + i * 1.3)) * (i ? 0.2 : 0.16), y = yta + hopp + Math.sin(t * 1.8 + i) * 0.02 * (1 - flax);
+      o.position.set(d.x - mitt, y, d.z - a.d.hemma[1]);
+      o.rotation.set(-0.3 * flax + 0.05 * Math.sin(t * 1.8 + i + 0.8), d.vinkel, Math.sin(t * 9 + i * 1.7) * 0.05 * klam(f.fart / 2), 'YXZ');
+      o.scale.setScalar(i ? 1.25 + slump(i, 2) * 0.15 : 1.25);
+      o.updateMatrix();
+      if (stank && i === Math.floor(t * 14) % ANKOR) vy.puff(d.x, yta + 0.1, d.z, '#e4f9fd', 4, 2.4);
+      if (i) return void sma.setMatrixAt(i - 1, o.matrix);
+      mor.position.copy(o.position);
+      mor.quaternion.copy(o.quaternion);
+      mor.scale.copy(o.scale);
+    });
+    for (const { v, s } of vingar) {
+      v.visible = flax > 0.04;
+      v.scale.setScalar(Math.max(0.01, flax));
+      v.rotation.z = s * (0.35 + Math.sin(t * 17) * 0.75);
+    }
+    sma.instanceMatrix.needsUpdate = true;
   });
 }
