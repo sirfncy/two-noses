@@ -49,10 +49,10 @@ export class Hajkamera {
       this.lage.set(plats.x * 0.4 + 0.7, plats.y + mix(4, 2.7, nara), plats.z + mix(11, 8.6, nara) * smal);
       this.mal.set(plats.x, plats.y + 0.15 + 0.5 * nara, plats.z + 1);
     } else if (!vy.film && (haj.fas === 'klams' || (haj.fas === 'fast' && T < J.ut.tittar))) {
-      // Från andra sidan: två nosar i springan, och gapet som kommer närmare bakom dem.
+      // Från andra sidan: två nosar i springan, och gapet som kommer närmare bakom dem. På en skärm i 4:3 står kameran längre bort, annars hamnar den ena hunden utanför.
       vikt = 1;
       const ute = haj.fas === 'fast' ? mjuk(T / 1.1) : 0, fram = haj.fas === 'klams' ? klam(T / haj.klamTid) : 1, skak = haj.fas === 'fast' ? 0.16 * exp(-max(0, T - J.ut.hugg) * 5) * (T > J.ut.hugg ? 1 : 0) : 0;
-      this.lage.set(mix(-0.9, -1.9, ute), mix(2.9, 2.5, ute) + skak * sin(t * 47), S - mix(8.4 - 1.2 * fram, 11.6, ute) * smal);
+      this.lage.set(mix(-0.9, -1.9, ute), mix(2.9, 2.5, ute) + skak * sin(t * 47), S - mix(8.4 - 1.2 * fram, 11.6, ute) * max(1, 1.72 / kam.aspect));
       this.mal.set(mix(0, 0.35, ute), mix(1.65, 1.6, ute), S + 0.4);
     }
     // Till springan byts platsen med ett klipp, och tillbaka bakom bubblorna. Bara till hajens mage åker den dit.
