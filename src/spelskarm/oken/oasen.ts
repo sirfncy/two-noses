@@ -114,8 +114,8 @@ export function oasen(s: Scen): Del {
   const { vy, o, liten, stor, fast } = s, q = o.oas, H = vy.v.hundar, LUFT = snitt('', 'oaspalm');
   sjon(s);
   // ---------- Palmerna, marknaden och lyktorna ----------
-  const fram: G[] = [], bak: G[] = [], smatt: G[] = [];
-  PALMER.forEach(([x, z, h, lutar], i) => { const p = palm(h, lutar, i); (z > -205 ? fram : bak).push(flytta(p.stam, x, -0.05, z), flytta(p.blad, x, -0.05, z)); });
+  const fram: G[] = [], bak: G[] = [], langst: G[] = [], smatt: G[] = [];
+  PALMER.forEach(([x, z, h, lutar], i) => { const p = palm(h, lutar, i); (z > -205 ? fram : z > -234 ? bak : langst).push(flytta(p.stam, x, -0.05, z), flytta(p.blad, x, -0.05, z)); });
   TALT.forEach(([x, z], i) => { const v = Math.atan2(-x, 6); fram.push(flytta(talt(i), x, 0, z, v)); smatt.push(...varor(i).map((g) => flytta(kantad(g), x, 0, z, v))); });
   // Snörena med lyktor hänger längs gatans båda sidor, och tvärs över där man kommer in.
   const sto: V3[] = [-1, 1].flatMap((k) => [-179.4, -190.2, -201.4].map((z): V3 => [k * 14.65, 4.9, z]));
@@ -125,7 +125,8 @@ export function oasen(s: Scen): Del {
   // Marknaden är bakom kameran när de har kommit runt sjön. Då behövs inte dess skuggor heller.
   // Det som ligger på borden och hänger i snörena är så litet att skuggan inte syns, men den kostar lika mycket som sakerna själva.
   const marknaden = [skarm(vy, -193, 26, fram, 0.05, LUFT), skarm(vy, -193, 26, smatt, 0.05, LUFT, false)];
-  skarm(vy, -233, 52, bak, 0.05, LUFT);
+  skarm(vy, -219, 28, bak, 0.05, LUFT);
+  skarm(vy, -249, 22, langst, 0.05, LUFT);
   // Utanför banan, på dynerna.
   for (let i = 0; i < 15; i++) {
     const sida = i % 2 ? 1 : -1, z = -180 - i * 4.4 - slump(i, 2) * 2, x = sida * (16.4 + slump(i, 5) * 6.5), y = yta(x, z) - 0.1;
