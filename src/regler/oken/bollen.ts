@@ -19,7 +19,8 @@ export interface Bollplan {
   topp: number;
   /** Mittens läge när den står mot muren, och den spruckna biten av muren: mitten, bredden, djupet och överkanten. */
   vid: number;
-  mur: { z: number; b: number; d: number; topp: number };
+  /** `rasar` är det av muren som faller åt vänster när bollen slår igenom: från x, till x och hur högt. Så mycket som `kvar` står kvar. */
+  mur: { z: number; b: number; d: number; topp: number; kvar: number; rasar: [x0: number, x1: number, topp: number][] };
   /** Där den landar på andra sidan, och där den sjunker i den lösa sanden. */
   slut: number;
   blubb: number;
@@ -56,14 +57,17 @@ export class Bollen {
   private hogst = 0;
   private kropp: Kroppen;
   private toppen: Kroppen;
-  private mur: Kroppen;
+  private mur: Kroppen[];
 
   constructor(private v: Varld, private bygg: Byggare, readonly d: Bollplan) {
     this.z = this.hogst = d.z;
     this.y = 0;
     this.kropp = bygg.rund(d.x, d.r * 1.62, d.z, d.r * 0.9, d.r * 1.62, true);
     this.toppen = bygg.rund(d.x, d.r * 2, d.z, d.r * 0.56, d.r * 1.2, true);
-    this.mur = bygg.block({ x: d.x, topp: d.mur.topp, z: d.mur.z, b: d.mur.b, h: d.mur.topp - d.topp + 0.3, d: d.mur.d, typ: 'osynlig' });
+    this.mur = [
+      bygg.block({ x: d.x, topp: d.mur.topp, z: d.mur.z, b: d.mur.b, h: d.mur.topp - d.topp + 0.3, d: d.mur.d, typ: 'osynlig' }),
+      ...d.mur.rasar.map(([a, b, topp]) => bygg.block({ x: (a + b) / 2, topp, z: d.mur.z, b: b - a, h: topp - d.mur.kvar + 0.1, d: d.mur.d, typ: 'osynlig' })),
+    ];
     if (bygg.lost('ormen')) this.oppna(), (this.lage = 'borta'), (this.bagge = 'blomma');
   }
   private get liten() {
@@ -73,7 +77,7 @@ export class Bollen {
     return this.v.med('klibb') as 0 | 1;
   }
   private oppna() {
-    for (const k of [this.kropp, this.toppen, this.mur]) k.form.setEnabled(false);
+    for (const k of [this.kropp, this.toppen, ...this.mur]) k.form.setEnabled(false);
   }
   /** Markens höjd under bollen. */
   mark(z: number) {

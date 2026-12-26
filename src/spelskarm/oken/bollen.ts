@@ -57,18 +57,27 @@ const spricka = (fro: number, l: number): G => ihop(Array.from({ length: 5 }, (_
 export function bollen(s: Scen): Del {
   const { vy, o, liten, stor, fast } = s, q = o.boll, H = vy.v.hundar, LUFT = snitt('', 'okenmur');
   // Muren: stora block i varv, tvärs över hela öknen. På dynen börjar den vid krönet, och till vänster är den lägre.
-  const mur: G[] = [], [h0, h1] = RAMUR.hal, ton = (n: number) => (n % 3 ? undefined : (['#ffe9c4', '#eec795'] as const));
+  const mur: G[] = [], faller: { g: G; x: number; y: number; vrid: number }[] = [], [h0, h1] = RAMUR.hal, ton = (n: number) => (n % 3 ? undefined : (['#ffe9c4', '#eec795'] as const));
   for (let rad = 0; rad < 4; rad++) for (let i = 0; i < 20; i++) {
     const x = -14.6 + i * 1.5 + (rad % 2) * 0.72, y = -0.05 + rad * 1.47;
     if ((x > h0 - 0.72 && x < h1 + 0.72 && rad > 1) || (x > 6.8 && rad < 2) || (rad === 3 && x < RAMUR.steg + 0.6)) continue;
-    mur.push(flytta(sten(1.47, 1.49, 0.86 - rad * 0.03, i * 4 + rad, ton(i + rad)), x, y, RAMUR.z, [0, slump(i, rad) * 0.06 - 0.03, 0]));
+    const s = sten(1.47, 1.49, 0.86 - rad * 0.03, i * 4 + rad, ton(i + rad)), vrid = slump(i, rad) * 0.06 - 0.03;
+    if (rad && x > RAMUR.rasar && x < h0) faller.push({ g: flytta(kantad(s), 0, -0.745, 0), x, y: y + 0.745, vrid });
+    else mur.push(flytta(s, x, y, RAMUR.z, [0, vrid, 0]));
   }
   // Raka kanter runt den spruckna biten, så att det syns var den är.
   for (const x of [h0 - 0.32, h1 + 0.32]) mur.push(flytta(sten(0.7, 2.75, 1.02, x), x, 3.05, RAMUR.z), flytta(kantad(brada(0.74, 0.2, 1.08, F.lapis)), x, 5.1, RAMUR.z), flytta(kantad(brada(0.74, 0.12, 1.08, F.guld)), x, 4.9, RAMUR.z));
-  for (const [i, x] of [-11.8, -8.8, -5.8, -2.8, 0.2, 5.4].entries()) mur.push(flytta(kantad(pa(tecken[(['sol', 'tass', 'vag', 'ben', 'oga', 'fisk'] as const)[i]]([F.lapis, F.turkos, F.korall][i % 3]), 0, 0, 0, [0, 0, 0], [2.2, 2.2, 1.4]), 0.4), x, 3.55, RAMUR.z + 0.42));
+  for (const [i, x] of [-11.8, -8.6, -5.6, -2.6, 0.4, 5.5].entries()) {
+    const bild = kantad(pa(tecken[(['sol', 'tass', 'vag', 'ben', 'oga', 'fisk'] as const)[i]]([F.lapis, F.turkos, F.korall][i % 3]), 0, 0, 0, [0, 0, 0], [2.2, 2.2, 1.4]), 0.4), b = faller.find((q) => Math.abs(q.x - x) < 0.76 && Math.abs(q.y - 3.6) < 0.5);
+    // Tecknet sitter på sin sten och faller med den.
+    if (b) b.g = ihop([b.g, flytta(bild, x - b.x, 3.55 - b.y, 0.42)]);
+    else mur.push(flytta(bild, x, 3.55, RAMUR.z + 0.42));
+  }
   skarm(vy, RAMUR.z, 3, mur, 0.05, LUFT);
   // Blocken i den spruckna biten är blekare, och de flyger åt alla håll när bollen kommer.
   const lost = Array.from({ length: 8 }, (_, i) => ({ x: h0 + 0.53 + (i % 4) * 1.05, y: 3.3 + Math.floor(i / 4) * 1.22, vx: ((i % 4) - 1.5) * 2.6 + slump(i, 1), vy: 3.5 + slump(i, 2) * 4 + Math.floor(i / 4) * 1.6, vz: -4.5 - slump(i, 3) * 4 })), block = new Stel(vy, lost.map((_d, i) => kantad(pa(sten(1.05, 1.24, 0.74, i + 31, ['#ffe6c6', '#e9b98c'], 0.2), 0, -0.62, 0))), RAMUR.z, 3, 0.05, LUFT);
+  // Resten av muren åt vänster rasar i en våg efter bollen, framåt och ner i sanden, så att hundarna syns på andra sidan.
+  const raset = new Stel(vy, faller.map((q) => q.g), RAMUR.z, 3, 0.05, LUFT), nar = faller.map((q) => 0.2 + (h0 - q.x) * 0.07);
   fast.sten.lagg(vilan(), D.blomma[0], 0, D.blomma[2]);
 
   const rull = new THREE.Group(), form = new Samling(0.05), bag = baggen(form);
@@ -82,6 +91,7 @@ export function bollen(s: Scen): Del {
   vy.rot.add(kalla);
   const pilar = [new Visare('skall'), new Visare('klibb')], M = new THREE.Vector3();
   vy.rot.add(...pilar.map((p) => p.g));
+  const landat: boolean[] = [];
   let takt = 0, tryck = 0, slog = 9;
 
   return {
@@ -103,6 +113,13 @@ export function bollen(s: Scen): Del {
         block.stall(i, [b.x + b.vx * f + skak, Math.max(0.3, b.y + b.vy * f - 8.5 * f * f + 0.62), RAMUR.z + b.vz * f], [f * b.vy, f * 2, f * b.vx], [k, k, k]);
       });
       block.klart();
+      faller.forEach((b, i) => {
+        const f = Math.max(0, T - nar[i]), w = 0.6 + slump(i, 5), mark = 0.3, y = b.y + (0.8 + 1.6 * slump(i, 2)) * f - 9 * f * f, nere = y < mark, k = T > 8 ? 0 : 1 - mjuk(f, 0.85, 1.45);
+        raset.stall(i, [b.x - 0.5 * w * f, Math.max(mark * k, y), RAMUR.z + (1.1 + 1.5 * w) * Math.min(f, 0.7)], [Math.min(f, 0.75) * (1.4 + w), b.vrid, (slump(i, 7) - 0.5) * 1.6 * Math.min(f, 0.75)], [k, k, k]);
+        if (nere && T < 8 && !landat[i] && f < 1.2) vy.puff(b.x - 0.4, 0.3, RAMUR.z + 1.2, '#f6cf98', 3, 2.6);
+        landat[i] = nere;
+      });
+      raset.klart();
       // Var de ska stå: bakom bollen, och skarabén har en ring när den hör.
       const z = q.z + D.r * 0.9 + 0.62, luta = z < D.fot ? Math.atan(D.topp / (D.fot - D.kron)) : 0, sitter = q.bagge === 'boll' || q.bagge === 'blomma', hor = q.hor(L);
       tass.forEach((k, n) => { k.g.position.set(D.x + (n ? 0.78 : -0.78), q.mark(z) + 0.05, z); k.g.rotation.x = luta; k.rita(t, dt, ligger && langt < 10 && !q.trycker[n ? stor : liten] && (n === 1 || stark || q.bagge === 'boll')); });

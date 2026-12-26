@@ -299,7 +299,10 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Vakterna (`vakterna.ts`, bilden med samma namn, `INST.oken.vakt`): två stenhundar vid pyramiden härmar hundarna. Hoppar båda på en gång på var sin platta sjunker porten ett hack, tre gånger. Står de stilla visar stenhundarna hur man gör.
 - Den stora tar solportens rep med munnen, och den lilla biter av repet i grottan och dadlarna på muren. På den vita kamelen sitter den stora längst fram vid tygeln, annars skymmer den vännen för kameran.
 - Det som rör sig och som bilden läser rakt av skrivs in i `glid.ts` i kapitlets mapp under `src/regler/` (`glider()` i `tillagg.ts`), så att det glider mellan stegen. Det som bilden redan jämnar ut själv ska inte stå där. `tester/oken-djungel-glider.test.ts` provar kapitel 8 och 9.
-- I grottan är det mörkt på riktigt: Kåda bär facklan i svansen, och det som lyser går genom `lyktor`. Nollställ dem när grottan är slut.
+- I grottan är det mörkt på riktigt: Kåda bär facklan i svansen, och det som lyser går genom `lyktor`. Nollställ dem när grottan är slut. När hundarna går in i ett bredare rum tunnas det förra rummets väggar ut (`borta` i `berg.ts`), men det som är märkt med `kvar()` ligger kvar och tonar ut i mörkret.
+- Visan med ormen är två omgångar (`verser` i banfilen, `takt` i `INST.oken.orm`): den andra är längre, fortare och har två toner som båda spelar ihop.
+- I timglaset följer kameran en ruta runt hundarna, nästa hylla och repet (`glasrutan` i `stamning.ts`), så att ingen hamnar utanför bilden i 16:9 eller 4:3.
+- Muren före lössanden rasar åt vänster när bollen slår igenom, och då är den bara en låg rad (`rasar` och `kvar` i `RAMUR`), både i reglerna och i bild. Annars syns hundarna inte på andra sidan.
 - Tidsmaskinen (`tidsmaskin.ts`, `Kabin`) kommer upp på taket efter ylet. Där börjar nästa scen, därför är `slutEfter` längre än i andra kapitel.
 - Varje händelse `oken:…` har en rad i `LJUD` i `okenljud.ts`, det testas. Alla ben syns från början och går att ta, det testas i `tester/oknenbenen.test.ts`.
 - Scenen dit är `oken/stjarnfallet.ts` (månen, bron och soluppgången) och `oken/dynlandning.ts` (dynen bakom starten, i kapitlets egen värld). `gryning` i `stamning.ts` är natten där. `tester/stjarnfallet.test.ts` mäter att inget skär.
