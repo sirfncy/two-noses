@@ -63,7 +63,7 @@ export function jakt(s: Scen): Del {
   const platser = [new Tassplats(vy, 'skall', D.spar[0], 0, D.start - 1.6), new Tassplats(vy, 'klibb', D.spar[1], 0, D.start - 1.6)];
   const skramd = fagelk.map(() => 9), fallit = D.trad.map(() => 9);
   const R = { x: 0, z: 0, y: 1.15, luta: 0.9, vrid: 0, fas: 0, upp: 0, sida: 0, gap: 0, blund: 0.6, bugar: 0, fran: false, steg: 0 };
-  let sprack = J.lage === 'framme' ? 9 : -1, skak = 0;
+  let sprack = J.lage === 'framme' ? 9 : -1, skak = 0, glod = 0;
   jakten = {
     rex(q, t, dt) {
       const L = J.lage, T = J.tid;
@@ -77,6 +77,8 @@ export function jakt(s: Scen): Del {
       R.fas += (steg / 7.4) * (R.z > z0 + 0.01 && L === 'bars' ? -1 : 1);
       // Varje fot som landar skakar marken.
       if (Math.floor(R.fas * 2) !== fore && fart > 0.15) (skak = Math.max(skak, 0.35 + fart * 0.45)), rexsteg(0.5 + fart * 0.5, klam((R.x - (H[0].x + H[1].x) / 2) / 14, -1, 1)), vy.puff(R.x + (fore % 2 ? 1 : -1), 0.2, R.z, '#c9b0a0', 5, 3);
+      // Glöden från vulkanen driver in vid sidorna, långt fram, där den inte är i vägen.
+      if (J.pagar && (glod -= dt) < 0) { glod = 0.16; const s = Math.random() < 0.5 ? -1 : 1; vy.puff(s * (7 + Math.random() * 7), 0.4 + Math.random() * 4, R.z - 12 - Math.random() * 16, Math.random() < 0.6 ? '#ffb347' : '#ff7a3c', 1, 1.6); }
       const leker = L === 'reser' ? mjuk(T, 2.1, 2.4) * (1 - mjuk(T, 3.1, 3.5)) : 0, bars = L === 'bars' ? 1 - mjuk(T / N.bars, 0.72, 0.9) : 0, klar = L === 'framme', pust = klar ? 1 : 0, hjalp = L === 'springer' && J.missar[J.nu] >= N.sjalv ? 1 : 0;
       R.vrid = mot(R.vrid, L === 'reser' && T < 1.1 ? 0.5 : P, L === 'reser' ? 3 : 6, dt);
       R.y = mot(R.y, klar ? 2.25 : 2.3 + fart * 0.55 - leker * 0.75 - bars * 0.9, 6, dt);

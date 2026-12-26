@@ -9,7 +9,7 @@ import { VEMFARG } from '../ringar';
 import { Slang } from '../slang';
 import { blanda, darr, klam, knappover, mjuk, nara, Tassplats, type Del, type Scen } from './del';
 import { bage } from './dinos';
-import { stelnat, VULKAN } from './farg';
+import { stelnat, VULKAN, glodyta } from './farg';
 import { lavan, LAVAYTA } from './mark';
 import { mossten, P, type G } from './vaxter';
 
@@ -58,6 +58,7 @@ export function lava(s: Scen): Del {
       // Lavan stiger upp för vulkanen, och till sist över kanten.
       const over = heli.lava > 1 ? blanda(TOPPEN - 0.12, TOPPEN + 0.42, mjuk(heli.lava - 1)) : blanda(Math.max(LAVAYTA, B.lava), TOPPEN - 0.12, heli.lage === 'fast' || heli.lage === 'startar' ? 0 : mjuk(heli.lava));
       lavan.position.y = Math.max(LAVAYTA, over) + Math.sin(t * 0.8) * 0.03;
+      glodyta.value = lavan.position.y;
       if (!vid) return;
       if ((gnistor -= dt) < 0) { gnistor = 0.22; const h = H[Math.random() < 0.5 ? 0 : 1], x = (Math.random() - 0.5) * 26, z = h.z - 2 - Math.random() * 16; vy.puff(x, lavan.position.y + 0.1, z, Math.random() < 0.5 ? '#ffb347' : '#ff7a3a', 1, 2.4); }
       let nr = 0;

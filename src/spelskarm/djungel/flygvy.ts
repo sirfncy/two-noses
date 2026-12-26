@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { INST } from '../../installningar';
 import { brus } from '../../karaktarer/pals';
-import { boll, farga, ihop, kantad, pa, ring, ror, slump, svarv } from '../former';
+import { boll, farga, ihop, kantad, kontur, pa, ring, ror, slump, svarv } from '../former';
 import { Samling } from '../kontor/samling';
 import { Taktring } from '../oken/taktring';
 import { Repen } from '../slang';
@@ -9,7 +9,8 @@ import { VEMFARG } from '../ringar';
 import { blanda, klam, knappover, mjuk, mot, nara, type Del, type Scen } from './del';
 import { blink, blunda, oga, ogonlock, SKINN, type Skinn } from './dinos';
 import { mjukdjur } from '../oken/form';
-import { BERG, GRON } from './farg';
+import { Stilla } from '../oken/stilla';
+import { BERG, GRON, klippfarg } from './farg';
 import { Flygare } from './flygarna';
 import { RAVIN, RAVINDJUP } from './mark';
 import { ungen } from './ungvy';
@@ -68,23 +69,27 @@ function overkanten(r: number, h: number, fro: number, sida: number, ner: number
 export function flygodlorna(s: Scen): Del {
   const { vy, d, liten, stor, fast } = s, R = d.odla, D = R.d, H = vy.v.hundar, [z0, z1] = RAVIN, hund = [liten, stor] as const, langd = z0 - z1;
   // Ravinens väggar, med avsatser, mossa och lianer.
-  for (let k = 0, z = z0 - 3; z > z1 + 1; k++, z -= 7.4) for (const q of [-1, 1]) {
+  const klippor = new Stilla(klippfarg);
+  for (let k = 0, zz = z0 - 3; zz > z1 + 1; k++, zz -= 7.4) for (const q of [-1, 1]) {
+    const z = Math.max(zz, z1 + 6.6);
     const r = (n: number) => slump(k * 2 + (q > 0 ? 1 : 0), n + 60), h = 16 + r(1) * 7;
-    fast.stort.lagg(mossten(5.6, h, k * 3 + q), q * (16.6 + r(2) * 1.2), RAVINDJUP, z);
-    if (k % 2 === 0) fast.stort.lagg(mossten(2.7, 5 + r(3) * 7, k * 5 + q), q * (12.2 + r(4)), RAVINDJUP, z - 3.4);
+    klippor.lagg(mossten(5.6, h, k * 3 + q), q * (16.6 + r(2) * 1.2), RAVINDJUP, z);
+    if (k % 2 === 0) klippor.lagg(mossten(2.7, 5 + r(3) * 7, k * 5 + q), q * (12.2 + r(4)), RAVINDJUP, z - 3.4);
     if (k % 2) fast.pynt.lagg(overkanten(5.6, h, k * 3 + q, -q, 4 + r(4) * 3, k), q * (16.6 + r(2) * 1.2), RAVINDJUP, z);
-    if (k % 4 === 0) fast.stort.lagg(mossten(1.4 + r(6), 2 + r(7) * 2, k), q * (6 + r(8) * 4), RAVINDJUP, z);
+    if (k % 4 === 0) klippor.lagg(mossten(1.4 + r(6), 2 + r(7) * 2, k), q * (6 + r(8) * 4), RAVINDJUP, z);
   }
   const sam = new Samling(0.05), odlor = [flygodla(sam, SKINN.unglang, 'skall'), flygodla(sam, SKINN.sma3, 'klibb')];
   odlor.forEach((q) => vy.rot.add(q.g));
-  const stenar = D.hinder.map((q, k) => {
+  // Stenarna som ska rubbas är målade som klipporna.
+  const block = new Samling(0.05), stenar = D.hinder.map((q, k) => {
     if (q.typ !== 'sten') return null;
-    for (const e of [-1, 1]) fast.stort.lagg(mossten(2.3, 18, k + e), e * 6.15, RAVINDJUP, q.z - 0.2), fast.stort.lagg(mossten(3.6, 16.4, k * 5 + e), e * 10.6, RAVINDJUP, q.z - 0.6);
-    const m = sam.sak([pa(mossten(3.35, 6.6, k * 3 + 1), 0, -3.3, 0)]);
+    for (const e of [-1, 1]) klippor.lagg(mossten(2.3, 18, k + e), e * 6.15, RAVINDJUP, q.z - 0.2), klippor.lagg(mossten(3.6, 16.4, k * 5 + e), e * 10.6, RAVINDJUP, q.z - 0.6);
+    const m = block.sak([pa(mossten(3.35, 6.6, k * 3 + 1), 0, -3.3, 0)]);
     vy.rot.add(m);
     return { m, q, t: R.rojt[k] ? 9 : -1 };
   });
-  D.hinder.forEach((q, k) => { if (q.typ === 'pelare') fast.stort.lagg(pelaren(k), 0, RAVINDJUP, q.z); });
+  D.hinder.forEach((q, k) => { if (q.typ === 'pelare') klippor.lagg(pelaren(k), 0, RAVINDJUP, q.z); });
+  klippor.bygg(vy);
   const frukter = D.hinder.flatMap((q, k) => {
     if (q.typ !== 'frukt') return [];
     // Lianen över ravinen som stjälken hänger i.
@@ -97,6 +102,7 @@ export function flygodlorna(s: Scen): Del {
   bo.position.set(D.bo[0], 0, D.bo[1]);
   vy.rot.add(bo);
   sam.bygg(vy, (z0 + z1) / 2, langd + 30);
+  block.bygg(vy, (z0 + z1) / 2, langd, { material: klippfarg, kontur: (b) => kontur(b), iris: { value: new THREE.Vector4() } });
   const ungar = new Flygare(vy, 3, D.bo[1], 6), rep = new Repen(60, 0.085);
   vy.rot.add(rep.g);
   vy.bitar.push({ g: rep.g, z: (z0 + z1) / 2, d: langd + 20 });

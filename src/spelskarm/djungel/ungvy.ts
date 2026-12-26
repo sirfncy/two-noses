@@ -39,17 +39,17 @@ export function unge(s: Scen): Del {
   }));
   /** Ungen ställer sig aldrig mellan kameran och någon av hundarna, utan så långt åt sidan att båda syns. */
   const skymmer = (x: number, y: number, z: number) => bredvid(x, y, z) < 1.1;
-  /** Den friaste platsen, helst på den sida där den redan är. */
+  /** Den friaste platsen, helst på den sida där den redan är. Annars flyger den förbi mitt framför hundarna. */
   const fritt = (xx: number[], y: number, z: number) => {
-    const bra = (x: number) => Math.min(2.2, bredvid(x, y, z)) - Math.abs(x - p.x) * 0.06;
+    const bra = (x: number) => Math.min(2.2, bredvid(x, y, z)) - Math.abs(x - p.x) * 0.06 - +(x * p.x < 0) * 0.7;
     return xx.reduce((m, x) => (bra(x) > bra(m) ? x : m));
   };
   /** Källorna på öarna och kapslarna med bönor. Där får den inte landa, för då står den mitt i dem. */
   const saker = [...d.lava.kallor.map((q) => [q.x, 0, q.z]), ...d.bonor.d.buskar.flatMap((b) => [b.liten, b.stor].map(([x, z]) => [x, d.bonor.d.hyllor[b.hylla].topp, z]))];
-  const upptaget = (x: number, y: number, z: number) => saker.some(([a, b, c]) => Math.abs(b - y) < 1 && Math.hypot(a - x, c - z) < 1.45);
+  const upptaget = (x: number, y: number, z: number) => saker.some(([a, b, c]) => Math.abs(b - y) < 1 && Math.hypot(a - x, c - z) < 1.15);
   /** Där den kan landa bredvid hunden: ute vid sidorna av ön, så att den inte är i vägen när de ska vidare därifrån. */
   const landar = (h: { x: number; y: number; z: number }, halv: number, flott: boolean) => {
-    const z = h.z + 0.5, sidor = flott ? [] : [-5, -4.2, -3.4, -2.2, 2.2, 3.4, 4.2, 5].filter((x) => Math.abs(golvet(x, z) - h.y) < 0.3 && !upptaget(x, h.y, z));
+    const z = h.z + 0.5, sidor = flott ? [] : [-6, -5.4, -4.8, -4.2, -3.4, -2.2, 2.2, 3.4, 4.2, 4.8, 5.4, 6].filter((x) => Math.abs(golvet(x, z) - h.y) < 0.3 && !upptaget(x, h.y, z));
     return fritt(sidor.length ? sidor : [1.7, -1.7, 2.7, -2.7, 3.6, -3.6].map((k) => klam(h.x + k, -halv, halv)), h.y, z);
   };
   /** Där det är gyttja, lava eller hyllor går det inte att springa. */

@@ -7,7 +7,8 @@ import { dimma } from '../former';
 import type { Bilden } from '../kapitelvy';
 import type { Varldsvy } from '../varldsvy';
 import { klam, mjuk } from './del';
-import { Djungelhimmel } from './himmel';
+import { lavan } from './mark';
+import { Djungelhimmel, krater } from './himmel';
 
 /**
  * Ljuset genom kapitlet: dimmig morgon hos långhalsarna, klar dag vid floden, varm ånga i lianerna, guld hos tyrannosaurien och ett rött mörker när vulkanen vaknar.
@@ -40,6 +41,7 @@ const BERGET = { z: -1234 - JAKTEN, h: 128, b: 300 };
 export function himlen(vy: Varldsvy) {
   himmel = new Djungelhimmel();
   vy.fjarran.add(himmel.g);
+  krater.nu = 0;
   nu = 1e9;
 }
 function platsen(v: Varld) {
@@ -66,6 +68,11 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
   for (const k of ['topp', 'dis', 'sken', 'nara'] as const) u[k].value.copy(farg(k));
   u.glod.value = m('glod');
   u.natt.value = m('natt');
+  // Så långt marken syns, i radianer under horisonten: det beror på hur högt kameran står över den och hur tätt diset är.
+  const ravin = mjuk(kam.z, -458, -474) * (1 - mjuk(kam.z, -606, -622));
+  const golv = kam.z < HYLLOR[0].z0 + 40 && lavan ? lavan.position.y : -7.8 * ravin;
+  u.botten.value = Math.atan(Math.max(3, upp - golv) / Math.min(120, dimma.langt.value));
+  u.utbrott.value = Math.max(0.3 * mjuk(u.glod.value, 0.6, 0.95), krater.nu);
   // Vulkanen står kvar på sin plats, så den växer och glider åt sidan som ett riktigt berg.
   const bredd = Math.atan(BERGET.b / bort);
   u.vulkan.value.set(Math.atan2(-kam.x * 0.6, bort), Math.atan((BERGET.h - upp) / bort), bredd, virvel.prick ? 4.6 / bort : 0);

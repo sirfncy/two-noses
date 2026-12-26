@@ -5,6 +5,7 @@ import { Samling } from '../kontor/samling';
 import { blanda, klam, mjuk, mot, type Del, type Scen } from './del';
 import { bage, blink, blunda, rexen, stallben } from './dinos';
 import { VULKAN } from './farg';
+import { krater } from './himmel';
 import { skalv } from './jaktvy';
 import { mossten, P } from './vaxter';
 
@@ -50,6 +51,8 @@ export function avskedet(s: Scen): Del {
       // Den ena armen vinkar, så gott det går.
       q.armar!.forEach((a, i) => a.rotation.set(-0.3 - vral * 0.8 - (i ? 1.3 * glad : 0), 0, i ? Math.sin(t * 11) * 0.6 * glad : Math.sin(t * 3) * 0.1));
       bage(q.svans!, [0, 2.7, -2.4], [0, -0.3, -2.4], [Math.sin(t * (2 + glad * 4)) * (0.9 + glad), 1.5 + vral * 1.4 + glad * 0.6, -6.6], [0, 0.4 + glad, 2.2], (u) => blanda(0.95, 0.12, u));
+      // Vulkanen svarar på rytandet.
+      krater.nu = mot(krater.nu, vral, vral > krater.nu ? 5 : 0.12, dt);
       if (vral > 0.6) skalv.nu = Math.max(skalv.nu, 0.35);
     },
     handelse(_v, h) {

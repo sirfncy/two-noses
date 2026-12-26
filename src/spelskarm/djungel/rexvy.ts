@@ -37,7 +37,7 @@ export function rex(s: Scen): Del {
   // Den följer med i jakten och står kvar vid jättens stam, så den ritas hela vägen.
   sam.bygg(vy, (-816 + d.jakt.d.ut) / 2, -816 - d.jakt.d.ut);
   // Ringarna som går ut i marken: en vall av sten och damm.
-  const vall = Array.from({ length: 3 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(0.93, 1.07, 72, 1).rotateX(-P / 2), new THREE.MeshBasicMaterial({ color: '#fff0c8', transparent: true, opacity: 0.9, depthWrite: false })); m.position.set(D.stamp[0], 0.07, D.stamp[1]); m.renderOrder = 3; vy.rot.add(m); return m; });
+  const vall = Array.from({ length: 3 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(0.93, 1.07, 72, 1).rotateX(-P / 2), new THREE.MeshBasicMaterial({ color: '#fff0c8', transparent: true, opacity: 0.9, depthWrite: false })); m.visible = false; m.position.set(D.stamp[0], 0.07, D.stamp[1]); m.renderOrder = 3; vy.rot.add(m); return m; });
   const klumpar = new Samling(0.04), klump = Array.from({ length: 26 }, (_, n) => klumpar.lagg(vy, [mossten(0.26 + slump(n, 2) * 0.14, 0.4, n)], 0, -2, D.stamp[1]));
   klumpar.bygg(vy, -821, 30);
   const takt = new Taktring(0.95, 'skall'), skallknapp = knappover(vy, 'skall', 0, 0, 0, 0.76), dragknapp = knappover(vy, 'klibb', 0, 0, 0, 0.76), hogknapp = [knappover(vy, 'skall', D.hog.x - 0.8, 4.6, D.hog.z, 0.7), knappover(vy, 'klibb', D.hog.x + 0.8, 4.6, D.hog.z, 0.7)], drag = new Tassplats(vy, 'klibb', D.tagg[0] + 0.7, 0, D.tagg[1] + 2.2, 'flera', 1, 1.2, 3);
@@ -67,7 +67,9 @@ export function rex(s: Scen): Del {
   }
   return {
     rita(_bild, t, dt) {
-      if (!nara(vy, -809, d.jakt.d.ut, 44, 44)) return;
+      // Svansen är en egen form. Utan det här ritades den genom hela kapitlet, långt bortom diset.
+      const syns = (svans.g.visible = nara(vy, -809, d.jakt.d.ut, 44, 44));
+      if (!syns) return;
       if (d.jakt.lage !== 'vantar') {
         jakten?.rex(q, t, dt);
         tagg.visible = false;

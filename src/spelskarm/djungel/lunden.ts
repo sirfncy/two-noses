@@ -3,13 +3,14 @@ import { bortom } from '../../regler/djungel/stenarna';
 import { DJUNGEL, KLIPPA, OAR, RAVIN, RUINEN, SIDOHYLLA } from '../../varldar/djungeln';
 import { kantad, pa, slump } from '../former';
 import type { Scen } from './del';
-import { BERG, F, GRON, VULKAN } from './farg';
+import { Stilla } from '../oken/stilla';
+import { BERG, F, GRON, VULKAN, vulkansten } from './farg';
 import { avstand, OARNA, VATTEN, golvet, yta } from './mark';
 import { mossalangs, runt, stenlangs, tvars } from './oform';
 import { P, blomklunga, jatteblomma, jattetrad, lian, lov, mossten, ormbunke, stenvagg, storblad_, svamp, tradormbunke, type G } from './vaxter';
 
 /** Det som växer längs vägen: jätteträd, ormbunkar, lianer och blommor. Formerna räknas ut en gång och ställs ut många gånger. */
-export function lunden({ fast }: Scen) {
+export function lunden({ vy, fast }: Scen) {
   const S = (g: G, x: number, z: number, v = 0, s = 1, y = yta(x, z)) => fast.stort.lagg(g.clone(), x, y, z, v, s), Q = (g: G, x: number, z: number, v = 0, s = 1, y = yta(x, z)) => fast.pynt.lagg(g.clone(), x, y, z, v, s), B = (g: G, x: number, z: number, v = 0, s = 1, y = yta(x, z)) => fast.bort.lagg(g.clone(), x, y, z, v, s);
   const trad = [0, 1, 2].map((n) => jattetrad(16, 1.15 + n * 0.22, n * 2.3)), bort = [0, 1].map((n) => jattetrad(17, 1.3, n * 3 + 1, ['#5d5a5e', '#8b8a7c'])), [krona, langtbort] = [1, 1].map((fin) => [0, 1, 2].map((n) => lov(4.4, n * 3 + 1, 0.52, ['#2b6b50', '#458f4d', '#8fc253'], fin)));
   const orm = [0, 1, 2, 3].map((n) => ormbunke(1.7 + n * 0.25, n * 5, 8, n % 2 ? [GRON.gras, GRON.ljus] : ['#57b06a', '#93d06c'])), hog = [0, 1].map((n) => tradormbunke(3.4 + n * 1.1, 2.5, n * 7)), blad = [0, 1, 2].map((n) => storblad_(2.3 + n * 0.4, n * 4));
@@ -49,7 +50,7 @@ export function lunden({ fast }: Scen) {
     Q(lian([s * 21, 13 + r(1) * 3, 0], [s * 15.5, 11 + r(2) * 3, -7], 3 + r(3) * 2, 0.12, 8, k), ut, z, 0, 1, 0);
     Q(lian([s * 17, 14, -2], [s * 16.4, 3.5 + r(4) * 2, -2.6], 0, 0.09, 7, k + 3), ut, z, 0, 1, 0);
   }
-  branterna(fast);
+  branterna(vy, fast);
 }
 /** Rankor med blad och blommor som hänger ner från kanten på en brant. */
 function rankor(fast: Scen['fast'], b: number, y: number, kant: number, n: number, glest = 1) {
@@ -60,7 +61,7 @@ function rankor(fast: Scen['fast'], b: number, y: number, kant: number, n: numbe
   }
 }
 /** Stenväggarna under klipporna, sidohyllan, stockarna vid vattnet och vulkanens trappsteg. */
-function branterna(fast: Scen['fast']) {
+function branterna(vy: Scen['vy'], fast: Scen['fast']) {
   const S = (g: G, x: number, y: number, z: number, v = 0) => fast.stort.lagg(g, x, y, z, v);
   // Klipporna följer uddarna och vikarna.
   const klippan = (z: number, y: number, a: number, b: number, grov = 1) => { const kant = tvars(y ? 26 : 21, (x) => z + avstand(z, x)); S(stenlangs(kant, y ? -2.1 : -1.5, y, z, a, undefined, undefined, grov), 0, 0, z); S(mossalangs(kant, y, z, b), 0, 0, z); };
@@ -75,15 +76,16 @@ function branterna(fast: Scen['fast']) {
   S(stenvagg(b, topp, 31), x0 + b / 2, 0, z0 - 0.05); S(stenvagg(z0 - z1, topp, 33), x0 + 0.05, 0, (z0 + z1) / 2, -P / 2);
   S(pa(mossten(1, 1, 3), 0, 0, 0, [0, 0, 0], [b / 2 + 0.25, 0.9, (z0 - z1) / 2 + 0.3]), x0 + b / 2, topp - 0.86, (z0 + z1) / 2);
   // Vulkanen: svart sten med glöd i springorna.
-  const f: [string, string, string] = [VULKAN.mork, VULKAN.mellan, VULKAN.ljus];
+  const f: [string, string, string] = [VULKAN.mork, VULKAN.mellan, VULKAN.ljus], svart = new Stilla(vulkansten), V = (g: G, z: number) => svart.lagg(g, 0, 0, z);
   OARNA.forEach((b, n) => {
     const kant = runt(b);
     if (b.topp > 0) {
       // En hylla: framsidan reser sig ur hyllan under, och sidorna går ända ner i lavan.
-      S(stenlangs(kant, b.topp - 2.9, b.topp, b.z, n * 13 + 3, f, (k) => k.nz > 0.6), 0, 0, b.z);
-      S(stenlangs(kant, -2.6, b.topp, b.z, n * 17, f, (k) => k.nz <= 0.75 && k.nz > -0.5, 2.1), 0, 0, b.z);
+      V(stenlangs(kant, b.topp - 2.9, b.topp, b.z, n * 13 + 3, f, (k) => k.nz > 0.6), b.z);
+      V(stenlangs(kant, -2.6, b.topp, b.z, n * 17, f, (k) => k.nz <= 0.75 && k.nz > -0.5, 2.1), b.z);
     } else if (b.z > OAR[0][1]) S(stenlangs(kant, -2, 0, b.z, n * 9), 0, 0, b.z), S(mossalangs(kant, 0, b.z, n * 5), 0, 0, b.z);
-    else S(stenlangs(kant, -1.72, 0, b.z, n * 11 + 5, f), 0, 0, b.z);
+    else V(stenlangs(kant, -1.72, 0, b.z, n * 11 + 5, f), b.z);
   });
+  svart.bygg(vy);
 }
 export { BERG, DJUNGEL, THREE, kantad };

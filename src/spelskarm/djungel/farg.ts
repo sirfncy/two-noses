@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BRUS, glsl, malatMaterial, tiden, vattenmaterial } from '../former';
-import { HYLLOR } from '../../varldar/djungeln';
+import { HYLLOR, RAVIN } from '../../varldar/djungeln';
 
 /** Djungelns färger: solgult och mossgrönt, varm jord, blålila skuggor under löven och starka blommor. */
 export const GRON = { ljus: '#c6e26a', gras: '#8fc84f', mellan: '#5cab49', mork: '#2f7d4a', djup: '#1f5b52', sol: '#e6ef8c' } as const;
@@ -39,7 +39,14 @@ vec3 le=mix(${glsl(JORD.lera)},${glsl(JORD.leraljus)},smoothstep(.4,.7,n3(vec3(v
 mk=mix(mk,le,ly);
 // Askan: mörklila med sprickor som glöder.
 float as=smoothstep(.35,.65,vS.z+(vd-.5)*.5+(fi-.5)*.3);
-if(as>.001){vec3 ak=mix(${glsl(VULKAN.mork)},${glsl(VULKAN.mellan)},smoothstep(.3,.7,vd*.5+fi*.5));ak=mix(ak,${glsl(VULKAN.ljus)},smoothstep(.62,.8,fin)*.5);mk=mix(mk,ak,as);}
+if(as>.001){vec3 ak=mix(${glsl(VULKAN.mork)},${glsl(VULKAN.mellan)},smoothstep(.3,.7,vd*.5+fi*.5));ak=mix(ak,${glsl(VULKAN.ljus)},smoothstep(.62,.8,fin)*.5);// Stora fläckar av ljus aska och rödbränd jord, små stenar, och glöd som andas långt nere i sprickorna.
+ak=mix(ak,${glsl('#a58c92')},smoothstep(.52,.72,st*.7+fi*.3)*.42);ak=mix(ak,${glsl('#8a4f4c')},smoothstep(.5,.74,n3(vec3(vQ.x*.13+20.,3.,vQ.z*.16)))*.5);
+vec2 sg=vQ.xz*1.7+9.,si=floor(sg);float sh=h3(vec3(si,5.)),sd=length((fract(sg)-vec2(.3+.4*h3(vec3(si,1.)),.3+.4*h3(vec3(si,2.))))*vec2(1.,1.35))+(fin-.5)*.08,sr=.09+.13*h3(vec3(si,6.));
+float ss=step(.72,sh);ak=mix(ak,${glsl(VULKAN.mork)}*.7,ss*(1.-smoothstep(sr+.03,sr+.09,sd))*.75);ak=mix(ak,mix(${glsl('#8b7680')},${glsl('#b39c9c')},sh*3.-2.),ss*(1.-smoothstep(sr-.03,sr,sd)));
+float sv=abs(n3(vec3(vQ.x*.46+fi*.5,6.,vQ.z*.58))-.5)+abs(n3(vec3(vQ.x*1.3,8.,vQ.z*1.5))-.5)*.22,sm=smoothstep(.5,.66,n3(vec3(vQ.x*.12+4.,1.,vQ.z*.1)))*(.3+.7*smoothstep(3.5,8.5,abs(vQ.x)));
+float puls=.72+.28*sin(tid*.9+vQ.x*.5+vQ.z*.3);
+ak=mix(ak,${glsl('#2e2238')},(1.-smoothstep(.02,.05,sv))*sm*.8);ak=mix(ak,mix(${glsl('#ff6a2c')},${glsl('#ffc65c')},1.-smoothstep(.0,.012,sv)),(1.-smoothstep(.008,.024,sv))*sm*puls);ak+=vec3(.34,.09,.02)*(1.-smoothstep(.02,.12,sv))*sm*puls*.55;
+mk=mix(mk,ak,as);}
 // Branten är sten i lager.
 float br=1.-smoothstep(.5,.78,vN2);
 vec3 bg2=mix(${glsl(BERG.mork)},${glsl(BERG.mellan)},smoothstep(.3,.6,n3(vec3(vQ.x*.4,vQ.y*2.2,vQ.z*.4))));bg2=mix(bg2,${glsl(BERG.ljus)},smoothstep(.6,.75,n3(vec3(vQ.x*.9,vQ.y*3.6,vQ.z*.9)))*.6);
@@ -54,6 +61,41 @@ diffuseColor.rgb=mk;`, { huvud: 'varying vec4 vS;varying float vN2;\n', horn: ['
 export const vattenfarg = vattenmaterial('djungelvatten', `
 float dj=n3(vec3(vQ.x*.11,1.,vQ.z*.13));
 diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.55,.92,.62),diffuseColor.rgb*vec3(.95,1.04,.74),smoothstep(.3,.7,dj));`);
+
+/** Där bäckar rinner nerför klipporna i ravinen: sidan, och platsen för stenen de rinner på. */
+const BACKAR = [[1, 1], [-1, 4], [1, 8], [-1, 12], [1, 16], [-1, 19]].map(([q, k]) => [q, RAVIN[0] - 3 - k * 7.4] as const);
+/** Klipporna i ravinen: sten i lager med sprickor, mossa som hänger ner i droppar, små blommor överst, och bäckar som rinner ner i floden. */
+export const klippfarg = malatMaterial('djungelklippa', `
+float ovan=smoothstep(.3,.72,vNk.y),k1=n3(vQ*vec3(.5,.8,.5)),k2=n3(vQ*vec3(1.7,2.3,1.7)),hy=vQ.y+7.8;
+float lag=vQ.y*.58+vQ.x*.05+(k1-.5)*1.5+(k2-.5)*.22,lf=fract(lag),lk=h3(vec3(floor(lag),3.,1.));
+vec3 st=mix(mix(${glsl(BERG.mork)},${glsl(BERG.mellan)},.3+lk*.7),${glsl(BERG.ljus)},smoothstep(.5,.8,k2)*.55*lk);
+st=mix(st,${glsl('#c9835f')},smoothstep(.62,.8,lk)*.42);st=mix(st,${glsl('#8e8a86')},smoothstep(.3,.1,lk)*.4);
+st*=1.-.36*(1.-smoothstep(.02,.1,lf));st*=1.+.2*smoothstep(.72,.95,lf);
+float spr=abs(n3(vec3(vQ.x*1.2+vQ.z*1.1,vQ.y*.2,4.))-.5);st=mix(st,${glsl('#5f4754')},(1.-smoothstep(.004,.03,spr))*.6);
+// Mossan ligger överst och hänger ner i droppar.
+float gron=smoothstep(-.03,.07,diffuseColor.g-diffuseColor.r),dr=n3(vec3((vQ.x+vQ.z)*1.5,vQ.y*.16,7.)),mo=smoothstep(.42,.56,gron*.62+ovan*.34+(dr-.5)*.95+(k2-.5)*.2);
+vec3 mf=mix(${glsl(GRON.mellan)},${glsl(GRON.gras)},smoothstep(.25,.65,k1*.5+k2*.5))*(.82+.18*ovan);mf=mix(mf,${glsl(GRON.ljus)},smoothstep(.5,.8,n3(vQ*vec3(2.6,1.2,2.6)))*.42*(.3+.7*ovan));
+mf*=.88+.24*smoothstep(.4,.7,n3(vec3(vQ.x*6.,vQ.y*2.,vQ.z*3.)));
+st=mix(st,${glsl('#4f5a48')},smoothstep(.34,.5,gron*.62+ovan*.34+(dr-.5)*.95+(k2-.5)*.2)*.5);st=mix(st,mf,mo);
+vec2 bg=vQ.xz*1.15+3.,bi=floor(bg);float bh=h3(vec3(bi,7.)),bd=length(fract(bg)-vec2(.3+.4*h3(vec3(bi,8.)),.3+.4*h3(vec3(bi,9.)))),bm=step(.76,bh)*mo*smoothstep(.62,.8,vNk.y);
+st=mix(st,mix(${glsl(F.vit)},mix(${glsl(F.rosa)},${glsl(F.gul)},step(.88,bh)),.75),bm*(1.-smoothstep(.12,.16,bd)));st=mix(st,${glsl('#ffb32e')},bm*(1.-smoothstep(.035,.06,bd)));
+// Vått och mörkt närmast floden, med en skumrand som lever.
+st=mix(st,st*vec3(.5,.62,.68),smoothstep(1.5+k2,.5,hy));
+st=mix(st,vec3(.93,1.,.98),smoothstep(.34,.16,hy+(k2-.5)*.5+.1*sin(tid*1.2+vQ.x*1.3+vQ.z*.9))*.9);
+${BACKAR.map(([q, z]) => `if(vQ.x*${q.toFixed(1)}>0.&&abs(vQ.z-(${z.toFixed(2)}))<7.){float a=(vQ.z-(${z.toFixed(2)})+abs(vQ.x)-16.8)*.7+sin(vQ.y*.7)*.16,br=.62+.5*smoothstep(5.,0.,hy),rn=n3(vec3(a*3.4,vQ.y*.55+tid*2.1,2.))*.6+n3(vec3(a*8.,vQ.y*1.3+tid*3.4,5.))*.4;
+float vt=(1.-smoothstep(br-.16,br,abs(a)+(rn-.5)*.24))*smoothstep(.93,.8,vNk.y);st=mix(st,st*.6,(1.-smoothstep(br,br+.5,abs(a)))*.6*smoothstep(.93,.8,vNk.y));
+st=mix(st,mix(${glsl('#4db4d4')},${glsl('#e9fdff')},smoothstep(.42,.66,rn+smoothstep(2.2,.2,hy)*.35)),vt);}`).join('\n')}
+diffuseColor.rgb=st;`, { huvud: 'varying vec3 vNk;\n', horn: ['varying vec3 vNk;\n', 'vNk=normal;'] });
+
+/** Stenarna i lavan: svart sten med glöd i springorna, belyst underifrån. `glodyta` är hur högt lavan står. */
+export const glodyta = { value: -0.5 };
+export const vulkansten = malatMaterial('djungelvulkansten', `
+float k1=n3(vQ*vec3(.8,1.4,.8)),k2=n3(vQ*vec3(3.1,3.6,3.1)),hy=vQ.y-glodyta,spr=abs(k1-.5)+abs(k2-.5)*.18,nere=smoothstep(3.4,.0,hy+(k2-.5)*.8),puls=.8+.2*sin(tid*.8+vQ.x*.6+vQ.y);
+vec3 st=diffuseColor.rgb*(.86+.32*k1);st=mix(st,${glsl(VULKAN.ljus)},smoothstep(.6,.8,k2)*.35);
+st=mix(st,${glsl('#2c2036')},(1.-smoothstep(.015,.05,spr))*(.22+.5*nere));
+st=mix(st,mix(${glsl('#ff5a22')},${glsl('#ffc45a')},1.-smoothstep(.0,.012,spr)),(1.-smoothstep(.006,.024,spr))*puls*smoothstep(.12,.5,nere));
+st+=vec3(.62,.17,.03)*nere*nere*puls*(.75+.5*k1)*(1.-.6*smoothstep(.5,.9,vNk.y));
+diffuseColor.rgb=st;`, { huvud: 'varying vec3 vNk;uniform float glodyta;\n', horn: ['varying vec3 vNk;\n', 'vNk=normal;'], uniformer: { glodyta } });
 
 /** Gyttjan i ravinen: tjock och varm, med bubblor som sväller och spricker. */
 export const gyttjefarg = (() => {
@@ -99,6 +141,8 @@ vec3 st=mix(${glsl('#5b4a5e')},${glsl('#8e7a86')},smoothstep(.3,.7,b));st=mix(st
 c=mix(c,st,inne);c=mix(c,${glsl('#fff0b0')},(1.-smoothstep(.0,.2,abs(d-stel[i].z*h)))*.7*h);}}
 diffuseColor.rgb=c;`).replace('#include <fog_fragment>', `#include <fog_fragment>
 #ifdef USE_FOG
+// Längst bort tar himlens målade lavasjö vid.
+if(vFogDepth>fogFar+1.)discard;
 gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(${(-LAVASLUT - 72).toFixed(1)},${(-LAVASLUT - 6).toFixed(1)},-vQ.z));
 #endif`);
   };
