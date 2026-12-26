@@ -55,6 +55,8 @@ s=mix(s,mix(${glsl('#fbdf9f')},${glsl('#fff0c9')},drag),stig*.85);
 s*=1.-.42*stig*(1.-stig);
 float as=sin(q.z*2.3+sin(q.x*.5+bred*7.)*1.3+drag*3.4);
 return mix(s,${glsl('#c58a4e')},smoothstep(.25,.8,as)*.34*smoothstep(.45,.7,bred)*(1.-stig));}
+// Långt ut åt sidorna blir den blågrön.
+vec3 langtut(vec3 s,vec3 q){return mix(s,${glsl('#5fa39a')},smoothstep(12.5,24.,abs(q.x)+(n3(q*.3)-.5)*5.)*.8);}
 `;
 /**
  * Revet. `yta` i hörnen säger vad det är: 0 är koraller som de är, 1 är berg, 2 är mattan av alger ovanpå och 3 är sand. Mellan 2 och 3 glesnar mattan i flikar.
@@ -66,7 +68,7 @@ diffuseColor.rgb*=mix(vec3(.84,.92,.98),vec3(1.1,1.06,.94),smoothstep(.3,.7,bred
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.6,.78,.82),smoothstep(.64,.7,dutt)*.6);
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.22,1.16,.92)+.04,(1.-smoothstep(.25,.31,dutt))*.7);
 float sandig=smoothstep(2.42,2.58,vYta+(n3(vec3(vQ.x*.9,1.,vQ.z*.9))-.5)*.75);
-if(sandig>.0)diffuseColor.rgb=mix(diffuseColor.rgb,sanden(vQ)*(1.-.3*sandig*(1.-sandig)*4.*.6),sandig);
+if(sandig>.0)diffuseColor.rgb=mix(diffuseColor.rgb,langtut(sanden(vQ),vQ)*(1.-.3*sandig*(1.-sandig)*4.*.6),sandig);
 }else if(vYta>.5){
 float drag=n3(vec3(vQ.x*.8+vQ.z*.5,vQ.y*3.4+n3(vQ*.55)*3.,vQ.z*.8-vQ.x*.4)),skorpa=n3(vec3(vQ.x*.85,vQ.y*1.25,vQ.z*.85)+vec3(31.,7.,3.))*.8+n3(vQ*3.6)*.2;
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.2+vec3(.035,.035,.05),smoothstep(.6,.66,drag)*.65);
@@ -149,8 +151,7 @@ export class Havspensel {
 }
 
 /** Bottnen: sanden, och hörnens färg som en ton ovanpå, där vitt är sanden som den är. Längre ut och längre ner blir den blågrön, och i avgrunden försvinner klippan i det mörkblå. */
-export const sandfarg = mjuktMaterial('sand', `vec3 sand=sanden(vQ);
-sand=mix(sand,${glsl('#5fa39a')},smoothstep(12.5,24.,abs(vQ.x)+(n3(vQ*.3)-.5)*5.)*.8);
+export const sandfarg = mjuktMaterial('sand', `vec3 sand=langtut(sanden(vQ),vQ);
 // Ner i avgrunden.
 float ner=smoothstep(-.3,-9.,vQ.y+n3(vQ*.6)*2.4);
 sand=mix(sand,${glsl('#2f7f9c')},smoothstep(-.1,-2.6,vQ.y+n3(vQ*.8)*1.6-.8)*.8);

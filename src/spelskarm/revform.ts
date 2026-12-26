@@ -185,10 +185,12 @@ export function sidyta(s: Sidor, x: number, z: number, halv: number) {
 export function sidform(s: Sidor, sida: -1 | 1, halv: number): G {
   const ut = new Hog(), D = 0.8, n = Math.round((s.fran - s.till) / 0.5), Z = steg(s.fran, s.till, n), linje = Z.map((z): [number, number, number] => [sida * sidkant(s, sida, z), z, Math.max(0.1, sidhojd(s, sida, z))]), kant = utat(sida < 0 ? linje : [...linje].reverse());
   brant(ut, kant, D), flikar(ut, kant, D);
+  // Längst bort, där mattan går ner i sluttningen, och längst fram, där klippan börjar, glesnar den till sand. Annars slutar den tvärt i en taggig kant.
+  const glest = ([x, y, z]: P3) => MATTAN + (SANDEN - MATTAN) * Math.max(1 - mjuk((y - bottenhojd(x, z, halv) - 0.1) / 1.5), mjuk((z - s.fran + 5) / 4.4));
   ut.nat(kant.map((k): P3[] => {
     const f = ficka(k, D) + 0.1, x0 = Math.abs(k.x) + f, bort = Math.max(x0 + 3, halv + 1.2);
-    return [[k.x - k.ut[0] * f, k.topp + 0.015, k.z - k.ut[1] * f], ...[0.35, 0.95, 1.8].map((v): P3 => [sida * (x0 + v), k.topp + tuva(x0 + v, k.z), k.z]), ...[0, 2.2, 5, 8.6].map((v): P3 => [sida * (bort + v), sidyta(s, sida * (bort + v), k.z, halv), k.z])];
-  }), ([x, , z]) => algfarg(x, z, 0.55 - 0.35 * mjuk((Math.abs(x) - halv) / 6)), () => MATTAN, false, false, 0);
+    return [[k.x - k.ut[0] * f, k.topp + 0.015, k.z - k.ut[1] * f], ...[0.35, 0.95, 1.8].map((v): P3 => [sida * (x0 + v), k.topp + tuva(x0 + v, k.z), k.z]), ...[0, 1.1, 2.2, 3.5, 5, 8.6].map((v): P3 => [sida * (bort + v), sidyta(s, sida * (bort + v), k.z, halv), k.z])];
+  }), ([x, , z]) => algfarg(x, z, 0.55 - 0.35 * mjuk((Math.abs(x) - halv) / 6)), glest, false, false, 0);
   return ut.klar();
 }
 

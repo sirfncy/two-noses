@@ -61,6 +61,8 @@ const VIT = new THREE.Color('#fffdf4');
 /** Så blek är en blomma som är på väg att stänga sig. */
 const VISSEN = new THREE.Color('#8f7f70');
 const BUSK = ['#4a9d4a', '#62b04a', '#3d8f55'];
+/** Ett ben mellan kameran och hundarna krymper mjukt: hur många meter bort, och hur stor del av vägen till närmaste hund, där det är borta och där det är helt. */
+const NARA_BEN = { bort: [4, 8], del: [0.45, 0.8] } as const;
 const sken = (() => {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
@@ -616,7 +618,18 @@ gl_FragColor=vec4(f,1.);
     this.rot.add(kant);
     const pos = new Float32Array(n * 3);
     punkt.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const glans = new THREE.Points(punkt, new THREE.PointsMaterial({ map: sken, size: 1.9, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    const glansen = new THREE.PointsMaterial({ map: sken, size: 1.9, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    const krymp = new THREE.BufferAttribute(new Float32Array(n), 1);
+    punkt.setAttribute('krymp', krymp);
+    glansen.onBeforeCompile = (s) => void (s.vertexShader = 'attribute float krymp;\n' + s.vertexShader.replace('#include <logdepthbuf_vertex>', 'gl_PointSize*=krymp;\n#include <logdepthbuf_vertex>'));
+    const glans = new THREE.Points(punkt, glansen);
+    // Ett ben som kameran åker förbi får aldrig fylla bilden. Platsen är kamerans i förra bilden, för kapitlen flyttar den efter det här.
+    const oga = new THREE.Vector3(0, 1e4, 0), glidande = (v: number, [a, b]: readonly [number, number]) => { const f = Math.max(0, Math.min(1, (v - a) / (b - a))); return f * f * (3 - 2 * f); };
+    const nara = (p: THREE.Vector3, stort = 1) => {
+      const d = p.distanceTo(oga);
+      return d > NARA_BEN.bort[1] * stort ? 1 : Math.max(glidande(d / stort, NARA_BEN.bort), glidande(d / Math.min(...this.v.hundar.map((h) => Math.hypot(h.x - oga.x, h.y - oga.y, h.z - oga.z))), NARA_BEN.del));
+    };
+    m.onBeforeRender = (_r, _scen, kam) => void oga.setFromMatrixPosition(kam.matrixWorld);
     glans.frustumCulled = false;
     this.rot.add(m, glans);
     const jord = new Map(this.v.jord.map((j) => [j.godis, { j, ...benet(this, j, 0) }]));
@@ -652,7 +665,9 @@ gl_FragColor=vec4(f,1.);
           d.rotation.set(0, k.vrid, k.lutar + f * P * 4);
         }
         if (!syns) return;
-        d.scale.setScalar(1.45 * stor[i] * (1 - tagen[i]));
+        const narhet = nara(d.position);
+        d.scale.setScalar(1.45 * stor[i] * (1 - tagen[i]) * narhet);
+        krymp.setX(antal, narhet);
         d.updateMatrix();
         m.setMatrixAt(antal, d.matrix);
         pos.set(d.position.toArray(), antal++ * 3);
@@ -662,7 +677,7 @@ gl_FragColor=vec4(f,1.);
       punkt.setDrawRange(0, antal);
       m.visible = kant.visible = glans.visible = antal > 0;
       m.instanceMatrix.needsUpdate = true;
-      punkt.attributes.position.needsUpdate = true;
+      punkt.attributes.position.needsUpdate = krymp.needsUpdate = true;
     });
     ben.forEach((b, i) => {
       const g = sak(benform('#ffd257'), 0.03), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: sken, transparent: true, opacity: 0.5, depthWrite: false }));
@@ -676,14 +691,14 @@ gl_FragColor=vec4(f,1.);
         if (this.v.ben.has(i)) borta = Math.min(1, borta + dt * 1.5);
         const last = !this.v.ben.has(i) && !this.v.finns('ben', i), tung = b.under && !borta ? this.v.tung(b.under) : null;
         const egen = b.egen ? this.egenplats('ben', i) : null;
-        g.scale.setScalar(last || (b.egen && !egen) ? 0 : 2.6 * (1 - borta));
-        // Det som är krympt till inget ska inte heller kosta något att rita.
-        for (const del of g.children) del.visible = g.scale.x > 0;
         if (egen) (g.position.x = egen[0]), (g.position.z = egen[2]);
         g.position.y = (egen ? egen[1] : b.y) + 0.3 + Math.sin(t * 1.6) * 0.15 + borta * 3;
         g.rotation.set(0, t * 1.6, 0);
         if (b.under) (g.position.x = b.x), (g.position.z = b.z);
         if (tung && !tung.klar) sticker(tung, g, 1.3);
+        g.scale.setScalar(last || (b.egen && !egen) ? 0 : 2.6 * (1 - borta) * nara(g.position, 1.3));
+        // Det som är krympt till inget ska inte heller kosta något att rita.
+        for (const del of g.children) del.visible = g.scale.x > 0;
       });
     });
   }
