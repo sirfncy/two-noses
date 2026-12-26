@@ -56,7 +56,7 @@ export class Pressen implements Tillagg {
   hallit = 0;
   /** Fel former i porten, och rätta former som snurrade förbi. För varje gång står bordet still längre när rätt form ligger där. */
   missar = 0;
-  /** Efter en form som inte passar vilar pressen en stund, så att bordet hinner snurra vidare även för den som trycker hela tiden. */
+  /** Efter en form som inte passar vilar pressen tills nästa rätta form, så att bordet hinner snurra vidare även för den som trycker hela tiden. */
   private vilar = 0;
   /** Sitter vännen i kulan vid pressen? Innan dess gör det inget att formerna går förbi. */
   redo = false;
@@ -83,7 +83,7 @@ export class Pressen implements Tillagg {
   }
   /** Den i kulan trycker på knappen. */
   tryck() {
-    if (this.klar || this.lage !== 'uppe' || this.flyger || this.vilar > 0) return;
+    if (this.klar || this.lage !== 'uppe' || this.flyger || (this.vilar > 0 && !this.passar)) return;
     this.lage = 'ner';
     this.rum.bygg.hand('fabrik:pressner', this.d.bord.x, 3, this.d.bord.z);
     // Den som sitter på bordet, precis under pressen, far iväg som en blöt tvål.
