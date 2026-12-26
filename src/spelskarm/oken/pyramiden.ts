@@ -7,8 +7,8 @@ import { F, STEN } from './farg';
 import { P, sten, tona, type G } from './form';
 import { Lagor } from './lagor';
 import { Solboll } from './solboll';
-import { hundstaty, paSockel } from './statyer';
-import { flytta, skarm, Stilla } from './stilla';
+import { paSockel } from './statyer';
+import { skarm, Stilla } from './stilla';
 import { block, lys, morker, oppna, portram, tempelfarg, tempelpelare, tempelvagg, terrassfarg, vingsol } from './tempel';
 
 /**
@@ -70,12 +70,9 @@ export function pyramiden({ vy, o, fast }: Scen): Del {
   const svart = new THREE.Mesh(new THREE.PlaneGeometry(PB + 0.1, 5.5), MORKPORT);
   svart.renderOrder = 6;
   vy.lagg(svart, 0, G0 + 2.75, portz - 0.62);
-  // Två hundar i sten vaktar porten: den lilla till vänster och den stora till höger.
-  const S = STATYER, k = (S.h - S.sockel) / 2.42;
-  for (const s of [-1, 1]) {
-    const hund = hundstaty(s < 0 ? 'liten' : 'stor', { mark: s < 0 ? F.lapis : F.korall, steg: 0.1 });
-    fast.sten.lagg(ihop([paSockel(flytta(hund, 0, S.sockel, 0.25, 0, k * 0.94), S.b * 0.94, S.sockel, S.d * 0.94, s < 0 ? F.lapis : F.korall)]), s * S.x, G0, S.z, -s * 0.06);
-  }
+  // Socklarna till de två stenhundarna. Hundarna själva rör sig och ritas i `vakterna.ts`.
+  const S = STATYER;
+  for (const s of [-1, 1]) fast.sten.lagg(paSockel(null, S.b * 0.94, S.sockel, S.d * 0.94, s < 0 ? F.lapis : F.korall), s * S.x, G0, S.z, -s * 0.06);
   // ---------- Golvet, sidorna och pelarna inne ----------
   const Z0 = portz + 0.65, Z1 = PYRAMID.kammare - 0.6;
   for (let z = Z0; z > Z1; z -= 12) {

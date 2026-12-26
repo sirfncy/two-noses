@@ -136,6 +136,7 @@ export function lamporna({ vy, pensel, k, liten, stor }: Scen): Del {
   vy.rot.add(snore.g);
   vy.bitar.push({ g: snore.g, z: DRAGSNORE.z, d: 4 }, { g: kula, z: DRAGSNORE.z });
   const kulan = new THREE.Vector3(DRAGSNORE.x, 1.15, DRAGSNORE.z), sv = new THREE.Vector2();
+  let hangy = 1.15, imun = 0;
   vy.grepp.set('lampsnoret', () => ({ p: kulan.toArray(), r: 0.3, ut: 0.55 }));
   const tassK = new Tassplats(vy, 'klibb', DRAGSNORE.x - 0.35, 0, DRAGSNORE.z + 1.5, 'hall', 1), overK = knappover(vy, 'klibb', DRAGSNORE.x, 2.6, DRAGSNORE.z), over = [knappover(vy, 'skall', 0, 0, 0), knappover(vy, 'skall', 0, 0, 0)], overK0 = knappover(vy, 'klibb', 0, 0, 0);
   // Den morgontrötta väcks varannan gång: var sin halva av ringen, med en bit för varje rop.
@@ -182,8 +183,11 @@ export function lamporna({ vy, pensel, k, liten, stor }: Scen): Del {
     // Snöret hänger och gungar. Den som drar i det drar ner kulan.
     const drar = v.hundar[stor].fast === 'lampsnoret';
     sv.x = sin(t * 1.1) * 0.12;
-    const my = drar ? 0.75 : 1.15 + sin(t * 1.7) * 0.03, lust = vy.lockar(DRAGSNORE.x, DRAGSNORE.z, 5, (e) => e.formaga === 'klibb') && !q.oppna[1] ? sin(t * 7) * 0.07 : 0;
-    kulan.set(DRAGSNORE.x + (drar ? 0 : sv.x + lust), mot(kulan.y, q.oppna[1] ? 3.4 : my, 9, dt), DRAGSNORE.z + (drar ? 0.25 : 0));
+    const my = 1.15 + sin(t * 1.7) * 0.03, lust = vy.lockar(DRAGSNORE.x, DRAGSNORE.z, 5, (e) => e.formaga === 'klibb') && !q.oppna[1] ? sin(t * 7) * 0.07 : 0;
+    // Hon tar knoppen i munnen och backar, och annars hänger den och dinglar.
+    hangy = mot(hangy, q.oppna[1] ? 3.4 : my, 9, dt);
+    imun = mot(imun, +drar, drar ? 12 : 7, dt);
+    kulan.set(DRAGSNORE.x + sv.x + lust, hangy, DRAGSNORE.z).lerp(vy.munnar[stor], imun);
     kula.position.copy(kulan);
     snore.satt(new THREE.Vector3(DRAGSNORE.x, TAK - 0.1, DRAGSNORE.z), new THREE.Vector3(kulan.x, kulan.y + 0.45, kulan.z), 0);
     const vidSnoret = vy.lockar(DRAGSNORE.x - 0.4, DRAGSNORE.z + 1.4, 1.2, (e) => e.formaga === 'klibb');

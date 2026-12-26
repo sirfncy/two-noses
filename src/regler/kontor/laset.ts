@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, DT, Ihop, klam, lugnet, PI, vrid, type Del, type I, type Rum } from './grund';
+import { avst, DT, Ihop, klam, lugnet, PI, vrid, type Del, type I, type Rum, type Glid } from './grund';
 import { OVERST, SISTA, type Finalen } from './trappan';
 
 const T = INST.kontor.las;
@@ -345,6 +345,7 @@ export class Laset implements Del {
     const ensam = this.ihop.steg();
     if (ensam !== null) bygg.hand('kontor:regelsitter', v.hundar[ensam].x, v.hundar[ensam].y + 0.6, v.hundar[ensam].z, ensam);
   }
+  glider(): Glid[] { return [[this, ['varv', 'regel', 'takt', 'ut']], [this.lyft, ['0', '1', '2']]]; }
   losta() { return this.del === 5 ? ['laset'] : []; }
 
   // ---------- Datorns hund ----------

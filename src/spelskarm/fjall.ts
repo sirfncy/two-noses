@@ -102,11 +102,12 @@ export class Kallpensel {
   klar(vy: Varldsvy, kant = 0.045, skugga = true) {
     this.bitar.forEach((delar, n) => {
       const r = remsa(delar.sort((a, b) => b.z - a.z), (n + 1) * this.LANGD, kant, snofarg);
-      (r.g.children[1] as THREE.Mesh).material = kontur(kant, KANT);
+      const linje = r.g.children[1] as THREE.Mesh;
+      linje.material = kontur(kant, KANT);
       if (!skugga) utanSkugga(r.g);
       vy.rot.add(r.g);
       const slut = n * this.LANGD - 3;
-      vy.bitar.push({ ...r, z: (n + 0.5) * this.LANGD, d: this.LANGD, klipp: (fran, till, kontur, skugga, syns = fran) => { r.g.visible = slut < Math.min(fran, syns + 5); r.klipp(fran, till, kontur, skugga, syns); } });
+      vy.bitar.push({ ...r, z: (n + 0.5) * this.LANGD, d: this.LANGD, klipp: (fran, till, kontur, skugga, syns = fran) => { r.g.visible = slut < Math.min(fran, syns + 5); r.klipp(fran, till, kontur, skugga, syns); linje.visible = linje.geometry.drawRange.count > 0; } });
     });
     this.bitar.clear();
   }

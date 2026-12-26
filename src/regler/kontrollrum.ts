@@ -416,6 +416,7 @@ export class Spritsen implements Tillagg {
   private former;
   private lock = 0;
   private kulform;
+  private pelare;
   constructor(private rum: Rum, readonly d: Spritsdata) {
     this.klar = rum.bygg.lost('spritsen');
     this.hiss = +this.klar;
@@ -426,6 +427,8 @@ export class Spritsen implements Tillagg {
     this.former = d.klickar.map((q, n) => { const f = rum.bygg.rund(q.x, 0, q.z, q.r, q.topp + 0.6, this.klar); this.flytta(f, n); return f; });
     this.munstycke = { ...this.overKlick(0) };
     this.kulform = rum.bygg.rund(d.kula.x, 3 + this.hiss * d.topp, d.kula.z, d.kula.r, 3, true);
+    // Pelaren som hissen reser sig på.
+    this.pelare = rum.bygg.rund(d.kula.x, d.topp, d.kula.z, 0.66, d.topp, this.klar);
   }
   /** Hur hög en klick är just nu. */
   hojd(n: number) {
@@ -520,6 +523,7 @@ export class Spritsen implements Tillagg {
       if (this.hiss === 0) bygg.hand('fabrik:hiss', kula.x, 0, kula.z);
       this.hiss = Math.min(1, this.hiss + DT / F.sprits.hiss);
       this.kulform.form.setTranslation({ x: kula.x, y: 1.5 + this.hiss * topp, z: kula.z });
+      if (this.hiss >= 1) this.pelare.form.setEnabled(true);
     }
   }
   /** En färdig klick står en liten stund och sjunker sedan ihop, så den lilla får hoppa vidare medan den stora sprutar nästa. När hissen går stelnar de. */

@@ -3,7 +3,7 @@ import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
 import type { Blacket } from './blacket';
-import { avst, DT, klam, lugnet, type Del, type I, type Rum } from './grund';
+import { avst, DT, klam, lugnet, type Del, type I, type Rum, type Glid } from './grund';
 import type { Krafterna } from './krafterna';
 
 const J = INST.kontor.jalusin;
@@ -82,6 +82,7 @@ export class Jalusin implements Del {
       bagar.starta(liten, [L.x * 0.6, 0, JALUSI.z + 5], 0.5, 0.8);
     }
   }
+  glider(): Glid[] { return [[this, ['oppen', 'drag', 'gar', 'stracka']]]; }
   losta() { return this.klar ? ['jalusin'] : []; }
 
   // ---------- Datorns hund ----------

@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, blanda, DT, HUND, klam, mjuk, vrid, type Del, type I, type Lada, type P2, type Rum } from './grund';
+import { avst, blanda, DT, HUND, klam, mjuk, vrid, type Del, type I, type Lada, type P2, type Rum, type Glid } from './grund';
 
 const F = INST.kontor.flakt;
 /** Så långt bakom den stora är det lä, i meter. */
@@ -128,6 +128,7 @@ export class Flakten implements Del {
       if (this.blaser[i] > 0.7 && h.vz < -3 && this.gnallt < 0) (this.gnallt = 1.6), bygg.hand('kontor:blasibort', h.x, 0.6, h.z, i);
     }
   }
+  glider(): Glid[] { return [[this.fot, ['x', 'z']]]; }
   losta() { return this.klar ? ['flakten'] : []; }
   runt(): [number, number, number][] { return [[this.fot.x, this.fot.z, FOT.r]]; }
   /** Stormen går det inte att gena igenom, den blåser tillbaka den som försöker. */

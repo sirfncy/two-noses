@@ -204,7 +204,8 @@ test('svansen b채r bara den som hoppar ihop med v채nnen, och g책r att sl채ppa n�
   k = 0;
   kor(v, 0.8, () => (k++ ? STILLA : tryck()));
   expect(v.hundar[0].ombord).toBe('svansen');
-  // Hoppar de inom en sekund flyger de till stenen i mitten.
+  // Efter tv책 missar r채cker det att de hoppar inom en sekund. D책 flyger de till stenen i mitten.
+  expect(q.missar).toBe(2);
   ensam(0, 0.7);
   ensam(1, 4.5);
   expect(q.nu).toBe(1);

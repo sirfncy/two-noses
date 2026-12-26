@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, DT, HUND, klam, type Del, type I, type Lada, type Rum } from './grund';
+import { avst, DT, HUND, klam, type Del, type I, type Lada, type Rum, type Glid } from './grund';
 
 const K = INST.kontor.papper;
 /** Bollhavet som pappret går över, från hitre till bortre kanten. Skrivaren är låg och går att kliva över. */
@@ -62,6 +62,7 @@ export class Pappret implements Del {
       bygg.framsteg();
     }
   }
+  glider(): Glid[] { return [[this, ['ut']]]; }
   losta() { return this.klar ? ['pappret'] : []; }
   /** Pappret när det når hela vägen över, sett uppifrån. */
   bro(): Lada[] { return this.klar ? [{ x: 0, z: (HAVET.z0 + HAVET.z1) / 2, b: REMSA.b, d: HAVET.z0 - HAVET.z1 + 1 }] : []; }

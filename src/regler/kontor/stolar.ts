@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, DT, HUND, klam, type Del, type I, type P2, type Rum } from './grund';
+import { avst, DT, HUND, klam, type Del, type I, type P2, type Rum, type Glid } from './grund';
 import { GLAS, LURAR, RABATTER, SLUSS } from './papegojan';
 
 const S = INST.kontor.stol;
@@ -82,6 +82,7 @@ export class Stolar implements Del {
     this.r.bagar.starta(i, [q.x + Math.sin(a) * ut, 0, q.z + Math.cos(a) * ut], 0.32, 0.4);
   }
 
+  glider(): Glid[] { return this.stolar.map((q): Glid => [q, ['x', 'z', 'vinkel', 'rullat']]); }
   steg() {
     const { v } = this.r;
     this.tyst -= DT;

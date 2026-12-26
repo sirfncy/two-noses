@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../../installningar';
 import { boll, cyl, farga, ihop, kantad, lada, pa, ring, slump } from '../former';
 import { Samling } from '../kontor/samling';
+import { skarm } from '../kontor/snitt';
 import { Taktring } from '../oken/taktring';
 import { blanda, darr, klam, knappover, mjuk, mot, nara, type Del, type Scen } from './del';
 import { bage, blink, blunda, pansarodla, stallben } from './dinos';
@@ -30,7 +31,13 @@ export function klubban(s: Scen): Del {
   const kula = sam.lagg(vy, pa(stenen(41), 0, 0, 0, [0, 0, P / 2], [N.r, N.r, N.r]), D.start, N.r, cz), vantar = [0, 1].map((n) => sam.lagg(vy, pa(stenen(42 + n), 0, 0, 0, [0.3, n, P / 2], [N.r, N.r, N.r]), D.start + 4.3 + n * 0.5, N.r, cz + (n ? 1.5 : -0.4)));
   // Porten: nio stenar med en ring av ljusa tecken i mitten, som en måltavla.
   const bitar = BITAR.map((b, n) => ({ ...b, g: sam.lagg(vy, [kantad(pa(skev(lada(b.b - 0.05, b.h, 0.7, n % 2 ? BERG.ljus : '#cfae88', 0.14), 0.03, n), 0, 0, 0)), ...(n === 4 ? [kantad(pa(ring(0.42, 0.08, '#ffd55e', P * 2, [6, 26]), 0, 0, 0.37), 0.5), kantad(pa(boll(0.16, '#ff8f5a', 10), 0, 0, 0.37, [0, 0, 0], [1, 1, 0.5]), 0.5)] : [])], px + b.x, b.y, pz) }));
-  sam.bygg(vy, cz - 4, 34);
+  // Bjälken över porten är två stenar. De och stolparnas övre halvor ramlar ner med resten, annars skymmer de hundarna när de har sprungit igenom.
+  const balk = [-1, 1].flatMap((k) => [
+    { k, x: k * (halv / 2 + 0.85), y: 5.4, g: sam.sak(kantad(skev(lada(halv + 1.7, 1, 1.7, LJUS, 0.2), 0.06, 9 + k))) },
+    { k, x: k * (halv + 0.55), y: 3.5, g: sam.sak([kantad(skev(lada(1.1, 2.9, 1.5, LJUS, 0.16), 0.05, k + 5)), kantad(pa(ring(0.26, 0.05, '#ffb24a', P * 1.6, [6, 18]), 0, -0.1, 0.77), 0)]) },
+  ]);
+  balk.forEach((b) => vy.rot.add(b.g));
+  sam.bygg(vy, cz - 5.5, 19);
   const R = (x: number, z: number, b: number, dj: number, f: string, y: number) => fast.pynt.lagg(kantad(farga(new THREE.BoxGeometry(b, 0.03, dj), f), 0), x, y, z);
   // Rännan är samma sorts spår som i ruinen, och skålen är en krans av stenar som är öppen mot höger.
   const l = D.start + 3.4 - K.skal, mitt = K.skal + l / 2;
@@ -39,12 +46,13 @@ export function klubban(s: Scen): Del {
   fast.pynt.lagg(ihop([0, 1, 2, 3, 4].map((k) => { const v = P * 0.62 + (k / 4) * P * 0.76; return kantad(pa(mossten(0.2, 0.3, k), Math.cos(v) * 1.08, 0, Math.sin(v) * 1.08), 0.7); })), K.skal, 0, cz);
   for (const [k, [x, z, r, h]] of ([[13.6, -1.9, 0.9, 1.2], [15.2, -1.1, 1.4, 2.2], [15.4, 2.6, 1.2, 1.7], [13.7, 3.1, 0.6, 0.7]] as const).entries()) fast.stort.lagg(mossten(r, h, k * 3 + 1), x, 0, cz + z);
   // Muren på båda sidor, stolparna och bågen över porten.
-  const f: [string, string, string] = [BERG.mork, BERG.mellan, BERG.mossa];
-  for (const [a, b, n] of [[-26, px - halv - 0.3, 3], [px + halv + 0.3, 26, 5]] as const) { fast.stort.lagg(passa(stenvagg(b - a, 4.6, n * 9, f, 1.25), b - a), (a + b) / 2, 0, pz + 0.7); fast.pynt.lagg(mosskant(b - a, n * 5), (a + b) / 2, 4.6, pz + 0.75); }
+  const f: [string, string, string] = [BERG.mork, BERG.mellan, BERG.mossa], mur: G[] = [];
+  for (const [a, b, n] of [[-26, px - halv - 0.3, 3], [px + halv + 0.3, 26, 5]] as const) mur.push(passa(stenvagg(b - a, 4.6, n * 9, f, 1.25), b - a).translate((a + b) / 2, 0, pz + 0.7), mosskant(b - a, n * 5).translate((a + b) / 2, 4.6, pz + 0.75));
   // Bakom stolparna fyller en slät sten ut där muren slutar ojämnt.
-  for (const k of [-1, 1]) fast.stort.lagg(skev(lada(2.6, 4.5, 0.7, BERG.mellan, 0.14), 0.04, k + 6), px + k * (halv + 1.5), 2.25, pz + 0.32);
-  for (const k of [-1, 1]) fast.stort.lagg(ihop([kantad(pa(skev(lada(1.1, 5.1, 1.5, LJUS, 0.16), 0.05, k + 3), 0, 2.55, 0)), kantad(pa(ring(0.26, 0.05, '#ffb24a', P * 1.6, [6, 18]), 0, 3.4, 0.77), 0)]), px + k * (halv + 0.55), 0, pz + 0.2);
-  fast.stort.lagg(skev(lada(halv * 2 + 3.4, 1, 1.7, LJUS, 0.2), 0.06, 9), px, 5.4, pz + 0.2);
+  for (const k of [-1, 1]) mur.push(kantad(pa(skev(lada(2.6, 4.5, 0.7, BERG.mellan, 0.14), 0.04, k + 6), px + k * (halv + 1.5), 2.25, pz + 0.32)));
+  for (const k of [-1, 1]) mur.push(kantad(pa(skev(lada(1.1, 2.1, 1.5, LJUS, 0.16), 0.05, k + 3), px + k * (halv + 0.55), 1.05, pz + 0.2)));
+  // Muren öppnar ett titthål när någon är bakom den.
+  skarm(vy, pz + 0.5, 6, mur, 0.05);
   const skallknapp = knappover(vy, 'skall', 0, 0, 0, 0.76), takt = [new Taktring(0.85, 'skall'), new Taktring(1.05, 'klibb')];
   takt.forEach((r) => vy.rot.add(r.g));
   const huvud = { sida: 0, upp: 0, gap: 0, blund: 0.35 }, axel = new THREE.Vector3(0, 0, 1), vrid = new THREE.Quaternion(), forra = { x: D.start, z: cz }, sedan = { slag: 9, svept: 9 };
@@ -95,6 +103,12 @@ export function klubban(s: Scen): Del {
         g.position.set(px + x + (x * 1.6 + r(1) * 3) * e, yy, pz - (5 + r(2) * 3) * e);
         g.rotation.set(-e * (4 + n), r(4) * e * 7, r(5) * e * 8);
       });
+      for (const { k, x, y, g } of balk) {
+        const f = Math.max(0, e - 0.15), yy = y - 6 * f * f;
+        g.visible = e < 1.6 && yy > -1.6;
+        g.position.set(px + x + k * f * 0.5, yy + Math.abs(sm) * 0.05, pz + 0.2 - f * 1.4);
+        g.rotation.set(-f * 0.9, 0, k * f * 1.3);
+      }
       const nu = K.nu, redo = nu && K.lage === 'lugn' && K.f > 0.9 && K.haller;
       skallknapp.g.position.set(cx - 3.9, 3, cz);
       skallknapp.rita(t, dt, nu && K.lage === 'lugn' && !K.flyger && !K.kommer && (redo || K.vidHuvudet(L)), redo && K.vidHuvudet(L));

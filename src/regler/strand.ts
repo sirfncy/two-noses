@@ -106,22 +106,33 @@ export function inne(b: Block, x: number, z: number) {
   return Math.sqrt(minst) * (inuti ? 1 : -1);
 }
 
+type Rektangel = [x0: number, x1: number, z0: number, z1: number];
 /** Ön delad i kroppar utan inåtgående hörn: en stor rektangel i mitten och runt den en krans av bitar ut till kanten. Varje bit är sina hörn uppifrån. */
-export function bitarna(b: Block): { mitt: [x0: number, x1: number, z0: number, z1: number]; krans: [x: number, z: number][][] } {
+export function bitarna(b: Block): { mitt: Rektangel; krans: [x: number, z: number][][] } {
   const tat = omkrets(b), glest = gles(tat, 0.02), [vx, hx] = ramen(b);
-  let mitt: [number, number, number, number] = [b.x, b.x, b.z, b.z], storst = 0;
+  const kransen = (mitt: Rektangel) => {
+    const hitat = (p: { x: number; z: number }): [number, number] => [Math.max(mitt[0], Math.min(mitt[1], p.x)), Math.max(mitt[2], Math.min(mitt[3], p.z))];
+    return glest.flatMap((p, i) => {
+      const q = glest[(i + 1) % glest.length], a = hitat(p), c = hitat(q), horn: [number, number][] = [[p.x, p.z], [q.x, q.z], c, a], hela = yta(horn);
+      return hela > 0.004 ? [Math.hypot(a[0] - c[0], a[1] - c[1]) < 0.01 ? horn.slice(0, 3) : horn] : [];
+    });
+  };
+  const val: [yta: number, mitt: Rektangel][] = [];
   for (let x0 = vx; x0 < b.x; x0 += 0.5) for (let x1 = hx; x1 > b.x; x1 -= 0.5) {
     let z0 = -Infinity, z1 = Infinity;
     for (const p of tat) if (p.x > x0 - 0.21 && p.x < x1 + 0.21) p.z < b.z ? (z0 = Math.max(z0, p.z)) : (z1 = Math.min(z1, p.z));
-    const yta = (x1 - x0) * (z1 - z0);
-    if (z1 > z0 && yta > storst) (storst = yta), (mitt = [x0, x1, z0, z1]);
+    if (z1 > z0) val.push([(x1 - x0) * (z1 - z0), [x0, x1, z0, z1]]);
   }
-  const hitat = (p: { x: number; z: number }): [number, number] => [Math.max(mitt[0], Math.min(mitt[1], p.x)), Math.max(mitt[2], Math.min(mitt[3], p.z))];
-  const krans = glest.flatMap((p, i) => {
-    const q = glest[(i + 1) % glest.length], a = hitat(p), c = hitat(q), horn: [number, number][] = [[p.x, p.z], [q.x, q.z], c, a], hela = yta(horn);
-    return hela > 0.004 ? [Math.hypot(a[0] - c[0], a[1] - c[1]) < 0.01 ? horn.slice(0, 3) : horn] : [];
-  });
-  return { mitt, krans };
+  // Den största rektangeln vars krans går ihop. På en grund ö kan en vik bredvid den annars gå in förbi hörnet, och då ligger bitarna om varandra.
+  const hela = yta(tat.map((p) => [p.x, p.z] as const));
+  let bast: { mitt: Rektangel; krans: [number, number][][] } | null = null;
+  for (const [stor, mitt] of val.sort((p, q) => q[0] - p[0])) {
+    const krans = kransen(mitt);
+    bast ??= { mitt, krans };
+    if (Math.abs(stor + krans.reduce((n, h) => n + yta(h), 0) - hela) < hela * 0.005) return { mitt, krans };
+  }
+  const mitt: Rektangel = [b.x, b.x, b.z, b.z];
+  return bast ?? { mitt, krans: kransen(mitt) };
 }
 /** Ytan innanför hörnen. */
 export const yta = (h: readonly (readonly [number, number])[]) => Math.abs(h.reduce((a, [x, z], i) => { const [u, w] = h[(i + 1) % h.length]; return a + (x * w - u * z) / 2; }, 0));
@@ -142,10 +153,16 @@ function gles(p: Kantpunkt[], fel: number): Kantpunkt[] {
 /** Platsen, eller den närmaste som ligger minst `marg` meter in från kanten. */
 export function inat(b: Block, x: number, z: number, marg: number): [x: number, z: number] {
   if (!b.strand) { const f = (q: number, mitt: number, halv: number) => Math.max(mitt - halv, Math.min(mitt + halv, q)); return [f(x, b.x, Math.max(0, b.b / 2 - marg)), f(z, b.z, Math.max(0, b.d / 2 - marg))]; }
+  const [x0, z0] = [x, z];
   for (let varv = 0; varv < 6; varv++) {
     if (inne(b, x, z) >= marg - 0.02) break;
     const p = omkrets(b).reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a));
     (x = p.x - p.nx * marg), (z = p.z - p.nz * marg);
+  }
+  // I en spets, som där en udde möter banans sida, pekar kanten åt två håll på en gång. Då letar den runt om i stället.
+  if (inne(b, x, z) < marg * 0.65) for (let r = 0.3; r < 4; r += 0.3) for (let k = 0; k < 16; k++) {
+    const [u, w] = [x0 + Math.sin((k * Math.PI) / 8) * r, z0 + Math.cos((k * Math.PI) / 8) * r];
+    if (inne(b, u, w) >= marg * 0.7) return [u, w];
   }
   return [x, z];
 }
@@ -153,3 +170,22 @@ export function inat(b: Block, x: number, z: number, marg: number): [x: number, 
 export const framkanten = (b: Block, x: number) => omkrets(b).filter((p) => p.nz > 0.1).reduce((a, p) => (Math.abs(p.x - x) < Math.abs(a.x - x) ? p : a));
 /** Ett stycke mark med egen form. */
 export const formad = (b: Block, horn: Strand['horn'], ...bukter: Bukt[]): Block => ({ ...b, strand: { horn, bukter } });
+const linjer = new WeakMap<Block, Partial<Record<'fram' | 'bak', Float32Array>>>();
+/** Den främre eller bortre kanten vid x, på ett stycke som går tvärs över banan och bara har vikar och uddar. */
+export function kantlinje(b: Block, sida: 'fram' | 'bak', x: number): number {
+  const fanns = linjer.get(b) ?? {}, n = Math.round(b.b * 10);
+  linjer.set(b, fanns);
+  let l = fanns[sida];
+  if (!l) {
+    const s = sida === 'fram' ? 1 : -1, p = omkrets(b).filter((q) => q.nz * s > 0.05).sort((a, c) => a.x - c.x);
+    let i = 0;
+    l = fanns[sida] = Float32Array.from({ length: n + 1 }, (_, k) => {
+      const hit = b.x - b.b / 2 + k / 10;
+      while (i < p.length - 2 && p[i + 1].x <= hit) i++;
+      const a = p[i], c = p[i + 1], f = Math.max(0, Math.min(1, (hit - a.x) / (c.x - a.x || 1)));
+      return a.z + (c.z - a.z) * f;
+    });
+  }
+  const t = Math.max(0, Math.min(n - 0.001, (x - b.x + b.b / 2) * 10)), i = Math.floor(t);
+  return l[i] + (l[i + 1] - l[i]) * (t - i);
+}

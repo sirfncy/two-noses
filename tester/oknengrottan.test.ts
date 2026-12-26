@@ -102,7 +102,7 @@ test('bakom gallret går den lilla bara dit den stora lyser, och tar hon facklan
   expect(v.hundar[L].z).toBeGreaterThan(z0 - N.strimma - N.mod - 0.4);
   // Hon går längs gallret, och då kan han följa med hela vägen fram.
   expect(kor(v, 4, () => [{ z: -1, x: mitt - v.hundar[L].x }, { z: fram(S, v.hundar[L].z - 1) }], () => v.hundar[L].z < z1 + 1.6)).toBeLessThan(3);
-  expect(v.handling(L)).toEqual({ typ: 'egen', id: 'gnag' });
+  expect(v.handling(L)).toMatchObject({ typ: 'egen', id: 'gnag', bett: { x: GROTTA.galler.rep[0], z: GROTTA.galler.rep[2] } });
   // Nu springer hon till andra sidan av salen.
   const tid = kor(v, 10, () => [{ z: 1 }, { x: 1 }], () => v.hundar[L].x > x && !v.hundar[L].bubbla);
   expect(tid).toBeLessThan(9);

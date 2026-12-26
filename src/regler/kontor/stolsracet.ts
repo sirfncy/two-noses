@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, blanda, DT, HUND, klam, lugnet, mjuk, PI, vrid, type Del, type I, type P2, type P3, type Rum } from './grund';
+import { avst, blanda, DT, HUND, klam, lugnet, mjuk, PI, vrid, type Del, type I, type P2, type P3, type Rum, type Glid } from './grund';
 import type { Krafterna } from './krafterna';
 
 const R = INST.kontor.stolsrace;
@@ -459,6 +459,7 @@ export class Stolsracet implements Del {
     bygg.hand('kontor:racmal', this.x, 1, this.z);
     bygg.framsteg();
   }
+  glider(): Glid[] { return [[this, ['x', 'y', 'z', 'vinkel', 'rullat']], ...this.sopare.map((q): Glid => [q, ['x']]), ...this.dorrar.map((q): Glid => [q, ['oppen', 'nos']])]; }
   losta() { return this.klar ? ['stolsracet'] : []; }
   hinder() { return this.klar ? [{ ...PARKERAD, b: 2.1, d: 2.1 }] : this.fas === 'star' ? [{ x: STOLEN.x, z: STOLEN.z, b: 2.1, d: 2.1 }] : []; }
 

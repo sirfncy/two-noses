@@ -109,7 +109,8 @@ export class Solbollen {
     const fran = this.plats();
     this.returer++;
     this.antal++;
-    this.lugnet.traff();
+    // Här träffar de många gånger i rad, så varje träff tar bort mindre av hjälpen.
+    this.lugnet.traff(0.12);
     this.bygg.hand('oken:retur', fran[0], fran[1], fran[2], this.hund(sida), this.returer);
     if (this.del === 0 && this.antal >= N.rakt) (this.del = 1), (this.antal = 0), this.bygg.framsteg();
     if (this.del === 2 && this.antal >= N.duell) {
@@ -132,7 +133,7 @@ export class Solbollen {
     if (n < 0 && this.sikte > N.traff + 0.06) return this.missa(1);
     this.via = n;
     this.returer++;
-    this.lugnet.traff();
+    this.lugnet.traff(0.12);
     this.bygg.hand('oken:retur', fran[0], fran[1], fran[2], this.hund(1), this.returer);
     this.skicka(0, n < 0 ? N.flyg[1] : N.viaLampa, fran, n < 0 ? [] : [this.d.lampor[n]]);
   }
@@ -144,8 +145,8 @@ export class Solbollen {
     this.via = -1;
     this.flyg = N.studs;
     this.vag = [p, [-s * 9, golv + 4.4, z + 3], [s * 3, golv + 7, z - 6], [s * 6, golv - 0.9, z - 2], [-s * 2, golv + 4, z + 2]];
-    this.antal = Math.max(0, this.antal - 1);
-    this.returer = Math.max(0, this.returer - 1);
+    // Den första missen kostar en retur. Den som missar gång på gång får behålla det den har klarat.
+    if (this.lugnet.marginal === 1) (this.antal = Math.max(0, this.antal - 1)), (this.returer = Math.max(0, this.returer - 1));
     this.lugnet.miss();
     this.bygg.hand('oken:missboll', p[0], p[1], p[2], this.hund(sida));
   }

@@ -60,7 +60,7 @@ export function jatteblomma(h: number, r: number, f: string, mitt: string = F.gu
   // De små syns bara på håll och behöver färre trianglar.
   const liten = r < 0.45, d: G[] = [kantad(ror([[0, 0, 0], [0.08 * r, h * 0.5, 0.05], [0, h, 0]], 0.09 * Math.max(0.7, r), tona(GRON.mork, GRON.gras, 0, h), liten ? 2 : 6, liten ? 4 : 6), 0.7)];
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * P * 2, blad = farga(new THREE.SphereGeometry(0.5, liten ? 6 : 8, liten ? 4 : 6).scale(r * 0.62, r * 0.13, r).translate(0, 0, r * 0.47), (x, _y, z) => (prickar && brus(x * 5.4, 1, z * 5.4) > 0.62 ? prickar : c0.set(f).lerp(c1.set('#fff4e0'), klam(0.42 - z / r) * 0.8)));
+    const a = (i / n) * P * 2, blad = farga(new THREE.SphereGeometry(0.5, liten ? 6 : 8, liten ? 3 : 6).scale(r * 0.62, r * 0.13, r).translate(0, 0, r * 0.47), (x, _y, z) => (prickar && brus(x * 5.4, 1, z * 5.4) > 0.62 ? prickar : c0.set(f).lerp(c1.set('#fff4e0'), klam(0.42 - z / r) * 0.8)));
     d.push(kantad(pa(blad, 0, h, 0, [-upp, a, 0]), 0.6));
   }
   d.push(kantad(pa(boll(r * 0.27, mitt, liten ? 6 : 9), 0, h + r * 0.1, 0, [0, 0, 0], [1, 0.8, 1]), 0.7));
@@ -76,8 +76,8 @@ export function svamp(h: number, r: number, f: string, prick = '#fff3d9'): G {
   return ihop([kantad(svarv([[r * 0.28, 0], [r * 0.2, h * 0.5], [r * 0.24, h]], tona('#e7d3b2', '#fff4dd', 0, h), 9)), kantad(pa(hatt, 0, h - r * 0.08, 0))]);
 }
 /** En rund sten med mossa på toppen. */
-export function mossten(r: number, h: number, fro = 0, f: readonly [string, string, string] = [BERG.mork, BERG.mellan, BERG.mossa]): G {
-  const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position;
+export function mossten(r: number, h: number, fro = 0, f: readonly [string, string, string] = [BERG.mork, BERG.mellan, BERG.mossa], fin = 2): G {
+  const g = new THREE.IcosahedronGeometry(1, fin), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)], k = 1 + (brus(x * 1.5 + fro, y * 1.5, z * 1.5) - 0.5) * 0.5; p.setXYZ(i, x * k * r, (y * k * 0.5 + 0.42) * h, z * k * r); }
   g.computeVertexNormals();
   return kantad(farga(g, (x, y, z) => { const n = brus(x * 1.3 + fro, y * 2, z * 1.3); return y > h * 0.62 + (n - 0.5) * h * 0.5 ? c0.set(f[2]).lerp(c1.set(GRON.ljus), klam(n - 0.35)) : c0.set(f[0]).lerp(c1.set(f[1]), klam(y / h + n - 0.4)); }));
@@ -98,6 +98,6 @@ export function stenvagg(b: number, h: number, fro = 0, f: readonly [string, str
 }
 /** Mossa som hänger över kanten på en brant, som en ojämn list av lövtuvor. */
 export function mosskant(b: number, fro = 0, f: readonly string[] = ['#4b8b45', '#74b04b', '#b2d862']): G {
-  const n = Math.round(b / 1.15);
-  return ihop(Array.from({ length: n }, (_, i) => pa(lov(0.62 + slump(i, fro) * 0.3, i + fro, 0.42, f, 1), -b / 2 + ((i + 0.5) / n) * b, -0.1 - slump(i, fro + 5) * 0.12, 0.02)));
+  const n = Math.round(b / 1.35);
+  return ihop(Array.from({ length: n }, (_, i) => pa(lov(0.7 + slump(i, fro) * 0.3, i + fro, 0.42, f, 1), -b / 2 + ((i + 0.5) / n) * b, -0.1 - slump(i, fro + 5) * 0.12, 0.02)));
 }

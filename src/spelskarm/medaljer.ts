@@ -13,7 +13,7 @@ const M = INST.medalj;
 /** Den som klarar kapitlet. Bilden är kapitlets eget kort. */
 const KLARA: [bana: string, namn: string, kapitel: string][] = [
   ['tradgarden', 'Ut i det fria', 'Trädgården'], ['storbygget', 'Traktorkörkort', 'Traktoråkern'], ['bokskogen', 'Nattögon', 'Lysande bokskogen'], ['korallrevet', 'Sjöben', 'Korallrevet'], ['godisfabriken', 'Sockersugna', 'Godisfabriken'],
-  ['norrskensfjallet', 'Toppnosar', 'Norrskensfjället'], ['manen', 'Måntassar', 'Månen'], ['oken', 'Ökenrävar', 'Öknen'], ['djungeln', 'Urtidshundar', 'Dinosauriedjungeln'], ['kontoret', 'Hemma igen', 'Kontoret'],
+  ['norrskensfjallet', 'Toppnosar', 'Norrskensfjället'], ['manen', 'Måntassar', 'Månen'], ['oken', 'Ökenrävar', 'Öknen'], ['djungeln', 'Urtidshundar', 'Dinosauriedjungeln'], ['kontoret', 'Kungens vänner', 'Kontoret'],
 ];
 /**
  * Något särskilt i varje kapitel. Den kommer när `slut` händer. Står det något i `utan` får det inte ha hänt sedan `fran`, och `fran` måste ha hänt först.

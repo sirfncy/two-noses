@@ -54,7 +54,8 @@ if(z>${DORR.z.toFixed(1)}){
   float n0=floor(x/1.15),l=z+n0*3.7,m0=floor(l/6.2),n=h3(vec3(n0,m0,51.));
   f=mix(${glsl('#c58a55')},${glsl('#dba56c')},n);float adr=n3(vec3(x*7.+n*40.,3.,z*.55+n*9.));f=mix(f,${glsl('#b0743f')},smoothstep(.55,.75,adr)*.5);
   float s=min(abs(fract(x/1.15)-.5)*-1.15+.575,min(fract(l/6.2),1.-fract(l/6.2))*6.2);f=mix(f,${glsl('#7d4f30')},1.-smoothstep(.02,.055,s));
-  float k=abs(x)-2.75,g=1.-smoothstep(-.02,.03,k);g*=step(${(SISTA.z + 3.4).toFixed(1)},z)*step(z,-377.2);
+  // Mattans kant går i mjuka bågar, och i båda ändar är den rund.
+  vec2 ke=vec2(abs(x)-2.66+.13*cos(z*1.85),max(${(SISTA.z + 3.4).toFixed(1)}-z,z+377.2))+2.1;float k=length(max(ke,0.))+min(max(ke.x,ke.y),0.)-2.1,g=1.-smoothstep(-.02,.03,k);
   vec3 r=mix(${glsl('#35649c')},${glsl('#3d72ae')},smoothstep(.4,.6,n3(vec3(p*.7,6.))));r=mix(r,${glsl('#ffd35c')},(1.-smoothstep(.1,.13,abs(k+.42)))+(1.-smoothstep(.03,.055,abs(k+.72))));
   vec2 u=vec2(x,mod(z,3.4)-1.7);float romb=abs(u.x)*.9+abs(u.y);r=mix(r,${glsl('#7fb0dd')},(1.-smoothstep(.06,.1,abs(romb-.95)))+(1.-smoothstep(.3,.34,romb)));
   // Racerbanan: mjukt linoleum mellan skärmarna, röda och vita kanter, och schackrutor vid start och mål.

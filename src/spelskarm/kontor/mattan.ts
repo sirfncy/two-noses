@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MATTAN, VECK } from '../../regler/kontor/musen';
+import { MATTAN, MATTHORN, mattkant, VECK } from '../../regler/kontor/musen';
 import { glsl, malatMaterial, sak } from '../former';
 import { klam, mjuk } from './del';
 import { P } from './form';
@@ -17,20 +17,22 @@ export class Matta {
   private bas: Float32Array;
   private forr = '';
   constructor() {
-    const { b, d } = MATTAN, r = 0.9, lage: number[] = [], farg: number[] = [], index: number[] = [], gradde = new THREE.Color('#fff3df');
+    const { b, d } = MATTAN, r = MATTHORN, lage: number[] = [], monster: number[] = [], farg: number[] = [], index: number[] = [], gradde = new THREE.Color('#fff3df');
     for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) {
       let x = (i / NX - 0.5) * b, z = (j / NZ - 0.5) * d;
       // Runda hörn: det som sticker ut i hörnet dras in till en båge.
       const hx = abs(x) - (b / 2 - r), hz = abs(z) - (d / 2 - r);
       if (hx > 0 && hz > 0) { const k = max(hx, hz) / hypot(hx, hz); x = Math.sign(x) * (b / 2 - r + hx * k); z = Math.sign(z) * (d / 2 - r + hz * k); }
       lage.push(x, 0, z);
+      // Mönstret räknas på den raka mattan, så att bården följer med runt hörnen.
+      monster.push((i / NX - 0.5) * b, (j / NZ - 0.5) * d);
       farg.push(1, 1, 1);
       const a = j * (NX + 1) + i;
       if (i < NX && j < NZ) index.push(a, a + NX + 1, a + 1, a + 1, a + NX + 1, a + NX + 2);
     }
     // Fransarna på kortsidorna. De ligger på golvet och lyfts tillsammans med kanten.
-    for (const s of [-1, 1]) for (let i = 0; i < 27; i++) {
-      const z = (i - 13) * 0.165, a = lage.length / 3, x0 = s * (b / 2 - 0.02), x1 = s * (b / 2 + 0.27 + 0.05 * sin(i * 2.7));
+    for (const s of [-1, 1]) for (let i = 0; i < 17; i++) {
+      const z = (i - 8) * 0.165, a = lage.length / 3, x0 = s * (b / 2 - 0.02), x1 = s * (b / 2 + 0.27 + 0.05 * sin(i * 2.7));
       lage.push(x0, -0.012, z - 0.055, x1, -0.012, z - 0.04, x1, -0.012, z + 0.04, x0, -0.012, z + 0.055);
       for (let n = 0; n < 4; n++) farg.push(gradde.r, gradde.g, gradde.b);
       index.push(...(s > 0 ? [a, a + 2, a + 1, a, a + 3, a + 2] : [a, a + 1, a + 2, a, a + 2, a + 3]));
@@ -40,7 +42,7 @@ export class Matta {
     const p = this.geo.attributes.position as THREE.BufferAttribute, k = p.array as Float32Array;
     this.bas = k.slice();
     const tyg = new Float32Array(p.count * 2);
-    for (let i = 0; i < p.count; i++) tyg.set([k[i * 3], k[i * 3 + 2]], i * 2);
+    for (let i = 0; i < p.count; i++) tyg.set(i * 2 < monster.length ? [monster[i * 2], monster[i * 2 + 1]] : [k[i * 3], k[i * 3 + 2]], i * 2);
     this.geo.setAttribute('tyg', new THREE.BufferAttribute(tyg, 2)).setAttribute('kontur', this.geo.attributes.normal);
     for (const namn of ['position', 'normal', 'kontur']) (this.geo.attributes[namn] as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
     // Mönstret är målat i tygets egna mått, så att ränderna böjer sig över det som kryper under.
@@ -89,5 +91,5 @@ if(mk<.13)mc=${glsl('#8f5a86')};if(mk>.66&&mk<.75)mc=${glsl('#8f5a86')};diffuseC
     this.geo.computeVertexNormals();
   }
   /** Hur långt in från kanten en plats i världen är. */
-  static kant(x: number, z: number) { return Math.min(MATTAN.b / 2 - abs(x - MATTAN.x), MATTAN.d / 2 - abs(z - MATTAN.z)); }
+  static kant(x: number, z: number) { return mattkant(x, z); }
 }

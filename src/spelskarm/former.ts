@@ -332,7 +332,8 @@ export function remsa(delar: { z: number; g: G }[], z0: number, kant: number, ma
     horn += d.g.attributes.position.count;
   }
   const vid = (m: number) => start[Math.max(0, m)] ?? horn, hel = ihop(ordning.map((d) => d.g));
-  const spann = (g: G, fran: number, till: number) => { const a = vid(Math.floor(z0 - fran)); g.setDrawRange(a, Math.max(0, vid(Math.ceil(z0 - till)) - a)); };
+  // Är spannet tomt blir det -1. Då hoppar grafikmotorn över ritanropet, i stället för att skicka ett utan trianglar.
+  const spann = (g: G, fran: number, till: number) => { const a = vid(Math.floor(z0 - fran)), antal = vid(Math.ceil(z0 - till)) - a; g.setDrawRange(a, antal > 0 ? antal : -1); };
   if (!kant) {
     const m = new THREE.Mesh(hel, material);
     m.receiveShadow = true;

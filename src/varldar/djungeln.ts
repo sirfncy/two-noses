@@ -4,6 +4,7 @@ import { djungelregler, iDjungeln, type Djungelplan } from '../regler/djungeln';
 import { bortom, skalen, type Stenrum } from '../regler/djungel/stenarna';
 import type { Varld } from '../regler/varld';
 import { BREDD, fynd, over } from './delar';
+import { djungelkust } from './djungelkust';
 
 /**
  * Kapitel 9: Dinosauriedjungeln. Långhalsarna är kran, hiss och gunga, och sedan rider hundarna var sin dinosaurie.
@@ -40,6 +41,8 @@ export const RUINEN: readonly Stenrum[] = [
   { kant: -134.5, x0: -5.75, ut: 3, spar: [[[2, 1], [5, 1]], [[0, 2], [4, 2]], [[3, -1], [3, 2]], [[4, 1], [4, 3]]], stenar: [[2, 1], [5, 1], [0, 2]], pelare: [[4, 3]], skiva: { ruta: [3, 2], vand: 0 }, plattor: [[9, -126.4]], vev: [-1.6, -124.8], snore: [-9.4, -126.4] },
 ];
 
+/** Kanterna på ravinen som flygödlorna bär dem genom. */
+export const RAVIN: [number, number] = [-468, -624];
 export const DJUNGEL: Djungelplan = {
   kran: {
     klyka: [-1, -8.5], arm: 2.6, lov: 12.3, hals: 14.3, vinklar: [1.24, 1.89, 2.84], topp: KLIPPA.b, strand: 0.35,
@@ -112,7 +115,7 @@ export const DJUNGEL: Djungelplan = {
   hinder: [{ x: -11.4, y: 0, z: -467, r: 0.7, h: 0.8 }, { x: 11.6, y: 0, z: -374, r: 0.42, h: 0.8 }, { x: -11.4, y: 0, z: -176, r: 0.16, h: 1.9 }, { x: -10.2, y: 0, z: 10.4, r: 2.4, h: 2.4 }],
 };
 
-const block: Block[] = [
+const block = djungelkust([
   skalmark(14, -3, 0), flak(-H, H, -3, KLIPPA.a, 0),
   flak(SIDOHYLLA.x0, H, SIDOHYLLA.z0, SIDOHYLLA.z1, SIDOHYLLA.topp),
   flak(-H, H, KLIPPA.b0, KLIPPA.b1, KLIPPA.b),
@@ -126,7 +129,7 @@ const block: Block[] = [
   // Snårens krök, de två hala stockarna och andra stranden.
   { x: (-H + 2) / 2, topp: 5, z: -384, b: H + 2, h: 5.2, d: 1.4, typ: 'mur' }, { x: (H - 2) / 2, topp: 5, z: -393, b: H + 2, h: 5.2, d: 1.4, typ: 'mur' },
   ...[-1.5, 1.5].map((x) => flak(x - 0.65, x + 0.65, -402, -414, 0.12, 0.9)),
-  flak(-H, H, -428, -456, 0), skalmark(-456, -468, 0), skalmark(-624, -636, 0),
+  flak(-H, H, -428, -456, 0), skalmark(-456, RAVIN[0], 0), skalmark(RAVIN[1], -636, 0),
   ...[-1, 1].map((s) => flak(10, H, -459 + s * 2.1 + 0.4, -459 + s * 2.1 - 0.4, 5, 5.2)),
   // Rovödlornas ihåliga stammar ligger halvt nere i marken, med munnen uppe i ena änden. Muren står bakom, med porten i mitten.
   ...DJUNGEL.rov.stammar.flatMap(({ fran: [x, z], till: [t] }, n): Block[] => { const s = Math.sign(x), slut = t + s * (n > 1 ? 1.6 : 1.7); return [flak(Math.min(x, slut), Math.max(x, slut), z + 0.55, z - 0.55, 0.22, 0.6), flak(Math.min(x, x - s), Math.max(x, x - s), z + 0.6, z - 0.6, 0.95, 1)]; }),
@@ -135,11 +138,11 @@ const block: Block[] = [
   flak(-H, H, -636, -698, 0), ...[-678, -686].flatMap((z): Block[] => [-1, 1].map((s) => ({ x: s * (H + 2.2) / 2, topp: 5, z, b: H - 2.2, h: 5.2, d: 1.4, typ: 'mur' }))),
   flak(-7, 7, -711, -715.4, 0), flak(-5, 5, -730, -734, 0), flak(-H, H, -755, -760, 0),
   // Öarna i krokodilfloden. Resten av vägen är krokodilernas ryggar.
-  ...DJUNGEL.krok.strander.slice(1, 3).map(([a, b]) => flak(-H, H, a, b, 0)), skalmark(-805.6, -813, 0), flak(-H, H, -813, fram(-835.4), 0),
+  ...DJUNGEL.krok.strander.slice(1, 3).map(([a, b]) => flak(-H, H, a, b, 0)), skalmark(-805.6, -813, 0), flak(-H, H, -813, OAR[0][1], 0),
   // Öarna i lavan och hyllorna uppför vulkanen.
   ...OAR.map(([z0, z1]) => flak(-6, 6, z0, z1, 0)),
   skalmark(HYLLOR[0].z0, HYLLOR[0].z1, 0, 10), ...HYLLOR.slice(1, -1).map(({ z0, z1, topp }) => flak(-6, 6, z0, z1, topp)), skalmark(HYLLOR[6].z0, HYLLOR[6].z1, TOPPEN, 6),
-];
+], KLIPPA, DJUNGEL, RAVIN);
 /** Där helikoptern svävar bredvid långhalsen i slutet. */
 const SAK = [DJUNGEL.heli.vag.at(-1)![0], DJUNGEL.heli.vag.at(-1)![2]] as const;
 /** Helikoptern på väg upp, så som reglerna flyger den. Där hänger de två sista benen. */

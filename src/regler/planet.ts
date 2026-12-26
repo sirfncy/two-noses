@@ -373,6 +373,9 @@ export class Planet {
     }
     if (!echo) return this.langs(q.v, mal + 0.32) < 0.35 ? { ...s, hallerFormaga: true } : ga(mal + 0.32);
     if (this.tapp[1][0] > 0.4 || this.ljus) return ga(mal - 0.75);
-    return q.hall === 1 && Math.abs(q.fart) < 1 && this.langs(q.v, mal - 0.6) < 1.4 ? { ...s, formaga: 1 } : ga(mal - 0.5);
+    // Skallet går dit nosen pekar. Står han rätt men åt fel håll tar han ett litet steg mot muren, för att stå still vänder honom inte.
+    if (this.langs(q.v, mal - 0.6) > 1.4) return ga(mal - 0.5);
+    if (q.hall !== 1) return { ...s, x: Math.cos(q.v) * 0.3, z: Math.sin(q.v) * 0.3 };
+    return Math.abs(q.fart) < 1 ? { ...s, formaga: 1 } : s;
   }
 }

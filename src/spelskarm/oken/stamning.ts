@@ -127,7 +127,7 @@ function laget(z: number) {
   return (n: 1 | 2 | 3 | 4) => a[n] + (b[n] - a[n]) * f;
 }
 /** Hur långt bilden har kommit i sina långsamma åkningar. De följer reglernas steg, så att farten är densamma på alla skärmar. */
-let langsamt = 0, iGlaset = 0, runt = 0, vidGallret = 0, sist = 0;
+let langsamt = 0, iGlaset = 0, runt = 0, vidGallret = 0, vidVakten = 0, uppfor = 0, sist = 0;
 export function kameran(v: Varld) {
   const [p, q] = v.hundar, m = laget((p.z + q.z) / 2);
   // Ormen reser sig högre för varje vers, och då backar kameran så att hela visan får plats.
@@ -136,6 +136,14 @@ export function kameran(v: Varld) {
   sist = v.stegNr;
   langsamt = mot(langsamt, k, 1.8);
   const ut = { hojd: m(1), titt: m(2) + langsamt * 2.1, bort: m(3) + langsamt * 3.6, mer: m(4) + langsamt * 3 };
+  // Uppför ormens rygg ser den ner i slingan, annars skymmer ormen dem.
+  uppfor = mot(uppfor, orm.uppe && Math.min(p.y, q.y) < PYRAMID.golv - 1 && Math.max(p.z, q.z) < -305 ? 1 : 0, 2.2);
+  ut.hojd += uppfor * 0.34;
+  ut.titt -= uppfor * 1.2;
+  // Framför pyramidens port backar den, så att båda stenhundarna syns.
+  vidVakten = mot(vidVakten, !iOknen(v).vakt.oppen && p.y > PYRAMID.golv - 0.5 && q.y > PYRAMID.golv - 0.5 && p.y < PYRAMID.golv + 5 ? 1 : 0, 1.8);
+  ut.bort += vidVakten * 4;
+  ut.titt += vidVakten * 1.1;
   // I timglaset står kameran rakt framför, så att båda kamrarna alltid syns. När det vänder backar den så att hela hjulet får plats.
   const { lage, rullat } = iOknen(v).glas, inne = lage === 'klattrar' || lage === 'vander' || lage === 'haller' || (lage === 'klart' && rullat < 21), snurrar = lage === 'vander' || lage === 'haller';
   iGlaset = mot(iGlaset, inne ? 1 : 0, 2.1);

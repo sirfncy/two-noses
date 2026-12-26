@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, DT, HUND, lugnet, type Del, type I, type Lada, type Rum } from './grund';
+import { avst, DT, HUND, lugnet, type Del, type I, type Lada, type Rum, type Glid } from './grund';
 import { KOPIATOR, type Hyssen } from './hyss';
 import type { Krafterna } from './krafterna';
 
@@ -45,6 +45,7 @@ export class Kopian implements Del {
     const h = this.r.v.hundar[i];
     return !this.klar && h.z < ARKIV.z - ARKIV.d / 2 - 0.2 && !this.iGangen(h) && !(Math.abs(h.x - KASSAN.x) < KASSAN.b / 2 + 0.1 && h.z > this.z);
   };
+  glider(): Glid[] { return [[this, ['rullat', 'bom']]]; }
   grepp() { return !this.klar && !this.vilar && this.iGangen(this.r.v.hundar[this.r.stor]) ? [{ id: 'kopieringen', x: KOPIERING.x, z: KOPIERING.z, r: -4.6 }] : []; }
   hinder(): Lada[] { return [{ x: KASSAN.x, z: this.z, b: KASSAN.b, d: KASSAN.d }]; }
   steg(s: readonly [Styrning, Styrning]) {

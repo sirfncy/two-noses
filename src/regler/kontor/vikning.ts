@@ -3,7 +3,7 @@ import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
 import type { Flakten } from './flakten';
-import { avst, DT, HUND, Ihop, klam, mjuk, PI, vrid, type Del, type I, type P2, type Rum } from './grund';
+import { avst, DT, HUND, Ihop, klam, mjuk, PI, vrid, type Del, type I, type P2, type Rum, type Glid } from './grund';
 
 const V = INST.kontor.vika;
 /** Skrivarens största ark, med barnets teckning av ett flygplan. Det har suttit fastsuget på fläktens baksida. Nosen pekar bort från fläkten, ut mot den stora hallen. */
@@ -155,6 +155,7 @@ export class Vikningen implements Del {
     bygg.framsteg();
   }
   grepp() { return this.ligger && this.nr === 2 ? [{ id: 'vingen', x: HALVA - 0.3, z: VINGE.stor[1], r: -4 }] : []; }
+  glider(): Glid[] { return [[this, ['vingar']], [this.veck, ['0', '1']]]; }
   losta() { return this.klar ? ['vikningen'] : []; }
 
   mal(i: I): Mal | null {

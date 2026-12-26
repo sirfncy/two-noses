@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../../installningar';
 import { boll, cyl, ihop, kantad, lada, pa, ring, ror, slump } from '../former';
 import { Samling } from '../kontor/samling';
+import { skarm, VAGG } from '../kontor/snitt';
 import { Taktring } from '../oken/taktring';
 import { VEMFARG } from '../ringar';
 import { Repen } from '../slang';
@@ -34,33 +35,35 @@ function buren(): G {
 const MUR = 2.7, RALS = 3.25;
 /** Rovödlorna och de tre burarna: de ihåliga stammarna, träden som burarna hänger i, porten av stockar och brädan som öppnar den. */
 export function rovodlorna(s: Scen): Del {
-  const { vy, d, liten, stor, fast } = s, R = d.rov, D = R.d, H = vy.v.hundar, [px, pz, halv] = D.port, [bx, bz] = D.brada, S = (g: G, x: number, y: number, z: number, v = 0) => fast.stort.lagg(g, x, y, z, v);
+  const { vy, d, liten, stor, fast } = s, R = d.rov, D = R.d, H = vy.v.hundar, [px, pz, halv] = D.port, [bx, bz] = D.brada;
   const sam = new Samling(0.045), djur = new Samling(0.036), odlor = [SKINN.rov, SKINN.rov2, SKINN.rov3].map((p) => smadino(djur, p)), gar = odlor.map((q, n) => new Springare(q, n + 3, 0.95));
   odlor.forEach((q) => vy.rot.add(q.g));
   djur.bygg(vy, pz + 4, 60);
-  D.stammar.forEach(({ fran: [x, z], till: [t] }) => S(ihop(stammen(Math.abs(t - x) + 0.4, Math.sign(x) as 1 | -1)), x, 0, z));
+  // Stammarna och träden står mellan kameran och hundarna, så de öppnar ett titthål.
+  const hoga: G[] = D.stammar.map(({ fran: [x, z], till: [t] }) => ihop(stammen(Math.abs(t - x) + 0.4, Math.sign(x) as 1 | -1)).translate(x, 0, z));
   for (const { plats: [x, z] } of D.burar) fast.pynt.lagg(ihop([kantad(pa(ring(0.62, 0.17, '#a9794c'), 0, 0.05, 0, [P / 2, 0, 0]), 0.8), kantad(pa(cyl(0.6, 0.6, 0.05, '#3a2233', 20), 0, 0.03, 0), 0)]), x, 0, z);
   // Träden böjer sig in över var sin bur, med en krona överst.
   const toppar = D.burar.map(({ plats: [x, z], trad: [tx, tz] }, n) => {
     const dx = x - tx, dz = z - tz;
-    S(ihop([kantad(ror([[0, -0.2, 0], [-dx * 0.12, 1.6, -dz * 0.12], [dx * 0.12, 3.7, dz * 0.1], [dx * 0.6, 5.1, dz * 0.6], [dx * 1.08, TOPP, dz * 1.08]], 0.27, (_x, y) => (Math.sin(y * 7) > 0.5 ? '#8a6a48' : '#b08a5a'), 18, 10)), kantad(pa(boll(0.5, F.barkmork, 10), 0, 0, 0, [0, 0, 0], [1.2, 0.7, 1.2]))]), tx, 0, tz);
-    fast.stort.lagg(ormbunke(1.9, n * 3 + 2, 9), x + dx * 0.1, TOPP + 0.05, z + dz * 0.1);
+    hoga.push(ihop([kantad(ror([[0, -0.2, 0], [-dx * 0.12, 1.6, -dz * 0.12], [dx * 0.12, 3.7, dz * 0.1], [dx * 0.6, 5.1, dz * 0.6], [dx * 1.08, TOPP, dz * 1.08]], 0.27, (_x, y) => (Math.sin(y * 7) > 0.5 ? '#8a6a48' : '#b08a5a'), 18, 10)), kantad(pa(boll(0.5, F.barkmork, 10), 0, 0, 0, [0, 0, 0], [1.2, 0.7, 1.2]))]).translate(tx, 0, tz), ormbunke(1.9, n * 3 + 2, 9).translate(x + dx * 0.1, TOPP + 0.05, z + dz * 0.1));
     return { hjul: new THREE.Vector3(x, TOPP - 0.2, z), gren: new THREE.Vector3(tx + dx * 0.25, 4, tz + dz * 0.25) };
   });
+  skarm(vy, pz + 13, 26, hoga, 0.05);
   const bur = D.burar.map(({ plats: [x, z] }) => sam.lagg(vy, buren(), x, 0, z));
   // Porten av stockar hänger i en räls och glider undan bakom muren. Brädan drar den dit, över hjulet på stolpen.
   const stockar: G[] = Array.from({ length: 7 }, (_, i) => kantad(pa(cyl(0.29, 0.3, 2.85 + slump(i, 2) * 0.14, i % 2 ? '#c49862' : '#b5864f', 12), (i - 3) * 0.6, 1.46, 0)));
   const port = sam.lagg(vy, [...stockar, ...[0.75, 2.2].map((y) => kantad(pa(cyl(0.16, 0.16, halv * 2 + 0.2, '#8a6240', 10), 0, y, 0.33, [0, 0, P / 2]), 0.8)), ...[-1.5, 1.5].map((x) => kantad(pa(cyl(0.2, 0.2, 0.2, '#d9a65c', 16), x, RALS - 0.06, 0, [P / 2, 0, 0]), 0.7))], px, 0, pz - 0.75);
   const hjul = sam.lagg(vy, [kantad(pa(cyl(0.5, 0.5, 0.22, '#d9a65c', 24), 0, 0, 0, [P / 2, 0, 0])), kantad(pa(cyl(0.2, 0.2, 0.4, '#b5764a', 18), 0, 0, 0.12, [P / 2, 0, 0])), ...[0, 1, 2].map((i) => kantad(pa(lada(0.84, 0.1, 0.06, '#a8743f', 0.03), 0, 0, 0.13, [0, 0, (i * P) / 3]), 0.5))], bx - 0.5, RALS + 0.45, pz - 0.2);
   const brada = sam.lagg(vy, [kantad(lada(2.3, 0.16, 0.85, '#d9a65c', 0.06)), ...[-1, 1].map((k) => kantad(pa(ring(0.13, 0.04, '#ecd9a6', P * 2, [6, 12]), k * 0.98, 0.16, 0), 0.5))], bx, 1.5, bz);
-  sam.bygg(vy, pz + 9, 40);
+  sam.bygg(vy, pz + 9, 40, VAGG);
   const f: [string, string, string] = [BERG.mork, BERG.mellan, BERG.mossa];
-  for (const [a, b, n] of [[-26, px - halv, 2], [px + halv, 26, 7]] as const) { S(stenvagg(b - a - 1.2, MUR, n * 11, f, 1.15), (a + b) / 2, 0, pz + 0.5); S(skev(lada(b - a, MUR - 0.1, 0.5, BERG.mellan, 0.14), 0.03, n), (a + b) / 2, MUR / 2 - 0.05, pz + 0.1); fast.pynt.lagg(mosskant(b - a, n * 5), (a + b) / 2, MUR, pz + 0.55); }
-  for (const k of [-1, 1]) S(kantad(cyl(0.36, 0.42, 3.3, (_x, y) => (Math.sin(y * 5) > 0.7 ? F.barkmork : F.bark), 12)), px + k * (halv + 0.35), 1.65, pz + 0.35);
-  // Rälsen bakom muren, på tre stolpar, och stolpen med hjulet.
-  S(kantad(pa(cyl(0.13, 0.13, 9.4, '#8a6240', 12), 0, 0, 0, [0, 0, P / 2])), px + 2.3, RALS + 0.24, pz - 0.75);
-  for (const x of [px - 2.35, px + halv + 0.35, px + 6.9]) S(kantad(cyl(0.17, 0.2, RALS + 0.4, F.bark, 10)), x, (RALS + 0.4) / 2, pz - 1.05);
-  S(kantad(cyl(0.2, 0.26, RALS + 0.5, F.bark, 10)), bx - 0.5, (RALS + 0.5) / 2, pz - 0.42);
+  // Muren, rälsen bakom den på tre stolpar och stolpen med hjulet öppnar ett titthål när någon är bakom dem.
+  const mur: G[] = ([[-26, px - halv, 2], [px + halv, 26, 7]] as const).flatMap(([a, b, n]) => [stenvagg(b - a - 1.2, MUR, n * 11, f, 1.15).translate((a + b) / 2, 0, pz + 0.5), kantad(pa(skev(lada(b - a, MUR - 0.1, 0.5, BERG.mellan, 0.14), 0.03, n), (a + b) / 2, MUR / 2 - 0.05, pz + 0.1)), mosskant(b - a, n * 5).translate((a + b) / 2, MUR, pz + 0.55)]);
+  for (const k of [-1, 1]) mur.push(kantad(cyl(0.36, 0.42, 3.3, (_x, y) => (Math.sin(y * 5) > 0.7 ? F.barkmork : F.bark), 12)).translate(px + k * (halv + 0.35), 1.65, pz + 0.35));
+  mur.push(kantad(pa(cyl(0.13, 0.13, 9.4, '#8a6240', 12), px + 2.3, RALS + 0.24, pz - 0.75, [0, 0, P / 2])));
+  for (const x of [px - 2.35, px + halv + 0.35, px + 6.9]) mur.push(kantad(cyl(0.17, 0.2, RALS + 0.4, F.bark, 10)).translate(x, (RALS + 0.4) / 2, pz - 1.05));
+  mur.push(kantad(cyl(0.2, 0.26, RALS + 0.5, F.bark, 10)).translate(bx - 0.5, (RALS + 0.5) / 2, pz - 0.42));
+  skarm(vy, pz + 0.4, 5, mur, 0.05);
   for (const [x, z, r] of [[-12.6, -638.4, 1.5], [12.7, -651.6, 1.6], [-12.4, -657.8, 1.4], [11.8, -659.6, 1.3]] as const) fast.pynt.lagg(lov(r, Math.round(x + z), 0.8), x, 0, z);
   // Allt som visar vem som gör vad.
   const rep = new Repen(210, 0.05), tampar = D.burar.flatMap(({ rep: r }) => (r ? [new Tamp(vy, 'klibb', [r[0], 0, r[1]])] : [])), slapp = D.slapp.map(([x, z], n) => new Tamp(vy, n ? 'skall' : 'klibb', [x, 0, z]));

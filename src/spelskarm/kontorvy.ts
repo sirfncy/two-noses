@@ -7,6 +7,7 @@ import type { Del, Scen } from './kontor/del';
 import { dammen } from './kontor/dammen';
 import { dominon } from './kontor/dominovy';
 import { sistaDorren } from './kontor/dorrvy';
+import { kungkatten } from './kontor/kattvy';
 import { laset } from './kontor/lasvy';
 import { entren } from './kontor/entre';
 import { film } from './kontor/film';
@@ -46,7 +47,7 @@ export const kontorvy: Kapitelvy = {
   bygg(vy, bana, pensel) {
     const s: Scen = { vy, pensel, k: kontoret(vy.v), liten: vy.v.med('skall') as 0 | 1, stor: vy.v.med('klibb') as 0 | 1 };
     rummet(vy, bana, pensel);
-    delar = [musen(s), ...entren(s), papegojan(s), dammen(s), halslagaren(s), hamstern(s), lamporna(s), kaffet(s), kopian(s), krafterna(s), akvariet(s), rorposten(s), pappret(s), flakten(s), planet(s), hallen(s), garden(s), hissen(s), dominon(s), robotrummen(s), stadroboten(s), blacket(s), jalusin(s), stolsracet(s), trappan(s), sistaDorren(s), laset(s)];
+    delar = [musen(s), ...entren(s), papegojan(s), dammen(s), halslagaren(s), hamstern(s), lamporna(s), kaffet(s), kopian(s), krafterna(s), akvariet(s), rorposten(s), pappret(s), flakten(s), planet(s), hallen(s), garden(s), hissen(s), dominon(s), robotrummen(s), stadroboten(s), blacket(s), jalusin(s), stolsracet(s), trappan(s), sistaDorren(s), laset(s), kungkatten(s)];
     slutet = new Slutet(vy);
   },
   // Allt ritas av kapitlets egna filer. Blocken är bara kroppar.

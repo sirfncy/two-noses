@@ -57,7 +57,7 @@ export class Lamporna implements Del {
     this.lampor[0].kvar = L.vaken;
     this.r.bygg.hand('kontor:lampa', q.x, 1.6, q.z, undefined, 2 + this.vackt);
   }
-  grepp() { return this.oppna[1] ? [] : [{ id: 'lampsnoret', x: DRAGSNORE.x, z: DRAGSNORE.z, r: 0.1 }]; }
+  grepp() { return this.oppna[1] ? [] : [{ id: 'lampsnoret', x: DRAGSNORE.x - 0.4, z: DRAGSNORE.z + 1.5, r: -4.1, mun: [DRAGSNORE.x, DRAGSNORE.z] as const }]; }
   steg() {
     const drar = this.r.v.hundar[this.r.stor].fast === 'lampsnoret', forr = this.lampor[2].kvar > 0;
     if (drar) this.lampor[2].kvar = 0.3;

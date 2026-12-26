@@ -169,3 +169,15 @@ test('gör den stora allt själv, eller står den lilla still, händer ingenting
     expect({ fro, klar: r.q.klar }).toEqual({ fro, klar: true });
   }
 });
+test('har Echo sprungit i förväg förbi valven när datorn tar över kommer den tillbaka genom dem', async () => {
+  // Förut sprang den rakt mot flaket och blev stående mot muren bredvid valvet.
+  for (const [x, z] of [[5.6, d.valv[0] - 3], [-5, d.valv[0] - 3], [5.6, d.valv[1] - 3]]) {
+    const v = await borja();
+    stall(v, L, x, z, d.y);
+    expect({ x, z, klar: (await hem(dator(), 60, v)).q.klar }).toEqual({ x, z, klar: true });
+  }
+  // Samma sak när den stora redan bär ungen.
+  const { v } = await bar();
+  stall(v, L, 5.6, d.valv[1] - 3, d.y);
+  expect((await hem(dator(), 60, v)).q.klar).toBe(true);
+});

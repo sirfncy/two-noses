@@ -19,11 +19,13 @@ export class Narflock {
       m.receiveShadow = true;
       m.frustumCulled = false;
       m.count = 0;
+      m.visible = false;
       vy.rot.add(m);
       if (k) {
         k.instanceMatrix = m.instanceMatrix;
         k.frustumCulled = false;
         k.count = 0;
+        k.visible = false;
         vy.rot.add(k);
       }
       return { m, k };
