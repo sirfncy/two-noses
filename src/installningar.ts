@@ -312,7 +312,7 @@ export const INST = {
      */
     gondol: { kant: 1.35, ut: 1.5, rullar: 1.5, steg: 0.66, tag: 0.76, vila: 0.35, skall: 2.7, hjul: 0.42, ryck: 0.55, slinter: 0.8, lut: 0.4, karvar: 0.17, glid: 0.4, sidled: 3.4, by: { varsel: 1, jamn: 1.5, langst: 4.5, efter: 0.5 }, kana: 8.4 },
     /** Släden: farten, hur fort den går i sidled, farten nere i en spricka, hur långt skallet når framåt och så nära lavinen kommer. */
-    slade: { fart: 8.6, sidled: 6.2, spricka: 5, skall: 19, lavin: 5, vicka: 6.5, /** I det stora hoppet: farten i sidled när båda lutar sig åt samma håll, när en gör det, och så långt ut den kommer. */ luft: { ihop: 4.2, ensam: 0.8, langst: 3.8 } },
+    slade: { fart: 8.6, sidled: 6.2, spricka: 5, skall: 16, lavin: 5, vicka: 6.5, /** I det stora hoppet: farten i sidled när båda lutar sig åt samma håll, när en gör det, och så långt ut den kommer. */ luft: { ihop: 4.2, ensam: 0.8, langst: 3.8 } },
     /** Slungan: hur snabbt den lilla får fart runt pålen, hur mycket vännen hjälper till, farten när repet släpper (radianer per sekund), och snöbollens storlek före och efter den har rullat och hur länge den faller. */
     slunga: { driv: 0.95, hjalp: 0.35, max: 4.6, liten: 0.72, stor: 1.3, fall: 0.62 },
     /**
@@ -354,7 +354,7 @@ export const INST = {
      * arm är avståndet från vridpunkten till den som håller, r hyllornas radie, traff hur nära strålen måste landa, fyller sekunderna det tar att bygga en hylla och packar att göra den hård, star hur länge den står och smalter hur lång tid den tar på sig att försvinna.
      * Efter trogt sekunder utan framsteg blir det lite lättare.
      */
-    kanon: { nar: [3.5, 16.5], tag: 0.3, pyser: 0.42, vrider: 0.8, vid: 0.6, arm: [2.35, 1.85], pump: 0.85, r: 1.8, traff: 1.55, fyller: 1.9, packar: 1.7, star: 15, smalter: 5, trogt: 9 },
+    kanon: { nar: [3.5, 16.5], tag: 0.3, pyser: 0.42, vrider: 0.8, vid: 0.6, arm: [2.35, 1.85], pump: 0.85, r: 1.8, traff: 1.55, fyller: 1.9, packar: 1.7, star: 12, smalter: 5, trogt: 9 },
     /**
      * Den blanka isen för två. ruta är rutornas storlek i meter, fart hur fort hundarna glider (från och till) och drag hur fort farten växer, vila en liten paus när det tar stopp, och faller sekunderna innan en istapp står i isen.
      * sten är curlingstenen: farten och hur stor den är. ledtrad är sekunderna utan framsteg innan en pil växer fram i isen, först och när den har behövts många gånger. tanker är hur länge datorns hund tänker före varje drag, den lilla och den stora.

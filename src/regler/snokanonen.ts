@@ -218,8 +218,8 @@ export class Snokanonen {
   mal(i: H): Mal | null {
     if (this.klar) return null;
     const h = this.v.hundar[i], { d } = this, liten = i === this.v.med('skall'), o = this.v.hundar[i ? 0 : 1];
-    // Över trappan, en hylla i taget.
-    const pa = h.z < d.kant[0] && h.z > d.kant[1];
+    // Över trappan, en hylla i taget. Den som bara står längst ut på kanten är inte på väg över, den ska tillbaka till sin plats.
+    const pa = h.z < d.kant[0] - 0.6 && h.z > d.kant[1];
     if (!this.over(h) && (pa || (this.redo(i) && (liten || this.over(o))))) {
       const n = d.hyllor.findIndex(([, z]) => h.z > z + 0.7);
       if (h.z > d.kant[0] + 1.6 && Math.abs(h.x - d.hyllor[0][0]) > 1) return { x: d.hyllor[0][0], z: d.kant[0] + 1.2, nara: 0.5 };

@@ -95,9 +95,9 @@ const SLADEN: Sladbana = {
   sprickor: [
     { z: -868, d: 5, b: 3.4, hopp: 1, granar: [{ gran: [-8.6, -864], ramp: -3 }] },
     { z: -896, d: 5.6, b: 3.4, hopp: 1.4, granar: [{ gran: [8.8, -891.5], ramp: 3.2 }] },
-    { z: -950, d: 6, b: 3, hopp: 1.9, granar: [{ gran: [-8.8, -945], ramp: -3.6 }, { gran: [8.8, -946.5], ramp: 3.6 }] },
-    { z: -978, d: 6.6, b: 6.4, hopp: 2.6, granar: [{ gran: [-9.4, -972.5], ramp: 0 }] },
-    { z: -1030, d: 5.4, b: 3.2, hopp: 1.5, granar: [{ gran: [8.6, -1025], ramp: 1.8 }, { gran: [-8.6, -1027], ramp: -3.8 }] },
+    { z: -950, d: 6, b: 2.4, hopp: 1.9, granar: [{ gran: [-8.8, -945], ramp: -3.6 }, { gran: [8.8, -946.5], ramp: 3.6 }] },
+    { z: -978, d: 6.6, b: 4.4, hopp: 2.6, granar: [{ gran: [-9.4, -972.5], ramp: 0 }] },
+    { z: -1030, d: 5.4, b: 2.4, hopp: 1.5, granar: [{ gran: [8.6, -1025], ramp: 1.8 }, { gran: [-8.6, -1027], ramp: -3.8 }] },
   ],
   ranna: [-909, -937], ridan: -913.5,
   sjo: [-989, -1018],

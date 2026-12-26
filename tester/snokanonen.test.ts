@@ -130,3 +130,12 @@ test('går den lilla tillbaka igen fungerar den första kanonen som förut', asy
   const r = await over([dator(), dator()], 90, start);
   expect(r.klar).toBe(true);
 });
+test('den som har stannat längst ut på kanten går tillbaka till sin plats', async () => {
+  for (const i of [L, S] as const) for (const x of [-3.25, 0.5, 3]) {
+    const start = await borja();
+    stall(start.v, i, x, Z0 - 0.09, d.y);
+    for (let n = 0; n < 5; n++) start.v.steg([STILLA, STILLA]);
+    const r = await over([dator(), dator()], 60, start);
+    expect({ i, x, klar: r.klar }).toEqual({ i, x, klar: true });
+  }
+}, 60000);
