@@ -24,6 +24,8 @@ const PALSAR: Pals[] = [
   { ljus: '#f3ddb4', mellan: '#dcbd88', mork: '#a97f4c', mage: '#fff2d8', tacke: ['#1fa9a4', '#fff8e8'], sadel: '#13736f' },
   { ljus: '#dd9f68', mellan: '#c4844d', mork: '#8a5530', mage: '#f0c797', tacke: ['#ffb52b', '#e0559a'], sadel: '#c0367b' },
   { ljus: '#ffe7c2', mellan: '#f1cc97', mork: '#c99258', mage: '#fff6e4', tacke: ['#6fcf7c', '#ff9ec2'], sadel: '#3c9a52' },
+  // Den stora vita som bär båda har bådas färger på täcket.
+  { ljus: '#fffaf0', mellan: '#ece0cc', mork: '#c7b291', mage: '#ffffff', tacke: ['#2f74d6', '#ffbe2e'], sadel: '#7a3f8f' },
 ];
 /** Formerna räknas ut en gång och färgas om för varje kamel. `glomFormerna` släpper dem när alla är klara. */
 const FORMER = new Map<string, G>();
@@ -122,7 +124,7 @@ export class Ridkamel {
   private nu: number[] = [];
   private nr = -1;
   constructor(readonly b: Kamelbild, readonly q: Kamelkropp) {}
-  rita(vy: Scen['vy'], pose: Partial<Kamelpose>) {
+  rita(vy: Scen['vy'], pose: Partial<Kamelpose>): number {
     const { q, b } = this, n = vy.v.stegNr;
     if (n !== this.nr) {
       const las = [q.x, q.z, q.vinkel, mitten(q), tippar(q), q.fram, q.bak, q.hals];
@@ -133,7 +135,7 @@ export class Ridkamel {
     const f = this.nu.map((m, i) => { const a = this.fore[i], d = i === 2 ? Math.atan2(Math.sin(m - a), Math.cos(m - a)) : m - a; return a + d * vy.andel; }), [x, z, vinkel, mitt, lutar, fram, bak, hals] = f;
     b.g.position.set(x, 0, z);
     b.g.rotation.y = vinkel;
-    posera(b, { ligg: 1 - fram, bak: 1 - bak, mitt, lutar, hals, ...pose });
+    return posera(b, { ligg: 1 - fram, bak: 1 - bak, mitt, lutar, hals, ...pose });
   }
 }
 
@@ -174,7 +176,7 @@ export function kamelloppet({ vy, o, liten, stor, fast }: Scen): Del {
         ringar[n].g.position.set(x, 0.07, z);
         ringar[n].rita(dt, spring && !k.mal, fas, traff[n]);
         // Här kliver man upp.
-        const [ux, uz] = q.uppstig(i), vilar = q.lage === 'vilar' && H[i].ombord !== 'kamel', framme = q.vid(H[i], i), langt = Math.hypot(H[i].x - x, H[i].z - z);
+        const [ux, uz] = q.uppstig(i), vilar = q.lage === 'vilar' && !H[i].ombord, framme = q.vid(H[i], i), langt = Math.hypot(H[i].x - x, H[i].z - z);
         upp[n].g.position.set(ux, 0.03, uz);
         upp[n].rita(t, dt, vilar && langt < 11, framme);
         knapp[n].g.position.set(x, 2.7, z);

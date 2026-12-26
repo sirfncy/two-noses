@@ -52,7 +52,7 @@ describe('Scenen till Lysande bokskogen', () => {
       if (Math.hypot(a.x - b.x, a.z - b.z) < 0.62) fel.push(`${t.toFixed(2)} s: hundarna är ${Math.hypot(a.x - b.x, a.z - b.z).toFixed(2)} m isär`);
     }
     expect(fel).toEqual([]);
-  }, 60_000);
+  });
 
   it('hundarna smyger och springer fritt från träden, i lagom fart, och hamnar precis där kapitlet börjar', async () => {
     const varld = await Varld.skapa(HUNDAR, kapitel('bokskogen')!), vy = { film: false, puff: () => {}, rot: new THREE.Group(), uppdatera: [] }, fore = JSON.stringify(varld.hundar), a = new Skogsankomst(varld, vy as never), fel: string[] = [];
@@ -77,7 +77,7 @@ describe('Scenen till Lysande bokskogen', () => {
     expect(Math.max(...vander)).toBeLessThan(8);
     a.stang();
     expect(JSON.stringify(varld.hundar)).toBe(fore);
-  }, 60_000);
+  });
 
   it('går att hoppa över när som helst, och lämnar inget efter sig', async () => {
     for (const hoppa of [0, 4, 9, 12, 17, 22]) for (const helt of [false, true]) {
@@ -92,7 +92,7 @@ describe('Scenen till Lysande bokskogen', () => {
       expect(JSON.stringify(varld.hundar)).toBe(fore);
       expect([vy.film, vy.rot.children.length, ljusfront.z, ljusfront.skumt]).toEqual([false, 0, -1e9, 0]);
     }
-  }, 60_000);
+  });
 
   it('är lagom lång', async () => {
     const varld = await Varld.skapa(HUNDAR, kapitel('bokskogen')!), vy = { film: false, puff: () => {}, rot: new THREE.Group(), uppdatera: [] }, r = new Skogsresan(HUNDAR, varld, { varld: vy, skallar: () => {} } as unknown as Vy);
@@ -100,5 +100,5 @@ describe('Scenen till Lysande bokskogen', () => {
     for (; !r.slut && t < 40; t += 1 / 30) r.steg(1 / 30, 1600, 900);
     expect(t).toBeGreaterThan(18);
     expect(t).toBeLessThan(28);
-  }, 60_000);
+  });
 });

@@ -217,7 +217,7 @@ export class Lavinvy {
   /** Snön som ligger kvar över dem när de sticker upp huvudena, och som de skakar av sig. */
   private snohogarna(z: number, dt: number, o: THREE.Matrix4, Q: THREE.Quaternion, e: THREE.Euler) {
     const { q } = this, { v } = this.vy;
-    if (q.lage === 'vitt') this.over = 1;
+    if (q.lage === 'vitt') this.over = q.tackt;
     else if (q.lage === 'skakar') this.over = 1 - mjukt((q.tid / N.skakar - 0.55) / 0.25);
     else this.over = Math.max(0, this.over - dt * 3);
     if (this.over > 0.02) for (const i of [0, 1] as const) {
@@ -259,7 +259,7 @@ export class Lavinvy {
   }
   /** Vågen av snö: bullar som rullar över varandra, rök och klumpar som studsar före. */
   private snon(z: number, t: number, dt: number) {
-    const { q } = this, { andel } = this.vy, stannat = q.lage === 'stannar' || q.lage === 'framme', igang = q.pagar && q.lage !== 'vitt' && !(q.lage === 'rasar' && q.tid < 0.7);
+    const { q } = this, { andel } = this.vy, stannat = q.lage === 'stannar' || q.lage === 'framme', igang = q.pagar && !(q.lage === 'vitt' && q.avst < -4) && !(q.lage === 'rasar' && q.tid < 0.7);
     const lever = q.lage === 'framme' ? klam(1 - q.tid / 1.6) : 1;
     this.hojd += ((igang || stannat ? lever : 0) - this.hojd) * Math.min(1, dt * (q.lage === 'rasar' ? 2.2 : 7));
     if (this.hojd < 0.03) return;

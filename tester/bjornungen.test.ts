@@ -12,7 +12,7 @@ const { skapa, vidSkal } = spelare(bana), f = (v: Varld) => v.egna as Fjallet, d
 const tryck: Styrning = { ...STILLA, formaga: 1 };
 /** Björnen har stannat vid sjön, och hundarna står på stranden. */
 async function borja() {
-  const v = await skapa(vidSkal(SKALNR.blasten, [...lostaFore(bana, SKALNR.blasten), ...FJALL.bagar.map((q) => q.id), 'bjornen']));
+  const v = await skapa(vidSkal(SKALNR.blasten, [...lostaFore(bana, SKALNR.blasten), 'snokanonen', ...FJALL.bagar.map((q) => q.id), 'bjornen']));
   stall(v, L, 4.5, d.strand[0] + 1.4, d.y);
   stall(v, S, -4.2, d.strand[0] + 1.4, d.y);
   for (let n = 0; n < 90; n++) v.steg([STILLA, STILLA]);
@@ -168,4 +168,16 @@ test('gör den stora allt själv, eller står den lilla still, händer ingenting
     const r = await hem(dator(), 120, v);
     expect({ fro, klar: r.q.klar }).toEqual({ fro, klar: true });
   }
+});
+test('har Echo sprungit i förväg förbi valven när datorn tar över kommer den tillbaka genom dem', async () => {
+  // Förut sprang den rakt mot flaket och blev stående mot muren bredvid valvet.
+  for (const [x, z] of [[5.6, d.valv[0] - 3], [-5, d.valv[0] - 3], [5.6, d.valv[1] - 3]]) {
+    const v = await borja();
+    stall(v, L, x, z, d.y);
+    expect({ x, z, klar: (await hem(dator(), 60, v)).q.klar }).toEqual({ x, z, klar: true });
+  }
+  // Samma sak när den stora redan bär ungen.
+  const { v } = await bar();
+  stall(v, L, 5.6, d.valv[1] - 3, d.y);
+  expect((await hem(dator(), 60, v)).q.klar).toBe(true);
 });

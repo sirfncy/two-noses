@@ -154,7 +154,7 @@ test('ett bo släpper bara in den lilla: är vännen därinne landar den storas 
 
 test('den stora hämtas aldrig dit där bara den lilla kommer därifrån', async () => {
   // Den höga stjärnan på Norrskensfjället.
-  for (const [id, x, y, z, skal] of [['norrskensfjallet', -8.5, 19.8, -198.9, 2]] as const) {
+  for (const [id, x, y, z, skal] of [['norrskensfjallet', -8.5, 19.8, -266.9, 2]] as const) {
     const bana = kapitel(id)!, { skapa, vidSkal } = spelare(bana), v = await skapa(vidSkal(skal, lostaFore(bana, skal)));
     stall(v, 0, x, z, y);
     for (let t = 0; t < 7; t += INST.steg) v.steg([STILLA, { ...STILLA, hamtas: t < 0.5 }]);

@@ -31,7 +31,7 @@ test('två hundar hittar ut, i rätt ordning och utan bubblor', async () => {
   expect(langst).toBeLessThan(5);
   const ordning = ['skog:klocka0', 'skog:rotport-upp', 'skog:klocka1'].map((q) => hande.indexOf(q));
   expect(ordning.every((p, i) => p >= 0 && (!i || p > ordning[i - 1]))).toBe(true);
-}, 120000);
+});
 test('datorns hund klarar båda rollerna när en spelare har den andra', async () => {
   for (const dator of [LITEN, STOR]) {
     const { v } = await ny(), k = [new Kompis(dator !== LITEN), new Kompis(dator !== STOR)];
@@ -39,14 +39,14 @@ test('datorns hund klarar båda rollerna när en spelare har den andra', async (
     for (; n < 60 * 80 && !ute(v); n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
     expect({ dator, ute: ute(v), snabbt: n / 60 < 50 }).toEqual({ dator, ute: true, snabbt: true });
   }
-}, 120000);
+});
 test('ingen kommer igenom ensam', async () => {
   for (const bara of [LITEN, STOR]) {
     const { v } = await ny(), k = new Kompis(true);
     for (let n = 0; n < 60 * 30; n++) v.steg([bara === LITEN ? k.las(v, 0) : STILLA, bara === STOR ? k.las(v, 1) : STILLA]);
     expect({ bara, ute: v.hundar[bara].z < IR[4] - 0.4 }).toEqual({ bara, ute: false });
   }
-}, 120000);
+});
 test('i de tre återvändsgränderna tar det stopp för båda, och alla andra gångar hänger ihop', async () => {
   const { v, irr } = await ny();
   // Bara den lilla kommer in bakom hålet, och bortom portarna kommer ingen än.
@@ -58,7 +58,7 @@ test('i de tre återvändsgränderna tar det stopp för båda, och alla andra g�
   expect(nar(STOR)).toEqual(['xxxxx', 'x.xxx', '.xxxx', '...--']);
   irr.port.sista.satt();
   for (const i of [LITEN, STOR]) expect(nar(i)[3]).toBe('xxx--');
-}, 60000);
+});
 test('ingen hoppar över rötterna, och den stora kommer inte in i hålet', async () => {
   const { v, irr } = await ny();
   for (const [i, x, z, dx, dz] of [[STOR, -5.6, -139.5, -1, 0], [STOR, -2.7, -136.6, 0, -1], [LITEN, -2.7, -136.6, 0, -1], [STOR, -6, -140.6, 0, -1], [LITEN, -12, -140.4, 0, -1]] as const) {
@@ -70,7 +70,7 @@ test('ingen hoppar över rötterna, och den stora kommer inte in i hålet', asyn
   stall(v, LITEN, -6, -139.5);
   kor(v, 1, { x: -1 });
   expect(irr.iHalet(v.hundar[LITEN])).toBe(true);
-}, 60000);
+});
 test('porten som den stora håller uppe stängs när den släpper, och klämmer ingen', async () => {
   const { v, irr } = await ny();
   irr.port.forsta.satt();
@@ -82,7 +82,7 @@ test('porten som den stora håller uppe stängs när den släpper, och klämmer 
   kor(v, 2.5);
   expect(irr.port.halls.oppen).toBe(0);
   expect(Math.abs(v.hundar[LITEN].x - IX[1])).toBeGreaterThan(0.65);
-}, 60000);
+});
 test('bubblan lämnar aldrig den stora i rummet bakom hålet', async () => {
   const { v, irr } = await ny();
   stall(v, LITEN, -6, -131);
@@ -92,4 +92,4 @@ test('bubblan lämnar aldrig den stora i rummet bakom hålet', async () => {
   kor(v, 9);
   expect(irr.iHalet(v.hundar[STOR])).toBe(false);
   expect(irr.utanfor(STOR, { x: cell(1, 1)[0], z: cell(1, 1)[1] })).not.toBeNull();
-}, 60000);
+});

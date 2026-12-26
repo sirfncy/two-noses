@@ -13,7 +13,8 @@ import type { Varldsvy } from './varldsvy';
  */
 const P = Math.PI, klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 /** Längden och höjden på en bit, och hur djupt den sjunker. */
-const BIT = 1.75, HOJD = 1.5, DJUPT = 1.95;
+export const HOJD = 1.5;
+const BIT = 1.75, DJUPT = 1.95;
 /** Så långt bort det ritas i mörkret. Från luften syns hela labyrinten. */
 const BORT = 30;
 /** Närmare kameran än så här ritas häckarna med alla löv, kanter och skuggor. */

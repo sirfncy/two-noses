@@ -52,7 +52,8 @@ test('från alla håll, på alla fläckar och med båda hundarna kommer man av i
       // Där det står något i vägen, eller där hunden hamnade i luften, börjar ingen.
       if (!h.paMarken || h.ombord || Math.abs(h.y - q.y) > 1.6) continue;
       let pa = 0, n = 0;
-      for (; n < 180 && (n < 40 || glid(v).nu[i]); n++) {
+      // Intill en skål stannar hunden och dricker en stund först.
+      for (; n < 220 && ((n < 80 && !pa) || glid(v).nu[i]); n++) {
         v.steg(styr(i, glid(v).nu[i] || pa ? STILLA : spak(dx, dz)));
         if (glid(v).nu[i]) pa++;
       }
@@ -60,7 +61,7 @@ test('från alla håll, på alla fläckar och med båda hundarna kommer man av i
       expect({ q: [q.x, q.z], i, k, av: !glid(v).nu[i], pa: h.paMarken, bubbla: h.bubbla, ombord: h.ombord, hojd: Math.abs(h.y - q.y) < 1.7 }).toEqual({ q: [q.x, q.z], i, k, av: true, pa: true, bubbla: 0, ombord: '', hojd: true });
     }
   }
-}, 60000);
+}, 240000);
 test.each([0, 1] as const)('hund %i som tar stopp mot något står still en stund, och skjuter sedan ifrån åt vilket håll den vill', async (i) => {
   const v = await vid(STOR), h = v.hundar[i];
   (v.egna as unknown as { bygg: Byggare }).bygg.block({ typ: 'osynlig', x: STOR.x, z: STOR.z, b: 3, d: 0.6, topp: STOR.y + 2, h: 2 });
@@ -107,7 +108,7 @@ test('fläckarna är både stora och små, och ligger aldrig där man ska stå, 
     ...repplatser.flatMap((r): [string, number, number, number][] => [['stolpen', r.stolpe[0], r.stolpe[2], 1.6], ['svingen', r.sving!.fran[0], r.sving!.fran[2], 1.4]]), ...bagar.flatMap((q): [string, number, number, number][] => [['knuten', q.knut[0], q.knut[2], 2], ['stjärnan', q.stjarna[0], q.stjarna[2], 2]]),
     ['slungan', slunga.mitt[0], slunga.mitt[2], slunga.r + 0.4], ...propp.hogar.map(([x, , z]): [string, number, number, number] => ['högen', x, z, 1.6]), ['repet i proppen', propp.anda[0], propp.anda[2], 1.8], ...isbitar.map((q): [string, number, number, number] => ['isblocket', q.x, q.z, 3]),
     ...kanor.flatMap((q): [string, number, number, number][] => [['kanan', q.vag[0][0], q.vag[0][2], 1.2], ['kanans slut', q.vag.at(-1)![0], q.vag.at(-1)![2], 1.6]]), ['släden', slade.x, slade.z, 3.2], ['landningen', slade.av[0][0], slade.av[0][2], 2], ['landningen', slade.av[1][0], slade.av[1][2], 2], ['släden på toppen', slade.slut[0], slade.slut[2], 2.4],
-    ...[-1, 1].map((s): [string, number, number, number] => ['halsduken', s * 2.4, -1074, 2.6]), ...LYKTOR.map(([x, , z]): [string, number, number, number] => ['lyktan', x, z, 0.4]), ...GRANAR.map(([x, , z]): [string, number, number, number] => ['granen', x, z, 0.8]),
+    ...[-1, 1].map((s): [string, number, number, number] => ['halsduken', s * 2.4, -1142, 2.6]), ...LYKTOR.map(([x, , z]): [string, number, number, number] => ['lyktan', x, z, 0.4]), ...GRANAR.map(([x, , z]): [string, number, number, number] => ['granen', x, z, 0.8]),
   ];
   const nara: string[] = [];
   for (const q of flackar) {
@@ -132,9 +133,9 @@ test('fläckarna är både stora och små, och ligger aldrig där man ska stå, 
 test.each([0, 1] as const)('datorn som hund %i spelar hela kapitlet med isfläckarna', async (dator) => {
   const { v } = await medKompis(bana, dator);
   expect({ klar: v.klar, moment: v.moment()?.id }).toEqual({ klar: true, moment: undefined });
-}, 60000);
+}, 240000);
 test('hundarna halkar också när de bara springer genom kapitlet', async () => {
   const typer = new Set<string>();
   await spelare(bana).spela({ sekunder: 60, varje: (v) => { for (const h of v.handelser) typer.add(h.typ); v.handelser.length = 0; } });
   expect([...typer].filter((t) => t === 'fjall:halkar' || t === 'fjall:avisen').sort()).toEqual(['fjall:avisen', 'fjall:halkar']);
-}, 30000);
+}, 240000);

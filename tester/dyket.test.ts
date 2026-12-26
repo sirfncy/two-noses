@@ -90,7 +90,7 @@ test('hundarna, hjälmarna och pumpen skär inte in i varandra på bryggan', asy
     });
   }
   expect(Object.fromEntries(fel)).toEqual({});
-}, 60000);
+});
 
 test('slangen går runt hundarna och hjälmarna när de snurrar, aldrig genom dem', async () => {
   const { r, hundar, slang, steg } = await ritad(), fel = new Map<string, [number, number]>(), stral = new THREE.Raycaster(), fram = new THREE.Vector3(), glas = new THREE.Vector3();
@@ -128,7 +128,7 @@ test('slangen går runt hundarna och hjälmarna när de snurrar, aldrig genom de
     }
   }
   expect(Object.fromEntries(fel)).toEqual({});
-}, 60000);
+});
 
 test('hjälmen landar precis där den sitter resten av kapitlet, utan att hoppa', async () => {
   const { r, hundar, steg } = await ritad(), fore = [new THREE.Vector3(), new THREE.Vector3()], nu = new THREE.Vector3(), landade = [0, 0];
@@ -142,7 +142,7 @@ test('hjälmen landar precis där den sitter resten av kapitlet, utan att hoppa'
     });
   }
   expect(landade.map((t) => t > 0)).toEqual([true, true]);
-}, 30000);
+});
 
 test('scenen slutar i kapitlet med allt på sin plats, även när någon hoppar över den', async () => {
   for (const hoppa of [0, 3.2, 9, 13.2, 19]) {

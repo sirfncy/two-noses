@@ -44,4 +44,4 @@ test('det som rör sig i reglerna rör sig i varje bild, även på en snabb skä
   expect(v.klar).toBe(true);
   expect([...still]).toEqual([]);
   expect([...hopp]).toEqual([]);
-}, 120000);
+});

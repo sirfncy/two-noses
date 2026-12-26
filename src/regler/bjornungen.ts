@@ -459,6 +459,12 @@ export class Bjornungen {
       if (u.lage === 'marken' || u.lage === 'rymmer') return { ...till([u.x + (h.x > u.x ? 0.9 : -0.9), u.z], u.lage === 'marken' ? 'skall' : undefined, 0.5) };
       return this.barhem(h);
     }
+    // Har den lilla sprungit i förväg går den tillbaka genom valven, inte in i murarna bredvid.
+    const m = this.lillas(h, o, kvar, till), forbi = d.valv.findLast((z) => h.z < z + 0.7 && m.z > z + 0.7);
+    return forbi === undefined ? m : till(h.z < forbi - 0.9 && Math.abs(h.x) > 1 ? [0.3, forbi - 1.7] : [0.3, forbi + 1.5]);
+  }
+  private lillas(h: HundLage, o: HundLage, kvar: number, till: (p: XZ, gor?: Mal['gor'], nara?: number) => Mal): Mal {
+    const { d, unge: u } = this;
     // Den lilla: ut på isen, bakom flaket.
     if (u.lage === 'flaket' || u.lage === 'lyfts') {
       const redo = kvar < 0 || (kvar === this.slag.length - 1 && Math.hypot(o.x - d.vallar[kvar].star[0], o.z - d.vallar[kvar].star[1]) < 3) || this.flak.u > 1;

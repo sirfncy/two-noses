@@ -22,6 +22,7 @@ export function rex(s: Scen): Del {
   vy.rot.add(q.g, tagg);
   const tunga = new Slang(9, 9, (_i, j) => new THREE.Color(j === 2 || j === 3 ? '#ff9fae' : '#f0707f'), 0.04), svans = q.svans!;
   vy.rot.add(tunga.g);
+  tunga.g.visible = false;
   // Porten: en rad resta stenar med tecken i. När den ryter välter de och sjunker ner i marken.
   const stenar = Array.from({ length: 13 }, (_, n) => {
     const x = (n - 6) * 2.2, h = 5.4 + slump(n, 4) * 1.5 - Math.abs(n - 6) * 0.05, g = sam.lagg(vy, [mossten(1.22, h, n * 3 + 1, [VULKAN.mork, VULKAN.mellan, VULKAN.ljus]), ...(n % 2 ? [] : [kantad(pa(ring(0.42, 0.07, '#ffb24a', P * 1.6, [6, 18]), 0, h * 0.55, 1.06, [-0.06, 0, n]), 0), kantad(pa(boll(0.13, '#ffb24a', 8), 0, h * 0.55, 1.1), 0)])], x, 0, D.port + (n % 2 ? 0.25 : -0.1));

@@ -1,6 +1,6 @@
 import { INST } from '../../installningar';
 import type { Mal } from '../bana';
-import { avst, DT, HUND, klam, type Del, type I, type Lada, type P2, type Rum } from './grund';
+import { avst, DT, HUND, klam, type Del, type I, type Lada, type P2, type Rum, type Glid } from './grund';
 
 const G = INST.kontor.gomt;
 /** Papperskorgen står i ett hörn: väggen, krukan och lådorna tar emot den på tre sidor. Bara åt vänster är det fritt. */
@@ -35,6 +35,7 @@ export class Gomstallena implements Del {
     r.bygg.block({ x: TRAVE.stod.x, topp: TRAVE.steg[0], z: TRAVE.z, b: TRAVE.stod.b, h: 1.1, d: TRAVE.d, typ: 'hylla' });
     this.lada = r.bygg.block({ x: TRAVE.x, topp: TRAVE.steg[0], z: TRAVE.z, b: TRAVE.b, h: 1.1, d: TRAVE.d, typ: 'hylla' });
   }
+  glider(): Glid[] { return [[this, ['fall', 'persienn', 'utdragen']], [this.lut as object, ['0', '1']]]; }
   grepp() { return [{ id: 'persiennsnoret', x: SNORANDEN[0], z: SNORANDEN[2], r: -4.1, mun: [SNORE.x, SNORE.z] as const }, { id: 'parmringen', x: TRAVE.ring[0] - 1.6 + this.utdragen * 0.6, z: TRAVE.ring[1] - 1.6, r: -2 }]; }
   finns(vad: 'godis' | 'ben', nr: number) { return vad === 'godis' || (nr === 0 ? this.fall >= 1 : nr === 1 ? this.persienn > 0.35 : true); }
 

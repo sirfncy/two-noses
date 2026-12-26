@@ -1,5 +1,6 @@
 import { INST } from '../installningar';
 import { Skuttare } from './fjallvagar';
+import { djungelglid } from './djungel/glid';
 import { Agget, type Aggplan } from './djungel/agget';
 import { Bonorna, type Bonplan } from './djungel/bonorna';
 import { Chilin, type Chiliplan } from './djungel/chilin';
@@ -159,6 +160,9 @@ export class Djungeln implements Tillagg {
   }
   losta() {
     return this.delar.flatMap((d) => d.losta());
+  }
+  glider() {
+    return djungelglid(this);
   }
   runt(): [number, number, number][] {
     return [...this.plan.hinder.map((q): [number, number, number] => [q.x, q.z, q.r]), ...this.delar.flatMap((d) => d.runt())];

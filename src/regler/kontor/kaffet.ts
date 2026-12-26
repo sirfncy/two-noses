@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, DT, HUND, klam, lugnet, type Del, type I, type Lada, type P2, type Rum } from './grund';
+import { avst, DT, HUND, klam, lugnet, type Del, type I, type Lada, type P2, type Rum, type Glid } from './grund';
 import type { Krafterna } from './krafterna';
 
 const K = INST.kontor.kaffet;
@@ -149,6 +149,7 @@ export class Kaffet implements Del {
     if (this.over(L) && L.paMarken && this.missar) this.missar = 0;
     if (L.z > SJON.z0) this.natt = false;
   }
+  glider(): Glid[] { return [[this, ['rinner', 'tomd', 'kork']], ...this.bitar.map((q): Glid => [q, ['x', 'upp']])]; }
   losta() { return this.klar ? ['kaffet'] : []; }
   bro(): Lada[] { return this.tomd > 0.6 ? [{ x: 0, z: (SJON.z0 + SJON.z1) / 2, b: 26, d: SJON.z0 - SJON.z1 + 1 }] : []; }
 

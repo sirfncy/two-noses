@@ -117,6 +117,16 @@ function forenkla(g: THREE.Object3D, enkel: boolean) {
 }
 /** En ny värld börjar om från början. */
 export const nyFilm = () => enkla.clear();
+/**
+ * Uppe i luften ser man långt. Allt som står nära ravinen ritas, även det som ligger bakom.
+ * Det här måste komma före allt annat i bilden, så att ringar, knappar och pilar som inte behövs ännu får gömma sig igen.
+ */
+export function langtBort(vy: Varldsvy) {
+  const u = iSkogen(vy.v).uggla;
+  if (dimlatt(u) <= 0) return;
+  const z = (vy.hundpa[0].z + vy.hundpa[1].z) / 2;
+  for (const q of vy.bitar) if (q.z > SLUT - 8 && q.z - z < bakom(u) && z - q.z < 132) (q.g.visible = true), q.klipp?.(z + 46, z - 134, z - 64, z - 27, z + 46);
+}
 /** Flyttar kameran under flygturen, och låter natten bli morgon. */
 export function skogsfilmen(vy: Varldsvy, bild: Bilden) {
   const { scen, kam, sol, luft } = bild;
@@ -151,11 +161,7 @@ export function skogsfilmen(vy: Varldsvy, bild: Bilden) {
   kam.quaternion.slerpQuaternions(egenQ, hjalp.quaternion, styr);
   kam.fov += 4 * styr;
   kam.updateProjectionMatrix();
-  // Uppe i luften ser man långt. Allt som står nära ravinen ritas, även det som ligger bakom.
   const uppe = dimlatt(u);
   lattare(scen, uppe);
-  for (const q of vy.bitar) {
-    if (uppe > 0 && q.z > SLUT - 8 && q.z - z < bakom(u) && z - q.z < 132) (q.g.visible = true), q.klipp?.(z + 46, z - 134, z - 64, z - 27, z + 46);
-    forenkla(q.g, uppe > 0 && z - q.z - (q.d ?? 0) / 2 > 28);
-  }
+  for (const q of vy.bitar) forenkla(q.g, uppe > 0 && z - q.z - (q.d ?? 0) / 2 > 28);
 }

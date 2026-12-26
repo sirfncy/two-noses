@@ -23,6 +23,12 @@ async function utfor(gor: (n: number) => Spel, sekunder = 200, v?: Varld) {
   }
   return { v, q, tid: (v.stegNr - start) * INST.steg, begravda, traffar };
 }
+/** Bommen är uppe och snön har släppt. Den som är sen med spaken pendlar annars fram och tillbaka framför bommen, och det är inte det som ska provas. */
+const igang = async () => {
+  const v = await borja(), k = [new Kompis(true), new Kompis(true)];
+  while (f(v).lavin.lage !== 'rasar') v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+  return v;
+};
 const dator = (ledare = true) => (): Spel => { const k = new Kompis(ledare); return (v, i) => k.las(v, i); };
 
 test('två hundar springer undan lavinen på ungefär fyrtio sekunder', async () => {
@@ -45,7 +51,7 @@ test.each([0, 1] as const)('en långsam spelare klarar lavinen med datorn som hu
   }
 });
 test('två långsamma spelare klarar den också', async () => {
-  const r = await utfor(sen(0.45));
+  const r = await utfor(sen(0.45), 200, await igang());
   expect({ lage: r.q.lage, lang: r.tid > 150 }).toEqual({ lage: 'framme', lang: false });
 });
 test('hjälpen växer för varje miss, så att till och med två som står stilla kommer ner', async () => {
@@ -89,7 +95,7 @@ test('hinner snön i kapp dem börjar de om strax före, och resten av backen ä
 });
 test('alla ben i backen går att ta, och inget ligger inne i ett hinder', () => {
   const { hinder, bredd, mur } = FJALL.lavin;
-  const ben = bana.godis.filter((g) => g.z < -328 && g.z > mur);
+  const ben = bana.godis.filter((g) => g.z < -396 && g.z > mur);
   expect(ben.length).toBeGreaterThan(6);
   for (const g of ben) {
     expect(Math.abs(g.x)).toBeLessThan(bredd);

@@ -83,4 +83,4 @@ test('varje ben går att ta', async () => {
     if (!ok) kvar.push(`${n} vid ${[g.x, g.y, g.z].map((q) => q.toFixed(1))} från ${nara.map((p) => [p.i, p.x, p.y, p.z].map((q) => q.toFixed(1)).join()).join(' | ')} slut ${v.hundar.map((h) => [h.x, h.y, h.z].map((q) => q.toFixed(1)).join())}`);
   }
   expect(kvar).toEqual([]);
-}, 60000);
+});

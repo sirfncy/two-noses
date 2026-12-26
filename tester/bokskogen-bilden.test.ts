@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { iSkogen } from '../src/regler/skogen';
 import type { Varld } from '../src/regler/varld';
 import { bokskogen } from '../src/varldar/bokskogen';
+import { Kompis } from '../src/regler/kompis';
 import { spelare, stall } from './spela';
 
 // Ljudet lyssnar på fönstret, och ringarna under hundarna målas på en duk. Inget av det finns här.
@@ -54,4 +55,28 @@ test('ringen under lyktan och under den som klättrar syns där de är, inte bar
   const lykta = s.ljuset.lyktor[0];
   Object.assign(lykta, { vack: true, tand: 1, lage: 'star', y: 0 });
   expect(ring(lykta.x, lykta.z)).toBe(true);
+});
+
+test('under ugglans färd syns inga knappar, pilar eller ringar från det som väntar längre fram', async () => {
+  const v = await skapa(vidSkal(3)), { vy, scen, rita } = await bilden(v), u = iSkogen(v).uggla, hjarnor = [new Kompis(true), new Kompis(false)], fel = new Set<string>(), p = new THREE.Vector3();
+  const { skogsfilmen } = await import('../src/spelskarm/skogskamera'), bild = { scen, kam: new THREE.PerspectiveCamera(), sol: new THREE.DirectionalLight(), luft: new THREE.HemisphereLight(), hundar: [] };
+  scen.fog = new THREE.Fog('#000000', 20, 60);
+  let sett = 0;
+  for (let n = 0; n < 60 * 120 && u.lage !== 'hemma'; n++) {
+    v.auto[0] = v.auto[1] = true;
+    v.steg([0, 1].map((i) => hjarnor[i].las(v, i as 0 | 1)) as never);
+    if (u.lage !== 'flyger' || u.t < 2 || n % 30) continue;
+    const mitt = v.hundar[0].z;
+    rita(mitt, 12);
+    skogsfilmen(vy, bild);
+    sett++;
+    scen.traverse((o) => {
+      const m = o as THREE.Mesh, mat = m.material as THREE.ShaderMaterial;
+      if (!m.isMesh || !syns(o) || mitt - o.getWorldPosition(p).z < 12) return;
+      if (o.renderOrder >= 7 && mat.depthTest === false) fel.add(`en knapp eller pil vid ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
+      if (mat.uniforms?.fylltv && mat.uniforms.syns.value < 0.03) fel.add(`en ring som inte ska synas ritas vid ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
+    });
+  }
+  expect(sett).toBeGreaterThan(20);
+  expect([...fel]).toEqual([]);
 });

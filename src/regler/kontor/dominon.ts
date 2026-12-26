@@ -1,7 +1,7 @@
 import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { HundLage } from '../varld';
-import { avst, DT, HUND, klam, PI, type Del, type I, type Lada, type P2, type Rum } from './grund';
+import { avst, DT, HUND, klam, PI, type Del, type I, type Lada, type P2, type Rum, type Glid } from './grund';
 
 const D = INST.kontor.domino;
 /** En bricka är en smal pärm, hög som en dörr. */
@@ -94,6 +94,7 @@ export class Dominon implements Del {
       this.r.bagar.starta(i, [klam(x + hall * ((sist ? BRADA.b / 2 : r) + kropp + 0.7), -13, 13), 0, h.z], 0.42, 0.9);
     }
   }
+  glider(): Glid[] { return [[this, ['lut', 'tid']]]; }
   losta() { return this.klar ? ['dominon'] : []; }
   runt(): [number, number, number][] {
     return this.tid < 0 || this.r.v.hundar.every((h) => h.z < LADMUR.z) ? [] : BRICKOR.map((q): [number, number, number] => [...this.ligger(q), 1.2]);

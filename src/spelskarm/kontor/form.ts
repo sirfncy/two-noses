@@ -20,6 +20,12 @@ export const stall = (g: G, x: number, y: number, z: number, v = 0, s = 1) => pa
 /** En rund skiva med mjuk kant, som en matta eller en knapp. */
 export const skiva = (r: number, h: number, f: Farg, n = 32) => svarv([[r, 0], [r, h * 0.3], [r - h * 0.15, h * 0.75], [r - h * 0.6, h], [0, h]], f, n);
 
+/** En matta med runda hörn, som ligger på golvet med ovansidan på höjden `h`. */
+export function rundmatta(b: number, d: number, h: number, f: Farg, r = d / 2): G {
+  const s = new THREE.Shape(), x = b / 2 - r, z = d / 2 - r;
+  s.absarc(x, z, r, 0, P / 2, false).absarc(-x, z, r, P / 2, P, false).absarc(-x, -z, r, P, P * 1.5, false).absarc(x, -z, r, P * 1.5, P * 2, false);
+  return farga(new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 10 }).rotateX(-P / 2), f);
+}
 /** En blyertspenna som ligger längs x, med spetsen åt höger. */
 export function penna(l: number, r: number, f: string): G {
   const hex = (r1: number, r2: number, h: number, q: Farg) => farga(new THREE.CylinderGeometry(r1, r2, h, 6), q);

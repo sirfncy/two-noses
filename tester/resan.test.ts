@@ -51,7 +51,7 @@ test('hundarna slår sönder staketet tillsammans och tar sig upp på traktorn u
   expect(Object.fromEntries([...fel].map(([k, v]) => [k, +v.toFixed(2)]))).toEqual({});
   expect(genom).toEqual([true, true]);
   for (const z of slog) expect(z).toBeLessThan(0.35);
-}, 60000);
+});
 
 const allt = (v: Varld) => JSON.stringify({ hundar: v.hundar, traktorn: (({ x, z, vinkel, plogvinkel, igang, fart, f, gravt }) => ({ x, z, vinkel, plogvinkel, igang, fart, f, gravt }))(v.maskiner[0]) });
 /** Kapitlet som resan slutar i, och det lilla av bilden som ankomsten använder. */
