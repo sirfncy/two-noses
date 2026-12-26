@@ -288,14 +288,13 @@ export class Fjallhundar {
           break;
         }
         case 'repet': {
-          // Hon hänger i bältet: hela kroppen lutar som repet, och benen springer i luften.
-          const rygg = d.g.localToWorld(new V3(0, R.hojd * 0.78, -0.05)), k = f.rep.nu?.krok ?? [rygg.x, rygg.y + 5, 0];
-          this.kring(hund, rygg, Z, Math.atan2(rygg.x - k[0], k[1] - rygg.y) * w);
-          this.kring(hund, rygg, hoger, 0.14 * w);
-          const v_ = Math.abs(f.rep.fart), kick = 10 + v_ * 3;
+          // Den hänger i repet med munnen: nosen upp mot kroken, kroppen rakt ner i linje med repet och benen springande i luften.
+          const mun = hund.munnen(), k = f.rep.nu?.krok ?? [mun.x, mun.y + 5, 0], v_ = Math.abs(f.rep.fart), kick = 10 + v_ * 3;
+          this.kring(hund, mun, hoger, -0.78 * w);
+          this.kring(hund, mun, Z, Math.atan2(mun.x - k[0], k[1] - mun.y) * w);
+          d.huvud.rotation.x = mot(d.huvud.rotation.x, -0.42, w);
           this.ben(hund, w, (fram, sida) => ({ x: Math.sin(t * kick + (fram * sida > 0 ? 0 : P)) * 0.75 - fram * 0.15, z: 0.12 }));
           this.oron(hund, w, 0.35 + klam(v_ * 0.5, 0, 0.9), -0.35 - v_ * 0.35, t, 0.12);
-          this.glad(hund, w * 0.75);
           break;
         }
         case 'lyfts': {
@@ -384,12 +383,12 @@ export class Fjallhundar {
           d.huvud.rotation.x = mot(d.huvud.rotation.x, kana ? -0.18 : runt ? -0.1 : 0.05, w);
           const bas = d.g.position.clone();
           if (kana) this.kring(hund, bas, hoger, klam(Math.atan2(-h.vy, Math.max(1, plan)), -0.7, 0.7) * w);
-          if (runt) this.kring(hund, bas, new V3(Math.sin(nos), 0, Math.cos(nos)), 0.32 * ut * w);
-          if (runt) d.huvud.rotation.y = mot(d.huvud.rotation.y, 0.45, w);
+          // Med repet i munnen: nosen in mot vännen, och baken slängs utåt och lättar från isen.
+          if (runt) this.kring(hund, hund.munnen(), hoger, 0.16 * ut * w);
           this.ben(hund, w, (fram, sida) => ({ x: fram > 0 ? -1.42 + Math.sin(t * 13 + sida) * 0.06 : 1.4 + Math.sin(t * 11 + sida * 2) * 0.08, z: runt ? 0.35 + ut * 0.25 : 0.2, ner: 1 }));
           if (q.typ === 'moln') this.oron(hund, w, 0.15, 0, t, 0.03);
           else this.oron(hund, w, 0.45 + ut * 0.8, -0.55, t, 0.14);
-          this.glad(hund, w * (q.typ === 'moln' ? 0.3 : 0.8));
+          if (!runt) this.glad(hund, w * (q.typ === 'moln' ? 0.3 : 0.8));
           break;
         }
         case 'slade': {

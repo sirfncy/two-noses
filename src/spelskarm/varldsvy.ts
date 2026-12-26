@@ -627,9 +627,13 @@ gl_FragColor=vec4(f,1.);
     const oga = new THREE.Vector3(0, 1e4, 0), glidande = (v: number, [a, b]: readonly [number, number]) => { const f = Math.max(0, Math.min(1, (v - a) / (b - a))); return f * f * (3 - 2 * f); };
     const nara = (p: THREE.Vector3, stort = 1) => {
       const d = p.distanceTo(oga);
+      // I en scen kan hundarna vara någon annanstans, och då räknas bara avståndet till kameran.
+      if (this.film) return glidande(d / stort, NARA_BEN.bort);
       return d > NARA_BEN.bort[1] * stort ? 1 : Math.max(glidande(d / stort, NARA_BEN.bort), glidande(d / Math.min(...this.v.hundar.map((h) => Math.hypot(h.x - oga.x, h.y - oga.y, h.z - oga.z))), NARA_BEN.del));
     };
     m.onBeforeRender = (_r, _scen, kam) => void oga.setFromMatrixPosition(kam.matrixWorld);
+    // Byter kameran eller hundarna plats i ett steg växer och krymper benen ändå mjukt.
+    const hel = new Map<number, number>(), mjukt = (nyckel: number, dt: number, mal: number) => { const f = hel.get(nyckel), n = f === undefined ? mal : f + (mal - f) * Math.min(1, dt * 9); hel.set(nyckel, Math.abs(mal - n) < 0.01 ? mal : n); return hel.get(nyckel)!; };
     glans.frustumCulled = false;
     this.rot.add(m, glans);
     const jord = new Map(this.v.jord.map((j) => [j.godis, { j, ...benet(this, j, 0) }]));
@@ -640,13 +644,15 @@ gl_FragColor=vec4(f,1.);
     const d = new THREE.Object3D(), tagen = godis.map((_, i) => (this.v.godis.has(i) ? 9 : 0));
     this.uppdatera.push((t, dt) => {
       const zMitt = (this.v.hundar[0].z + this.v.hundar[1].z) / 2;
+      // I en scen åker kameran runt på egen hand, ibland långt från hundarna. Då är det den som avgör vilka ben som är nära nog att ritas.
+      const egenKamera = this.film || Math.abs(oga.z - zMitt) > 30;
       let antal = 0;
       godis.forEach((g, i) => {
         if (this.v.godis.has(i)) tagen[i] += dt * 3;
         const q = pablomma[i];
         if (q) fram[i] += ((q.kvar > 0 ? 1 : 0) - fram[i]) * Math.min(1, dt * 7);
         const egen = g.egen ? this.egenplats('godis', i) : null, [x, y, z] = egen ?? [g.x, g.y, g.z];
-        const syns = z - zMitt < 18 && zMitt - z < 60 && tagen[i] < 1 && (!g.egen || !!egen) && (tagen[i] > 0 || this.v.finns('godis', i));
+        const syns = (egenKamera ? Math.abs(z - oga.z) < 60 : z - zMitt < 18 && zMitt - z < 60) && tagen[i] < 1 && (!g.egen || !!egen) && (tagen[i] > 0 || this.v.finns('godis', i));
         d.position.set(x, y + Math.sin(t * 1.8 + i) * 0.1 + tagen[i] * 2, z);
         d.rotation.set(0, t * 1.1 + i, 0.5);
         if (egen?.[3] !== undefined && !tagen[i]) (d.position.y = y), d.rotation.set(0, egen[3], 0);
@@ -665,7 +671,7 @@ gl_FragColor=vec4(f,1.);
           d.rotation.set(0, k.vrid, k.lutar + f * P * 4);
         }
         if (!syns) return;
-        const narhet = nara(d.position);
+        const narhet = mjukt(i, dt, nara(d.position));
         d.scale.setScalar(1.45 * stor[i] * (1 - tagen[i]) * narhet);
         krymp.setX(antal, narhet);
         d.updateMatrix();
@@ -696,7 +702,7 @@ gl_FragColor=vec4(f,1.);
         g.rotation.set(0, t * 1.6, 0);
         if (b.under) (g.position.x = b.x), (g.position.z = b.z);
         if (tung && !tung.klar) sticker(tung, g, 1.3);
-        g.scale.setScalar(last || (b.egen && !egen) ? 0 : 2.6 * (1 - borta) * nara(g.position, 1.3));
+        g.scale.setScalar(last || (b.egen && !egen) ? 0 : 2.6 * (1 - borta) * mjukt(-1 - i, dt, nara(g.position, 1.3)));
         // Det som är krympt till inget ska inte heller kosta något att rita.
         for (const del of g.children) del.visible = g.scale.x > 0;
       });

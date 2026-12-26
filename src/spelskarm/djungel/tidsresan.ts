@@ -134,7 +134,8 @@ export class Tidsresan implements Resa {
     k.fart = 0.6 + 1.6 * drag + 9 * mjuk(t, TID.knapp, TID.stenar + 0.8) - 7 * mjuk(t, TID.fjader, TID.faller);
     k.strom = -1 * mjuk(t, TID.knapp + 0.05, TID.knapp + 0.4);
     k.sand = 0.86 - 0.8 * mjuk(t, TID.knapp + 0.3, TID.skakar + 0.6);
-    k.varm.value = inne ? 0.08 : 1;
+    // Ljuset i rutorna sjunker medan kameran är framme vid tavlan, så att de inte byter färg på en gång.
+    k.varm.value = 1 - 0.92 * mjuk(t, TID.inne - 0.05, TID.inne + 0.75);
     kabinljus.value = 0.92 + 0.05 * sin(t * 2.4) - 0.5 * mellan(t, TID.fjader, TID.faller + 0.4, 0.2);
     k.rita(dt);
     const skak = mjuk(t, TID.skakar, TID.fjader), upp = 1.05 * mjuk(t, TID.lyfter, TID.lyfter + 1) + 0.08 * sin(t * 2.1) * mjuk(t, 7, 8);

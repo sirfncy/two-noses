@@ -15,8 +15,6 @@ import { akning, blanda, blanda3, klam, mjuk, type Nyckel, type P3 } from './kam
 import { GODIS, GONDOL, Linbana, polkaror } from './linbana';
 import { ljud } from './ljud';
 import { kulfilm } from './kulvy';
-import { repfilm } from './repvy';
-import { type Midja, Nystan } from './repnystan';
 import { avsno } from './snovy';
 import type { Varldsvy } from './varldsvy';
 import type { Framkomst, Utsikt } from './vy';
@@ -30,7 +28,7 @@ const HEM = 5.55, SLUT = 8.1;
 const FOV = 36, A: number = HOJD.A;
 /** Paret sedd uppifrån: var mitten är på varje plats längs vägen. */
 const Z = { landar: 16.05, igen: 14.75, driva: 6.75 } as const;
-/** Så här sitter de ihop: den lilla åt vänster, och den stora lite längre bak. */
+/** Så här åker de bredvid varandra: den lilla åt vänster, och den stora lite längre bak. */
 const PAR = [{ x: -0.365, z: -0.7 }, { x: 0.365, z: -0.38 }] as const;
 /** Så här fort springer de till sin plats, i m/s. */
 const FART = 6.6;
@@ -41,8 +39,8 @@ const FARD = (() => { const ut = [0]; for (let i = 0; i < 620; i++) ut.push(ut[i
 const strackan = (t: number) => { const q = klam(t * 60, 0, FARD.length - 2), i = Math.floor(q); return blanda(FARD[i], FARD[i + 1], q - i); };
 
 /**
- * Slutet på resan till Norrskensfjället, i kapitlets egen värld. Gondolen kommer upp ur molnen vid den första hyllan, och hundarna skuttar ut, hopsnurrade i repet.
- * De tappar balansen, åker på magen in i en driva och kommer loss med en poff. Då sitter repet där det ska, runt dem båda, och de springer till sin plats.
+ * Slutet på resan till Norrskensfjället, i kapitlets egen värld. Gondolen kommer upp ur molnen vid den första hyllan, och hundarna skuttar ut tillsammans, så ivriga att de inte ser hur halt det är.
+ * De tappar balansen, åker på magen in i en driva med en poff, skakar av sig snön och springer till sin plats.
  * Under tiden glider kameran förbi dem och runt, och landar bakom dem. Då är allt precis som när kapitlet börjar.
  */
 export class Linbaneankomst implements Framkomst {
@@ -51,7 +49,6 @@ export class Linbaneankomst implements Framkomst {
   private start: HundLage[];
   private kulisser = new THREE.Group();
   private bana = new Linbana([0, A + 3.52, 21.6], -0.5, true, { langd: 90, stang: 13, avstand: 20, fram: 3, bak: 3 });
-  private nystan: Nystan;
   private rok = new Snorok(120);
   private hogen: THREE.Group;
   private sparet: THREE.Object3D;
@@ -59,10 +56,9 @@ export class Linbaneankomst implements Framkomst {
   private forrFart = linfart(0);
   private springer: { k: THREE.CatmullRomCurve3; tid: number }[];
 
-  constructor(private v: Varld, private vy: Pick<Varldsvy, 'film' | 'puff' | 'rot' | 'uppdatera'>, midjor: Midja[], private skall: (hund: number) => void = () => {}) {
+  constructor(private v: Varld, private vy: Pick<Varldsvy, 'film' | 'puff' | 'rot' | 'uppdatera'>, private skall: (hund: number) => void = () => {}) {
     this.start = v.hundar.map((h) => ({ ...h }));
     this.fore = this.start;
-    this.nystan = new Nystan(midjor);
     // Drivan som de åker in i, och spåret efter magarna.
     const platt = (g: THREE.BufferGeometry) => { const u = g.index ? g.toNonIndexed() : g; u.deleteAttribute('uv'); return kantad(u, 1); };
     this.hogen = avsno(ihop([
@@ -72,7 +68,7 @@ export class Linbaneankomst implements Framkomst {
     this.sparet = avsno(ihop([-1, 1].flatMap((s) => Array.from({ length: 9 }, (_, i) => pa(driva(0.34, 0.12 + slump(i, s + 2) * 0.05, 1.05, i + 11), s * (0.86 + slump(i, s) * 0.08), 0, -i * 0.92 - 0.3))).map(platt)), 0.03);
     // En stolpe av polkagris med lykta vid kanten, och drivor runt om.
     const stolpar = [1].flatMap((s) => [polkaror([[s * 5.1, A, 16.2], [s * 5.1, A + 1.4, 16.2], [s * 5.1, A + 2.7, 16.2]], 0.2, { steg: 18, varv: 4, n: 12 }), pa(boll(0.3, '#fff3c0', 14), s * 5.1, A + 2.95, 16.2), pa(boll(0.32, GODIS.sno, 12), s * 5.1, A + 3.14, 16.2, [0, 0, 0], [1, 0.42, 1])]);
-    this.kulisser.add(this.bana.g, this.nystan.g, this.rok.m, this.hogen, this.sparet, sak(ihop(stolpar.map(platt)), 0.045), avsno(ihop([[-5.1, 1.1, 0.4], [5.1, 1.2, 0.36], [-6.6, 1.5, 0.6], [6.8, 1.4, 0.5]].map(([x, b, h], i) => platt(pa(driva(b, h, b * 0.8, i + 30), x, A, 16.4 - (i > 1 ? 0.8 : 0))))), 0.04));
+    this.kulisser.add(this.bana.g, this.rok.m, this.hogen, this.sparet, sak(ihop(stolpar.map(platt)), 0.045), avsno(ihop([[-5.1, 1.1, 0.4], [5.1, 1.2, 0.36], [-6.6, 1.5, 0.6], [6.8, 1.4, 0.5]].map(([x, b, h], i) => platt(pa(driva(b, h, b * 0.8, i + 30), x, A, 16.4 - (i > 1 ? 0.8 : 0))))), 0.04));
     // Molnhavet utanför hyllan, som gondolen kommer upp ur.
     const moln = { rot: this.kulisser, bitar: [] };
     molnhav(moln, 105, 17.6, -4.2);
@@ -81,7 +77,6 @@ export class Linbaneankomst implements Framkomst {
     // Från drivan till sin plats, i en mjuk båge var.
     this.springer = v.hundar.map((h, i) => { const n = this.nr(i), x = PAR[n].x, z = Z.driva + PAR[n].z, k = new THREE.CatmullRomCurve3([[x, z], [blanda(x, h.x, 0.36) - 0.25, z - 0.85], [h.x + (n ? 0.1 : -0.2), h.z + 1.35], [h.x, h.z]].map(([a, b]) => new V3(a, 0, b)), false, 'centripetal'); return { k, tid: k.getLength() / FART + 0.45 }; });
     vy.film = true;
-    repfilm.kvar = 0;
     this.steg(0);
     // Låt allt som rör sig hinna lägga sig till rätta innan det syns.
     for (let n = 0; n < 50; n++) vy.uppdatera.forEach((f) => f(n / 60, 1 / 60));
@@ -108,7 +103,6 @@ export class Linbaneankomst implements Framkomst {
     Object.assign(tillagg, { norrsken: 0, hav: 0 });
     himmel.utslag.value.set(0, 9);
     himmel.dolj.value = 0;
-    repfilm.kvar = 1;
     kulfilm.tid = null;
     this.vy.film = false;
   }
@@ -119,7 +113,7 @@ export class Linbaneankomst implements Framkomst {
     // Snögubbens huvud vickar när de kör in i drivan, och ramlar av precis så att det är där det ska vara när kapitlet börjar.
     kulfilm.tid = INST.fjall.kula.borjar - (SLUT - t);
     // När kameran har vänt sig om ligger linbanan och molnhavet bakom den, och ritas inte längre.
-    this.kulisser.children.forEach((g) => { if (g !== this.nystan.g && g !== this.rok.m && g !== this.hogen && g !== this.sparet) g.visible = t < HEM + 1.15; });
+    this.kulisser.children.forEach((g) => { if (g !== this.rok.m && g !== this.hogen && g !== this.sparet) g.visible = t < HEM + 1.15; });
     // Molnen syns vid horisonten så länge kameran tittar bakåt.
     const bak = 1 - mjuk(t, HEM + 0.3, HEM + 1.5);
     Object.assign(tillagg, { norrsken: 0.75 * bak, hav: bak });
@@ -132,7 +126,6 @@ export class Linbaneankomst implements Framkomst {
     bana.satt(t);
     bana.g.updateMatrixWorld(true);
     this.hundarna(t, dt);
-    this.repet(t);
     this.snon(t, dt);
     this.ljuden(t);
   }
@@ -174,19 +167,6 @@ export class Linbaneankomst implements Framkomst {
       }
       return { ...forr, vinkel: dt ? h.vinkel - (vrid(h.vinkel, forr.vinkel) * INST.steg) / dt : h.vinkel };
     });
-  }
-
-  /** Repet: tre varv runt dem båda, tills snön ryker. Då far det upp och lägger sig i en ring på ryggen på den stora. */
-  private repet(t: number) {
-    const { nystan, v } = this, stor = v.hundar.findIndex((_, i) => this.nr(i) === 1), b = v.hundar[stor], loss = klam((t - POFF - 0.05) / 0.62);
-    nystan.g.visible = loss < 1;
-    repfilm.kvar = loss < 1 ? 0 : 1 + 0.35 * Math.exp(-(t - POFF - 0.67) * 7) * Math.cos((t - POFF - 0.67) * 17);
-    if (loss >= 1) return;
-    const kana = mjuk(t, OMKULL, OMKULL + 0.2), varv = nystan.runt(v.hundar.map((h) => ({ x: h.x, y: h.y, z: h.z, vinkel: h.vinkel, upp: 1 - 0.42 * kana })), { varv: 3.2, fas: P, vidd: 0.02 + 0.5 * mjuk(loss, 0, 0.5) });
-    if (!loss) return nystan.satt(varv);
-    const upp = Math.sin(Math.min(1, loss * 1.15) * P) * 1.25;
-    varv.forEach((p, i) => { const s = Math.sin(loss * 9 + i * 0.21) * 0.18 * Math.sin(loss * P); p.set(p.x + s, p.y + upp * (0.8 + 0.25 * Math.sin(i * 0.4)), p.z + s); });
-    nystan.satt(varv, nystan.ring([b.x, b.y + 1.02, b.z], { r: 0.2, plan: 'golv', varv: 3 }), mjuk(loss, 0.35, 0.96), 0.3);
   }
 
   private snon(t: number, dt: number) {
@@ -239,11 +219,11 @@ export class Linbaneankomst implements Framkomst {
     if (borta < 1) runt('surr', 0.07 * (1 - borta), 0.7);
     this.en('upp', 0.1, () => spela('svep', { styrka: 0.3, fart: 0.5 }));
     this.en('lucka', 1.4, () => spela('lucka', { styrka: 0.4 }) || ljud.duns(0.2, 'tra-duns'));
-    this.en('ett', UT, () => (spela('rep-knak', { styrka: 0.3 }), spela('svep', { styrka: 0.3 })));
+    this.en('ett', UT, () => spela('svep', { styrka: 0.3 }));
     this.en('ner', IGEN - 0.08, () => (pomf(1), spela('tass-sno', { styrka: 0.7, fart: 0.8 })));
     this.en('ner2', OMKULL, () => (pomf(1.3), spela('snoras', { styrka: 0.5, fart: 1.2, langd: 1.3 })));
     this.en('poffar', POFF, () => (pomf(1.7), spela('snoras', { styrka: 0.6, fart: 0.95 }), spela('studs', { styrka: 0.3, fart: 1.3, om: 0.1 })));
-    this.en('loss', POFF + 0.12, () => (spela('svep', { styrka: 0.4, fart: 1.1 }), klart(0.45, 0, 0.09)));
+    this.en('loss', POFF + 0.12, () => klart(0.45, 0, 0.09));
     this.en('skaka', POFF + 0.42, () => spela('skaka', { styrka: 0.34, fart: 1.15 }));
     this.en('skall', SLUT - 1.15, () => (ljud.skall(true), this.skall(liten)));
     this.en('skall2', SLUT - 0.8, () => (ljud.skall(false), this.skall(stor)));

@@ -294,9 +294,9 @@ export class Fjallet implements Tillagg {
     const { x, z } = this.spak[i], l = Math.hypot(x, z), v = Math.hypot(h.vx, h.vz), [glid, start, broms] = N.is.fotfaste;
     return l < 0.1 ? glid : ((x * h.vx + z * h.vz) / (v || 1)) * INST.rorelse.fart < v - 0.4 ? broms : start;
   }
-  /** Står hunden på blank is? */
+  /** Står hunden på blank is? Allt som ser ut som is är halt, också sjön där björnungen sitter. */
   hal(h: HundLage) {
-    return h.paMarken && this.plan.is.some((q) => Math.abs(h.y - q.y) < 0.2 && inom(q.yta, h) && (!q.r || Math.hypot(h.x - (q.yta[0] + q.yta[1]) / 2, h.z - (q.yta[2] + q.yta[3]) / 2) < q.r) && !q.sno.some(([x, z, r]) => Math.hypot(h.x - x, h.z - z) < r));
+    return h.paMarken && this.ungen.paSjon(h) || h.paMarken && this.plan.is.some((q) => Math.abs(h.y - q.y) < 0.2 && inom(q.yta, h) && (!q.r || Math.hypot(h.x - (q.yta[0] + q.yta[1]) / 2, h.z - (q.yta[2] + q.yta[3]) / 2) < q.r) && !q.sno.some(([x, z, r]) => Math.hypot(h.x - x, h.z - z) < r));
   }
 
   // ---------- Efter att hundarna har rört sig ----------

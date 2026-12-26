@@ -8,15 +8,14 @@ import { type Ljus, mellanljus, NATT, sattLjus, SKYMNING } from './fjalljus';
 import { isklang, klart, pomf, skenklang } from './fjallljud';
 import { molntussar } from './fjallmoln';
 import { KVALL as SKYMT } from './fabriksskymning';
-import { ror, sak, slapp, slump, tiden, utanSkugga } from './former';
+import { slapp, slump, tiden, utanSkugga } from './former';
 import { figur, Rorelse } from './hund';
 import { runt, spela } from './inspelat';
 import { akning, blanda, blanda3, klam, mellan, mjuk, type Nyckel, type P3 } from './kameravag';
 import { Lastport } from './lastporten';
-import { GODIS, GONDOL, imma, Linbana, vidd } from './linbana';
+import { GONDOL, imma, Linbana, vidd } from './linbana';
 import { Linbaneankomst } from './linbaneankomst';
 import { ljud } from './ljud';
-import { midjan, Nystan, type Plats } from './repnystan';
 import { Snofall } from './snofall';
 import type { Resa, Vy } from './vy';
 
@@ -29,10 +28,10 @@ const BILD = { port: -0.5, kaj: 2.8, fard: 8.5, sken: 14.6, framme: 18.6 };
 const MITT = 5.6, STANGS = 6.45;
 /** När var och en hoppar in i gondolen, och när den landar. */
 export const HOPP = [[4.95, 5.42], [5.72, 6.16]] as const;
-/** Den lilla rycker i repet, det ramlar ner över dem, de snurrar runt och sitter fast. */
-const RYCK = 10.75, NER = 11.25, SNURR = 11.72, FAST = 13.4;
-/** Så många varv de snurrar. */
-const VARV = 3;
+/** Vindbyarna tar i gondolen från 10,4 sekunder, och vid den sista far de framåt med kinderna mot rutan. */
+const BLASER = 10.4, FAST = 13.4;
+/** Åt vilket håll de har glidit i korgen: 1 är längst till höger i bild och -1 längst till vänster. */
+const glidit = (t: number) => mjuk(t, 10.75, 11.3) - 2 * mjuk(t, 11.75, 12.35) + mjuk(t, 12.85, FAST);
 
 /** Så fort linbanan går, i meter per sekund: in mot kajen, sakta förbi den och sedan iväg upp mot fjället. */
 const fart = (t: number) => blanda(blanda(4.6, 0.45, mjuk(t, 2.4, 4.8)), 8, mjuk(t, 6.4, 9.2));
@@ -62,12 +61,12 @@ const UT = [
 ];
 /** I gondolens korg: där de landar när de hoppar in, och där de står med nosen mot rutan. */
 const G = GONDOL.golv, LANDAR: P3[] = [[0.47, G, 0.05], [-0.36, G, -0.28]], RUTAN: P3[] = [[0.52, G, 0.78], [-0.46, G, 0.47]];
-/** När de sitter fast sida vid sida: hur långt från varandra, och hur långt fram var och en står. */
+/** Så långt åt sidan de står när de har glidit åt vänster och åt höger, och hur långt fram. De glider ihop i en hög, den lilla ytterst åt höger. */
+const HOGEN = [{ x: [0.06, 0.77], z: 0.34 }, { x: [-0.7, 0], z: 0.22 }] as const;
+/** När de står med kinderna mot rutan, sida vid sida: hur långt från varandra, och hur långt fram var och en står. */
 export const BUNT = { isar: 0.365, fram: [0.7, 0.38] } as const;
-/** Kroken i taket där repet hänger, och den lösa änden. */
-const KROKEN: P3 = [0.08, 0.72, 0.42], ANDEN: P3 = [0.1, -0.12, 0.98];
 
-/** Nosens plats i huvudet: punkten längst fram. Den som drar i repet gör det med munnen. */
+/** Nosens plats i huvudet: punkten längst fram. Där blir det imma på rutan. */
 function nosen(f: ReturnType<typeof figur>) {
   const p = new V3(), bast = new V3(0, 0, -9);
   f.g.updateWorldMatrix(true, true);
@@ -78,12 +77,10 @@ function nosen(f: ReturnType<typeof figur>) {
   });
   return f.huvud.worldToLocal(bast);
 }
-/** En krok i taket, av lakrits. */
-const krokform = () => ror([[KROKEN[0], 1.34, KROKEN[2]], [KROKEN[0], 1.04, KROKEN[2]], [KROKEN[0], 0.95, KROKEN[2] + 0.08], [KROKEN[0], 0.97, KROKEN[2] + 0.19]], 0.03, GODIS.lakrits, 12, 7);
 
 /**
  * Resan från Godisfabriken till Norrskensfjället, dryga tjugofem sekunder. Hundarna nosar på husses kasse på kajen utanför fabriken när de hör honom vissla uppe i fjället.
- * De hoppar in i en gondol på fabrikens linbana, som ser ut som en karamell. Den lilla kan inte låta bli repet som hänger i taket, och efter tre varv sitter de fast i varandra.
+ * De hoppar in i en gondol på fabrikens linbana, som ser ut som en karamell. På vägen upp blåser det, och de glider ihop i en hög, först åt ena hållet och sedan åt det andra, tills de står med kinderna mot rutan.
  * Då kommer gondolen upp ur molnen, och norrskenet slår ut över hela himlen. Slutet spelas uppe på hyllan, där kapitlet börjar.
  */
 export class Linbaneresan implements Resa {
@@ -100,11 +97,8 @@ export class Linbaneresan implements Resa {
   private moln = new THREE.Group();
   private snon = new THREE.Group();
   private sno: Snofall;
-  readonly nystan: Nystan;
   private noter = [0, 1, 2].map(() => utanSkugga(notform()));
   private gjort = new Set<string>();
-  /** Hundarnas platser i korgen just nu, för repet. */
-  private platser: Plats[] = [{ x: 0, y: G, z: 0, vinkel: 0 }, { x: 0, y: G, z: 0, vinkel: 0 }];
   private forrFart = 0;
   private fram: Linbaneankomst | null = null;
 
@@ -140,10 +134,7 @@ export class Linbaneresan implements Resa {
       rorelse.tass = (kraft) => this.t < STANGS + 1.4 && ljud.tass(this.t > HOPP[i][1] ? 'tra' : 'sno', k.storlek === 'liten', kraft * 0.8);
       return { f, ror: rorelse, nos: nosen(f), inne: false, vinkel: UT[i].mot, fran: new V3() };
     });
-    const midjor = this.hundar.map((d) => midjan(d.f));
-    this.nystan = new Nystan(midjor);
-    this.bana.gondol.korg.add(this.nystan.g, utanSkugga(sak(krokform(), 0.025)));
-    if (varld && vy) this.fram = new Linbaneankomst(varld, vy.varld!, midjor, (i) => vy.skallar(i));
+    if (varld && vy) this.fram = new Linbaneankomst(varld, vy.varld!, (i) => vy.skallar(i));
   }
 
   get skylt() {
@@ -170,7 +161,6 @@ export class Linbaneresan implements Resa {
     tiden.value = t;
     this.gondolen(t, dt);
     this.hundarna(t, dt);
-    this.repet(t);
     this.vadret(t);
     this.kameran(t, bredd / hojd);
     this.sno.rita(this.kam, 0, t, dt, t < BILD.sken ? 0.42 + 0.4 * mjuk(t, 7, 12) : 0);
@@ -199,19 +189,18 @@ export class Linbaneresan implements Resa {
     // Den lilla landar lätt, och den stora så att hela karamellen niger.
     this.en('landar0', HOPP[0][1], () => gondol.knuff(0.05, -0.2, 0.5));
     this.en('landar1', HOPP[1][1], () => gondol.knuff(0.12, -0.95, 1.7, 0.1));
-    this.en('ryck', RYCK + 0.32, () => gondol.knuff(0.3, -0.3, 0.6));
-    this.en('flopp', NER + 0.1, () => gondol.knuff(-0.2, 0.2, 0.7));
-    this.en('boing', FAST, () => gondol.knuff(0.4, -1.5, 1.1, 0.2));
-    const snurr = mellan(t, SNURR, FAST, 0.4), vind = mjuk(t, 7, 9) * (1 - mjuk(t, BILD.sken, BILD.sken + 2) * 0.6);
-    gondol.steg(dt, -okar * 0.075 + Math.sin(t * 1.35) * 0.035 * vind + Math.sin(t * 13) * 0.16 * snurr, Math.sin(t * 1.05 + 1) * 0.045 * vind + Math.cos(t * 13) * 0.16 * snurr, Math.sin(t * 0.8) * 0.05 * vind + Math.sin(t * 9) * 0.1 * snurr);
+    this.en('duns', FAST, () => gondol.knuff(0.1, 0.5, 0.7, 0.05));
+    // Vindbyarna tippar korgen lite innan hundarna hinner glida.
+    const by = mjuk(t, BLASER, BLASER + 0.4) * (1 - mjuk(t, FAST - 0.2, FAST + 0.5)) * -glidit(t + 0.32) * 0.2, vind = mjuk(t, 7, 9) * (1 - mjuk(t, BILD.sken, BILD.sken + 2) * 0.6);
+    gondol.steg(dt, -okar * 0.075 + Math.sin(t * 1.35) * 0.035 * vind + by, Math.sin(t * 1.05 + 1) * 0.045 * vind, Math.sin(t * 0.8) * 0.05 * vind);
     bana.satt(t);
     bana.g.updateMatrixWorld(true);
   }
 
   private hundarna(t: number, dt: number) {
     const { korg } = this.bana.gondol, steg = Math.max(dt, 1e-3);
-    // Hur långt de har snurrat, och hur fast de sitter ihop.
-    const varv = VARV * 2 * P * mjuk(t, SNURR, FAST - 0.05), ihop = mjuk(t, NER + 0.15, SNURR + 0.25), fast = mjuk(t, FAST - 0.3, FAST);
+    // Hur tätt ihop de står vid rutan.
+    const ihop = mjuk(t, 12.4, FAST);
     this.hundar.forEach((d, i) => {
       const { f, ror } = d, forr = f.g.position.clone(), [hopp0, hopp1] = HOPP[i], ut = UT[i], s = i ? -1 : 1;
       const p = new V3();
@@ -254,13 +243,11 @@ export class Linbaneresan implements Resa {
           mal = P + (i ? 1 : -1) * P * v;
           tag = 40;
           springer = v > 0.02 && fram < 0.95;
-          if (t > NER) {
-            // Runt, runt, runt, sida vid sida, tills repet är slut.
-            const fram2 = blanda(blanda(ruta[2], 0, ihop), BUNT.fram[i], fast), sida = blanda(blanda(ruta[0], s * 0.47, ihop), s * BUNT.isar, mjuk(t, SNURR, FAST)), c = Math.cos(varv), si = Math.sin(varv);
-            p.set(sida * c + fram2 * si, G, -sida * si + fram2 * c);
-            mal = varv;
-            tag = 400;
-            springer = t > SNURR - 0.05 && t < FAST - 0.1;
+          if (t > BLASER) {
+            // Fram och tillbaka över golvet när korgen lutar, med tassarna i full fart åt andra hållet. Den som är främst i backen far i väg först, så att de aldrig krockar.
+            const g = glidit(t - (i === (t > 11.6 && t < 12.6 ? 1 : 0) ? 0 : 0.07)), hog = HOGEN[i], ut = Math.abs(g);
+            p.set(blanda(blanda(ruta[0], s * BUNT.isar, ihop), hog.x[g > 0 ? 1 : 0], ut), G, blanda(blanda(ruta[2], BUNT.fram[i], ihop), hog.z, ut));
+            mal = 0;
           }
         }
       }
@@ -269,23 +256,22 @@ export class Linbaneresan implements Resa {
       d.vinkel += sv;
       f.g.position.copy(p);
       f.g.rotation.y = d.vinkel;
-      const langd = Math.hypot(p.x - forr.x, p.z - forr.z) / steg, snurrar = t > SNURR && t < FAST;
-      // Blicken: upp mot visslingen, på gondolen, ut genom rutan, på repet och till sist upp mot norrskenet.
+      const langd = Math.hypot(p.x - forr.x, p.z - forr.z) / steg, glider = d.inne && t > BLASER && t < FAST && langd > 0.35;
+      // Blicken: upp mot visslingen, på gondolen, ut genom rutan och till sist upp mot norrskenet.
       const [sida, upp] = this.blicken(t, i);
       const { studs, strack } = ror.steg({
-        fart: springer ? (snurrar ? 0.9 : Math.min(1, langd / 5.2 + 0.25)) : 0, vy: luft ? vy : 0, luft, svang: snurrar ? 0 : (sv / steg) * 0.5,
-        ligger: Math.max(i ? 0 : mellan(t, hopp0 - 0.24, hopp0, 0.1) * 0.35, mellan(t, NER + 0.1, NER + 0.4, 0.12) * 0.25), skakar: i ? 0 : mellan(t, RYCK, RYCK + 0.42, 0.12) * 0.7,
-        titta: springer && !snurrar ? null : { sida, upp }, bar: (!i && t > RYCK - 0.1 && t < NER) || t > BILD.sken + 0.5 || (t > FAST && t < BILD.sken),
+        fart: glider ? 0.75 : springer ? Math.min(1, langd / 5.2 + 0.25) : 0, vy: luft ? vy : 0, luft, svang: (sv / steg) * 0.5,
+        ligger: Math.max(i ? 0 : mellan(t, hopp0 - 0.24, hopp0, 0.1) * 0.35, mellan(t, BLASER + 0.2, FAST - 0.1, 0.3) * (i ? 0.1 : 0.3)),
+        titta: springer && !glider ? null : { sida, upp }, bar: t > BILD.sken + 0.5 || (t > FAST && t < BILD.sken),
       }, dt);
       f.g.position.y += springer ? studs : 0;
       f.g.scale.set(1 / Math.sqrt(strack), strack, 1 / Math.sqrt(strack));
       // Kinden plattas ut mot rutan när de slungas dit.
       const platt = mjuk(t, FAST - 0.06, FAST + 0.05) * (1 - mjuk(t, BILD.sken, BILD.sken + 0.4));
       f.huvud.scale.set(1 + platt * 0.1, 1 - platt * 0.03, 1 - platt * 0.16);
-      this.platser[i] = { x: f.g.position.x, y: f.g.position.y, z: f.g.position.z, vinkel: d.vinkel };
     });
     // Andedräkten på rutan, i takt med att de andas.
-    const [e, k] = this.hundar, vidRutan = (a: number) => mjuk(t, a, a + 0.8) * (1 - mjuk(t, RYCK - 0.2, RYCK + 0.6)), igen = mjuk(t, FAST + 0.02, FAST + 0.5);
+    const [e, k] = this.hundar, vidRutan = (a: number) => mjuk(t, a, a + 0.8) * (1 - mjuk(t, BLASER, BLASER + 0.5)), igen = mjuk(t, FAST + 0.02, FAST + 0.5);
     [e, k].forEach((d, i) => {
       const n = korg.worldToLocal(d.f.huvud.localToWorld(d.nos.clone())), andas = 0.62 + 0.3 * Math.sin(t * (i ? 2.4 : 3.3) + i), l = Math.hypot(n.x, n.z) || 1, rr = vidd(klam(n.y, -1, 1), GONDOL.r + 0.06);
       const w = Math.max(vidRutan(HOPP[i][1] + 1) * andas * 0.62, igen * (0.3 + 0.1 * Math.sin(t * 5 + i)));
@@ -303,23 +289,9 @@ export class Linbaneresan implements Resa {
     }
     if (t > BILD.sken) return [i ? 0.8 : 0.55, 0.5];
     if (t > FAST) return [i ? 0.75 : -0.75, 0.1];
-    if (t > SNURR) return [0, 0];
-    // Den lilla får syn på änden som dinglar, och den stora ser vad som håller på att hända.
-    const rep = till(9.7, 10.2) * (1 - till(NER, NER + 0.2));
-    if (t > NER + 0.05) return [i ? 0.8 : -0.8, i ? -0.25 : 0.25];
-    return i ? [blanda(0.3 * Math.sin(t * 0.9), 0.6, till(RYCK - 0.1, RYCK + 0.2)), blanda(0.22, 0.1, till(RYCK, RYCK + 0.2))] : [blanda(0.25 + 0.3 * Math.sin(t * 1.1), -0.62, rep), blanda(0.3, 0.12, rep)];
-  }
-
-  /** Repet: först i en ring på kroken, sedan i luften, och till sist tre varv runt dem båda. */
-  private repet(t: number) {
-    const { nystan } = this, { korg } = this.bana.gondol, e = this.hundar[0];
-    const slak = Math.sin(t * 2.6) * 0.07, nos = korg.worldToLocal(e.f.huvud.localToWorld(e.nos.clone())), tar = mjuk(t, RYCK - 0.16, RYCK), drar = mellan(t, RYCK + 0.05, RYCK + 0.4, 0.14);
-    const ande = blanda3([ANDEN[0] + slak, ANDEN[1], ANDEN[2] + slak * 0.4], [nos.x, nos.y, nos.z], tar);
-    const hanger = nystan.ring([KROKEN[0] - drar * 0.03, KROKEN[1] - drar * 0.05, KROKEN[2] + 0.1], { r: 0.25, slut: ande });
-    if (t < RYCK + 0.3) return nystan.satt(hanger);
-    // Så långt repet är hoplindat. Sista varvet drar det åt så att det sitter.
-    const f = mjuk(t, SNURR, FAST), los = 1 - mjuk(t, SNURR + 0.1, FAST), lag = nystan.runt(this.platser, { varv: 1.15 + 2.05 * f, vidd: 0.17 * los, ner: 0.3 * los, rum: (y) => vidd(klam(y, G, 1.2), GONDOL.r - 0.09) - 0.1, fas: -VARV * 2 * P * f + VARV * 2 * P * mjuk(t, SNURR, FAST - 0.05) + P });
-    nystan.satt(hanger, lag, mjuk(t, RYCK + 0.3, NER + 0.22), 0.5, 0.12);
+    // De tittar på varandra när det börjar gunga, och ner på tassarna när de glider.
+    const ser = till(BLASER, BLASER + 0.3) * (1 - 0.6 * Math.abs(glidit(t)));
+    return [blanda((i ? 0.3 : 0.25) * Math.sin(t * (i ? 0.9 : 1.1)), i ? 0.7 : -0.7, ser), blanda(i ? 0.22 : 0.3, i ? -0.2 : 0.2, ser) - 0.2 * Math.abs(glidit(t))];
   }
 
   /** Ljuset går från kväll till natt medan de åker, och i molnet syns ingenting. */
@@ -382,11 +354,13 @@ export class Linbaneresan implements Resa {
     // Gondolerna som kommer emot susar förbi.
     [9.3, 10.5, 11.5, 12.5].forEach((a, i) => this.en(`mote${i}`, a, () => spela('svep', { styrka: 0.1, fart: 0.55, pan: 0.3 })));
     this.en('nos', 8.9, () => [0, 0.24, 0.5].forEach((om) => ljud.snus(om)));
-    this.en('drar', RYCK, () => (spela('rep-knak', { styrka: 0.4 }), spela('svep', { styrka: 0.24, om: 0.25 })));
-    this.en('flopp', NER + 0.1, () => (spela('klafs', { styrka: 0.14, fart: 0.7 }), ljud.duns(0.24, 'tra-duns')));
-    for (let i = 0; i < 9; i++) this.en(`runt${i}`, SNURR + 0.15 + i * 0.155, () => (ljud.tass('tra', i % 2 === 0, 1), i % 3 === 0 && spela('svep', { styrka: 0.2, fart: 0.9 + i * 0.05 })));
-    this.en('boing', FAST - 0.02, () => (spela('rep-knak', { styrka: 0.6, fart: 1.2 }), spela('studs', { styrka: 0.5, fart: 0.8 }), pomf(1)));
-    this.en('gnissel', FAST + 0.16, () => spela('gnissel', { styrka: 0.2, fart: 1.5 }));
+    // Vindbyarna, klorna som krafsar mot golvet när de glider, och till sist kinderna mot rutan.
+    [BLASER, 11.6, 12.4].forEach((a, i) => this.en(`by${i}`, a, () => (spela('svep', { styrka: 0.3, fart: 0.5 + i * 0.06 }), spela('gnissel', { styrka: 0.16, om: 0.2, fart: 0.75 + i * 0.1 }))));
+    [10.85, 10.97, 11.1, 11.22, 11.85, 11.97, 12.1, 12.22, 12.95, 13.07, 13.2, 13.32].forEach((a, i) => this.en(`krafs${i}`, a, () => ljud.tass('tra', i % 2 === 0, 1)));
+    this.en('hog0', 11.28, () => ljud.duns(0.2, 'tra-duns'));
+    this.en('hog1', 12.33, () => ljud.duns(0.28, 'tra-duns'));
+    this.en('rutan', FAST - 0.02, () => (spela('studs', { styrka: 0.32, fart: 0.9 }), pomf(0.8)));
+    this.en('gnissel', FAST + 0.16, () => spela('gnissel', { styrka: 0.16, fart: 1.5 }));
     // Över molnen: det blir tyst, och så breder ackordet ut sig med norrskenet.
     this.en('upp', BILD.sken + 0.05, () => spela('svep', { styrka: 0.4, fart: 0.45 }));
     this.en('sken', BILD.sken + 0.7, () => [0, 2, 3, 5, 7, 8, 10].forEach((k, i) => (skenklang(k - 5, 0.13, i * 0.26, 3.2, 0.35), i > 2 && isklang(k - 3, 0.035, 0.1 + i * 0.26))));

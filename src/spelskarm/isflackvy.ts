@@ -14,15 +14,15 @@ const TAU = Math.PI * 2, blanda = (a: number, b: number, t: number) => a + (b - 
 const snovit = (t: number) => new THREE.Color(SNO.mellan).lerp(new THREE.Color('#ffffff'), Math.max(0, Math.min(1, t)));
 type Yta = (x: number, z: number) => number;
 
-/** Isen i en fläck: ljusare än den stora banan, med frost längs kanten, sprickor och sneda ljusstråk som flyttar sig när kameran åker förbi. */
+/** Den superhala isen, som ingen kan styra på: turkos och blank som en spegel, så att den aldrig förväxlas med den blå isen som bara är hal. Ljusare än den stora banan, med frost längs kanten, sprickor och sneda ljusstråk som flyttar sig när kameran åker förbi. */
 export const flackis = kallt('isflack', `
 float kn=vK+(n3(vP_*1.9)-.5)*.3;
 float djup=n3(vec3(vP_.x*.6,1.,vP_.z*.6))*.6+n3(vec3(vP_.x*1.8,4.,vP_.z*1.2))*.4;
-vec3 b_=mix(${glsl('#9fdcf8')},${glsl('#4aa6e4')},clamp(smoothstep(.05,1.5,kn)*.55+smoothstep(.3,.7,djup)*.55,0.,1.));
+vec3 b_=mix(${glsl('#a9f3f1')},${glsl('#22bcd6')},clamp(smoothstep(.05,1.5,kn)*.55+smoothstep(.3,.7,djup)*.55,0.,1.));
 float s1=abs(n3(vec3(vP_.x*.95+vP_.z*.5,3.,vP_.z*1.05-vP_.x*.25))-.5),strak=smoothstep(.42,.62,n3(vec3(vP_.x*.4+3.,5.,vP_.z*.45)));
 b_=mix(b_,vec3(.95,.99,1.),smoothstep(.022,.007,s1)*(.2+.55*strak));
 float st=fract(((vP_.x-cameraPosition.x*.3)*.82-vP_.z*.57+(n3(vP_*1.3+9.)-.5)*.35)*.3),bred=smoothstep(.0,.035,st)*smoothstep(.235,.2,st)+smoothstep(.29,.31,st)*smoothstep(.375,.355,st);
-b_=mix(b_,vec3(.97,1.,1.),bred*.42*smoothstep(.15,.7,kn));
+b_=mix(b_,vec3(.97,1.,1.),bred*.62*smoothstep(.15,.7,kn));
 // Luftbubblor som har frusit fast på väg upp: små skivor under varandra, som glider isär när kameran åker förbi.
 vec2 ned=(vP_.xz-cameraPosition.xz)/max(2.,cameraPosition.y-vP_.y);float bub=0.;
 for(int i=0;i<3;i++){

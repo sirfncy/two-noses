@@ -12,6 +12,7 @@ import { packadKasse } from '../kontor/vaskan';
 import { ljud, tonen } from '../ljud';
 import { strackan } from '../oken/fallstjarna';
 import { Kabin } from '../oken/tidsmaskin';
+import { Rok } from '../rok';
 import { solglasogon } from '../solglasogon';
 import type { Varldsvy } from '../varldsvy';
 import type { Framkomst, Utsikt } from '../vy';
@@ -62,6 +63,7 @@ export class Nedslag implements Framkomst, Filmen {
   private rep = surrningen();
   private brillor = solglasogon();
   private sloja = new Sloja();
+  private damm = new Rok();
   private start: HundLage[];
   private stor: 0 | 1;
   private liten: 0 | 1;
@@ -77,7 +79,7 @@ export class Nedslag implements Framkomst, Filmen {
     this.forr = vy.rot.children.length;
     this.brillor.matrixAutoUpdate = false;
     this.kabin.g.add(this.rep);
-    vy.rot.add(this.kabin.g, this.kassen, this.brillor, this.sloja.m);
+    vy.rot.add(this.kabin.g, this.kassen, this.brillor, this.sloja.m, this.damm.m);
     vy.film = true;
     film.nu = this;
     gryning.nu = 0;
@@ -156,7 +158,11 @@ export class Nedslag implements Framkomst, Filmen {
     // Bladet böjer sig ner, sviktar och far upp igen när de är av.
     const upp = klam((t - LAND.nere - 0.42) / 0.75);
     bladet.rita(upp <= 0 ? 0 : 1 - Math.exp(-upp * 5) * Math.cos(upp * 9) * (1 - upp), sv);
-    // Maskinen snurrar, slår i, står still och går i bitar.
+    // Maskinen snurrar, slår i, står still och går i bitar. Dammet far upp runt hela väggen just innan, så att den hela aldrig byts mot bitarna mitt i bild.
+    this.en('damm', LAND.bitar - 0.07, () => {
+      for (let k = 0; k < 15; k++) { const a = -0.75 + (k % 5) * 0.48 + ((k / 5) | 0) * 0.13; this.damm.puff(new V(NERE.x + sin(a) * 2.8, 0.5 + ((k / 5) | 0) * 1.05, NERE.z + Math.cos(a) * 2.8), [sin(a) * 1.4, 0.5, Math.cos(a) * 1.4], 1.25 + 0.25 * (k % 3), 0.85 + 0.12 * (k % 4), k % 2 ? '#f0e4c8' : '#e2cfa6'); }
+    });
+    this.damm.steg(dt);
     const hel = t < LAND.bitar, [p, r] = akning(MASKIN, t), darr = mellan(t, LAND.pling - 0.35, LAND.bitar + 0.1, 0.12);
     kabin.g.visible = hel;
     vraket.g.visible = !hel;

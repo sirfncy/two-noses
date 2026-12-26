@@ -504,7 +504,7 @@ export class Raketresan implements Resa {
       else duk.steg([inat, null], dt, t, (x, z) => { const [dx, dz] = [x - PLATS.x, z - PLATS.z], ut = dx * DIT[0] + dz * DIT[2]; return hojd(x, z) + (hypot(dx, dz) < 1.6 ? klam((1.6 - ut) / 0.62) * 0.95 : 0); }, forbi, mjuk(s, hopp - 0.1, hopp + 0.1));
       // När hela är inne syns den inte mer.
       const ande = duk.p[duk.p.length - 1];
-      if (s > T.lucka.stangs[1] && hypot(ande.x - PLATS.x, ande.z - PLATS.z) < 0.95) duk.g.visible = false;
+      if (s > T.lucka.stangs[1] && hypot(ande.x - PLATS.x, ande.z - PLATS.z) < 0.95 && ande.y > golvet + 0.95) duk.g.visible = false;
     } else if (t < BILD.sken) {
       // Medan de letar efter knappen hänger den över ryggen på den blå stolen.
       duk.forma((k) => STOLSVAG[Math.round(k * (STOLSVAG.length - 1))], V3(cos(SATEN[0].vrid), 0, -sin(SATEN[0].vrid)));

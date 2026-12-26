@@ -165,7 +165,7 @@ export const TOPPDRIVAN = { x: 4.6, y: TOPP, z: -1143.9, r: 1.35, h: 4.4, vinkel
 const UNDER_KROKEN: P3 = [8.8, T + 1.1, -71.7];
 export const FJALL: Fjallplan = {
   kula: {
-    id: 'kulan', is: ISEN, z: ISEN.z, y: A, platt: 6, hit: -3.7, bort: -14.6, spar: [-2, 2], kropp: { x: -10.7, z: -18.3, r: 2.5, h: 2.2 },
+    id: 'kulan', is: ISEN, z: ISEN.z, y: A, platt: 6, hit: -3.7, bort: -14.6, spar: [-2, 2], pinnar: [[-2.85, A, -2.6], [2.85, A, -2.6]], kropp: { x: -10.7, z: -18.3, r: 2.5, h: 2.2 },
     driva: { x: [-2.2, 8], z: [-16.3, -17], h: 0.7 },
   },
   repplatser: [

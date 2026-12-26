@@ -66,7 +66,12 @@ export class Vinschen {
   /** Sekunder kvar som veven slår bakåt efter en smäll. */
   slar = 0;
   private slint = 0;
-  private vantat = 0;
+  /** Så länge den som hänger har varit under samma tunga utan att komma runt. Spetsen skakar och knakar redan innan den går av. */
+  vantat = 0;
+  /** Så länge den stora har haft knappen uppe, och så länge den lilla har haft den nere. */
+  private lost = 0;
+  private nere = 0;
+  private kort = 0;
   private tog = 0;
   private lamnar = 0;
   private hangt = 0;
@@ -156,13 +161,15 @@ export class Vinschen {
       this.lage = h.x < d.kant[0] ? 'slapas' : 'hanger';
       this.innanfor = this.lage === 'hanger' ? 2 : 0;
       this.vinkel = Math.atan2(h.x - kx, ky - h.y);
-      this.vfart = this.hangt = this.vantat = 0;
+      this.vfart = this.hangt = this.vantat = this.lost = 0;
       this.tungor.forEach((q) => ((q.forbi = h.y > q.t.over - 0.1), (q.vid = false)));
       h.ombord = 'repet';
       this.bygg.hand('fjall:hissar', h.x, h.y, h.z, i);
     }
     this.bygg.knapp(i, s);
-    const haller = h.hallerFormaga && !this.borta();
+    // Svansen sitter kvar en stund, så den som trycker om och om igen, eller råkar släppa, tappar inte taget.
+    this.lost = h.hallerFormaga ? 0 : this.lost + DT;
+    const haller = this.lost < V.sitter && !this.borta();
     this.langd -= this.fart * DT;
     this.inne += this.fart * DT;
     if (this.lage === 'slapas') {
@@ -211,6 +218,11 @@ export class Vinschen {
       const { t } = q, spets = this.spets(q), ute = (x - spets) * t.at, topp = y + V.kropp;
       if (q.forbi) {
         if (y >= t.over || fore < t.over - 0.05) continue;
+        // Det den har klarat är klart: längre ner än så glider ingen, så länge vännen är kvar vid veven.
+        if (!this.borta() && ute >= V.halv * 0.7) {
+          (this.langd -= t.over - y), (y = t.over), (this.slint = 0);
+          continue;
+        }
         // På väg ner igen: den landar på tungan, eller kommer ner bredvid den. Den som håller i sig hänger kvar strax ovanför.
         if (ute < V.halv * 0.7) {
           if (!haller) return this.sta(h, i, x, t.over);
@@ -237,8 +249,12 @@ export class Vinschen {
         }
       }
       // Hänger någon under samma tunga länge utan att komma runt ger spetsen med sig, lite i taget.
-      this.vantat = haller && !q.vid && t.under - topp < 1 ? this.vantat + DT : this.vantat;
-      if (this.vantat > V.vantar) (this.vantat = V.vantar - 1.2), this.lossna(q, n);
+      if (!q.vid && t.under - topp < 1) {
+        const fore = Math.floor(this.vantat / V.knakar);
+        this.vantat += DT;
+        if (Math.floor(this.vantat / V.knakar) > fore && q.av < V.hogst) this.bygg.hand('fjall:sprakar', spets, t.under, (t.fram + kz) / 2, undefined, n);
+      }
+      if (this.vantat > V.vantar) (this.vantat = V.vantar - V.sedan), this.lossna(q, n);
       break;
     }
     if (y <= 0) {
@@ -298,7 +314,13 @@ export class Vinschen {
     this.slar = Math.max(0, this.slar - DT);
     this.tog = vid ? this.tog + DT : 0;
     const sist = this.lage === 'hanger' && !this.nasta() ? V.sist[0] + V.sist[1] * klam(-s.z, 0, 1) : V.fart;
-    const vill = vid && this.tog > V.hakar && styr[this.liten].hallerFormaga && this.haller() && !this.slar ? sist : 0;
+    // Ett kort tryck vevar ett helt varv, men aldrig rakt upp i isen. Den som håller inne släpper i samma stund som knappen kommer upp.
+    const ner = styr[this.liten].hallerFormaga;
+    if (ner) this.kort = 0;
+    else if (this.nere) this.kort = Math.max(0, V.varv - this.nere);
+    this.nere = ner ? this.nere + DT : 0;
+    this.kort = vid ? Math.max(0, this.kort - DT) : 0;
+    const vill = vid && this.tog > V.hakar && (ner || (this.kort > 0 && this.fritt())) && this.haller() && !this.slar ? sist : 0;
     this.fart = this.slar ? 0 : this.fart + klam(vill - this.fart, -7 * DT, 4.5 * DT);
     // Går den lilla därifrån, eller är ingen kvar i repet, släpper det från trumman.
     if (this.hakad && this.lage === 'mark' && !this.paHyllan(l) && !this.klar()) this.hakad = false;
@@ -330,7 +352,7 @@ export class Vinschen {
 
   kompis(i: 0 | 1, s: Styrning): Styrning | null {
     const h = this.v.hundar[i];
-    if (i === this.liten) return h.ombord === 'vinschen' ? { ...s, hallerFormaga: this.haller() && !this.slar && this.fritt(0.12) } : null;
+    if (i === this.liten) return h.ombord === 'vinschen' ? { ...s, hallerFormaga: this.haller() && !this.slar && this.fritt(this.vantat > V.talamod ? 0.02 : 0.12) } : null;
     if (this.lage === 'mark' || h.ombord !== 'repet') return null;
     // Har vännen gått från veven glider den ner och börjar om.
     if (this.borta()) return { ...s, hallerFormaga: false };

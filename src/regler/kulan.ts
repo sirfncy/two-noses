@@ -1,6 +1,6 @@
 import { INST } from '../installningar';
 import type { Mal } from './bana';
-import { klam, mjuk, type P3, type Skuttare } from './fjallvagar';
+import { klam, mjuk, vand, type P3, type Skuttare } from './fjallvagar';
 import type { Isflack } from './isflackar';
 import type { Styrning } from './styrning';
 import type { Byggare } from './tillagg';
@@ -8,7 +8,7 @@ import type { HundLage, Varld } from './varld';
 
 /**
  * Isplätten där snögubbens huvud rullar fram och tillbaka. Det har ramlat av, och det rullar som ett hjul från den ena snövallen till den andra.
- * Repet mellan hundarna gör att de måste springa ut samtidigt: den som far i väg ensam dras tillbaka. Den som blir träffad flyger tillbaka i snön, och huvudet rullar lite långsammare för varje gång.
+ * De har var sin ände av ett rep i munnen, så de måste springa ut samtidigt: den som far i väg ensam dras tillbaka. Den som blir träffad flyger tillbaka i snön, och huvudet rullar lite långsammare för varje gång.
  * När båda är över flyger huvudet hem till kroppen.
  */
 const DT = INST.steg, K = INST.fjall.kula;
@@ -26,6 +26,8 @@ export interface Kulbana {
   bort: number;
   /** Där hundarna ställer sig, den lilla först. */
   spar: [liten: number, stor: number];
+  /** Pinnarna i snön där repets två öglor hänger tills hundarna tar dem i munnen, den lillas först. */
+  pinnar: [P3, P3];
   /** Kroppen, som har sjunkit ner i snön till axlarna, och hur högt upp halsen är. */
   kropp: { x: number; z: number; r: number; h: number };
   /** Den låga drivan vid kanten av klyftan, där den som kommer för fort får stopp. */
@@ -90,6 +92,7 @@ export class Kulan {
       bygg.block({ typ: 'osynlig', x: is.x + (s * (inne + ut)) / 2, z, b: ut - inne, d: halv * 2, topp: y + 3, h: 3.4 });
     }
     bygg.rund(kropp.x, y + kropp.h, kropp.z, kropp.r, kropp.h + 0.4, true);
+    for (const [px, py, pz] of d.pinnar) bygg.rund(px, py + 1, pz, 0.08, 1, true);
     bygg.block({ typ: 'osynlig', x: (driva.x[0] + driva.x[1]) / 2, z: (driva.z[0] + driva.z[1]) / 2, b: driva.x[1] - driva.x[0], d: driva.z[0] - driva.z[1], topp: y + driva.h, h: driva.h + 0.4 });
   }
   /** Var huvudet är nu, även när det flyger hem eller sitter på kroppen. */
@@ -114,7 +117,8 @@ export class Kulan {
   styr(h: HundLage, i: 0 | 1): boolean {
     const q = this.ryck[i];
     if (!q) return false;
-    // Repet drar den baklänges, på baken, tillbaka upp i snön.
+    // Repet drar den i munnen tillbaka upp i snön, så den far runt med nosen mot vännen.
+    vand(h, Math.atan2(this.annan(i).x - h.x, Math.max(2, this.annan(i).z - h.z)), 14);
     q.f = Math.min(1, q.f + DT / K.ryck);
     const z = q.z + (this.d.hit + 1.5 - q.z) * (1 - (1 - q.f) ** 2);
     Object.assign(h, { vx: 0, vz: (z - h.z) / DT, vy: 0, z, y: this.d.y + 4 * 0.22 * q.f * (1 - q.f), paMarken: q.f >= 1, fast: '', ombord: q.f < 1 ? 'ryck' : '' });
@@ -193,7 +197,7 @@ export class Kulan {
 
   runt(): [number, number, number][] {
     const { kropp } = this.d;
-    return [[kropp.x, kropp.z, kropp.r]];
+    return [[kropp.x, kropp.z, kropp.r], ...this.d.pinnar.map(([x, , z]): [number, number, number] => [x, z, 0.1])];
   }
   losta() {
     return this.lost ? [this.d.id] : [];

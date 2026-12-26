@@ -223,6 +223,12 @@ export class Vinschvy {
       }
       for (let i = 0; i < 8; i++) rok.puff([h.x + (i / 7 - 0.5) * 1.4, h.y + 0.1, h.z + 0.5], [(i / 7 - 0.5) * 2.4, 0.5 - (i % 3) * 0.5, 0.7], 0.26, 0.8 + (i % 3) * 0.15, 0.7, 2.4, 1.2);
     }
+    // Det knakar i spetsen medan den som hänger väntar under den, så att man ser att den snart går av.
+    if (h.typ === 'fjall:sprakar' && q) {
+      this.tungor[h.nr!].skak = Math.max(this.tungor[h.nr!].skak, 0.7);
+      for (let i = 0; i < 3; i++) { const a = slump(i, Math.round(w.vantat * 10)) - 0.5; this.klumpar.kasta([h.x + a * 0.7, h.y + 0.1, h.z + a * 0.6], [h.x + a * 1.1, h.y - 3.6 - i * 0.7, h.z + a], 0.45 + i * 0.1, 0.05, 0.07 + slump(i, 23) * 0.06, i * 0.05); }
+      rok.puff([h.x, h.y + 0.1, h.z + 0.3], [0, -0.5, 0.3], 0.14, 0.5, 0.5, 1.8);
+    }
     if (h.typ === 'fjall:spets') {
       for (let i = 0; i < 7; i++) this.klumpar.kasta([h.x + (slump(i, 2) - 0.5) * 0.3, h.y + 0.1 + slump(i, 4) * 0.5, h.z + (slump(i, 6) - 0.5) * 1.3], [h.x + (slump(i, 8) - 0.5) * 2, h.y - 4.5 - slump(i, 10) * 2, h.z + 0.6 + (slump(i, 12) - 0.3) * 1.4], 0.4, 0.8 + slump(i, 14) * 0.25, 0.13 + slump(i, 16) * 0.12, 0, true, undefined, true);
       for (let i = 0; i < 4; i++) rok.puff([h.x, h.y + 0.2, h.z + 0.4], [(i - 1.5) * 0.9, 0.3, 0.6], 0.2, 0.6, 0.55, 2);

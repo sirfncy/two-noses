@@ -124,6 +124,8 @@ export class Bjornungen {
 
   // ---------- Isen ----------
   pasjon(p: { x: number; z: number }) { return p.z < this.d.strand[0] - 0.05 && p.z > this.d.strand[1] + 0.05 && Math.abs(p.x) < this.d.halv; }
+  /** Står hunden på sjöns is, och inte på flaket eller i snön vid stranden? */
+  paSjon(h: HundLage) { return this.pasjon(h) && Math.abs(h.y - this.d.sjo) < 0.25; }
   /** Så långt in på den tjocka isen är platsen, i meter, eller minus ute på den tunna. */
   tjockt(x: number, z: number) {
     const { tjock, tungor, strand: [z0, z1] } = this.d, vag = 0.45 * Math.sin(z * 0.9) + 0.25 * Math.sin(z * 2.1 + 1);
@@ -175,8 +177,8 @@ export class Bjornungen {
     for (const q of this.rutor) if (q.hal >= 0) q.hal = Math.max(q.hal, U.fryser - 0.7); else if (q.sprack > 0) (q.sprack = 0), (q.snart = 0);
     this.pa[i] = -1;
     this.bygg.hand('fjall:iplums', h.x, sjo, h.z, i);
-    // Från tredje gången kommer den upp på samma ställe, där det nu håller.
-    this.skutt.ivag(h, i, i === this.liten && har && this.missar > 2 ? [har.x, sjo, har.z] : [x - (nara ? 1.3 : 0), sjo, z], 0.85, 1.5, 1, () => this.bygg.hand('fjall:landar', h.x, h.y, h.z, i));
+    // Från tredje gången kommer den upp på samma ställe, där det nu håller. Den landar stilla, annars glider den rakt ut på den tunna isen igen.
+    this.skutt.ivag(h, i, i === this.liten && har && this.missar > 2 ? [har.x, sjo, har.z] : [x - (nara ? 1.3 : 0), sjo, z], 0.85, 1.5, 1, () => { Object.assign(h, { vx: 0, vz: 0 }); this.bygg.hand('fjall:landar', h.x, h.y, h.z, i); });
   }
 
   // ---------- Flaket ----------

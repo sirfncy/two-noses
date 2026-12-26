@@ -41,6 +41,8 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr' | 'hund'>, lit
   hakar: () => ({ in: [['tra-duns', 0.42, 0, { fart: 1.25 }], ['rep-knak', 0.36, 0.05]], annars: () => (brus(0.05, 1500, 0.3), tonen(160, 190, 0.18, { typ: 'sawtooth', styrka: 0.05, om: 0.05 })), ton: () => (klang(skala(-5), 0.4, { styrka: 0.13 }), klang(skala(-3), 0.5, { styrka: 0.13, om: 0.12 })) }),
   hissar: () => ({ in: [['rep-knak', 0.46, 0, { fart: 0.8 }], ['tra-knak', 0.26, 0.12, { fart: 0.85, langd: 0.5 }]], annars: () => tonen(120, 175, 0.4, { typ: 'sawtooth', styrka: 0.06 }), ton: () => sinus(131, 196, 0.45, 0.14) }),
   slag: () => ({ in: [['sten-duns', 0.5, 0, { fart: 0.9, dovt: 900 }], ['snoras', 0.5, 0.05, { fart: 1.25, langd: 0.8 }], ['tra-knak', 0.34, 0.02, { fart: 1.3, langd: 0.4 }]], annars: () => (brus(0.1, 700, 0.5), brus(0.4, 900, 0.35, 0.08)), ton: () => (pomf(1.2), sinus(440, 262, 0.2, 0.14, 0.06)) }),
+
+  sprakar: () => ({ in: [['is-knak', 0.2, 0, { fart: 1.45 }]], annars: () => brus(0.05, 3400, 0.25), ton: () => isklang(1, 0.03) }),
   spets: () => ({ in: [['is-knak', 0.55, 0, { fart: 1.05 }], ['is-klirr', 0.3, 0.05, { fart: 1.15, langd: 0.7 }]], annars: () => (brus(0.05, 3600, 0.5), brus(0.25, 3000, 0.25, 0.05)), ton: () => [2, 0, -2].forEach((k, i) => isklang(k, 0.07, 0.05 + i * 0.08)) }),
   forbi: (h) => ({ in: [['svep', 0.2, 0, { fart: 0.9 }]], annars: () => brus(0.16, 1500, 0.14), ton: () => klart(0, ((h.nr ?? 0) % 4) * 2 - 1, 0.09) }),
   uppe: () => ({ in: [['tass-sno', 0.7, 0, { fart: 0.8 }]], annars: () => brus(0.12, 900, 0.3), ton: () => (pomf(), klart(0.06)) }),

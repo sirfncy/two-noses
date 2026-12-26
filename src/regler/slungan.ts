@@ -76,7 +76,8 @@ export class Slungan {
     this.dra += (this.d.rep - this.dra) * Math.min(1, 3 * DT);
     const x = mx + Math.sin(this.vinkel) * this.dra, z = mz + Math.cos(this.vinkel) * this.dra;
     Object.assign(h, { vx: (x - h.x) / DT, vy: 0, vz: (z - h.z) / DT, x, y: my, z, paMarken: false, fast: '' });
-    vand(h, Math.atan2(h.vx, h.vz), 14);
+    // Den har repet i munnen, så nosen pekar in mot vännen.
+    vand(h, this.vinkel + Math.PI, 14);
     if (!this.haller) return this.slapp(h, i, false), true;
     // Fort nog och på väg bort från kameran: då släpper det, och den lilla flyger upp på åsen.
     const fram = Math.cos(this.vinkel + Math.PI / 2);
