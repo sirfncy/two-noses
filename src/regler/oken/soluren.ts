@@ -116,7 +116,8 @@ export class Soluren {
     }
     const liten = this.v.hundar[this.v.med('skall')];
     if (this.pa(liten) || liten.z < this.d.bortom) this.framme = true;
-    else if (liten.z > this.d.fram) this.framme = false;
+    // Hamnar den på vännens sida av dammen måste den över den heta sanden igen, och då behövs visaren.
+    else if (liten.z > this.d.fram || (!this.forbi && liten.paMarken && liten.x > this.d.vag.vanster - 0.2 && liten.z > this.d.vag.till)) this.framme = false;
     const storz = this.v.hundar[this.v.med('klibb')].z;
     if (liten.z < this.d.bortom && storz < this.d.vag.till) this.forbi = true;
     else if (storz > this.d.rad.at(-1)!.z + 2) this.forbi = false;

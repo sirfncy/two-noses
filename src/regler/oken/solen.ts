@@ -125,10 +125,15 @@ export class Solen {
     const vad = this.svalt(x, z);
     return vad ? [x, this.bygg.golv(x, 2.5, z) ?? 0, z] : null;
   }
+  /** Var det var svalt innan en bubbla bar den. */
+  private forr: [Plats[], Plats[]] = [[], []];
   /** Tillbaka till det senaste svala stället som fortfarande är det. */
   private hem(i: 0 | 1): P3 {
     const l = this.platser[i];
     for (; l.length; l.pop()) { const p = this.nu(l.at(-1)!); if (p) return p; }
+    // Har en bubbla nyss burit den gäller de svala ställena från före det, om de ligger i närheten.
+    const h = this.v.hundar[i], forr = this.forr[i];
+    for (; forr.length; forr.pop()) { const p = this.nu(forr.at(-1)!); if (p && Math.hypot(p[0] - h.x, p[2] - h.z) < 14) return p; }
     const s = this.v.bana.skalar[this.v.skal];
     return [s.x + (i ? 1.6 : -1.6), s.y, s.z];
   }
@@ -153,7 +158,7 @@ export class Solen {
     this.stilla[i] -= DT;
     if (this.skutt.nu[i]) this.gassar[i] = false;
     // Den som har åkt bubbla börjar om där den landar.
-    if (h.bubbla) this.platser[i].length = 0;
+    if (h.bubbla && this.platser[i].length) this.forr[i] = this.platser[i].splice(0);
     if (h.ombord || h.bubbla || this.skutt.nu[i] || h.y > 2.2) return;
     const vad = this.svalt(h.x, h.z);
     if (vad) {

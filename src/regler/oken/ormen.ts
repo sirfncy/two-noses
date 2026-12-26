@@ -39,7 +39,7 @@ export class Ormen {
   private hollNyss = false;
   readonly langd: number;
   /** Hur långt upp på ormen var och en är, från 0 till 1, och farten. */
-  readonly pa: ({ f: number; fart: number; y: number; vy: number } | null)[] = [null, null];
+  readonly pa: ({ f: number; fart: number; y: number; vy: number; fran: P3; kvar: number } | null)[] = [null, null];
 
   constructor(private v: Varld, private bygg: Byggare, readonly d: Ormplan, private skutt: Skuttare) {
     const [x, z, r, h] = d.korg;
@@ -77,7 +77,7 @@ export class Ormen {
   private spela(i: 0 | 1) {
     if (this.lage !== 'spelar') return;
     const bit = this.v.typer[i].formaga === 'skall' ? 1 : 2, w = N.marginal * this.lugnet.marginal, t = this.takt, toner = this.toner;
-    const k = toner.findIndex((q, n) => Math.abs(this.tid - n * t) < w && !(this.klang[n] & bit) && (q === 'bada' || (q === 'bla') === (bit === 1)));
+    const k = toner.findIndex((q, n) => (n === this.stannat || Math.abs(this.tid - n * t) < w) && !(this.klang[n] & bit) && (q === 'bada' || (q === 'bla') === (bit === 1)));
     // Fel ton, eller fel ögonblick: ormen rynkar på nosen, men det kostar ingenting.
     if (k < 0) return this.bygg.hand('oken:falsk', this.v.hundar[i].x, 1.5, this.v.hundar[i].z, i);
     this.klang[k] |= bit;
@@ -101,17 +101,24 @@ export class Ormen {
     else if (this.lage === 'svarar' && this.tid > N.svar) {
       if (this.vers >= this.d.verser.length) (this.lage = 'uppe'), (this.tid = 0), this.bygg.hand('oken:trappa', this.d.korg[0], 5, this.d.korg[1]), this.bygg.framsteg();
       else this.rakna();
-    } else if (this.lage === 'gaspar' && this.tid > N.gasp) this.rakna(this.vers === this.d.verser.length - 1 && this.miss >= 4 ? 4 : 0);
+    } else if (this.lage === 'gaspar' && this.tid > N.gasp) this.rakna(this.lugnet.hjalper ? this.miss : this.vers === this.d.verser.length - 1 && this.miss >= 4 ? 4 : 0);
   }
-  /** Vilken ton det var som missades. */
+  /** Vilken ton det var som missades. Efter några missar börjar versen om just där, och inte från början. */
   private miss = 0;
+  /** Tonen som visan har stannat på och väntar på, eller -1. */
+  stannat = -1;
   private visan() {
     const t = this.takt, w = N.marginal * this.lugnet.marginal, toner = this.toner;
     this.ton = klam(Math.round(this.tid / t), 0, toner.length - 1);
+    this.stannat = -1;
     // Går någon därifrån mitt i väntar ormen tills båda är tillbaka.
     if (!this.nara(0, 3.4) || !this.nara(1, 3.4)) return void ((this.lage = 'sover'), (this.redo = 0), (this.tid = 0));
     const k = toner.findIndex((q, n) => this.tid > n * t + w && this.klang[n] !== 3 && !((q === 'bla' && this.klang[n] & 1) || (q === 'gul' && this.klang[n] & 2)));
-    if (k >= 0) {
+    if (k >= 0 && this.lugnet.hjalper) {
+      // Efter några missar stannar visan på tonen och väntar på den som är sen.
+      this.tid = k * t + w;
+      this.ton = this.stannat = k;
+    } else if (k >= 0) {
       this.miss = k;
       this.lage = 'gaspar';
       this.tid = 0;
@@ -143,7 +150,8 @@ export class Ormen {
       // Från marken vid svansen, eller tillbaka ner från hyllan.
       const fran = [0, 1].find((f) => { const [x, y, z] = this.punkt(f); return Math.hypot(h.x - x, h.z - z) < 1.15 && Math.abs(h.y - y) < 0.7; });
       if (fran === undefined || (fran ? s.z < 0.3 : s.z > -0.2 && Math.hypot(s.x, s.z) < 0.3)) return false;
-      this.pa[i] = { f: fran ? 0.985 : 0.01, fart: 0, y: 0, vy: 0 };
+      // Den kliver upp från där den står, så att den inte byter plats på en gång.
+      this.pa[i] = { f: fran ? 0.985 : 0.01, fart: 0, y: 0, vy: 0, fran: [h.x, h.y, h.z], kvar: 1 };
       h.ombord = 'orm';
       this.bygg.hand('oken:paorm', h.x, h.y, h.z, i);
       return true;
@@ -156,8 +164,10 @@ export class Ormen {
     q.f = klam(q.f + (q.fart * DT) / this.langd, 0, 1);
     if (s.hopp > 0 && !q.y) (q.vy = 5.4), h.antalHopp++;
     if (q.y || q.vy) (q.y = Math.max(0, q.y + q.vy * DT)), (q.vy = q.y ? q.vy - 20 * DT : 0);
-    const sida = this.v.typer[i].formaga === 'skall' ? -0.34 : 0.34, x = a[0] - (dz / l) * sida, z = a[2] + (dx / l) * sida;
-    Object.assign(h, { vx: (x - h.x) / DT, vy: 0, vz: (z - h.z) / DT, x, y: a[1] + q.y, z, paMarken: !q.y, fast: '' });
+    const sida = this.v.typer[i].formaga === 'skall' ? -0.34 : 0.34, m = mjuk(q.kvar);
+    q.kvar = Math.max(0, q.kvar - DT / 0.3);
+    const x = (a[0] - (dz / l) * sida) * (1 - m) + q.fran[0] * m, y = a[1] * (1 - m) + q.fran[1] * m, z = (a[2] + (dx / l) * sida) * (1 - m) + q.fran[2] * m;
+    Object.assign(h, { vx: (x - h.x) / DT, vy: 0, vz: (z - h.z) / DT, x, y: y + q.y, z, paMarken: !q.y, fast: '' });
     if (Math.abs(q.fart) > 0.4) vand(h, Math.atan2(dx * Math.sign(q.fart), dz * Math.sign(q.fart)), 12);
     if ((q.f < 1 || vill < 0) && (q.f > 0 || vill > -0.1)) return true;
     this.pa[i] = null;
@@ -179,6 +189,10 @@ export class Ormen {
     if (this.pa[i]) return { ...s, z: -1 };
     if (this.uppe && h.y < y + 0.6 && Math.hypot(h.x - x, h.z - z) < 1.7) return Math.hypot(h.x - x, h.z - z) < 1 ? { ...s, z: -1 } : ga(s, h, x, z);
     if (this.lage !== 'spelar' || !this.nara(i)) return null;
+    if (this.stannat >= 0) {
+      const q = this.toner[this.stannat], bit = this.v.typer[i].formaga === 'skall' ? 1 : 2, tur = !(this.klang[this.stannat] & bit) && (q === 'bada' || (q === 'bla') === (bit === 1)), nr = this.v.stegNr % 40;
+      return tur ? { ...s, formaga: +(nr === 0), hallerFormaga: nr < 20 } : s;
+    }
     const min = this.v.typer[i].formaga === 'skall' ? 'bla' : 'gul', t = this.takt, k = this.toner.findIndex((q, n) => (q === min || q === 'bada') && this.tid < n * t + (min === 'bla' ? DT : t * 0.55));
     if (k < 0) return s;
     const fas = this.tid - k * t;
