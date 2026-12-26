@@ -149,4 +149,4 @@ test('den tredje väckningen: ballongen sliter sig om Echo dröjer, men den som 
   // Han far upp en bit med den, men inte mer än ett litet hopp.
   expect(aldrig.hogst).toBeGreaterThan(0.2);
   expect(aldrig.hogst).toBeLessThan(2);
-}, 120_000);
+});
