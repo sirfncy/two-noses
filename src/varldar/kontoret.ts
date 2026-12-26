@@ -163,7 +163,7 @@ const moment: Moment[] = [
   m('svangdorren', 0, DORR.z, (v) => laget(v).dorr.klar && over(v, DORR.z - 2), (v, i) => laget(v).dorr.mal(i), { fel: (v, i) => laget(v).dorr.klar && v.hundar[i].z > DORR.z + 0.4 && v.hundar[i ? 0 : 1].z < DORR.z - 14 }),
   m('korgen', 0, KORG.z, (v) => v.ben.has(0), (v, i) => laget(v).gomt.mal(0, i), { extra: true, x: KORG.x }),
   m('sparrarna', 0, -36, (v) => laget(v).kort.oppen, (v, i) => laget(v).kort.mal(i), { nara: 16 }),
-  m('glasdorrarna', 0, -62, (v) => laget(v).fagel.klar, (v, i) => laget(v).fagel.mal(i), { nara: 18 }),
+  m('glasdorrarna', 0, -62, (v) => laget(v).fagel.klar, (v, i) => laget(v).fagel.mal(i), { nara: 18, fel: (v, i) => laget(v).fagel.fel(i) }),
   overDammen,
   m('halslagaren', 1, -112, (v) => laget(v).halslag.klar && over(v, PAPPER.z - 0.4), (v, i) => laget(v).halslag.mal(i)),
   m('lampa0', 1, GLIPOR[0].z, (v) => laget(v).lampor.oppna[0] && laget(v).lampor.sedan[0] > 0.8, (v, i) => laget(v).lampor.mal(0, i)),

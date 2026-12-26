@@ -158,3 +158,16 @@ test('den som är kvar uppe i rabatten när vännen är vid dammen hämtas av en
     expect({ i, hamtad: h.z < GLASDORR.z, golv: h.y < 0.6 }).toEqual({ i, hamtad: true, golv: true });
   }
 });
+test('går den stora före genom slussen hämtas hon tillbaka, för repet där framme når hon inte medan vännen är vid luren', async () => {
+  for (const ensam of [null, 0, 1] as const) {
+    const { v, q } = await borja(), k = HUND.map((i) => new Kompis(ensam === null || ensam === i)), inre = q.dorrar[2];
+    v.ensam = ensam;
+    stall(v, 0, GLAS.x, GLAS.z - 2), stall(v, 1, GLAS.x - 2, GLAS.z - 2), kor(v, 0.3);
+    // Hon springer igenom medan han skäller, och dörren mot henne står öppen men den andra är stängd.
+    stall(v, 0, ...LURPLATS[1]), stall(v, 1, -0.8, GLASDORR.z - 1.3);
+    q.dorrar[1].oppen = false, inre.oppen = true;
+    expect({ del: q.del, moment: v.moment()?.id }).toEqual({ del: 1, moment: 'glasdorrarna' });
+    const t = kor(v, 40, () => k[0].las(v, 0), () => k[1].las(v, 1), () => q.klar);
+    expect({ ensam, klar: q.klar, snabbt: t < 32 }).toEqual({ ensam, klar: true, snabbt: true });
+  }
+});

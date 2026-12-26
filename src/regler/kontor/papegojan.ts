@@ -170,6 +170,11 @@ export class Papegojan implements Del {
     this.r.bygg.framsteg();
   }
   losta() { return this.del === 2 ? ['glasdorrarna'] : []; }
+  /** Har den stora gått före genom slussen är dörren bakom henne stängd, och repet där framme är för långt från luren som vännen skäller i. Då hämtas hon till honom. */
+  fel(i: I): boolean {
+    const { v, liten, stor } = this.r, rs = this.rum(v.hundar[stor]);
+    return i === stor && this.del === 1 && this.drar < 0 && this.rum(v.hundar[liten]) < 2 && (rs === 3 || (rs === 2 && !this.dorrar[1].oppen));
+  }
   /** Har någon klättrat upp i en rabatt när vännen redan är vid dammen hämtar en bubbla den till andra sidan av dörren. */
   utanfor(_: I, p: { x: number; y: number; z: number }): [number, number, number] | null {
     const uppe = this.del === 2 && p.y > 1.8 && RABATTER.some((q) => p.x > q.x0 - 0.2 && p.x < q.x1 + 0.2 && p.z < q.z0 + 0.2 && p.z > q.z1 - 0.2);
