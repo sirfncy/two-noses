@@ -230,9 +230,9 @@ export const INST = {
     /** Så länge får den som vill ner från sin väns rygg stå kvar där utan att komma någonstans, innan den glider ner (s). */
     rygg: 1.2,
     /** Det smala trädet: så mycket gungar det till när den stora tar tag, så långt ut börjar det böja sig, hur styvt och trögt det är, så länge taget får vara löst, farten ner igen, så länge rötterna är vakna och tar på sig att sno sig runt kronan, så länge den stora ligger kvar sedan och skjutsen tillbaka till stranden. */
-    boj: { ruska: 0.55, borjar: 2.4, styv: 15, daempar: 4.2, slapper: 0.4, glider: 7.5, vakna: 6, griper: 1.5, kvar: 1.3, kast: 0.95 },
-    /** Roten: så nära lianens fäste måste den stora landa, stöten när den gör det, tyngden när den står, hur styv och trög roten är, så länge lianen är slak och hur mycket längre efter två missar, så nära en knut eller ett blad måste skallet vara, och hur fort stocken faller. */
-    rot: { ute: 1.5, small: 5.6, vikt: 0.2, styv: 46, daempar: 5.2, slak: 0.95, lugnt: 0.55, under: 2.3, fall: 17 },
+    boj: { ruska: 0.55, borjar: 2.4, styv: 15, daempar: 4.2, slapper: 0.4, glider: 7.5, vakna: 6, griper: 1.5, kvar: 1.3, kast: 0.95, bit: 1.7 },
+    /** Roten: så nära lianens fäste måste den stora landa, stöten när den gör det, tyngden när den står, hur styv och trög roten är, så länge lianen är slak och hur mycket längre efter två missar, så nära ett blad måste skallet vara, så nära en knut måste den lilla stå för att nå den med tänderna, och hur fort stocken faller. */
+    rot: { ute: 1.5, small: 5.6, vikt: 0.2, styv: 46, daempar: 5.2, slak: 0.95, lugnt: 0.55, under: 2.3, bit: 1.7, fall: 17 },
     bok: { ljus: 3.4 }, // s som knoppen på kanten är öppen efter ett skall inne i boken
     /** Lysbäret: hur stor del av tyngden den som svävar känner på väg upp och ner, farten den singlar med, s som ett skall lyser upp en svamp åt den, och när ingen svävar, så nära under svampen den stora lyser, och s längre efter två missar. */
     lysbar: { upp: 0.27, ner: 0.06, singlar: 1.9, vaken: 4, glimt: 1.1, under: 2.8, lugnare: 4 },

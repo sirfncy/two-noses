@@ -318,7 +318,7 @@ gl_FragColor=vec4(mix(${glsl('#a9dcff')},${glsl('#ffc79a')},gry)*a,1.);
   stralar.renderOrder = 3;
   const plats = (z0: number, fram: number, L: number) => fram - ((((fram - z0) % L) + L) % L);
   vy.uppdatera.push((t) => {
-    const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2;
+    const z = (vy.hundpa[0].z + vy.hundpa[1].z) / 2;
     for (let i = 0; i < N; i++) {
       const s = i % 2 ? 1 : -1, pz = plats(i * (LANGT / N) + slump(i, 1) * 2, z + 6, LANGT);
       // På land håller den sig i kanterna, och över mossarna ligger den lågt på vattnet.
@@ -362,7 +362,7 @@ export function skogsmarken(vy: Varldsvy, b: Bana, pensel: Pensel, upptaget: Upp
   const liljan = ihopLys([...[0.2, 2.3, 4.3].map((v, k) => lys(linje(tjocktlov(0.92 - k * 0.12, ['#5cc096', '#78d3a4', '#4bab88'][k], 0.3, 0.3, 4).rotateX(-1.12 + k * 0.1).translate(0, 0.02, 0.05).rotateY(v), 0), 0.12)), lys(linje(klockan, 0), 0.1), ...n5.map((k) => { const t = 0.42 + k * 0.13; return lys(linje(boll(0.08 - k * 0.007, '#ffffff', 4).scale(1, 1.05, 1), 0.9), 0.85).translate(0.01 + (k % 2 ? 0.03 : -0.03), 0.36 + t * 0.5 - (t > 0.8 ? (t - 0.8) * 0.3 : 0), 0.06 + t ** 2.2 * 0.34); })]);
   const klungor = [new Klunga(vy, lys(ormbunken, 0.3), ormbunkar, 0), new Klunga(vy, liljan, liljor, 0.012)];
   // De är vakna så snart svamparna runt dem har tänts.
-  vy.uppdatera.push(() => klungor.forEach((k) => { for (const q of k.alla) q.vaken = vaket(q.x, q.z); k.rita((vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, {}, 44, 14); }));
+  vy.uppdatera.push(() => klungor.forEach((k) => { for (const q of k.alla) q.vaken = vaket(q.x, q.z); k.rita((vy.hundpa[0].z + vy.hundpa[1].z) / 2, {}, 44, 14); }));
   luften(vy);
 }
 export { LOV, rotform };
