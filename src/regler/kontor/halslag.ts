@@ -136,6 +136,8 @@ export class Halslagaren implements Del {
     this.form.form.setTranslation({ x: 0, y: 1.5, z: this.z });
     for (const i of HUND) this.tryck[i] = Math.max(0, this.tryck[i] - DT);
     this.slag = klam(this.slag + (this.slagna && this.sedan < (this.klar ? KASTAR : 0.24) ? DT / 0.07 : -DT / 0.35), 0, 1);
+    // Skänkeln faller lika fort som den slår, aldrig i ett enda steg.
+    if (this.slagna && this.sedan < 0.3) this.dragen = Math.max(0, this.dragen - DT / 0.07);
     if (this.klar) return this.slutet();
 
     // Hjulet drar upp skänkeln, om någon sitter på den. Står hjulet still sjunker den igen.
@@ -180,7 +182,7 @@ export class Halslagaren implements Del {
   }
   private sla() {
     const n = this.slagna++;
-    this.sedan = this.dragen = this.missar = 0;
+    this.sedan = this.missar = 0;
     if (n < 2) {
       this.lapparna[n].form.setEnabled(false);
       this.gang = 0;

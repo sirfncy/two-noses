@@ -58,23 +58,27 @@ export function klubban(s: Scen): Del {
   const hogen = vantar.map((g) => g.position.clone()), fran = new THREE.Vector3(), fran2 = new THREE.Vector3();
   let kom = false, framme = 1;
   const vriden = new THREE.Quaternion(), iporten = new THREE.Vector3(), huvud = { sida: 0, upp: 0, gap: 0, blund: 0.35 }, axel = new THREE.Vector3(0, 0, 1), vrid = new THREE.Quaternion(), forra = { x: D.start, z: cz }, sedan = { slag: 9, svept: 9 };
-  let glad = 0, snurr = 0;
+  let glad = 0, snurr = 0, ladd = 0, fart = 0;
   return {
     rita(_bild, t, dt) {
       if (!nara(vy, cz + 10, pz, 40, 24)) return;
       sedan.slag += dt; sedan.svept += dt;
-      const laddar = K.lage === 'laddar', far = K.lage === 'svingar', ladd = laddar ? klam(K.tid / K.laddtid) : 0;
+      const laddar = K.lage === 'laddar', far = K.lage === 'svingar';
+      ladd = laddar ? klam(K.tid / K.laddtid) : mot(ladd, 0, 11, dt);
+      fart = mot(fart, +far, 12, dt);
+      // Medan den laddar spänns svansen bakåt, och därifrån far den iväg som en snärt.
+      const spand = 0.5 * mjuk(ladd);
       glad = mot(glad, +(K.lage === 'glad'), 3, dt);
       // Vinkeln på svansen. När den snurrar följer hela kroppen med, annars bara baken.
-      const b = K.vinkel + N.vilar, svaj = glad ? Math.sin(t * 5) * 0.34 * glad : 0, v = K.vinkel + svaj, hel = far && K.varv > 6;
-      snurr = hel ? b * 0.94 : mot(snurr > P ? snurr - 2 * P : snurr, b * 0.22, 14, dt);
+      const b = K.vinkel + N.vilar, svaj = glad ? Math.sin(t * 5) * 0.34 * glad : 0, v = K.vinkel + svaj - spand, hel = far && K.varv > 6;
+      snurr = hel ? b * 0.94 - spand * 0.22 : mot(snurr > P ? snurr - 2 * P : snurr, (b - spand) * 0.22, 14, dt);
       q.g.rotation.y = -P / 2 + snurr;
       const hopp = hel ? Math.abs(Math.sin(b * 2)) * 0.18 : 0, vik = ladd * 0.14;
       q.kropp.position.set(0, 1.02 - vik + hopp + Math.sin(t * 1.7) * 0.02, -ladd * 0.18);
       q.kropp.rotation.set(-ladd * 0.1, 0, Math.sin(t * 23) * 0.012 * ladd + (far ? 0.08 : 0));
       q.ben.forEach((n, i) => stallben(n, q.kropp, n.hoft[0] * 1.05, hel ? Math.max(0, Math.sin(b * 4 + i * 1.6)) * 0.3 : Math.max(0, Math.sin(t * 9 + i * 2)) * 0.12 * glad, n.hoft[2], 0, 0.3));
       // Svansen: roten sitter i baken, och klubban ligger på sin cirkel. I farten släpar mitten efter.
-      const rot = snurr - P / 2, bx = cx - Math.sin(rot) * 1.7, bz = cz - Math.cos(rot) * 1.7, kort = 1 - ladd * 0.1, tx = cx + Math.cos(v) * N.langd * kort, tz = cz - Math.sin(v) * N.langd * kort, ty = blanda(0.42, 1.5, mjuk(ladd)) * (far ? 1.3 : 1) + glad * Math.abs(Math.sin(t * 5)) * 0.3, slap = far ? 0.55 : -0.25 * ladd;
+      const rot = snurr - P / 2, bx = cx - Math.sin(rot) * 1.7, bz = cz - Math.cos(rot) * 1.7, kort = 1 - ladd * 0.1, tx = cx + Math.cos(v) * N.langd * kort, tz = cz - Math.sin(v) * N.langd * kort, ty = blanda(0.42, 1.5, mjuk(ladd)) * (1 + 0.3 * fart) + glad * Math.abs(Math.sin(t * 5)) * 0.3, slap = 0.55 * fart - 0.25 * ladd;
       const ut = v - slap;
       bage(svans, [bx, 1 + hopp, bz], [-Math.sin(rot) * 1.4, 0.05, -Math.cos(rot) * 1.4], [tx, ty, tz], [-Math.cos(v) * 1.3 + Math.sin(ut) * slap * 1.6, 0.1 + ladd * 0.3, Math.sin(v) * 1.3 + Math.cos(ut) * slap * 1.6], (u) => blanda(0.46, 0.17, mjuk(u)));
       q.klubba.position.set(tx, ty, tz);

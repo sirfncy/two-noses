@@ -46,7 +46,7 @@ export function hamstern({ vy, pensel, k, liten, stor }: Scen): Del {
   for (const r of [...snore, ...snodd]) vy.rot.add(r.g), vy.bitar.push({ g: r.g, z: -110, d: 12 });
   vy.grepp.set('froet', () => ({ p: handtag.position.toArray(), r: 0.22, ut: 0.3 }));
   const hall = new Tassplats(vy, 'klibb', DRAPLATS[0], 0, DRAPLATS[1], 'hall'), in_ = new Uppstig(vy.rot, 'skall'), a = new THREE.Vector3(), b = new THREE.Vector3();
-  let imun = 0, stracker = 0, tugg = 0, radd = 0, spring = 0, svans = 0, avslagen = +h.av;
+  let kvar = +(q.slagna < 2), imun = 0, stracker = 0, tugg = 0, radd = 0, spring = 0, svans = 0, avslagen = +h.av;
   return { rita(_, t, dt) {
     if (!nara(vy, -103, -124)) return void ((hall.g.visible = false), in_.rita(t, dt, null, false));
     const H = vy.v.hundar, haller = H[stor].fast === 'froet', v = h.vinkeln(false);
@@ -62,7 +62,10 @@ export function hamstern({ vy, pensel, k, liten, stor }: Scen): Del {
     // Fröet dinglar framför nosen. När den har fått tag i det är snöret tomt en stund.
     svans += dt * (2 + 3 * h.fro);
     const fy = 0.82 + h.fro * 0.62;
-    fro.visible = h.tuggar <= 0 && q.slagna < 2;
+    // Det äts upp i ett par tuggor, och ett nytt växer fram.
+    kvar = mot(kvar, +(h.tuggar <= 0 && q.slagna < 2), 14, dt);
+    fro.visible = kvar > 0.03;
+    fro.scale.setScalar(Math.max(0.01, kvar));
     fro.position.set(SPETS[0] - 0.16 * h.fro * h.nara + sin(svans) * 0.05 * h.fro, fy, SPETS[2] - 0.05);
     fro.rotation.z = P + sin(svans * 1.3) * 0.16 * h.fro;
     // Hon tar handtaget i munnen och backar, och då följer snöret med.

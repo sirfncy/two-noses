@@ -149,9 +149,9 @@ export class Svansklubban extends Del {
     this.kropp.form.setTranslation({ x: sten.x, y: sten.y, z: sten.z });
   }
   private laddar() {
-    // Svansen dras bakåt. Den som har missat flera gånger får vänta in vännens hopp.
+    // Svansen spänns bakåt i bilden. Den som har missat flera gånger får vänta in vännens hopp.
     const h = this.v.hundar[this.stor], [vinkel, avst] = this.runtom(h), nara = avst < N.langd + N.nar && Math.abs(vinkel) < 0.5 && this.f > 0.9;
-    this.vinkel = -N.vilar - 0.5 * mjuk(klam(this.tid / this.laddtid, 0, 1));
+    this.vinkel = -N.vilar;
     if (this.tid < this.laddtid) return;
     if (this.lugnet.hjalper && nara && h.paMarken && this.tid < this.laddtid + N.vantar) return;
     this.lage = 'svingar';
