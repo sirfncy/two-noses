@@ -242,7 +242,7 @@ test('blommorna på rankan öppnas av den som håller i den, utan skall', async 
   const v = await skapa(vidSkal(2, ['droppe', 'snigel'])), rot = tradgarden.rotter[0], pa = tradgarden.blommor.filter((b) => b.rot === rot.id).map((b) => v.blomma(b.id));
   v.auto[0] = v.auto[1] = false;
   stall(v, 0, 0.3, -77);
-  stall(v, 1, rot.x, rot.z + 1);
+  stall(v, 1, rot.x - 0.4, rot.z);
   const steg = (e: Partial<Styrning>, k: Partial<Styrning>, s: number) => { for (let n = 0; n < s * 60; n++) v.steg([{ ...STILLA, ...(n ? {} : e) }, { ...STILLA, ...k }]); };
   const oppna = () => pa.map((q) => q.kvar > 0);
   // Varken ett skall eller ett kort tryck räcker.
@@ -253,6 +253,9 @@ test('blommorna på rankan öppnas av den som håller i den, utan skall', async 
   steg({}, { hallerFormaga: true }, 3);
   expect(oppna()).toEqual([true, true, true]);
   expect(pa.every((q) => q.haller)).toBe(true);
+  // Rankan tas i munnen, med nosen mot ormbunken där den växer.
+  expect([v.hundar[1].fast, v.hundar[1].mun]).toEqual(['rot', true]);
+  expect(Math.sin(v.hundar[1].vinkel)).toBeGreaterThan(0.95);
   steg({}, {}, 1.2);
   expect(oppna(), 'släppt').toEqual([false, false, false]);
   // De har färgen på den som öppnar dem.

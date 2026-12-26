@@ -37,6 +37,7 @@ import { jattesnigeln } from './snigel';
 import { mur } from './stenmur';
 import { puttsak } from './stenvy';
 import type { Grepp } from './svans';
+import { Tamp } from './tamp';
 import { grasmattan, tradgardsmark } from './tradgard';
 import { vallningen } from './vallvy';
 import { spridaren } from './spridarvy';
@@ -370,14 +371,16 @@ gl_FragColor=vec4(f,1.);
         g.position.x = b.x + q.dx;
       });
     }
-    // Rankan som håller ihop några blommor. Ormbunken med det gula bäret på land är änden som svansen håller i.
+    // Rankan som håller ihop några blommor. Ormbunken med det gula bäret på land är där den växer.
     for (const r of this.v.bana.rotter) {
       const med = this.v.blommor.filter((q) => q.b.rot === r.id), R = 0.45;
       const snurra: [number, number, number][] = [[0, 0, 0], [-0.06, 0.5, 0], [-0.03, 0.95, 0], ...Array.from({ length: 16 }, (_, i): [number, number, number] => { const a = (i / 15) * 7.4, q = R * (1 - i / 21); return [R - Math.cos(a) * q, 1.25 + Math.sin(a) * q, 0]; })];
-      const g = this.lagg(sak(ihop([ror(snurra, 0.11, '#4f9f3c', 60), pa(boll(0.29, BARN, 16), R + 0.02, 1.24, 0.12), pa(boll(0.07, '#fff0b8', 8), R - 0.08, 1.36, 0.35), ...[0, 1, 2].map((i) => pa(storblad(0.9, 0.5, BUSK[i]), 0, -0.02, 0, [0, i * 2.1 + 0.6, 0]))]), 0.045), r.x, 0, r.z);
+      // Tas den med munnen står ormbunken där rankan går ner i jorden, och den lösa änden ligger på marken bredvid.
+      const [fx, fz] = r.mun ?? [r.x, r.z], tamp = r.mun ? new Tamp(this, 'klibb', [r.x, 0, r.z]) : null, fast = new THREE.Vector3();
+      const g = this.lagg(sak(ihop([ror(snurra, 0.11, '#4f9f3c', 60), pa(boll(0.29, BARN, 16), R + 0.02, 1.24, 0.12), pa(boll(0.07, '#fff0b8', 8), R - 0.08, 1.36, 0.35), ...[0, 1, 2].map((i) => pa(storblad(0.9, 0.5, BUSK[i]), 0, -0.02, 0, [0, i * 2.1 + 0.6, 0]))]), 0.045), fx, 0, fz);
       const krets = this.ring(1.05, 'klibb', 'hall', r.x, 0.06, r.z);
       this.rotvy.set(r.id, g);
-      const vag: [number, number, number][] = [[r.x, 0.06, r.z], [r.x + 0.7, 0.08, r.z - 0.9]];
+      const vag: [number, number, number][] = [[fx, 0.06, fz], [fx + 0.7, 0.08, fz - 0.9]];
       med.forEach(({ b: q }, i) => {
         const fore = i ? med[i - 1].b : { x: vag[1][0], z: vag[1][2] };
         vag.push([(q.x + fore.x) / 2, i ? -0.75 : 0.02, (q.z + fore.z) / 2], [q.x, -0.3, q.z]);
@@ -388,9 +391,10 @@ gl_FragColor=vec4(f,1.);
       this.uppdatera.push((t, dt) => {
         const haller = this.v.hundar.find((h) => h.fast === r.id), lust = this.lockar(r.x, r.z, INST.forma.radie, (k) => k.formaga === 'klibb');
         // Den böjer sig mot den som drar, och gungar när rätt hund är nära.
-        const mal = haller ? klam((r.x - haller.x) * 0.2, 0.32) : lust ? Math.sin(t * 4) * 0.09 : 0;
+        const mal = haller ? klam((fx - haller.x) * 0.2, 0.32) : lust ? Math.sin(t * 4) * 0.09 : 0;
         g.rotation.z += (mal - g.rotation.z) * Math.min(1, dt * 9);
         ranka.position.y = haller ? Math.sin(t * 16) * 0.012 : 0;
+        tamp?.rita(t, dt, fast.set(-0.03, 0.62, 0).applyEuler(g.rotation).add(g.position), haller ? this.v.hundar.indexOf(haller) : null);
         krets.rita(t, dt, { visa: true, nara: lust, haller: !!haller });
       });
     }

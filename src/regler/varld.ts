@@ -675,7 +675,7 @@ export class Varld {
 
   /** Det som går att hålla fast just nu: det närmaste inom räckhåll. */
   private fastbart(h: HundLage) {
-    const val = [...this.bana.rotter.map((r) => ({ id: r.id, d: Math.hypot(r.x - h.x, r.z - h.z) })), ...this.blommor.filter((q) => q.b.tulpan).map(({ b }) => ({ id: b.id, d: Math.hypot(b.x - h.x, b.z - h.z) - b.r })), ...this.vallningar.filter((q) => !q.klar).map(({ v: { rep } }) => ({ id: rep.id, d: Math.hypot(rep.x - h.x, rep.z - h.z) })), ...(this.egna.grepp?.() ?? []).map((q) => ({ id: q.id, d: Math.hypot(q.x - h.x, q.z - h.z) - (q.r ?? 0) }))];
+    const val = [...this.bana.rotter.map((r) => ({ id: r.id, d: Math.hypot(r.x - h.x, r.z - h.z) - (r.r ?? 0) })), ...this.blommor.filter((q) => q.b.tulpan).map(({ b }) => ({ id: b.id, d: Math.hypot(b.x - h.x, b.z - h.z) - b.r })), ...this.vallningar.filter((q) => !q.klar).map(({ v: { rep } }) => ({ id: rep.id, d: Math.hypot(rep.x - h.x, rep.z - h.z) })), ...(this.egna.grepp?.() ?? []).map((q) => ({ id: q.id, d: Math.hypot(q.x - h.x, q.z - h.z) - (q.r ?? 0) }))];
     // Den som redan håller i något släpper inte för att något annat råkar vara närmare.
     const nara = val.filter((q) => q.d < F.radie).sort((a, b) => a.d - b.d);
     return (nara.find((q) => q.id === h.fast) ?? nara[0])?.id ?? '';

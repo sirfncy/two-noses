@@ -121,7 +121,8 @@ const moment: Moment[] = [
       skall: (v: Varld): Mal | null => {
         const q = appeltradet(v), [nasta] = q.iLuften;
         if (q.klar) return { x: 2.6, z: -215.2, nara: 0.6 };
-        if (q.bar === null) return { x: q.korg.x, z: q.korg.z + 1, gor: 'skall', nara: 0.45 };
+        // Från sidan, så att man ser hur den hugger tag i korgen.
+        if (q.bar === null) return { x: q.korg.x + 1, z: q.korg.z + 0.1, gor: 'skall', nara: 0.4 };
         if (q.full) return { x: TRAGET.x - 0.6, z: TRAGET.z + 1.4, gor: 'skall', nara: 0.5 };
         return nasta ? { x: nasta.x, z: nasta.z, nara: 0.25 } : { x: TRADET.x + 0.6, z: TRADET.z + 3, nara: 0.4 };
       },

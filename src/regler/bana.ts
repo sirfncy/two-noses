@@ -62,7 +62,8 @@ export interface Blomma {
 }
 /** En 'kropp' är något som ritas på annat håll, till exempel en trädstam vid kanten. Här får den sin kropp, så att ingen kan stå inne i den. */
 export interface Rund { typ: 'silo' | 'sten' | 'bok' | 'kon' | 'kropp'; x: number; z: number; r: number; h: number }
-export interface Rot { id: string; x: number; z: number }
+/** Något att hålla fast i. `r` är hur mycket längre bort än vanligt det går att nå. Med `mun` är x och z repets lösa ände, som tas i munnen, och `mun` är dit det går. */
+export interface Rot { id: string; x: number; z: number; r?: number; mun?: readonly [number, number] }
 export interface Tung {
   id: string;
   x: number;
