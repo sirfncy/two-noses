@@ -215,7 +215,7 @@ export class Klibbet implements Tillagg {
     return [...this.d.polar.map((q): [number, number, number] => [q.x, q.z, q.r]), ...this.d.tunnor.map((q): [number, number, number] => [q.x, q.z, q.r])];
   }
   glider(): Glid[] {
-    return [...this.flackar.map((q): Glid => [q, ['z']]), ...this.hund.map((q): Glid => [q, q.fast ? ['z', 'dx', 'dy', 'dz', 'drag'] : []])];
+    return [...this.flackar.map((q): Glid => [q, ['z']]), ...this.hund.filter((q) => q.fast).map((q): Glid => [q, ['z', 'dx', 'dy', 'dz', 'drag']])];
   }
   losta() {
     return this.klar ? ['klibbet'] : [];

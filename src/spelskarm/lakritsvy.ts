@@ -51,10 +51,10 @@ export function lakritsvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
   const mork = new THREE.Color(TON.lakrits), rand = new THREE.Color('#e63f52'), farg = (_i: number, j: number) => (j % 4 === 0 ? rand : mork);
   const ANG = new THREE.Color(GUL), SLACKT = new THREE.Color('#8d72a8'), GRON = new THREE.Color('#7fe08a');
   const snoren = steg.map((g, n) => {
-    const allt = vitt(vy, g.z + 1, 10), band = new Slang(N, 8, farg, 0.03), [ax, az] = L.anden(n), tamp = new Tamp(vy, 'klibb', [ax, T, az], 0.085, [mork, rand]);
+    const allt = vitt(vy, g.z + 1, 10), band = new Slang(N, 8, farg, 0.03), [ax, az] = L.anden(n), tamp = new Tamp(vy, 'klibb', [ax, T, az], 0.085, [TON.lakrits, '#e63f52']);
     allt.add(band.g);
     const krets = vy.ring(0.85, 'klibb', 'hall', ax, T + 0.06, az);
-    hoppain(vy, 'skall', T, g.z, `ogla${n}`, () => { const [x, , z] = L.ogla(n); return L.snoren[n].vem === null && L.ute[n] < 1 && !L.flykt && Math.abs(v.hundar[L.E].y - T) < 1 && v.hundar[L.E].z > g.mur && v.hundar[L.E].z < g.z + 14 ? [x - 0.8, z + 0.9] : null; }, 6);
+    hoppain(vy, 'skall', T, g.z, `ogla${n}`, () => { const [x, , z] = L.ogla(n); return (n === 0 || L.loss[n - 1]) && L.snoren[n].vem === null && L.ute[n] < 1 && !L.flykt && Math.abs(v.hundar[L.E].y - T) < 1 && v.hundar[L.E].z > g.mur && v.hundar[L.E].z < g.z + 14 ? [x - 0.8, z + 0.9] : null; }, 6);
     // Snöret till grinden: från grindens överkant upp över den ena stolpen och ner till knuten vid kilen.
     const bakom = vitt(vy, g.mur - 1, 8), lina = new Slang(M, 7, (i) => (i % 3 ? new THREE.Color('#fff3dc') : new THREE.Color(BLA)), 0.026), knut = sak(knutform(), 0.03);
     bakom.add(lina.g, knut);

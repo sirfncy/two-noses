@@ -94,6 +94,6 @@ export const havsregler = (plan: Havsplan, ubat?: Ubatsplan & { z: number }): Eg
   pussel: [
     ...(plan.drake ? [{ id: 'draken', z: plan.drake.strommar.at(-1)!.sten.z }] : []),
     ...(plan.propp ? [{ id: 'proppen', z: plan.propp.z }] : []), ...(plan.ankare ? [{ id: 'ankaret', z: plan.ankare.z }] : []), ...(plan.bat ? [{ id: 'baten', z: plan.bat.z }] : []),
-    ...plan.snackor.map((q) => ({ id: q.id, z: q.z })), ...(plan.blas ? [{ id: 'uppblast', z: plan.blas.svamp.z }] : []), ...(plan.krabba ? [{ id: 'krabban', z: plan.krabba.z }] : []), ...(plan.fors ? [{ id: 'strommen', z: plan.fors.z1 }] : []), ...(plan.rocka ? [{ id: 'rockan', z: plan.rocka.z - plan.rocka.langd }] : []), ...(plan.haj ? [{ id: 'hajen', z: plan.haj.springa.z }] : []), ...(ubat ? [{ id: 'ubaten', z: ubat.z }] : []),
+    ...plan.snackor.map((q) => ({ id: q.id, z: q.z })), ...(plan.port ? [{ id: 'porten', z: plan.port.z }] : []), ...(plan.blas ? [{ id: 'uppblast', z: plan.blas.svamp.z }] : []), ...(plan.krabba ? [{ id: 'krabban', z: plan.krabba.z }] : []), ...(plan.fors ? [{ id: 'strommen', z: plan.fors.z1 }] : []), ...(plan.rocka ? [{ id: 'rockan', z: plan.rocka.z - plan.rocka.langd }] : []), ...(plan.haj ? [{ id: 'hajen', z: plan.haj.springa.z }] : []), ...(ubat ? [{ id: 'ubaten', z: ubat.z }] : []),
   ],
 });

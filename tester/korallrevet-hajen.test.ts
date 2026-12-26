@@ -226,9 +226,9 @@ test('springan blir snällare för varje gång någon blir tagen, tills den går
   expect(await klarar(7, 0.6)).toBe(true);
 });
 
-test('vid den första dungen gör hajen en fint, men inte mot den som redan har blivit sedd två gånger', async () => {
+test('vid den första dungen nosar hajen bara en gång', async () => {
   const nosar = async (sedda: number) => { const v = await vidRavinen(), H = haj(v); H.sedda = sedda; (H as unknown as { borjaRond(r: unknown): void; ronder(n: number): unknown }).borjaRond((H as unknown as { ronder(n: number): unknown }).ronder(0)); vidare(v, 40, () => H.forbi(0)); return [typer(v).filter((t) => t === 'hav:nosar').length, H.sedda - sedda]; };
-  expect(await nosar(0)).toEqual([2, 0]);
+  expect(await nosar(0)).toEqual([1, 0]);
   expect(await nosar(2)).toEqual([1, 0]);
 });
 

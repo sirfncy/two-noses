@@ -332,7 +332,7 @@ export class Fjallet implements Tillagg {
   }
   /** Guldbenet i isbiten går inte att ta förrän isen har smält. */
   vagg(i: 0 | 1, x: number, z: number) {
-    return this.ungen.vagg(i, x, z);
+    return this.ungen.vagg(i, x, z) || this.gondolen.vagg(x, z);
   }
   finns(vad: 'godis' | 'ben', nr: number) {
     if (vad === 'ben' && nr === 1) return this.isen.hitta('benbiten').f >= 1;

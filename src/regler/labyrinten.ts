@@ -1,6 +1,6 @@
 import { INST } from '../installningar';
 import type { Block, Mal } from './bana';
-import { bort, ga, klam, mjuk, uteMedLyktan, utanforMorkret, type H, type Ljuset, type LyktLage } from './skogsmorker';
+import { bort, ga, hjalpen, klam, mjuk, uteMedLyktan, utanforMorkret, type H, type Ljuset, type LyktLage } from './skogsmorker';
 import { till, Vagnat, type P2, type Sten } from './skogsvag';
 import type { Styrning } from './styrning';
 import type { Byggare, Kroppen } from './tillagg';
@@ -392,7 +392,7 @@ export class LabyrintLage {
     if (this.vantar(0) && nara(0) && h.z < d.rader[3]) return this.oppnar('port', 0, i);
     if (this.vantar(1) && nara(1) && h.z < d.gangar.a) return this.oppnar('stor1', 1, i);
     if (this.vantar(2) && nara(2) && h.z < d.gangar.a) {
-      p.stor2.kvar = L.oppen * (this.miss > 1 ? L.lugnare : 1);
+      p.stor2.kvar = L.oppen * (1 + (L.lugnare - 1) * hjalpen(this.miss));
       this.hann = false;
       this.bygg.framsteg();
       return hand('skog:klocka', 2);
@@ -434,7 +434,7 @@ export class LabyrintLage {
     if (p.port.vaken && !this.delat) this.paSkivan();
     if (this.skiva.varv === 2 && !this.delat && this.skiva.vrider < 0) this.delar();
     if (this.delat) {
-      // Hann den stora inte igenom medan porten var öppen? Efter två gånger står den öppen längre.
+      // Hann den stora inte igenom medan porten var öppen? Efter två gånger står den öppen längre, och sedan ännu lite längre för varje gång.
       if (p.stor2.kvar > 0 && k.z < g.b - 0.3) this.hann = true;
       // Kom den stora tillbaka hit efter att den lilla gått vidare finns det ingen kvar som når blomman. Då står porten öppen.
       if (!p.stor2.kvar && k.z > g.b && v.hundar[this.sk].z < g.b - 0.6) p.stor2.kvar = Infinity;

@@ -1,7 +1,7 @@
 import { INST } from '../installningar';
 import type { Block, Mal } from './bana';
 import { StamLage, vridTill, type P3, type Stam } from './klattring';
-import { bort, ga, klam, mjuk, uteMedLyktan, utanforMorkret, type H, type Ljuset } from './skogsmorker';
+import { bort, ga, hjalpen, klam, mjuk, uteMedLyktan, utanforMorkret, type H, type Ljuset } from './skogsmorker';
 import type { P2, Vagnat } from './skogsvag';
 import type { Styrning } from './styrning';
 import type { Byggare, Kroppen } from './tillagg';
@@ -81,6 +81,8 @@ export class TradLage {
   hogst = -1;
   /** Står den stora i klykan? */
   uppe = false;
+  /** Så många gånger den lilla har missat hyllan i vinden. Efter två gånger svävar den längre, och luften drar den mer mot hyllan. */
+  missar = 0;
   /** Hur högt upp i hjärtknoppen lyktan är, och sekunder sedan knoppen gäspade. */
   lyft = 0;
   gasp = 9;
@@ -218,7 +220,7 @@ export class TradLage {
   }
   /** Uppåt i en mjuk båge. Överst svävar den en stund, så att det går att styra in över hyllan. */
   private iVinden(h: HundLage, i: H, s: Styrning, q: { t: number; fran: number }) {
-    const { d } = this, hylla = d.hyllor[d.flykt[1]], topp = hylla.y + T.over, upp = klam(q.t / T.flyger), ner = Math.max(0, q.t - T.flyger - T.svavar), y = q.fran + (topp - q.fran) * mjuk(0.5 + upp / 2) * 2 - (topp - q.fran) - ner * T.sjunker, x = klam(h.x + (Math.abs(s.x) > 0.2 ? s.x * T.sidled : klam((hylla.x - h.x) * 3, -1, 1) * T.drar) * DT, -d.inne.b + 0.4, d.inne.b - 0.4);
+    const { d } = this, hylla = d.hyllor[d.flykt[1]], topp = hylla.y + T.over, upp = klam(q.t / T.flyger), lugn = hjalpen(this.missar), ner = Math.max(0, q.t - T.flyger - T.svavar * (1 + 0.6 * lugn)), y = q.fran + (topp - q.fran) * mjuk(0.5 + upp / 2) * 2 - (topp - q.fran) - ner * T.sjunker, in_ = klam((hylla.x - h.x) * 3, -1, 1) * T.drar, x = klam(h.x + (Math.abs(s.x) > 0.2 ? s.x * T.sidled + in_ * lugn : in_ * (1 + lugn)) * DT, -d.inne.b + 0.4, d.inne.b - 0.4);
     q.t += DT;
     const pa = ner > 0 && y <= hylla.y && Math.abs(x - hylla.x) < hylla.b / 2 + 0.2;
     Object.assign(h, { vx: (x - h.x) / DT, x, y: pa ? hylla.y : y, z: h.z + (d.inne.z - h.z) * 0.08, vz: 0, vy: 0, paMarken: pa, knuffar: false, fast: '', snurr: pa ? 0 : Math.sin(Math.min(1, upp) * Math.PI) * 0.5 * Math.sin(q.t * 7) });
@@ -228,6 +230,7 @@ export class TradLage {
     this.flyger = null;
     this.bygg.lyft(i);
     if (pa) this.bygg.framsteg(), this.bygg.hand('skog:mjukt', h.x, h.y, h.z, i);
+    else this.missar++;
     return true;
   }
   /** Eldflugorna fångar den som ramlar och sätter tillbaka den på sin hylla. */

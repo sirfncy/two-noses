@@ -77,6 +77,8 @@ export class Degmaskinen implements Tillagg {
   antal = 0;
   /** Hur mycket magen har krympt, 0–1. */
   krympt = 0;
+  /** Hur många gånger en arm har lossnat innan den stora hann ta tag. */
+  missar = 0;
   /** Huven över startknappen: 0 är stängd och 1 uppfälld. Den stora håller upp den medan den lilla skäller. */
   huv = 0;
   readonly armar: ArmLage[];
@@ -172,8 +174,9 @@ export class Degmaskinen implements Tillagg {
       if (q.stelnar >= 1) {
         this.lage(q, 'fast', 'fabrik:fast');
         this.rum.bygg.framsteg();
-      } else if (q.t > F.kladd && !holls) {
+      } else if (q.t > F.kladd + Math.min(INST.fabrik.mest, this.missar) * F.latt && !holls) {
         q.steg = 0;
+        this.missar++;
         this.lage(q, 'vajar', 'fabrik:lossnar');
       }
     } else if (q.lage === 'lyfter') mot(a.x + Math.sin(t * 2.3) * 0.5, (q.steg ? 3 : 3.9) + Math.sin(t * 3.1) * 0.2, a.z + 0.3, 4.5);

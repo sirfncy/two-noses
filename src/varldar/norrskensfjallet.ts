@@ -461,7 +461,8 @@ function vidHalsduken(v: Varld, i: 0 | 1): Mal | null {
 function tillGondolen(v: Varld, i: 0 | 1): Mal | null {
   const { gondolen: g } = f(v), [x, , z] = FJALL.gondol.fran, h = v.hundar[i], sida = i === v.med('skall') ? 0.7 : -0.5;
   if (g.lage !== 'vantar' || g.iKorgen(i)) return null;
-  return h.z > z + 6.5 ? { x: x + sida, z: z + 5.6, nara: 0.5 } : { x: x + sida * 0.6, z: z + 1.2, nara: 0.2 };
+  // Den som står vid kanten bredvid gondolen går inåt först, annars leder den raka vägen ut över stupet.
+  return h.z > z + 6.5 || Math.abs(h.x - x) > 3 ? { x: x + sida, z: z + 5.6, nara: 0.5 } : { x: x + sida * 0.6, z: z + 1.2, nara: 0.2 };
 }
 function tillLiften(v: Varld, i: 0 | 1): Mal | null {
   return v.hundar[i].ombord ? null : f(v).lift.mal(i);

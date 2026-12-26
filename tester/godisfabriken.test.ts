@@ -171,7 +171,7 @@ test('muggarna går upp bara när vännen skäller, men för alltid när båda h
   }
 });
 test('klon bär vännen över gapet, och släpper man den där studsar den tillbaka', async () => {
-  const { v, f } = await vid(1), h = v.hundar[K];
+  const { v, f } = await vid(1, 'lak1', 'lak2'), h = v.hundar[K];
   stall(v, E, ...f.klo.dorr, 3);
   stall(v, K, 0.6, -142.6, 3);
   kor(v, 1.6, (n) => [n % 30 ? STILLA : SKALL, STILLA]);
@@ -432,7 +432,7 @@ test('allt godis går att nå: det ligger på golv, band och grädde, eller i v�
   expect(iLuften.length).toBe(18);
   const r = await spela({ sparat: skal(2), till: (w) => w.hundar.every((h) => h.z < -392) });
   expect(iLuften.filter((i) => bana.godis[i].scen === 2 && !r.v.godis.has(i))).toEqual([]);
-  const klo = await vid(1), kl = klo.f.klo;
+  const klo = await vid(1, 'lak1', 'lak2'), kl = klo.f.klo;
   for (const i of iLuften.filter((k) => bana.godis[k].scen === 1 && bana.godis[k].z !== data.ballong.z)) {
     const g = bana.godis[i];
     Object.assign(kl.kula, { inne: true, nr: g.z > -153 ? 0 : 1 });
@@ -523,15 +523,23 @@ test('datorns hund håller inte i snodden när vännen ska sätta sig i skeden',
   expect({ tid: tid < 9, over: v.hundar[E].z < -390, vem: f.snodden.vem }).toEqual({ tid: true, over: true, vem: null });
 });
 test('ingen kan ta sig vidare så att vännen blir kvar', async () => {
-  // Den lilla kan inte sätta sig i klons kula förrän båda är uppe, och korgen behövs inte efter det.
+  // Den lilla kan inte sätta sig i klons kula förrän båda är uppe och grindarna är öppna, och korgen behövs inte efter det.
   const a = await vid(0, ...FRAMME);
   stall(a.v, E, ...a.f.klo.dorr, 3);
   stall(a.v, K, 0, -95);
   kor(a.v, 1, (n) => [n % 30 ? STILLA : SKALL, STILLA]);
   expect({ oppen: a.f.klo.oppen, ombord: a.v.hundar[E].ombord }).toEqual({ oppen: false, ombord: '' });
-  stall(a.v, K, 2, -107, 3);
-  kor(a.v, 3, (n) => [n % 30 ? STILLA : SKALL, STILLA], () => a.v.hundar[E].ombord === 'klon');
-  expect({ klar: a.f.skopor.klar, ombord: a.v.hundar[E].ombord }).toEqual({ klar: true, ombord: 'klon' });
+  // Uppe räcker inte heller: står den stora kvar bakom murarna är det lika låst.
+  const c = await vid(0, ...FRAMME, 'skopor', 'lak1');
+  stall(c.v, E, ...c.f.klo.dorr, 3);
+  stall(c.v, K, 2, -107, 3);
+  kor(c.v, 1, (n) => [n % 30 ? STILLA : SKALL, STILLA]);
+  expect(c.v.hundar[E].ombord).toBe('');
+  const d = await vid(0, ...FRAMME, 'skopor', 'lak1', 'lak2');
+  stall(d.v, E, ...d.f.klo.dorr, 3);
+  stall(d.v, K, 2, -107, 3);
+  kor(d.v, 3, (n) => [n % 30 ? STILLA : SKALL, STILLA], () => d.v.hundar[E].ombord === 'klon');
+  expect(d.v.hundar[E].ombord).toBe('klon');
   const b = await vid(0, ...FRAMME, 'skopor');
   stall(b.v, E, 6.6, -97.6);
   kor(b.v, 1, (n) => [n % 30 ? STILLA : SKALL, STILLA]);
@@ -588,4 +596,15 @@ test('varje händelse i fabriken låter, och alla inspelningar som behövs finns
   expect(laten.flatMap((q) => (q.in ?? []).map(([n]) => n)).filter((n) => !namn.has(n))).toEqual([]);
   // Saknas en inspelning ska något annat låta i stället.
   expect(laten.filter((q) => !q.ton && !q.annars).length).toBe(0);
+});
+test('datorns hundar går förbi degmaskinen utan att fastna mellan benet och magen', async () => {
+  // Förut siktade den på springan mellan dem, där ingen får plats, och blev stående.
+  const forst = bana.skalar.findIndex((s) => s.z < -440);
+  for (const i of [E, K] as const) for (const x of [-6, -4.1, 4.1, 6]) {
+    const { v } = await vid(forst);
+    stall(v, i, x, -434);
+    stall(v, i ? E : K, 0, -452);
+    kor(v, 4, dator(v), () => v.hundar[i].z < -446);
+    expect({ i, x, forbi: v.hundar[i].z < -446 }).toEqual({ i, x, forbi: true });
+  }
 });

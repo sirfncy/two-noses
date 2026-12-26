@@ -117,6 +117,8 @@ export class Vrakvy {
   private hangmatta: Flock;
   private krona: THREE.Group;
   private skrammel = 0;
+  /** Hur mycket dörren till kaptenens hytt står på glänt medan bläckfisken håller i den. */
+  glant = 0;
   private sving: { v: number; fart: number }[] = Array.from({ length: 7 }, () => ({ v: 0, fart: 0 }));
 
   constructor(rot: THREE.Object3D, private u: Ubat) {
@@ -162,7 +164,7 @@ export class Vrakvy {
     this.skrammel = Math.max(0, this.skrammel - dt);
     // Det som hänger i taket pekar neråt vart än vraket lutar, med lite eftersläng.
     this.sving.forEach((s, i) => { const h = Math.min(dt, 0.04); s.fart += ((-u.rull - s.v) * (20 + i * 3) - s.fart * 1.3) * h; s.v += s.fart * h; });
-    const dorr = [u.luckor[0], u.luckor[2]].map((q) => mjuk(q.oppen));
+    const dorr = [mjuk(u.luckor[0].oppen), Math.max(this.glant, mjuk(u.luckor[2].oppen))];
     dorr.forEach((v, i) => { const l = LUCKOR[i * 2], sv = v * 1.62 + Math.sin(v * P) * 0.12; o.position.set(l.u, l.v, BAK + 1); o.rotation.set(0, i ? -sv : sv, 0); o.scale.setScalar(1); o.updateMatrix(); this.dorrar.m.setMatrixAt(i, o.matrix); });
     this.dorrar.klar();
     // Takluckan slår upp. Vänstra halvan lägger sig platt på däcket, för ubåten ska över den. Den högra lutar sig mot skrovet.

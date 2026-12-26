@@ -825,6 +825,14 @@ export class Varld {
         if (val === 'stanna') h.vx = h.vz = sx = sz = 0;
       }
     }
+    // Datorns hund som ramlar utan att ha hoppat, till exempel när vännen den stod på hoppar vidare, har inget att landa på framför sig. Bär det ut över vattnet faller den rakt ner i stället.
+    if (this.auto[i] && !h.paMarken && !q.mal && h.vy <= 0 && langd > 0.2) {
+      const under = this.stralNer(i, h.x, h.z, h.y + 0.3);
+      if (under !== null && under > -0.5) {
+        const d = (R.fart * (h.vy + Math.sqrt(Math.max(0, h.vy * h.vy + 2 * g * (h.y - under))))) / g + 0.1;
+        if ((this.stralNer(i, h.x + (sx / langd) * d, h.z + (sz / langd) * d, h.y + 0.3) ?? -99) < -0.5) sx = sz = 0;
+      }
+    }
     const l2 = Math.hypot(sx, sz);
     const k = l2 > 1 ? 1 / l2 : 1;
     const snabb = R.fart * (this.krafter[i]?.fart ?? 1);
