@@ -209,7 +209,10 @@ grop+=vec3(.95,.86,.5)*smoothstep(.9,.97,n3(vec3(vQ.x*2.9,1.+tid*.12,vQ.z*2.9)))
 yta=mix(yta,grop,smoothstep(.0,.06,vMan.x)*smoothstep(.0,.08,vMan.y));
 }
 yta=mix(yta,${glsl('#34305a')},(1.-smoothstep(.035,.07,abs(vMan.x-.05)))*.85);
-diffuseColor.rgb=yta;`, { huvud: 'varying vec2 vMan;\n', horn: ['attribute vec2 man;varying vec2 vMan;\n', 'vMan=man;'] });
+diffuseColor.rgb=yta;
+// Ljuset delas i tre toner. På en jämn sluttning blir gränsen mellan två av dem en rak linje, därför följer den penseldragen.
+vec3 vMjuk=vNormal+(viewMatrix*vec4((drag-.5)*.34,0.,0.,0.)).xyz;
+#define vNormal vMjuk`, { huvud: 'varying vec2 vMan;\n', horn: ['attribute vec2 man;varying vec2 vMan;\n', 'vMan=man;'] });
 /** Alltid samma små skillnader mellan sakerna. */
 export const olika = (n: number, k: number, fran: number, till: number) => fran + slump(n, k) * (till - fran);
 export { cos, klam, mellan, mjuk };

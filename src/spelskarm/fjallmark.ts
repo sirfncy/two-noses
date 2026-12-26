@@ -82,7 +82,9 @@ export class Marken {
           return kron ? (s > 0 ? mjukt(0, 6.5, u) * 3.1 - mjukt(5, 14, u) * 10 : mjukt(0, 3.6, u) * 1.3 - mjukt(2.4, 12, u) * 9) + mjukt(0.5, 3, u) * n * 1.5
             : mjukt(0, 7, u) * (2 + brus(z * 0.16, 9, s * 3) * 2.6) - mjukt(6.5, 15, u) * 7 + mjukt(0.6, 3, u) * n * 1.2;
         };
-        this.lagg({ rutor: [[-VIDD, VIDD, r[2], r[3]]], d: (x, z) => smaltupp(smaltupp(z - r[3] + kant(x), r[2] - z, 1), Math.abs(x) - 24.5 - brus(z * 0.24, 4, Math.sign(x)) * 5, 3), topp: (x, z) => q.topp + sidan(x, z), ut: 0.5, tjock: 1.2, rund: 0.6, kon: 0.22 });
+        // Där lavinen tar vid är backen plan. Snövallarna sjunker därför ner mot skarven, annars syns deras raka snittyta när kameran vänder sig om.
+        const skarven = (z: number) => (Math.abs(r[2] - BACKENS[0]) < 2 ? mjukt(r[2] + 0.4, r[2] + 7, z) : 1);
+        this.lagg({ rutor: [[-VIDD, VIDD, r[2], r[3]]], d: (x, z) => smaltupp(smaltupp(z - r[3] + kant(x), r[2] - z, 1), Math.abs(x) - 24.5 - brus(z * 0.24, 4, Math.sign(x)) * 5, 3), topp: (x, z) => q.topp + sidan(x, z) * skarven(z), ut: 0.5, tjock: 1.2, rund: 0.6, kon: 0.22 });
         continue;
       }
       const nyckel = Math.round(q.topp * 100);

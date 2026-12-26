@@ -40,7 +40,8 @@ export class Visare {
   private pil;
   private syns = 0;
   constructor(vem: Vem) {
-    this.pil = new THREE.Mesh(pilform(vem, 1.15), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthTest: false }));
+    // Genomskinlig i kön, annars målas isen, glaset och glansen över pilen: de ritas efter allt som är tätt.
+    this.pil = new THREE.Mesh(pilform(vem, 1.15), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthTest: false, transparent: true }));
     this.pil.renderOrder = 7;
     this.pil.rotation.x = Math.PI / 2 - 0.62;
     this.g.add(this.pil);
@@ -67,7 +68,7 @@ export class Vridpil {
     const FRAN = 1.25, TILL = 2.75, UDD = 0.3, B = 0.2, H = 0.52, N = 18, vid = (a: number, q: number): P2 => [Math.cos(a) * q, Math.sin(a) * q], bage = Array.from({ length: N }, (_, i) => FRAN + ((TILL - FRAN) * i) / (N - 1));
     const p: P2[] = [...bage.map((a) => vid(a, r + B)), vid(TILL, r + H), vid(TILL + UDD * (2.4 / r) * 1.15, r), vid(TILL, r - H), ...[...bage].reverse().map((a) => vid(a, r - B))];
     const platt = (e: number, z: number, f: string) => farga(new THREE.ShapeGeometry(new THREE.Shape((e ? vidga(p, e) : p).map(([x, y]) => new THREE.Vector2(x, y))), 1).translate(0, 0, z), f);
-    const m = new THREE.Mesh(ihop([platt(0.085, 0, '#fffaf0'), platt(0, 0.012, VEMFARG[vem])]), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthTest: false, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(ihop([platt(0.085, 0, '#fffaf0'), platt(0, 0.012, VEMFARG[vem])]), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthTest: false, transparent: true, side: THREE.DoubleSide }));
     m.renderOrder = 7;
     this.g.add(m);
     this.g.visible = false;

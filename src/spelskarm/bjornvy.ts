@@ -47,7 +47,7 @@ export class Bjornvy {
   private ringar;
   private knappar;
   private tassar: Golvtass[][];
-  private vidGondolen: Golvtass[];
+  private framme: Golvtass[];
   private ringSkall;
   private knappSkall = new Handlingsknapp('skall', 0.7, 60);
   private ringGren;
@@ -162,7 +162,7 @@ void main(){
     this.knappSkall.g.position.set(sx, y + 2.1, sz);
     vy.rot.add(this.knappSkall.g);
     this.ringGren = paSno(vy.ring(1, 'klibb', 'hall', d.gran.spets[0] + 0.72, y + 0.05, d.gran.spets[2] + 0.34));
-    this.vidGondolen = [new Golvtass(vy, 'skall', (rx0 + rx1) / 2 - 0.3, y + h, rb - 0.4, 1.15), new Golvtass(vy, 'klibb', d.stopp[0] - 0.4, y, d.stopp[1] - 1.1, 1.35)];
+    this.framme = [new Golvtass(vy, 'skall', d.stopp[0] + 2.2, y, d.stopp[1] - 1.1, 1.15), new Golvtass(vy, 'klibb', d.stopp[0] - 0.4, y, d.stopp[1] - 1.1, 1.35)];
 
     // Den som blåses i väg blir en snöboll, med nosen och tassarna utanför.
     const klumpig = nat((x, y_, z) => Math.hypot(x, y_, z) - 0.92 - 0.12 * brus(x * 2.2 + 3, y_ * 2.2, z * 2.2), [[-1.15, -1.15, -1.15], [1.15, 1.15, 1.15]], 0.15).toNonIndexed();
@@ -273,7 +273,7 @@ void main(){
       const o = v.hundar[n ? L : S], jagad = b.lage === 'reser' || b.lage === 'jagar' || b.forbi(), fri = b.lage === 'lockad' && b.lock && b.lock.i !== i;
       this.tassar[0][n].rita(t, dt, borjat && pa_(h) && (b.natt[i] ? b.natt[i] === 1 && !b.iSkydd(h, 0, i) && h.z > d.skydd[0][0][1] : b.vit[i] > 0.4) && !b.rullar[i]);
       this.tassar[1][n].rita(t, dt, borjat && !jagad && b.natt[i] === 1 && !!fri && pa_(o));
-      this.vidGondolen[n].rita(t, dt, borjat && jagad && !b.undan(i) && !v.hundar[i].bubbla);
+      this.framme[n].rita(t, dt, borjat && jagad && !b.undan(i) && !v.hundar[i].bubbla);
     });
     const locka = borjat && b.natt[L] === 1 && b.natt[S] === 1 && b.lage !== 'reser' && b.lage !== 'ryter' && !(b.lage === 'lockad' && b.lock && b.lock.kvar > 1.6), hos = b.iSkydd(liten, 0, L);
     this.ringSkall.rita(t, dt, { visa: locka, nara: hos });

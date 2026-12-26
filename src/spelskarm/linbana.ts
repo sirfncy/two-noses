@@ -237,10 +237,13 @@ export class Linbana {
   constructor(private mitt: P3, private stiger: number, private vand: boolean, private o: { langd: number; stang: number; avstand?: number; fram?: number; bak?: number }) {
     const { langd, stang, fram = 4, bak = 4 } = o, vag: THREE.Vector3[] = [];
     for (let s = -langd - KVART; s <= langd + KVART + 0.01; ) { vag.push(new V3(...slingan(s, stiger, vand).p)); s += Math.abs(s) < KVART + 9 ? 0.6 : 7; }
+    // Delas linan lika långt överallt blir bitarna runt klubban så långa att de skär in i kanten. Därför följer den punkterna, som ligger tätt där.
+    const kurva = new THREE.CatmullRomCurve3(vag);
+    kurva.getUtoTmapping = (u) => u;
     this.klubba = sak(klubban(), 0.05);
     this.klubba.add(sak(farga(new THREE.SphereGeometry(2.02, 26, 6, 0, 2 * P, 0, P / 2).scale(1, 0.17, 1).translate(0, 0.17, 0), (_x, y) => (y < 0.24 ? '#d5e4f8' : GODIS.sno)), 0.04));
     this.rad = new Raden(fram + bak + 2 * MOTE + 1);
-    this.g.add(this.klubba, this.rad.g, this.gondol.g, sak(ihop([farga(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(vag), vag.length * 2, 0.05, 5), GODIS.lakrits)]), 0.02), sak(ihop([polkaror([[0, -stang, 0], [0, -stang * 0.5, 0], [0, 0.42, 0]], 0.24, { steg: Math.round(stang * 3), varv: stang * 0.42, n: 12 }), pa(boll(0.36, '#fff3c0', 16), 0, 0.72, 0), pa(boll(0.37, GODIS.sno, 14), 0, 0.92, 0, [0, 0, 0], [1, 0.45, 1]), pa(ring(0.28, 0.07, GODIS.hallon), 0, 0.42, 0, [P / 2, 0, 0])]), 0.045));
+    this.g.add(this.klubba, this.rad.g, this.gondol.g, sak(ihop([farga(new THREE.TubeGeometry(kurva, vag.length * 2, 0.05, 5), GODIS.lakrits)]), 0.02), sak(ihop([polkaror([[0, -stang, 0], [0, -stang * 0.5, 0], [0, 0.42, 0]], 0.24, { steg: Math.round(stang * 3), varv: stang * 0.42, n: 12 }), pa(boll(0.36, '#fff3c0', 16), 0, 0.72, 0), pa(boll(0.37, GODIS.sno, 14), 0, 0.92, 0, [0, 0, 0], [1, 0.45, 1]), pa(ring(0.28, 0.07, GODIS.hallon), 0, 0.42, 0, [P / 2, 0, 0])]), 0.045));
     this.g.position.set(...mitt);
     this.satt();
   }

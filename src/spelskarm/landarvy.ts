@@ -264,6 +264,7 @@ diffuseColor.rgb=mix(mix(${glsl('#4b4866')},${glsl('#6c6990')},smoothstep(.4,.6,
 vec3 ljus=${glsl('#8af0d2')};diffuseColor.rgb=mix(diffuseColor.rgb,ljus,clamp(gang*1.2+lyser*.55,0.,1.));totalEmissiveRadiance+=ljus*(gang*.9+lyser*.35);`, { huvud: 'uniform float puls,lyser;\n', uniformer: { puls, lyser } }));
   vy.rot.add(kabel);
   // Vågorna ut från parabolen, satelliten och glansen runt jorden.
+  let sander = 0;
   const vagor = new Ljusringar(6, ['#2fa58c', '#8af0d2', '#f4fffb']), satellit = new THREE.Group(), glans = skenet('#8af0d2', 3.4, 0), glansu = (glans.material as THREE.ShaderMaterial).uniforms.styrka, jordglans = new Ljusringar(3, ['#2fa58c', '#8af0d2', '#f4fffb']);
   satellit.add(sak(satellitform(), 0.06), glans);
   satellit.scale.setScalar(1.35);
@@ -314,9 +315,11 @@ vec3 ljus=${glsl('#8af0d2')};diffuseColor.rgb=mix(diffuseColor.rgb,ljus,clamp(ga
     lyser.value = mot(lyser.value, vaken ? 0.75 : l.lampor / LAMPOR * 0.5, dt, 6);
     puls.value = lage === 'sover' ? -9 : klang ? lang * klam(l.ping / 0.8) : lang * (1 - ((t * 0.55) % 1.4));
     // Vågorna visar åt vilket håll den pekar. Ju fler lampor, desto tydligare.
-    if (lage === 'soker' && inuti || vaken) {
+    // När landaren är vaken har den fått svar, och då tonar de ut.
+    sander = mot(sander, lage === 'soker' && inuti ? 1 : 0, dt, vaken ? 0.7 : 9);
+    if (sander > 0.02) {
       ut.set(sin(trog) * cos(lut), sin(lut), -cos(trog) * cos(lut));
-      const tat = vaken ? 0.3 : klang ? 0.95 : 0.24 + l.lampor * 0.13;
+      const tat = sander * (vaken ? 0.5 : klang ? 0.95 : 0.24 + l.lampor * 0.13);
       for (let i = 0; i < 6; i++) { const f = (t * (klang ? 0.8 : 0.42) + i / 6) % 1; p.set(mx, TALLRIK.y, mz).addScaledVector(ut, 1.3 + f * 11); vagor.lagg(p, ut, 0.3 + f * 1.5, tat * (1 - f) * min(1, f * 9)); }
     }
     vagor.klart();

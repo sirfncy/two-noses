@@ -200,10 +200,10 @@ export class Gondolvy {
     // ---------- Så här gör man ----------
     this.ring = vy.ring(0.66, 'skall', 'klick', 0, 0, 0);
     Object.assign(vy.bitar.at(-1)!, { z: (d.fran[2] + d.till[2]) / 2, d: 20 });
-    const { ramp, stopp } = (vy.v.egna as Fjallet).bjornen.d;
+    const { ramp } = (vy.v.egna as Fjallet).bjornen.d;
     this.hopp = [new Handlingsknapp('skall', 0.7, 60), new Handlingsknapp('klibb', 0.74, 60)];
     this.hopp[0].g.position.set((ramp.x[0] + ramp.x[1]) / 2 - 0.2, golv + ramp.h + 1.9, ramp.z[1] - 0.6);
-    this.hopp[1].g.position.set(stopp[0] - 0.5, golv + 2.3, stopp[1] - 1.4);
+    this.hopp[1].g.position.set(d.fran[0] - 0.5, golv + 2.3, d.fran[2] + 2.6);
     vy.rot.add(this.skall.g, this.drag.g, ...this.hopp.map((k) => k.g), ...this.pilar.map((k) => k.g));
     vy.grepp.set('draglinan', () => ({ p: [this.hall.x, this.hall.y, this.hall.z], r: 0.05, ut: 0.25 }));
   }

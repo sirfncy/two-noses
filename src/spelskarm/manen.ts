@@ -321,6 +321,8 @@ function rita(vy: Varldsvy, bild: Bilden, t: number, dt: number) {
   snark(tid, q.lage === 'ligger' && !q.vaken ? klam(1.4 - hypot(q.x - v.hundar[0].x, q.z - v.hundar[0].z) / 24) : 0);
   m.spar.rita(bild, dt, (i) => { const h = v.hundar[i]; return h.paMarken && !h.ombord && !m.r.planet.pa[i] && m.r.hopp.pa[i] < 0 && h.y < (h.z < KLIPPAN.z && h.z > KLIPPAN.slut ? KLIPPAN.topp : 0) + 0.07; }, (i) => v.typer[i].storlek === 'stor', (i) => hypot(v.hundar[i].vx, v.hundar[i].vz));
   for (const f of m.efter) f(bild, t, dt);
+  // Över en spricka finns ingen mark att lägga ringen på, och då skulle den sväva i tomma luften.
+  bild.hundar.forEach((h, i) => { if (v.hundar[i].lutar === undefined && v.under(i as 0 | 1) === null) h.m.visible = false; });
   m.stoft.steg(dt);
   m.lampa.klart(dt);
   m.gnistor.klart(dt);
