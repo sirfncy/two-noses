@@ -297,3 +297,16 @@ test('blommorna och öglorna har kroppar, och varje händelse har ett ljud', () 
   expect(typer.length).toBeGreaterThan(12);
   expect(typer.filter((t) => !ljudkod.slice(0, ljudkod.indexOf('const MOLN')).includes(`'${t}': (`))).toEqual([]);
 });
+test('smiter någon ut medan häcken stängs bakom dem öppnar den sig igen, och stängs när alla är inne', async () => {
+  for (const i of [LITEN, STOR]) for (const lyktan of ['inne', 'ute']) {
+    const { v, lab } = await ny(), { bakom } = lab.hack, z = lyktan === 'inne' ? r0 - 1.9 : r0 + 1.6, star = [1.6, 0.5, z] as const;
+    Object.assign(lab.lykta, { lage: 'star', vack: true, tand: 1, x: 1.6, y: 0.5, z, star, fran: star, krok: -1 });
+    stall(v, i, 1, r0 + 1.3);
+    stall(v, i ? LITEN : STOR, 0.3, r0 - 2.4);
+    bakom.satt(1);
+    kor(v, 3);
+    expect({ i, lyktan, stangd: bakom.stangd }).toEqual({ i, lyktan, stangd: false });
+    const tid = tills(v, () => lab.port.port.vaken, 60, [new Kompis(i !== LITEN), new Kompis(i !== STOR)]);
+    expect({ i, lyktan, framme: lab.port.port.vaken, bakom: bakom.mal, snabbt: tid < 45 }).toEqual({ i, lyktan, framme: true, bakom: 1, snabbt: true });
+  }
+});
