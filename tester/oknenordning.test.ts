@@ -254,3 +254,17 @@ test('bilden på väggen: datorns Echo som står tätt intill Kåda backar, tar 
   expect(uppe).toBe(true);
   v.frigor();
 });
+
+test('soluret: har Echo gått runt till Kåda, som står i den sista skuggan, går de framåt och inte hela vägen tillbaka till visaren', async () => {
+  const v = await skapa(vidSkal(0, [])), k = [new Kompis(true), new Kompis(true)], ai = new Kompis();
+  v.ensam = 1;
+  for (let n = 0; n < steg(60) && !(v.moment()?.id === 'timmarna' && iOknen(v).solur.redo > 0.3); n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+  expect(v.moment()?.id).toBe('timmarna');
+  stall(v, 0, 11.5, -32.9);
+  stall(v, 1, 8.6, -32.7);
+  v.steg([STILLA, STILLA]);
+  expect(v.moment()?.id).toBe('visaren');
+  let tid = 0, bakat = -99;
+  for (; tid < 40 && ['visaren', 'timmarna'].includes(v.moment()!.id); tid += INST.steg) { v.steg([ai.las(v, 0), k[1].las(v, 1)]); bakat = Math.max(bakat, v.hundar[1].z); }
+  expect({ snart: tid < 10, bakat: bakat > -30 }).toEqual({ snart: true, bakat: false });
+});
