@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { Karaktar } from '../karaktarer';
 import { Slang } from './slang';
 
-const N = 54, TIPP = 15;
+/** `BYTER` är hur långt ut den långa svansen är när den vanliga göms. Den växer ut ur den, så att svansen aldrig byts i en enda bild. */
+const N = 54, TIPP = 15, BYTER = 0.2;
 /** Det svansen håller i: en punkt mitt i saken, hur tjock den är där och hur långt ut den ljusa tofsen ska sticka fram. over är en kant som den ligger över på vägen dit, vand snor den åt andra hållet, och mjukt är för den som når långt: då börjar och slutar den sakta. */
 export interface Grepp { p: readonly [number, number, number]; r: number; ut: number; over?: readonly [number, number, number] | null; vand?: boolean; mjukt?: boolean }
 
@@ -47,7 +48,7 @@ export class Langsvans {
     return punkter;
   }
 
-  /** bas är svansens fäste och ur riktningen ut från rumpan. Sant så länge den långa svansen syns i stället för den vanliga. */
+  /** bas är svansens fäste och ur riktningen ut från rumpan. Sant så länge den långa svansen har tagit över och den vanliga ska vara gömd. */
   rita(bas: THREE.Vector3, ur: THREE.Vector3, grepp: Grepp | null, t: number, dt: number) {
     if (grepp) (this.grepp = grepp), (this.tid += dt);
     else this.tid = 0;
@@ -57,7 +58,7 @@ export class Langsvans {
     if (!this.ut || !this.grepp) return false;
     const vag = this.vag(bas, ur, this.grepp, t), langd = [0], k = N - TIPP;
     for (let i = 1; i < vag.length; i++) langd.push(langd[i - 1] + vag[i].distanceTo(vag[i - 1]));
-    const f = this.grepp.mjukt ? this.ut * this.ut * (3 - 2 * this.ut) : 1 - (1 - this.ut) ** 2.2, L = 0.42 + (langd.at(-1)! - 0.42) * f, tofs = Math.min(0.5, L * 0.55);
+    const f = this.grepp.mjukt ? this.ut * this.ut * (3 - 2 * this.ut) : 1 - (1 - this.ut) ** 2.2, L = 0.42 * Math.min(1, this.ut / BYTER) + (langd.at(-1)! - 0.42) * f, tofs = Math.min(0.5, L * 0.55);
     const punkt = (s: number) => {
       let n = 1;
       while (n < vag.length - 1 && langd[n] < s) n++;
@@ -68,6 +69,8 @@ export class Langsvans {
       const q = (i - k) / (TIPP - 1);
       return q < 0 ? 0.088 - 0.022 * Math.sin((i / k) * Math.PI) : (0.088 + 0.05 * Math.sin(Math.min(1, q * 1.15) * Math.PI)) * Math.sqrt(Math.max(0.012, 1 - q ** 4));
     });
-    return true;
+    return this.ut >= BYTER;
   }
+  /** Hur stor den vanliga svansen är medan den långa växer ut ur den. */
+  get kort() { return 1 - 0.75 * Math.min(1, this.ut / BYTER); }
 }

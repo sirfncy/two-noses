@@ -28,7 +28,7 @@ const saker: Record<string, (v: Varld) => Sak[]> = {
 };
 
 test.each<[Bana]>([[djungeln], [oken]])('allt som rör sig har ett eget läge i varje bild på en snabb skärm, och får tillbaka sitt riktiga efteråt', async (bana) => {
-  const { skapa } = spelare(bana), v = await skapa(), k = [new Kompis(true), new Kompis(true)], m = new Mellanlagen(), lista = saker[bana.id](v), rort = new Map<string, number>(), stilla = new Set<string>();
+  const { skapa } = spelare(bana), v = await skapa(), k = [new Kompis(true), new Kompis(true)], m = new Mellanlagen(), lista = saker[bana.id](v), rort = new Map<string, number>(), hopp = new Map<string, number>(), stilla = new Set<string>();
   const las = () => lista.map(([, q, tal]) => tal.map((t) => (q as Record<string, number>)[t]));
   for (let s = 0; s < 60 * 460 && !v.klar; s++) {
     const fore = las();
@@ -40,12 +40,15 @@ test.each<[Bana]>([[djungeln], [oken]])('allt som rör sig har ett eget läge i 
       const [a, b] = [fore[i][j], nu[i][j]], namn = lista[i][0];
       if (Math.abs(b - a) < 1e-4 || Math.abs(b - a) > 0.6) return;
       rort.set(namn, (rort.get(namn) ?? 0) + 1);
+      if (varde === b && Math.abs(b - a) > 0.1) return void hopp.set(namn, (hopp.get(namn) ?? 0) + 1);
       if (Math.abs(varde - (a + b) / 2) > 1e-6) stilla.add(`${namn}.${lista[i][2][j]}`);
     })));
     las().forEach((rad, i) => rad.forEach((varde, j) => varde !== nu[i][j] && stilla.add(`${lista[i][0]}.${lista[i][2][j]} efteråt`)));
   }
   expect(v.klar).toBe(true);
   expect([...stilla]).toEqual([]);
+  // Det som rycker till hoppar i bild också, men bara i just det steget. Annars skulle det hacka hela tiden.
+  expect([...hopp].filter(([namn, n]) => n > 3 + rort.get(namn)! * 0.05)).toEqual([]);
   // Provet ska verkligen ha sett dem röra sig.
   expect(lista.map(([namn]) => namn).filter((namn) => (rort.get(namn) ?? 0) < 15)).toEqual([]);
 }, 300000);

@@ -142,7 +142,9 @@ export class Lakritsen implements Tillagg {
       const ut = d.steg[n].aker ?? 0;
       q.sikt = Math.max(-ut, Math.min(ut, q.sikt + s.x * F.hal.sikte * DT));
       const [ox, y, oz] = this.ogla(n);
-      Object.assign(h, { x: ox, y, z: oz, vx: 0, vz: 0, vy: 0, ombord: 'oglan', paMarken: false });
+      // Har öglan flyttat sig medan hunden var på väg glider den ikapp.
+      const f = Math.min(1, 0.3 / (Math.hypot(ox - h.x, y - h.y, oz - h.z) || 1));
+      Object.assign(h, { x: h.x + (ox - h.x) * f, y: h.y + (y - h.y) * f, z: h.z + (oz - h.z) * f, vx: 0, vz: 0, vy: 0, ombord: 'oglan', paMarken: false });
       const mot = Math.PI - Math.atan2(q.sikt, z - d.steg[n].mur) - h.vinkel;
       h.vinkel += Math.atan2(Math.sin(mot), Math.cos(mot)) * Math.min(1, DT * 9);
       return true;

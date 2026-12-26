@@ -60,6 +60,7 @@ export class Bjornvy {
   private sviktfart = 0;
   private tip = new V3();
   private bollar: Narflock;
+  private bollstor = [0, 0];
   private rytt = 9;
   private rytmot = 0;
   private andning = 0;
@@ -258,8 +259,10 @@ void main(){
     ([L, S] as const).forEach((i) => {
       const h = v.hundar[i];
       if (b.rullar[i] > 0 && b.rullar[i] < INST.fjall.bjorn.rullar - 0.1) { const k = Math.floor(t * 60) % 991, a = slump(k, 1) * 2 * P; if (k % 2 === 0) this.hundarna.rok.puff([h.x, h.y + 0.1, h.z], [Math.sin(a) * 1.6, 1 + slump(k, 2), Math.cos(a) * 1.6], 0.22 + slump(k, 3) * 0.2, 0.6, 0.6, 2); if (k % 3 === 0) this.klumpar.kasta([h.x, h.y + 0.1, h.z], [h.x + Math.sin(a) * 1.3, d.y, h.z + Math.cos(a) * 1.3], 0.6, 0.5, 0.07 + slump(k, 4) * 0.08); }
-      if (!b.boll[i]) return;
-      const s = (i === S ? 0.74 : 0.5) * mjukt(0.25 + b.boll[i] / 0.35), m = new THREE.Matrix4().compose(new V3(h.x, h.y + (i === S ? 0.55 : 0.36), h.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(h.snurr ?? 0, 0.4, 0)), new V3(s, s, s));
+      // När hunden landar faller snön av den på ett ögonblick, i stället för i en enda bild.
+      const s = (this.bollstor[i] = b.boll[i] ? (i === S ? 0.74 : 0.5) * mjukt(0.25 + b.boll[i] / 0.35) : Math.max(0, this.bollstor[i] - dt * 5));
+      if (s < 0.03) return;
+      const m = new THREE.Matrix4().compose(new V3(h.x, h.y + (i === S ? 0.55 : 0.36), h.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(h.snurr ?? 0, 0.4, 0)), new V3(s, s, s));
       this.bollar.lagg(h.z, m);
       if (Math.floor(t * 60) % 2 === 0) this.hundarna.rok.puff([h.x, h.y + 0.2, h.z], [0, 0.4, 0], 0.32, 0.7, 0.5, 2);
     });

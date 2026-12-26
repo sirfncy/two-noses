@@ -7,6 +7,7 @@ import { Rep } from '../slang';
 import { darr, lagg, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { GLAS, K, kartong, lapp, P, pappershog, stall, vaxt, type G, type V3 } from './form';
 import { Samling } from './samling';
+import { skarm } from './snitt';
 
 /** Väggen av arkivskåp med den lilla luckan och glasgången, och kassaskåpet på sin räls. Repet från ringen går hela vägen upp över skåpen till bommen. */
 const { sin, cos, abs } = Math, BLA = VEMFARG.skall, GUL = VEMFARG.klibb, TOPP = ARKIV.h, GULV = '#e9b44c';
@@ -34,21 +35,24 @@ export function skylten(): G[] {
 export function kopian({ vy, pensel, k, liten, stor }: Scen): Del {
   const q = k.kopian, zv = ARKIV.z;
   // Skåpen, i tre stycken med luckan och kassaskåpets öppning emellan.
+  // Skåpen närmast luckan får ett titthål, annars syns den stora inte när hon håller i ringen där inne och kameran står långt bort.
+  const naraLuckan: G[] = [], stalls = (x: number, ...g: G[]) => (Math.abs(x - LUCKAN.x) < 4.2 ? void naraLuckan.push(...g) : pensel.stort(zv, ...g));
   let n = 0;
   for (const [a, b] of [[-14, LUCKAN.x - LUCKAN.b / 2], [LUCKAN.x + LUCKAN.b / 2, KASSAN.x - KASSAN.b / 2 - 0.1], [KASSAN.x + KASSAN.b / 2 + 0.1, 14]]) {
     const antal = Math.round((b - a) / 1.45), br = (b - a) / antal;
     for (let i = 0; i < antal; i++, n++) {
       const x = a + br * (i + 0.5);
-      pensel.stort(zv, ...skap(br, n).map((g) => pa(g, x, 0, zv)));
-      if (n % 5 === 0) pensel.stort(zv, stall(kartong(0.9, 0.55, 0.8, n), x, TOPP, zv - 0.05));
-      if (n % 5 === 2) pensel.stort(zv, stall(pappershog(0.8, 0.4, 0.7, n), x, TOPP, zv));
-      if (n % 7 === 4) pensel.stort(zv, stall(vaxt(0.24, 1, 7, FARG[(n + 2) % 5], undefined, n), x, TOPP, zv));
+      stalls(x, ...skap(br, n).map((g) => pa(g, x, 0, zv)));
+      if (n % 5 === 0) stalls(x, stall(kartong(0.9, 0.55, 0.8, n), x, TOPP, zv - 0.05));
+      if (n % 5 === 2) stalls(x, stall(pappershog(0.8, 0.4, 0.7, n), x, TOPP, zv));
+      if (n % 7 === 4) stalls(x, stall(vaxt(0.24, 1, 7, FARG[(n + 2) % 5], undefined, n), x, TOPP, zv));
     }
   }
   // Luckan: en gul ram, lagom stor för den som är liten.
   const h = LUCKAN.tak, hb = LUCKAN.b / 2, zf = zv + ARKIV.d / 2;
-  pensel.stort(zv, pa(lada(LUCKAN.b, TOPP - h, ARKIV.d - 0.1, '#7fa9d8', 0.06), LUCKAN.x, (TOPP + h) / 2, zv), pa(lada(LUCKAN.b * 0.86, 0.5, 0.1, '#fff6e2', 0.05), LUCKAN.x, 2.02, zf), pa(piller(0.035, 0.4, K.mork), LUCKAN.x, 1.98, zf + 0.12, [0, 0, P / 2]),
-    ...[-1, 1].map((s) => pa(lada(0.16, h + 0.16, 0.2, GUL, 0.06), LUCKAN.x + s * (hb - 0.02), (h + 0.16) / 2, zf + 0.04)), pa(lada(LUCKAN.b + 0.12, 0.2, 0.2, GUL, 0.06), LUCKAN.x, h + 0.08, zf + 0.04), ...hundprick(0.17, GUL).map((g) => pa(g, LUCKAN.x, h + 0.44, zf + 0.1)));
+  skarm(vy, zv, 2, [...naraLuckan, pa(lada(LUCKAN.b, TOPP - h, ARKIV.d - 0.1, '#7fa9d8', 0.06), LUCKAN.x, (TOPP + h) / 2, zv), pa(lada(LUCKAN.b * 0.86, 0.5, 0.1, '#fff6e2', 0.05), LUCKAN.x, 2.02, zf), pa(piller(0.035, 0.4, K.mork), LUCKAN.x, 1.98, zf + 0.12, [0, 0, P / 2]),
+    ...[-1, 1].map((s) => pa(lada(0.16, h + 0.16, 0.2, GUL, 0.06), LUCKAN.x + s * (hb - 0.02), (h + 0.16) / 2, zf + 0.04)), pa(lada(LUCKAN.b + 0.12, 0.2, 0.2, GUL, 0.06), LUCKAN.x, h + 0.08, zf + 0.04), ...hundprick(0.17, GUL).map((g) => pa(g, LUCKAN.x, h + 0.44, zf + 0.1))]);
+  naraLuckan.length = 0;
   // Glasgången: låga rutor i vita lister, så att hon syns hela tiden men inte får plats att växa.
   const z0 = zv - ARKIV.d / 2, l = z0 - LUCKAN.slut, zm = (z0 + LUCKAN.slut) / 2, tak = h + 0.1;
   pensel.stort(zm, ...[-1, 1].flatMap((s) => [pa(lada(0.13, 0.13, l, K.vit, 0.05), LUCKAN.x + s * (hb + 0.08), tak, zm), pa(lada(0.13, 0.12, l, K.vit, 0.05), LUCKAN.x + s * (hb + 0.08), 0.06, zm), ...[0, 1, 2].map((i) => pa(lada(0.13, tak, 0.13, K.vit, 0.05), LUCKAN.x + s * (hb + 0.08), tak / 2, z0 - 0.1 - (i * (l - 0.2)) / 2))]),

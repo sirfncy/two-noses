@@ -96,7 +96,8 @@ export function bollen(s: Scen): Del {
   const tass = [new Tassplats(vy, 'skall', 0, 0, 0), new Tassplats(vy, 'klibb', 0, 0, 0)], kalla = new THREE.Group(), ring = new Ring(0.95, 'skall', 'klick');
   kalla.add(ring.g);
   vy.rot.add(kalla);
-  const pilar = [new Visare('skall'), new Visare('klibb')], M = new THREE.Vector3();
+  const pilar = [new Visare('skall'), new Visare('klibb')], M = new THREE.Vector3(), skarv = new THREE.Vector3();
+  let forut = '', vriden = 0;
   vy.rot.add(...pilar.map((p) => p.g));
   const landat: boolean[] = [];
   let takt = 0, tryck = 0, slog = 9;
@@ -138,8 +139,13 @@ export function bollen(s: Scen): Del {
       // Skarabén: den går baklänges ovanpå bollen, eller flyger, eller surrar på hennes rygg och lyfter med.
       const flyger = q.bagge === 'till' || q.bagge === 'hem' || q.bagge === 'rygg', rullar = ligger && stark && q.trycker[liten], glad = sitter && langt < 9, hopp = Math.abs(sin(t * 5)) * (glad ? 0.2 : 0);
       takt += dt * (rullar ? 15 : 0);
-      if (q.bagge === 'rygg') { const f = bild.hundar[liten].f; f.g.updateMatrixWorld(true); M.set(0, 0.62, -0.12).applyMatrix4(f.kropp.matrixWorld); bag.g.position.copy(M); bag.g.rotation.y = f.g.rotation.y; }
-      else { bag.g.position.set(bx, by - 0.04 + hopp, bz); bag.g.rotation.y = q.bagge === 'hem' ? -1 : glad ? 0.25 * sin(t * 2) : sin(t * 0.7) * 0.6; }
+      let vrid = q.bagge === 'hem' ? -1 : glad ? 0.25 * sin(t * 2) : sin(t * 0.7) * 0.6;
+      if (q.bagge === 'rygg') { const f = bild.hundar[liten].f; f.g.updateMatrixWorld(true); M.set(0, 0.62, -0.12).applyMatrix4(f.kropp.matrixWorld); vrid = f.g.rotation.y; }
+      else M.set(bx, by - 0.04 + hopp, bz);
+      // När den lyfter eller landar flyger den dit därifrån den var, och vänder sig på vägen.
+      if (q.bagge !== forut) { if (forut) skarv.copy(bag.g.position).sub(M), (vriden = bag.g.rotation.y - vrid), (vriden = Math.atan2(sin(vriden), cos(vriden))); forut = q.bagge; }
+      skarv.multiplyScalar(Math.exp(-9 * dt)), (vriden *= Math.exp(-9 * dt));
+      bag.g.position.copy(M).add(skarv), (bag.g.rotation.y = vrid + vriden);
       bag.kropp.rotation.set(-0.12 - tryck * 0.2 + sin(takt) * 0.05, 0, sin(t * 7) * 0.08 * (hopp > 0 ? 1 : 0));
       for (const { b, x, i } of bag.ben) b.rotation.set(sin(takt + i * 2.1 + (x > 0 ? P : 0)) * 0.6, 0, glad && i === 0 ? x * (0.9 + 0.5 * sin(t * 8 + x)) : 0);
       for (const { v, x } of bag.vingar) v.rotation.set(0, 0, x * (flyger ? 0.25 + sin(t * 47) * 0.7 : -0.35)), v.scale.setScalar(flyger ? 1 : 0.25);

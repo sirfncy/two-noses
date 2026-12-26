@@ -131,7 +131,8 @@ export class Ankarliften {
       this.ut[n] = klam(this.ut[n] + s.x * sida * N.sidled * trog * DT, ...(N.ut as [number, number]));
     }
     if (this.upp[n] > 0 && (this.upp[n] += (this.uppfart[n] -= N.hopp[1] * DT) * DT) <= 0) (this.upp[n] = 0), this.bygg.hand('fjall:liftduns', h.x, this.hojd(this.z), h.z, i);
-    const x = this.x + sida * this.ut[n], z = this.z, y = this.hojd(z) + this.upp[n], kanar = this.lage === 'kanar';
+    // Har liften svängt medan hunden hoppade upp på bygeln glider den ikapp i sidled.
+    const x = x0 + klam(this.x + sida * this.ut[n] - x0, -0.25, 0.25), z = this.z, y = this.hojd(z) + this.upp[n], kanar = this.lage === 'kanar';
     Object.assign(h, { x, y, z, vx: (x - x0) / DT, vy: (y - y0) / DT, vz: (z - z0) / DT, paMarken: !this.upp[n], fast: '', snurr: 0 });
     vand(h, kanar ? Math.PI + Math.sin(this.tid * 5 + n * 2) * 0.7 : Math.PI, 10);
     return true;

@@ -5,6 +5,7 @@ import type { HundLage, Varld } from '../regler/varld';
 import { BLACK, dimma, kvall, ladan, ogat, tathet, ton } from './former';
 import { Hund } from './hund';
 import { KAPITELVYER } from './kapitelvy';
+import { Mjukhopp } from './mjukhopp';
 import { LANDSKAP } from './landskap';
 import { ljud } from './ljud';
 import type { Oppning } from './oppning';
@@ -76,6 +77,8 @@ export class Vy {
   private sol = new THREE.DirectionalLight();
   private luft = new THREE.HemisphereLight();
   private hundar: Hund[];
+  /** Flyttar en regel en hund i ett enda steg glider den dit i bild. */
+  private mjukhopp = new Mjukhopp();
   /** Reglerna som ritas just nu. */
   private regler: Varld | null = null;
   private storlek = '';
@@ -270,6 +273,7 @@ export class Vy {
       this.folj(v, fore, andel, t, dt, ut);
       const varld = this.varld, kapitel = KAPITELVYER[v.bana.miljo];
       if (kapitel?.rita) tryggt(kapitel, () => kapitel.rita!(varld, { scen: this.scen, kam: this.kam, sol: this.sol, luft: this.luft, hundar: this.hundar }, t, dt));
+      if (v.bana.miljo !== 'kontor' && !varld.film) this.mjukhopp.rita(this.hundar, dt);
       if (this.skylt) this.ritade = this.hundar.map((h) => h.f.g.position.clone());
       stadigSkugga(this.sol);
     } else this.passaYta();

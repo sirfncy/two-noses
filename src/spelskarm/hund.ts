@@ -583,6 +583,6 @@ export class Hund {
       this.m.rotation.set(0, 0, v);
     } else this.m.rotation.z = 0;
     // Svansen är lång så länge knappen hålls inne, och den vanliga göms under tiden.
-    if (this.svans) f.svans.visible = !this.svans.rita(f.svans.getWorldPosition(new THREE.Vector3()), new THREE.Vector3(-Math.sin(nos), 0.3, -Math.cos(nos)).applyAxisAngle(new THREE.Vector3(0, 0, 1), b.lutar ?? 0), b.mun ? null : fast, t, dt);
+    if (this.svans) f.svans.visible = !this.svans.rita(f.svans.getWorldPosition(new THREE.Vector3()), new THREE.Vector3(-Math.sin(nos), 0.3, -Math.cos(nos)).applyAxisAngle(new THREE.Vector3(0, 0, 1), b.lutar ?? 0), b.mun ? null : fast, t, dt), f.svans.scale.setScalar(k.figur.svans.skala * this.svans.kort);
   }
 }

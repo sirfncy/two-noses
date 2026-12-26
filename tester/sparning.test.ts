@@ -50,7 +50,7 @@ test('det mesta godiset i varje kapitel ligger kvar till finalen', () => {
   spara({ ...s(0, [1, 2]), bana: 'storbygget' }, l);
   spara(s(0, [5]), l);
   expect(hamtaSkatten(l)).toEqual({ tradgarden: 3, storbygget: 2 });
-  l.m.set('tva-nosar-skatt', '{"tradgarden":"fem","storbygget":2');
+  l.m.set('tva-nosar-rekord', '{"tradgarden":"fem","storbygget":2');
   expect(hamtaSkatten(l)).toEqual({});
 });
 

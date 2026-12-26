@@ -112,7 +112,7 @@ export function flygodlorna(s: Scen): Del {
   /** Hur långt var och en har vänt sig mot boet, och var lianen var när de landade. */
   const vant = [+(R.lage === 'klar'), +(R.lage === 'klar')], sista = p.map(() => new THREE.Vector3());
   /** Hur långt runt stenen lianen ligger, och var stenen är. Far stenen iväg rätar den ut sig, i stället för att byta plats på en gång. */
-  let runt = 0, stenz = 0, slappt = 9;
+  let runt = 0, stenz = 0, slappt = 9, sistN = -1;
   const sist = frukter.map(() => new THREE.Vector3(D.bo[0], 1.9, D.bo[1]));
   /** Lianens punkter just nu. Var och en räknas ut ur vad reglerna säger, så att den aldrig hoppar. */
   function lianen(t: number, dt: number) {
@@ -121,7 +121,7 @@ export function flygodlorna(s: Scen): Del {
       const bort = a.distanceTo(b), svacka = Math.sqrt(Math.max(0, (N.spand * 1.12) ** 2 - bort * bort)) * 0.45 + 0.08, stolpe = R.fastnat > 0 && q ? Math.sin(klam(R.fastnat / N.fastnar) * P) : 0;
       if (q?.typ === 'sten' && R.hakad > 0) stenz = q.z;
       runt = Math.max(q?.typ === 'sten' ? mjuk(R.hakad) : 0, runt - dt * 4.5);
-      slappt = 0;
+      (slappt = 0), (sistN = -1);
       p.forEach((u, i) => {
         const f = i / 12;
         u.lerpVectors(a, b, f).y -= 4 * svacka * f * (1 - f) * (1 - runt);
@@ -136,7 +136,8 @@ export function flygodlorna(s: Scen): Del {
     v.set(m.x + sida * (0.7 + Math.sin(t * 2.4) * 0.45), m.y - 3.5, m.z + 0.9 + Math.sin(t * 1.9) * 0.2);
     if (f > 0) v.lerp(c, f), (v.y += Math.sin(Math.min(1, f) * P) * 1.5 + (f > 1 ? -(f - 1) * 8 : 0));
     // Den lösa änden börjar i munnen som släppte, och svingar ner därifrån.
-    if (!slappt) hang.copy(c);
+    if (!slappt || (sistN >= 0 && n !== sistN)) hang.copy(c), (slappt = 0);
+    sistN = n;
     slappt += dt;
     hang.lerp(v, blanda(0.06, 0.35, mjuk(slappt, 0, 0.6)) + 0.65 * mjuk(f, 0, 0.12));
     p.forEach((u, i) => { const g = (n ? 12 - i : i) / 12; u.lerpVectors(m, hang, g); u.y -= Math.sin(g * P) * 0.9 * (R.kast < 0 ? 0.15 : 1 - Math.min(1, f) * 0.7); });

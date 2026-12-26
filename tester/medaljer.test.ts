@@ -93,7 +93,7 @@ test('slutet av kapitlet ger sina medaljer, och de finns kvar nästa gång', () 
 });
 
 test('den som redan har spelat får det som räknas i godis på en gång', () => {
-  const skatt = (n: (b: Bana) => number) => lager({ 'tva-nosar-skatt': JSON.stringify(Object.fromEntries(KAPITEL.map((b) => [b.id, n(b)]))) });
+  const skatt = (n: (b: Bana) => number) => lager({ 'tva-nosar-rekord': JSON.stringify(Object.fromEntries(KAPITEL.map((b) => [b.id, n(b)]))) });
   expect(nya(new Medaljvakt(KAPITEL, skatt(() => 50)))).toEqual([]);
   expect(nya(new Medaljvakt(KAPITEL, skatt(() => 90)))).toEqual(['benrika']);
   expect(nya(new Medaljvakt(KAPITEL, skatt(fullt)))).toEqual(['allahundra', 'benrika', 'vartenda']);

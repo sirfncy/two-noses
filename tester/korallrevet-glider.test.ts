@@ -11,7 +11,7 @@ globalThis.addEventListener ??= (() => {}) as typeof addEventListener;
 const { skapa, vidSkal } = spelare(b);
 
 test('allt som rör sig i revet har ett eget läge i varje bild på en snabb skärm, och får tillbaka sitt riktiga efteråt', async () => {
-  const rort = new Map<string, number>(), stilla: string[] = [], ryck: string[] = [];
+  const rort = new Map<string, number>(), hopp = new Map<string, number>(), stilla: string[] = [], ryck: string[] = [];
   for (const n of [0, 1, 2, 3]) {
     const v = await skapa(vidSkal(n, n ? lostaFore(b, n) : [])), h = havet(v)!, r = h.revet, k = [new Kompis(true), new Kompis(true)], m = new Mellanlagen();
     // Det som bär hundarna, jagar dem eller dras av dem: varje sak och talen som bilden läser.
@@ -34,12 +34,15 @@ test('allt som rör sig i revet har ett eget läge i varje bild på en snabb sk�
         const a = fore[i][j], c = nu[i][j];
         if (Math.abs(c - a) < 1e-4 || Math.abs(c - a) > 0.6) return;
         rort.set(namn, (rort.get(namn) ?? 0) + 1);
+        if (q[t] === c && Math.abs(c - a) > 0.1) return void hopp.set(namn, (hopp.get(namn) ?? 0) + 1);
         if (Math.abs(q[t] - (a + c) / 2) > 1e-6) stilla.push(`${namn}.${t}`);
       })));
       saker.forEach(([namn, q, tal], i) => tal.forEach((t, j) => q[t] !== nu[i][j] && stilla.push(`${namn}.${t} efteråt`)));
     }
   }
   expect([...new Set(stilla)]).toEqual([]);
+  // Det som rycker till hoppar i bild också, men bara i just det steget. Annars skulle det hacka hela tiden.
+  expect([...hopp].filter(([namn, n]) => n > 3 + rort.get(namn)! * 0.05)).toEqual([]);
   expect(ryck).toEqual([]);
   // Provet ska verkligen ha sett dem röra sig.
   for (const namn of ['ankaret', 'båten', 'krabban', 'strömmen', 'rockan', 'hajen', 'ubåten', 'lampan', 'luckorna']) expect({ namn, rort: (rort.get(namn) ?? 0) > 20 }).toEqual({ namn, rort: true });

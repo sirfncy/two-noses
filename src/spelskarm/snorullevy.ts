@@ -32,6 +32,7 @@ export class Snorullevy {
   private pil = new Visare('klibb');
   private syns = 0;
   private sida = 0;
+  private stor = 1;
   private var: number[];
   constructor(private vy: Varldsvy, private yta: (x: number, z: number) => number, private klumpar: Klumpar, private rok: Snorok) {
     const q = this.q, [x, y, z] = q.d.topp, g = bollform(), m = new THREE.Mesh(g, klumpfarg);
@@ -79,17 +80,21 @@ export class Snorullevy {
     this.hogar.klar();
     // Bollen: den stora ligger ihoprullad i den, och tassar och svans sticker ut.
     const i = vy.v.med('klibb'), med = vy.v.hundar[i].ombord === d.id, f = q.forr;
-    this.syns = med ? Math.min(1, this.syns + dt * 5) : 0;
+    this.syns = med ? Math.min(1, this.syns + dt * 5) : Math.max(0, this.syns - dt * 8);
     this.boll.visible = this.syns > 0;
     if (med) {
       // Snön växer ut runt kroppen, i höjd med den från början.
       const R = mot(f.r, q.r, andel), r = R * (1 - 0.85 * (1 - this.syns) ** 2), x = mot(f.x, q.x, andel);
       this.sida += (q.x - f.x) / q.r * (dt * 60);
       this.boll.position.set(x, mot(f.y, q.y, andel) + R * 0.96, mot(f.z, q.z, andel));
-      this.boll.scale.setScalar(r);
+      this.boll.scale.setScalar((this.stor = r));
       this.boll.rotation.set(-mot(f.rullat, q.rullat, andel), 0, -this.sida);
       if (q.lage === 'rullar' && Math.random() < dt * 40) this.rok.puff([x + (Math.random() - 0.5) * r, q.y + 0.15, q.z + r * 0.7], [(Math.random() - 0.5) * 2, 0.9, 1.6], 0.24 + r * 0.1, 0.6, 0.6, 2);
-    } else this.sida = 0;
+    } else {
+      this.sida = 0;
+      // När den går sönder krymper resten av den ihop bakom snön som yr.
+      if (this.syns) this.boll.scale.setScalar(Math.max(0.01, this.stor * this.syns));
+    }
     const S = vy.v.hundar[i], L = vy.v.hundar[1 - i], [tx, ty, tz] = d.topp;
     this.ihop.rita(t, dt, { visa: !film && q.lage === 'vantar' && S.z < -333, nara: Math.hypot(S.x - tx, S.z - tz) < 1.6 && Math.abs(S.y - ty) < 1 });
     this.putta.rita(t, dt, { visa: !film && q.lage === 'vickar', nara: Math.hypot(L.x - tx, L.z - tz - 1.35) < 1.5 && Math.abs(L.y - ty) < 1 });

@@ -4,7 +4,7 @@ import type { Kapitelvy } from './kapitelvy';
 import { blacket } from './kontor/blacketvy';
 import { akvariet } from './kontor/bubbelvy';
 import type { Del, Scen } from './kontor/del';
-import { Mjukhopp } from './kontor/mjukhopp';
+import { Mjukhopp } from './mjukhopp';
 import { dammen } from './kontor/dammen';
 import { dominon } from './kontor/dominovy';
 import { sistaDorren } from './kontor/dorrvy';

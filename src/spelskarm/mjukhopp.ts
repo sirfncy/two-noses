@@ -1,9 +1,8 @@
 import * as THREE from 'three';
-import type { Hund } from '../hund';
-import { klam } from './del';
+import type { Hund } from './hund';
 
 /** Så långt måste hunden ha flyttats i en enda bild för att det ska räknas, så långt får det högst vara, och så lång tid tar det i stället. */
-const MINST = 0.7, MEST = 3.2, TID = 0.2;
+const klam = (x: number) => Math.max(0, Math.min(1, x)), MINST = 0.7, MEST = 3.2, TID = 0.2;
 /** Så mycket måste den ha vridits i en enda bild, som när den ställs på fötter igen. */
 const VRIDS = 1;
 

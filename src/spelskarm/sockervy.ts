@@ -130,6 +130,7 @@ export function sockervy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
   const sprickor = new THREE.Mesh(sprickform(TOPP[1]), new THREE.MeshBasicMaterial({ vertexColors: true })), hel = sprickor.geometry.index!.count;
   sprickor.position.set(hammare[1].x, BORD, hammare[1].z);
   sprickor.visible = false;
+  let sprucket = 0;
   vy.rot.add(sprickor);
   const bitar = { skall: new Skara(vy, bitform(BLA), 2, { kant: 0.03 }), klibb: new Skara(vy, bitform(GUL), 1, { kant: 0.03 }) };
   const droppar = new Skara(vy, boll(1, (_x, y) => (y > 0.45 ? '#ffb7d3' : '#ff5c9e'), 14), 5, { kant: 0.03 });
@@ -184,8 +185,10 @@ export function sockervy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
     const nu = andra.spricka > 0, snart = (nu || andra.lyft > 0.2) && !vy.film;
     knapp.rita(t, dt, snart, nu);
     spranga.rita(t, dt, { visa: snart, nara: nu, haller: false });
-    sprickor.visible = nu;
-    if (nu) sprickor.geometry.setDrawRange(0, Math.ceil((hel / 3) * Math.min(klam(andra.slag * 14), klam((andra.spricka / F.sprucken) * 1.5))) * 3);
+    // Hinner ingen skälla flyter de ihop igen, utifrån och in.
+    sprucket = nu ? Math.min(klam(andra.slag * 14), klam((andra.spricka / F.sprucken) * 1.5)) : andra.hog ? 0 : Math.max(0, sprucket - dt * 7);
+    sprickor.visible = sprucket > 0;
+    if (sprucket) sprickor.geometry.setDrawRange(0, Math.ceil((hel / 3) * sprucket) * 3);
 
     // ---------- Bitarna på faten ----------
     for (const { q, n, vem, k, i } of faten) {
@@ -211,7 +214,7 @@ export function sockervy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
       // Nya rån kommer glidande längs snörena från golvets kant.
       const in_ = q.ligger ? 1 - (1 - klam(q.t / 0.32)) ** 2 : 1, z = bro.fran + 1.4 + (mal - bro.fran - 1.4) * in_, darr = q.ligger && fas.nu === 'rasar' ? mjuk(front + 4.5, n * bit, (n + 2) * bit) : 0;
       for (const s of [-1, 1]) {
-        if (q.ligger) { ranen.satt(bro.x + s * halv, -0.01 - darr * 0.05 * (1 + Math.sin(t * 31 + n * 2 + s)), z, [Math.sin(t * 27 + n + s) * 0.03 * darr, 0, s * (0.05 * darr + Math.sin(t * 37 + n * 3) * 0.02 * darr)]); continue; }
+        if (q.ligger) { ranen.satt(bro.x + s * halv, -0.01 - darr * 0.05 * (1 + Math.sin(t * 31 + n * 2 + s)), z, [Math.sin(t * 27 + n + s) * 0.03 * darr, 0, s * (0.05 * darr + Math.sin(t * 37 + n * 3) * 0.02 * darr)], 0.05 + 0.95 * mjuk(q.t, 0, 0.12)); continue; }
         // Den går av på mitten, svänger ner runt snöret och plumsar i chokladen.
         const a = Math.min(1.25, (q.t / 0.2) ** 2 * 0.9) + Math.max(0, q.t - 0.2) * (1.2 + slump(n, s) * 1.5), fall = Math.max(0, q.t - 0.13), arm = halv - 0.42, y = Math.max(-1.02 - Math.max(0, q.t - 0.55) * 0.5, -12 * fall * fall), kvar = 1 - mjuk(q.t, 0.6, 1.05);
         if (kvar > 0.02) ranen.satt(bro.x + s * (halv + arm - Math.cos(a) * arm + fall * 0.9), y - Math.sin(Math.min(a, 1.5)) * arm * (1 - klam(fall * 2)), mal - fall * (slump(n, 4) - 0.5) * 2, [fall * (slump(n, s + 3) - 0.5) * 5, 0, s * a], kvar);

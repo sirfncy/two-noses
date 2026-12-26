@@ -170,10 +170,11 @@ export class Stolsracet implements Del {
   }
   /** Var en hund är: den lilla på sitsen, och den stora bakom, på golvet eller uppe på foten. */
   sate(i: I): P3 {
+    // `kvar` är sant när hon också har lämnat rampen. Innan dess springer hon på den.
     if (i === this.r.liten) return [this.x + this.lutar[i] * 0.22, this.y + STOLEN.sits + Math.max(0, Math.sin(klam(this.skutt[i] / 0.42, 0, 1) * PI)) * 0.45, this.z + 0.08];
-    const pa = this.aker || this.fas === 'mal' ? mjuk(this.sedanByte / 0.24) : 1 - mjuk(this.sedanByte / 0.24), bak = blanda(2.05, 1.3, pa), z = this.z + bak, golv = this.fas === 'flyger' ? this.y : banhojden(Math.max(z, this.z));
+    const pa = this.aker || this.fas === 'mal' ? mjuk(this.sedanByte / 0.24) : 1 - mjuk(this.sedanByte / 0.24), bak = blanda(2.05, 1.3, pa), z = this.z + bak, kvar = this.fas === 'flyger' && z <= RAMPER[this.luft.nr].kant, golv = this.fas === 'flyger' ? this.y : banhojden(Math.max(z, this.z));
     const hopp = Math.sin(klam(this.sedanByte / 0.24, 0, 1) * PI) * 0.35;
-    return [this.x + this.lutar[i] * 0.3 * pa, blanda(this.fas === 'flyger' ? this.y : banhojden(z), Math.max(this.y, golv) + 0.36, pa) + hopp, z];
+    return [this.x + this.lutar[i] * 0.3 * pa, blanda(kvar ? this.y : banhojden(z), Math.max(this.y, golv) + 0.36, pa) + hopp, z];
   }
   styr(h: HundLage, i: I, s: Styrning): boolean {
     if (h.ombord !== 'racerstolen') return false;
@@ -371,6 +372,8 @@ export class Stolsracet implements Del {
   }
   private spranget(n: number) {
     const { bygg } = this.r, q = RAMPER[n], fonster = q.fonster * this.lugn(q.id);
+    // De är uppe på kanten just nu. Ett steg bortom den är golvet långt nere, och dit ska stolen inte ens en enda bild.
+    (this.z = q.kant + 0.001), (this.y = q.h);
     const bada = this.tryck.every((t) => t <= fonster) && this.fart > R.rampfart;
     if (!bada && !this.sjalv(q.id)) return void this.miss(q.id, 'ramp');
     this.luft = { t: 0, tid: (q.kant - q.land) / Math.max(this.fart, R.luft), z0: q.kant, z1: q.land, y0: q.h, hojd: q.hojd, nr: n };

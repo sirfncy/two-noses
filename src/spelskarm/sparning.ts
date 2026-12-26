@@ -1,7 +1,7 @@
 import { INST } from '../installningar';
 import type { Sparat } from '../regler/varld';
 
-const NYCKEL = 'tva-nosar-spar', FORRA = 'tva-nosar-spar-forra', SKATT = 'tva-nosar-skatt';
+const NYCKEL = 'tva-nosar-spar', FORRA = 'tva-nosar-spar-forra', SKATT = 'tva-nosar-rekord';
 type Lager = Pick<Storage, 'getItem' | 'setItem'>;
 /** Har någon spärrat lagringen i webbläsaren går det inte ens att fråga efter den. Hämta den därför alltid inne i ett `try`. */
 const lagret = (l?: Lager): Lager => l ?? localStorage;

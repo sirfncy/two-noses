@@ -20,7 +20,8 @@ body.stilla { cursor: none; }
 #start { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: calc(var(--e) * 7); --motiv: calc(var(--e) * 34); transition: opacity 0.65s ease-in-out; }
 #start.klar { opacity: 0; pointer-events: none; }
 #start .under { height: calc(var(--e) * 14); display: grid; place-items: center; }
-/* En liten rad nere till vänster, bara på första skärmen. Den tonas in när skylten har landat. */
+/* Versionen står nere till höger, bara på första skärmen. */
+#version { position: absolute; right: calc(var(--e) * 4); bottom: calc(var(--e) * 3.2); margin: 0; font-size: var(--text); line-height: 1; color: #6b4316; animation: fram 0.35s ease-out; }
 #start .val { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--e) * 3); }
 #start .val[hidden] { display: none; }
 #start button, #koppla button { padding: calc(var(--e) * 1.8) calc(var(--e) * 6); font-size: calc(var(--e) * 6); line-height: 1.1; animation: fram 0.35s cubic-bezier(0.3, 0, 0.5, 1.6); }

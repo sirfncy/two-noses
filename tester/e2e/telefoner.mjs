@@ -162,7 +162,7 @@ async function helaKapitlet(nr) {
 async function slutet(s, bild, r) {
   const resa = () => s.evaluate(() => { const { resa: q, info } = window.tvaNosar; return { ...info(), del: q?.del, t: q?.t, antal: q?.segern?.antal, landade: q?.segern?.landade }; });
   const i = async (del, ms) => (await tills(async () => { const q = await resa(); r.rakna(q); return q.del === del; }, ms)) !== null, bilden = (n, namn) => s.screenshot({ path: `${bilder}${bild + n}-${namn}.png` });
-  await s.evaluate(() => localStorage.setItem('tva-nosar-skatt', JSON.stringify({ ...JSON.parse(localStorage.getItem('tva-nosar-skatt') ?? '{}'), tradgarden: 80, storbygget: 60 })));
+  await s.evaluate(() => localStorage.setItem('tva-nosar-rekord', JSON.stringify({ ...JSON.parse(localStorage.getItem('tva-nosar-rekord') ?? '{}'), tradgarden: 80, storbygget: 60 })));
   kolla('slutet börjar när den sista dörren går upp', await i('rummet', 8000));
   await tills(async () => { const q = await resa(); r.rakna(q); return q.t > 8.6; }, 15000);
   await bilden(1, 'kramen');

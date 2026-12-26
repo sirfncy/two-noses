@@ -235,7 +235,9 @@ export class Degmaskinen implements Tillagg {
       Object.assign(h, { vy: 0, paMarken: false, fast: '' });
       return false;
     }
-    Object.assign(h, { x: h.x + (q.tip.x - h.x) * Math.min(1, DT * 12), y: h.y + (q.tip.y - 1.75 - h.y) * Math.min(1, DT * 12), z: h.z + (q.tip.z + 0.25 - h.z) * Math.min(1, DT * 12), vx: 0, vz: 0, paMarken: false, fast: q.id, hallerFormaga: true });
+    // Hon dras dit i en fart som går att se, även när hon tog tag långt ifrån.
+    const [dx, dy, dz] = [q.tip.x - h.x, q.tip.y - 1.75 - h.y, q.tip.z + 0.25 - h.z], f = Math.min(DT * 12, 0.2 / (Math.hypot(dx, dy, dz) || 1));
+    Object.assign(h, { x: h.x + dx * f, y: h.y + dy * f, z: h.z + dz * f, vx: 0, vz: 0, paMarken: false, fast: q.id, hallerFormaga: true });
     // Benen sprattlar.
     h.vy = Math.sin(this.rum.v.stegNr * 0.17) * 3;
     h.vinkel += Math.atan2(Math.sin(0.4 - h.vinkel), Math.cos(0.4 - h.vinkel)) * Math.min(1, DT * 5);

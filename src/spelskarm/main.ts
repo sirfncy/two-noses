@@ -746,6 +746,7 @@ void (async () => {
     start.querySelectorAll<HTMLElement>('.logga, .under').forEach((e) => (e.hidden = till !== 'start'));
     for (const s of ['kapitel', 'koppla', 'medaljer']) el(s).hidden = till !== s;
     el('medaljknapp').hidden = till !== 'start' && till !== 'kapitel';
+    el('version').hidden = till !== 'start';
     el('tillbaka').hidden = till === 'start';
     if (till !== gatt.at(-1)) gatt.push(till);
     logga.igen();
@@ -814,6 +815,7 @@ void (async () => {
   el('medaljknapp').ariaLabel = `Medaljer: ${vakt.vunna.size} av ${MEDALJER.length}`;
   el('medaljknapp').onclick = () => (byt('medaljer'), medaljer[Math.max(0, MEDALJER.findIndex((m) => !vakt.vunna.has(m.id)))].focus());
   el('medaljknapp').hidden = provyta;
+  el('version').hidden = false;
   nytt.onclick = () => (provyta ? koppla() : (byt('kapitel'), oppna[0].focus()));
 })();
 
