@@ -245,6 +245,8 @@ export class Krokodilfloden extends Del {
     if (rad === null) return ga(s, h, 0, start + 1.4, 0.5);
     const led = this.rad(e as 0 | 2, rad), x = d.krokar[led[0]].x, forst = this.krokar[led[0]], andra = this.krokar[led[1]];
     if (pa < 0 && h.z > start) {
+      // Den lilla ska ut först. Så länge den är kvar på stranden väntar hon bredvid, inte mitt i vägen.
+      if (van.z > start - 0.3 && this.hem[i ? 0 : 1] === e) return ga(s, h, x + 1.3, start + 1.3, 0.3);
       if (Math.abs(h.x - x) > 0.35 || h.z > start + 1.6) return ga(s, h, x, start + 0.9, 0.3);
       // Ut i ett svep när den första är stängd och vännen är före.
       const klart = forst.gap < 0.1 && forst.stangt > 1.1 && forst.dyker <= 0 && (van.z < forst.z + 0.8 || andra.gap < 0.1) && (e === 0 || this.rak.kvar > 2.4 || this.rak.rad !== rad ? e === 0 || this.rak.rad === rad : false);
