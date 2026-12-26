@@ -666,7 +666,7 @@ export const INST = {
       tass: {
         /** Så länge följer skuggan hunden före varje bett, så länge står den sedan still, och så lång tid tar smällen. */ foljer: [1.7, 1.4, 1.7], laser: [0.72, 0.6, 0.52], slar: 0.13,
         /** Så länge är tassen nere när den inte fastnade, på väg upp, och så länge vilar han innan nästa. */ nere: 0.45, lyfter: 0.4, vilar: 0.35,
-        /** Skuggans fart, hur stor tassen är, och så nära tejpen dras den dit. */ fart: 7, radie: 1.7, snapp: 0.5,
+        /** Skuggans fart, hur stor tassen är, och så nära tejpen dras den dit. */ fart: 7, radie: 1.7, snapp: 0.5, /** Så långt från mitten hålls hundarna när den ligger på golvet, och skuttet upp på den. */ tjock: 1.7, upp: 5,
         /** Så länge sitter tassen fast när ingen håller i den, så länge orkar den stora hålla, och så länge sitter den kvar när hon släpper. */ slapper: [2.2, 2.2, 2.7], orkar: 6.5, slappt: 0.5,
         /** Uppför armen: den lillas fart, rysningen som rullar emot honom, hoppet och tyngden. */ klattrar: 6.6, rysning: 5.5, hopp: 7.1, tyngd: 20.4, /** Så många missar för varje rysning som faller bort. */ ryserMindre: 3,
         /** Efter fler missar än så fastnar tassen även när den träffar lockbetet. */ anda: 5,
@@ -674,14 +674,14 @@ export const INST = {
       garn: {
         /** Han hoppar ner från stolen. */ sats: 0.5, hopp: 0.8,
         /** Nystanen: farten och storleken på de små och de stora, och hur ofta han retas när ingen har tagit tråden. */ fart: [5.9, 5.3], radie: [0.42, 1.25], retas: 3,
-        /** Svansen: ett svep fram och tillbaka, och hur långt åt sidan den når, i radianer. */ svans: 3.5, sving: 0.95, /** Efter så många missar lyfter han svansen när den har tagit den lilla, och så länge är den uppe. */ nojd: 3, viftar: 4.2,
+        /** Svansen: ett svep fram och tillbaka, och hur långt åt sidan den når, i radianer. */ svans: 4.3, sving: 0.85, /** Efter så många missar lyfter han svansen när den har tagit den lilla, och så länge är den uppe. */ nojd: 2, viftar: 4.2,
         /** Trampet mot den stora: vilan, hur länge skuggan följer henne, hur länge den står still, och hur stor tassen är. */ trampvila: 0.7, tramplur: 1.2, tramplas: 0.85, trampradie: 1.5,
         /** Så länge har hon kvar tråden när knappen släpps. */ tapper: 0.35,
         /** Så fort går hon med tråden, och så långt från katten är hon när tråden är spänd. */ gar: 4.4, spand: 9,
         /** Så lång tid tar det för honom att välta. */ valter: 1.05, /** Efter så många missar räcker ett halvt varv mindre, och ett till efter lika många till. */ kortare: 5,
       },
       /** Magen: andetagen, hur mycket den höjer sig, hur nära toppen man måste trycka, hur högt och hur länge de flyger, det lilla skuttet, och när i luften den lilla når spännet. */
-      mage: { puls: [1.6, 1.35, 1.15], hojd: 0.9, fonster: 0.2, kast: [2.4, 3.8, 5.4], luft: [1.05, 1.3, 1.9], skutt: 0.42, bett: [0.28, 0.76] },
+      mage: { puls: [1.6, 1.35, 1.15], hojd: 0.9, fonster: 0.2, kast: [2.4, 3.8, 5.4], luft: [1.05, 1.3, 1.9], skutt: 0.42, bett: [0.28, 0.8], /** Så mycket längre hänger de där uppe för varje gång han har missat spännet. */ langre: 0.22 },
       laser: {
         /** Så länge välter han runt och reser sig. */ reser: 1.7,
         /** Prickens fart, och hur fort han jagar den, första och andra gången. */ prick: 11, fart: [5.2, 6.6],

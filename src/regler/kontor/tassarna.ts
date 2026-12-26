@@ -16,7 +16,7 @@ export const BETT = 3;
 /** Vägen uppför armen: från tassen, över skuldran och kinden till spännet på kronan. */
 export function armvag(tass: { x: number; z: number }, sida: 0 | 1): P3[] {
   const s = sida ? 1 : -1;
-  return [[tass.x, 1.25, tass.z - 0.9], [blanda(tass.x, s * 2.9, 0.55), 3.5, blanda(tass.z - 0.9, CHEFEN.z0 - 29, 0.55)], [s * 2.9, 6.3, CHEFEN.z0 - 29], [s * 2.5, 8.3, CHEFEN.z0 - 29.3], [s * 1.75, 10.1, CHEFEN.z0 - 29.1]];
+  return [[tass.x, 1.95, tass.z - 0.9], [blanda(tass.x, s * 2.9, 0.5), 3.95, blanda(tass.z - 0.9, CHEFEN.z0 - 29, 0.55)], [s * 2.9, 6.1, CHEFEN.z0 - 29], [s * 2.5, 8.3, CHEFEN.z0 - 29.3], [s * 1.75, 10.1, CHEFEN.z0 - 29.1]];
 }
 export const langden = (p: P3[]) => p.slice(1).reduce((s, q, n) => s + Math.hypot(q[0] - p[n][0], q[1] - p[n][1], q[2] - p[n][2]), 0);
 /** Platsen så många meter längs vägen, och hur brant det är där, från 0 till 1. */
@@ -99,7 +99,15 @@ export class Tassarna implements Omgang {
     g.styrka = this.nara;
     const p = k.tassar[this.sida];
     p.fast = this.lage === 'fast' ? 1 : 0;
-    if (this.nere) Object.assign(p, { x: g.x, z: g.z });
+    if (!this.nere) return;
+    Object.assign(p, { x: g.x, z: g.z });
+    // Tassen är tjock: på golvet får ingen plats i den.
+    for (const i of HUND) {
+      const h = v.hundar[i], in_ = T.tjock + v.typer[i].kropp.radie - avst(h, g.x, g.z);
+      if (in_ <= 0 || h.ombord || h.y > 1.6 || !k.fri(i)) continue;
+      const vid = Math.atan2(h.x - g.x, h.z - g.z), f = Math.min(16, 3 + in_ * 14);
+      bygg.skjuts(i, Math.sin(vid) * f, Math.cos(vid) * f);
+    }
   }
   /** Vilken remsa platsen ligger på, eller −1. */
   private tejpen(p: { x: number; z: number }, extra = 0) { return [0, 1].findIndex((n) => Math.abs(p.x - TEJPEN.x[n]) < TEJPEN.b + extra && Math.abs(p.z - TEJPEN.z) < TEJPEN.d + extra); }
@@ -184,7 +192,7 @@ export class Tassarna implements Omgang {
       if (this.lage !== 'fast' || !h.paMarken || !k.fri(i) || avst(h, g.x, g.z) > T.radie + 0.75) return false;
       const dx = g.x - h.x, dz = g.z - 1.2 - h.z, l = Math.hypot(s.x, s.z);
       if (l < 0.35 || (s.x * dx + s.z * dz) / (l * (Math.hypot(dx, dz) || 1)) < 0.3) return false;
-      Object.assign(a, { pa: true, s: 0, y: 0, vy: 0, rysning: -1, rysta: 0 });
+      Object.assign(a, { pa: true, s: 0, y: 0.01, vy: T.upp, rysning: -1, rysta: 0 });
       h.ombord = 'katten';
       bygg.hand('kontor:kattupp', h.x, 0.6, h.z, i);
     }

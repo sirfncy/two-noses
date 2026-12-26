@@ -6,6 +6,7 @@ import { Slang } from '../slang';
 import { blanda, klam, mot } from './del';
 import type { G, V3 } from './form';
 import type { Samling } from './samling';
+import type { Snitt } from './snitt';
 
 /**
  * Kung Katt: rund som ett bowlingklot, med små öron, stora ögonbryn och en mage som dallrar. Nosen är åt +z, och origo är på golvet mitt under honom.
@@ -31,6 +32,8 @@ export const STALLNING = {
   sover: { ...VILA, huvud: [0.25, 5.1, 4.6], tass: [3.1, 1.5, 5.8] },
   star: { kropp: [0, 3.45, -0.5], lut: 0, roll: 0, skala: [1, 1, 1], huvud: [0, 6.6, 2.7], fot: [2.9, 0.8, 2.6], fotlut: -0.35, tass: [1.9, 0.85, 4.2] },
   smyger: { kropp: [0, 3.2, -1.7], lut: 0.55, roll: 0, skala: [1, 0.94, 1], huvud: [0, 3.9, 3.2], fot: [2.8, 0.8, -3], fotlut: 0, tass: [2, 0.85, 3.8] },
+  // Han hukar sig med hakan lågt och följer garnet med blicken.
+  hukar: { kropp: [0, 2.8, -0.9], lut: 0.4, roll: 0, skala: [1.06, 0.86, 1.06], huvud: [0, 3.7, 2.9], fot: [3.1, 0.8, -2.3], fotlut: 0, tass: [2.1, 0.85, 4.3] },
   siktar: { kropp: [0, 3.5, -1.9], lut: 0.75, roll: 0, skala: [1, 0.95, 1], huvud: [0, 2.95, 3.5], fot: [2.7, 0.8, -3.2], fotlut: 0, tass: [2.2, 0.85, 4.5] },
   sprang: { kropp: [0, 3, -0.6], lut: 0.9, roll: 0, skala: [0.92, 1.12, 0.92], huvud: [0, 4.6, 3.6], fot: [2.2, 1.6, -5.2], fotlut: 0.9, tass: [1.9, 3.4, 6.6] },
   snurrar: { ...VILA, tass: [6.2, 4.6, 2.4], fot: [3.4, 1.4, 5], roll: 0 },
@@ -141,7 +144,8 @@ export class Kattfigur {
     this.svans = new Slang(SVANS, 10, (i) => (i > SVANS - 5 ? l : i % 4 > 1 ? r : p), 0.055);
     rot.add(g, ...this.armar.map((a) => a.g), this.svans.g);
   }
-  get delar() { return [...this.armar.map((a) => a.g), this.svans.g]; }
+  /** Hundarna syns genom honom i ett titthål när de är bakom honom. */
+  genom(q: Snitt) { for (const s of [...this.armar, this.svans]) s.g.children.forEach((m, i) => ((m as THREE.Mesh).material = i ? q.kontur(0.06) : q.material)); }
   set synlig(v: boolean) { this.g.visible = this.svans.g.visible = v; this.tassar.forEach((t) => (t.visible = v)); this.armar.forEach((a) => (a.g.visible = v)); }
   /** En knuff i magen, så att den dallrar. */
   dallra(hur: number) { this.dallfart += hur; }

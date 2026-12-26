@@ -16,6 +16,7 @@ import { film } from './film';
 import { glans } from './guldbandet';
 import { gung, Kattfigur, kronan, RAND, spannet, STALLNING, stjarna, type Min, type Stallning } from './kattfigur';
 import { Samling } from './samling';
+import { VAGG } from './snitt';
 
 /** Kung Katt och hans rum i bild. Reglerna ligger i `src/regler/kontor/katten.ts`, figuren i `kattfigur.ts` och rummet i `chefsrum.ts`. */
 const { sin, cos, abs, max, min, exp, hypot, sign } = Math, V = THREE.Vector3, KRONA = 1.72;
@@ -103,7 +104,9 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
   const stjarnor = Array.from({ length: 5 }, (_, i) => { const m = S.sak(stjarna(0.5, i % 2 ? '#fff3b8' : '#ffd23f'), 0.05); rum.add(m); return m; }), zz = [0.7, 0.95, 1.25].map((s) => { const m = S.sak(zat(s), 0.05); rum.add(m); return m; });
   const rysning = S.sak([pa(ring(1.28, 0.3, RAND, P * 2, [7, 26]), 0, 0, 0), ...Array.from({ length: 14 }, (_, i) => { const v = (i / 14) * P * 2; return pa(piller(0.09, 0.5, '#c5cdea'), cos(v) * 1.55, sin(v) * 1.55, 0.1, [0.5, 0, v - P / 2]); })]);
   rum.add(rysning);
-  S.bygg(vy, (CHEFEN.z0 + CHEFEN.z1) / 2, CHEFEN.z0 - CHEFEN.z1);
+  // Den som är bakom honom syns i ett titthål, som genom kontorets väggar.
+  S.bygg(vy, (CHEFEN.z0 + CHEFEN.z1) / 2, CHEFEN.z0 - CHEFEN.z1, VAGG);
+  figur.genom(VAGG);
   // Allt i rummet hör till gruppen, och är gömt tills dörren dit har gått upp.
   const { g: allt } = vy.bitar.pop()!;
   rum.add(allt);
@@ -148,7 +151,7 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
       const oppen = k.final.oppen || HH.some((h) => h.z < CHEFEN.z0);
       rum.visible = oppen && nara(vy, CHEFEN.z0 + 6, CHEFEN.z1, 60, 80);
       dorr.visible = rum.visible;
-      if (!rum.visible) return void (forst = true);
+      if (!rum.visible) return void ((forst = true), (VAGG.iris.value.w = 0));
       const FO = bild.hundar.map((h) => h.f), D = q.del, lage = B.lage, bada = HH.every((h) => h.z < CHEFEN.z0 - 1.5);
       if (forst) inne = +(D > 0 || bada);
       // ---------- Rummet: ljuset blir varmt, och den första dörren fälls helt åt sidan ----------
@@ -174,9 +177,14 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
       const lucka = D === 4 ? mjuk(q.sedan, INST.kontor.katten.slut.oppnar - 0.75, INST.kontor.katten.slut.oppnar) * GLANT : 0, slut_ = film.nu as { t?: number } | null, sl = D === 5 ? slut_?.t ?? 0 : 0;
       if (D < 5) (dorr.rotation.y = lucka), (golv.u.oppen.value = lucka * 4);
 
+      // Den som springer bakom honom, eller håller i spaken på andra sidan av honom, syns i ett större titthål.
+      const skymd = D === 2 && G.lage === 'trad' ? HH[liten] : D === 3 && ['lek', 'siktar', 'hoppar', 'istolen'].includes(L.lage) ? HH[stor] : null, hal = VAGG.iris.value;
+      if (skymd) hal.set(skymd.x, skymd.y + 0.5, skymd.z, hal.w);
+      hal.w = mot(hal.w, skymd ? 2.5 : 0, 5, dt);
+
       // ---------- Hur han sitter och ser ut ----------
       slag += dt; ryck += dt; traff += dt;
-      const s = LAGET[lage], tid = B.tid, mage = lage === 'rygg', pust = 0.5 - 0.5 * cos(G.andas * 2 * P), yr = lage === 'yr' || lage === 'snurrar' || lage === 'glider';
+      const s = D === 2 && G.lage === 'trad' ? STALLNING.hukar : LAGET[lage], tid = B.tid, mage = lage === 'rygg', pust = 0.5 - 0.5 * cos(G.andas * 2 * P), yr = lage === 'yr' || lage === 'snurrar' || lage === 'glider';
       figur.g.position.set(B.x, B.y, B.z);
       figur.g.rotation.y = B.vinkel;
       const vickar = lage === 'siktar' ? sin(t * 17) * 0.34 : 0, rusk = lage === 'ruskar' ? sin(t * 26) * 0.5 * exp(-tid * 1.2) : T.lage === 'biten' && D === 1 ? sin(t * 24) * 0.4 : 0;
