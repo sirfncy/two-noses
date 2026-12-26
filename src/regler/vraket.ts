@@ -381,8 +381,8 @@ export class Ubat {
     this.iVarlden();
     if (Math.hypot(p.u - this.u, p.v - this.v) < (p.lucka === undefined ? 1.7 : 1.3) && (p.lucka === undefined || !this.luckor[p.lucka].last)) this.nastaPunkt();
 
-    // Nosen vänder sig åt det håll den går, och lutar uppåt och neråt.
-    const [wu, wv] = [fart.u * c - fart.v * s, fart.u * s + fart.v * c], hall = Math.abs(wu) > 0.35 ? (wu > 0 ? PI / 2 : -PI / 2) : this.kurs > 0 ? PI / 2 : -PI / 2;
+    // Nosen vänder sig åt det håll den går, och lutar uppåt och neråt. När armen puttar bort ubåten glider den baklänges, så att lampan lyser kvar åt samma håll.
+    const [wu, wv] = [fart.u * c - fart.v * s, fart.u * s + fart.v * c], puttas = this.tittut.puttade < 1.2, hall = Math.abs(wu) > 0.35 && !puttas ? (wu > 0 ? PI / 2 : -PI / 2) : this.kurs > 0 ? PI / 2 : -PI / 2;
     // Vänder alltid med nosen mot kameran, aldrig bort från den.
     this.kurs += (hall - this.kurs) * mot(5);
     this.lutning += (klam(Math.atan2(wv, Math.abs(wu) + 0.9), -0.7, 1.05) * Math.min(1, Math.hypot(wu, wv) / 1.5) - this.lutning) * mot(4);

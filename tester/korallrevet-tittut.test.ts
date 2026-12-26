@@ -55,9 +55,13 @@ test('ingen får upp den ensam: utan gas driver ubåten bort, och utan ljus får
   const { v, u } = await vidDorren();
   gor(v, GASAR, STILL, 10, () => u.tittut.missar > 0);
   expect(typer(v)).toContain('hav:armputt');
-  const fore = u.u;
-  gor(v, GASAR, STILL, 0.4);
+  const fore = u.u, kurs = u.kurs;
+  let vand = 0;
+  gor(v, GASAR, STILL, 0.4, () => ((vand = Math.max(vand, Math.abs(u.kurs - kurs))), false));
   expect(u.u).toBeGreaterThan(fore + 0.5);
+  gor(v, GASAR, STILL, 1.1, () => ((vand = Math.max(vand, Math.abs(u.kurs - kurs))), false));
+  // Den glider baklänges, i stället för att snurra runt och tillbaka med lampan.
+  expect(vand).toBeLessThan(0.4);
   // Skällen hjälper inte mot bläckfisken.
   let n = 0;
   gor(v, GASAR, () => ({ formaga: ++n % 40 ? 0 : 1 }), 8);
