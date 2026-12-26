@@ -168,7 +168,7 @@ test('snön på valven faller på den som går under, om den lilla inte har skä
 });
 test('gör den stora allt själv, eller står den lilla still, händer ingenting farligt och de kan alltid fortsätta', async () => {
   // En hund springer hur som helst en stund, sedan spelar båda som vanligt.
-  for (const fro of [1, 2, 3, 4]) {
+  for (const fro of [1, 2, 3, 4, 12, 16]) {
     const v = await borja();
     let a = fro * 1.7, w = 0;
     for (let n = 0; n < 1500; n++) {

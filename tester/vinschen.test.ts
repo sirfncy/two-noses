@@ -127,3 +127,27 @@ test('vinschen är i vägen på riktigt, och hyllan är lätt att gå på runt o
   expect({ framme: h.ombord, nara: Math.hypot(h.x - vx, h.z - vz) < 1 }).toEqual({ framme: 'vinschen', nara: true });
   expect(tid).toBeLessThan(4);
 });
+/** Den som trycker och släpper: nere i `nere` steg av `per`. */
+const tapp = (per: number, nere: number) => (n: number): Styrning => ({ ...STILLA, hallerFormaga: n % per < nere, formaga: n % per === 0 ? 1 : 0 });
+test.each<[namn: string, vem: 0 | 1, gor: (n: number) => Styrning]>([
+  ['den stora bara håller och aldrig svänger ut', 1, () => HALL], ['den stora trycker en gång i sekunden', 1, tapp(60, 12)], ['den stora släpper ibland', 1, (n) => ({ ...HALL, hallerFormaga: n % 90 < 70 })],
+  ['den lilla trycker en gång i sekunden', 0, tapp(60, 15)], ['båda bara håller', 0, () => HALL],
+])('hur de än gör kommer den stora förbi båda istungorna, och det ser aldrig ut som att det har hängt sig: %s', async (_namn, vem, gor) => {
+  const v = await skapa(vidSkal(0, ['snobron', 'slungan', 'kulan'])), k = [new Kompis(true), new Kompis(true)], w = f(v).vinsch, vid = w.tungor.map(() => 0);
+  stall(v, 0, -4, -62, 4.2), stall(v, 1, -6, -62, 4.2);
+  // Det längsta uppehållet utan att något rör sig, knakar eller låter medan den stora hänger.
+  let tyst = 0, mest = 0, hojd = 0;
+  for (let n = 0; n < 60 / INST.steg && !w.klar(); n++) {
+    const s = [k[0].las(v, 0), k[1].las(v, 1)], h = v.hundar[1], hanger = h.ombord === 'repet' && w.lage === 'hanger';
+    if (v.hundar[vem].ombord === (vem ? 'repet' : 'vinschen')) s[vem] = gor(n);
+    const nasta = w.tungor.findIndex((q) => !q.forbi);
+    if (hanger && nasta >= 0) vid[nasta] += INST.steg;
+    v.steg([s[0], s[1]]);
+    const hande = v.handelser.splice(0).some((e) => e.typ.startsWith('fjall:')) || Math.abs(h.y - hojd) > 0.05;
+    if (hande) hojd = h.y;
+    mest = Math.max(mest, (tyst = hanger && !hande ? tyst + INST.steg : 0));
+  }
+  expect(w.klar()).toBe(true);
+  for (const t of vid) expect(t).toBeLessThan(14);
+  expect(mest).toBeLessThan(1.6);
+});

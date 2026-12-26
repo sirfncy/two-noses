@@ -139,3 +139,29 @@ test('hundarna halkar också när de bara springer genom kapitlet', async () => 
   await spelare(bana).spela({ sekunder: 60, varje: (v) => { for (const h of v.handelser) typer.add(h.typ); v.handelser.length = 0; } });
   expect([...typer].filter((t) => t === 'fjall:halkar' || t === 'fjall:avisen').sort()).toEqual(['fjall:avisen', 'fjall:halkar']);
 }, 240000);
+
+test('allt som ser ut som is är halt: på den blå isen glider den som släpper spaken flera meter, men det går att svänga', async () => {
+  const v = await skapa(vidSkal(1, [...lostaFore(bana, 1), 'proppen'])), q = v.egna as Fjallet;
+  for (const i of [0, 1] as const) {
+    const h = v.hundar[i], fart = () => Math.hypot(h.vx, h.vz);
+    const spring = (n: number, s: Styrning) => { for (let k = 0; k < n; k++) v.steg(styr(i, s)); };
+    stall(v, i ? 0 : 1, -11, -84, HOJD.T);
+    // I den andra tunneln, tvärs över golvet.
+    stall(v, i, 5.6, -118, HOJD.R2);
+    expect(q.hal(h)).toBe(true);
+    spring(45, spak(-1, 0));
+    const x = h.x, full = fart();
+    expect(full).toBeGreaterThan(4);
+    spring(20, STILLA);
+    // Efter en tredjedels sekund har den nästan all fart kvar. På snö står den stilla då.
+    expect(fart()).toBeGreaterThan(full * 0.7);
+    spring(70, STILLA);
+    expect(x - h.x).toBeGreaterThan(2.5);
+    // Till skillnad från på den turkosa isen går det att svänga.
+    stall(v, i, 5.6, -118, HOJD.R2);
+    spring(40, spak(-1, 0));
+    const z = h.z;
+    spring(40, spak(0, 1));
+    expect(h.z - z).toBeGreaterThan(0.8);
+  }
+});

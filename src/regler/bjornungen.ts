@@ -125,7 +125,7 @@ export class Bjornungen {
   // ---------- Isen ----------
   pasjon(p: { x: number; z: number }) { return p.z < this.d.strand[0] - 0.05 && p.z > this.d.strand[1] + 0.05 && Math.abs(p.x) < this.d.halv; }
   /** Står hunden på sjöns is, och inte på flaket eller i snön vid stranden? */
-  paSjon(h: HundLage) { return this.pasjon(h) && Math.abs(h.y - this.d.sjo) < 0.25; }
+  paSjon(h: HundLage) { return this.pasjon(h) && Math.abs(h.y - this.d.sjo) < 0.25 && this.tjockt(h.x, h.z) < 0; }
   /** Så långt in på den tjocka isen är platsen, i meter, eller minus ute på den tunna. */
   tjockt(x: number, z: number) {
     const { tjock, tungor, strand: [z0, z1] } = this.d, vag = 0.45 * Math.sin(z * 0.9) + 0.25 * Math.sin(z * 2.1 + 1);
@@ -169,8 +169,11 @@ export class Bjornungen {
   /** Ner i det kalla vattnet, och med ett skutt upp igen på närmaste fasta plats. */
   private plumsar(h: HundLage, i: 0 | 1) {
     const { strand: [z0], tungor, tjock, sjo } = this.d, o = this.v.hundar[i ? 0 : 1];
-    const platser: XZ[] = [[klam(h.x, -8, 9), z0 - 0.5], [tjock - 1, h.z], ...tungor.map(([x, z]): XZ => [x, z])];
-    const [x, z] = platser.sort((a, b) => Math.hypot(a[0] - h.x, a[1] - h.z) - Math.hypot(b[0] - h.x, b[1] - h.z))[0], nara = Math.hypot(o.x - x, o.z - z) < 1.1, har = this.rutor[this.pa[i]];
+    const platser: XZ[] = [[klam(h.x, -8, 9), z0 - 0.5], [tjock - 1, h.z], ...tungor.filter(([x, , r]) => i === this.liten || x - r < tjock).map(([x, z]): XZ => [x, z])];
+    // Den stora kommer aldrig upp på en holme mitt ute i den tunna isen, för därifrån bär ingenting den hem.
+    // Den landar aldrig på vännen, och aldrig bredvid på den tunna isen, för då ramlar den i igen och igen.
+    const lediga = platser.flatMap(([x, z]): XZ[] => [[x, z], [x - 1.3, z], [x + 1.3, z]]).filter(([x, z], n) => (n % 3 === 0 || (Math.abs(x) < 9.5 && this.tjockt(x, z) > 0.2)) && Math.hypot(o.x - x, o.z - z) > 1.1);
+    const bort = ([x, z]: XZ) => Math.hypot(x - h.x, z - h.z), [x, z] = (lediga.length ? lediga : platser).reduce((a, q) => (bort(q) < bort(a) ? q : a)), har = this.rutor[this.pa[i]];
     if (i === this.liten) this.miss();
     if (i === this.liten && har) (har.fast = true), (har.hal = U.fryser - 0.6);
     // Hålen fryser igen medan den skuttar upp, så att den inte ramlar rakt ner i nästa.
@@ -178,7 +181,7 @@ export class Bjornungen {
     this.pa[i] = -1;
     this.bygg.hand('fjall:iplums', h.x, sjo, h.z, i);
     // Från tredje gången kommer den upp på samma ställe, där det nu håller. Den landar stilla, annars glider den rakt ut på den tunna isen igen.
-    this.skutt.ivag(h, i, i === this.liten && har && this.missar > 2 ? [har.x, sjo, har.z] : [x - (nara ? 1.3 : 0), sjo, z], 0.85, 1.5, 1, () => { Object.assign(h, { vx: 0, vz: 0 }); this.bygg.hand('fjall:landar', h.x, h.y, h.z, i); });
+    this.skutt.ivag(h, i, i === this.liten && har && this.missar > 2 ? [har.x, sjo, har.z] : [x, sjo, z], 0.85, 1.5, 1, () => { Object.assign(h, { vx: 0, vz: 0 }); this.bygg.hand('fjall:landar', h.x, h.y, h.z, i); });
   }
 
   // ---------- Flaket ----------
