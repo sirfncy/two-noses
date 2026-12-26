@@ -22,7 +22,7 @@ test('två som går omvägarna tar alla tre stora ben', async () => {
   expect(v.klar).toBe(true);
   expect([...v.ben].sort()).toEqual([0, 1, 2]);
   v.godis.forEach((n) => tagna.add(n));
-}, 60000);
+});
 test('på ryggen tar de benen vid sidan av spåret när de lutar sig', async () => {
   const v = await skapa(vidSkal(skalFore('ritten'), lostaFore(djungeln, skalFore('ritten')))), k = [new Kompis(true), new Kompis(true)], r = iDjungeln(v).ritt;
   for (let t = 0; t < 80 && r.lage !== 'klar'; t += INST.steg) {

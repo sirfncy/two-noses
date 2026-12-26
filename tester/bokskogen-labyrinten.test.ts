@@ -34,13 +34,13 @@ test('två hundar klarar labyrinten på en dryg halvminut, i rätt ordning och u
   expect(tid).toBeLessThan(45);
   const ordning = ['skog:tands', 'skog:hack-darrar1', 'skog:hack-darrar0', 'skog:klocka0', 'skog:skiva0', 'skog:skiva1', 'skog:klocka1', 'skog:klocka2', 'skog:klocka3', 'skog:mitten'].map((q) => typer.indexOf(q));
   expect(ordning.every((n, i) => n >= 0 && (!i || n > ordning[i - 1]))).toBe(true);
-}, 120000);
+});
 test('datorns hund klarar båda rollerna när en spelare har den andra', async () => {
   for (const dator of [LITEN, STOR]) {
     const { v, lab } = await ny(), k = [new Kompis(dator !== LITEN), new Kompis(dator !== STOR)], tid = tills(v, () => lab.klar, 90, k);
     expect({ dator, klar: lab.klar, snabbt: tid < 60 }).toEqual({ dator, klar: true, snabbt: true });
   }
-}, 120000);
+});
 test('ingen kommer igenom ensam', async () => {
   for (const bara of [LITEN, STOR]) {
     const { v, lab } = await ny(), k = new Kompis(true);
@@ -49,7 +49,7 @@ test('ingen kommer igenom ensam', async () => {
     for (let n = 0; n < 60 * 45; n++) v.steg([bara === LITEN ? k.las(v, 0) : STILLA, bara === STOR ? k.las(v, 1) : STILLA]);
     expect({ bara, port: lab.port.port.vaken, klar: lab.klar }).toEqual({ bara, port: false, klar: false });
   }
-}, 120000);
+});
 test('det finns alltid en väg framåt för båda, i varje läge labyrinten har', async () => {
   const { v, lab } = await ny(), fel: string[] = [];
   let kollat = 0, ror = 0, langst = 0;
@@ -68,7 +68,7 @@ test('det finns alltid en väg framåt för båda, i varje läge labyrinten har'
   expect(kollat).toBeGreaterThan(120);
   expect(langst).toBeLessThan(4.6);
   expect(fel).toEqual([]);
-}, 120000);
+});
 test('från varje ruta i gångarna går det att komma till porten, hur häckarna än står', async () => {
   const { lab } = await ny(), { hack } = lab, mal: [number, number] = [0, r3 + 1.6], X = [-8.8, -4.4, 0, 4.4, 8.8], Z = [(r0 + r1) / 2, (r1 + r2) / 2, (r2 + r3) / 2], fel: string[] = [], langd: number[] = [];
   const IDN = ['bakom', 'lur1', 'lur2', 'lur3', 'vag1', 'vag2', 'genvag'], LAGEN = { fran_borjan: [1, 0, 0, 0, 1, 1, 1], forsta: [1, 1, 0, 0, 0, 1, 1], andra: [1, 1, 1, 0, 0, 0, 1], tredje: [1, 1, 0, 1, 0, 0, 1], genvag: [1, 1, 1, 1, 0, 0, 0], genvag_direkt: [1, 0, 0, 0, 1, 1, 0] };
@@ -100,7 +100,7 @@ test('en häck stängs aldrig om en hund: den knuffar undan den, och det kittlas
     }
     expect({ id, i, stangd: q.uppe, klamd, ute: ute(v, i, b) > -0.1, kittlar: handelser.includes('skog:kittlar') }).toEqual({ id, i, stangd: 1, klamd: 0, ute: true, kittlar: true });
   }
-}, 120000);
+});
 test('allt som ska röra sig varnar i en sekund först', async () => {
   const { v, lab } = await ny(), darrat: Record<string, number> = {}, fel: string[] = [];
   let forra = Object.fromEntries(Object.entries(lab.hack).map(([id, q]) => [id, q.uppe]));
@@ -113,7 +113,7 @@ test('allt som ska röra sig varnar i en sekund först', async () => {
     }
   });
   expect([...new Set(fel)]).toEqual([]);
-}, 120000);
+});
 test('vägen byts tre gånger, alltid mitt framför nosen, och ingen kommer förbi hur fort den än springer', async () => {
   for (const snabb of [LITEN, STOR]) {
     const { v, lab } = await ny(), { hack } = lab, langsam = snabb ? LITEN : STOR, vag: [number, number][] = [[4.4, -425.2], [4.4, -429.6], [4.4, -425.2], [-4.4, -425.2], [-4.4, -429.6], [0, -429.6], [-8.8, -429.6], [-8.8, -434], [-4.4, -434], [0, -434]];
@@ -131,7 +131,7 @@ test('vägen byts tre gånger, alltid mitt framför nosen, och ingen kommer för
     // Den som bara rusar mot det som är öppet blir lurad alla tre gångerna.
     expect({ snabb, byten, z: v.hundar[snabb].z > r3, lur: [hack.lur1.mal, hack.lur2.mal, hack.lur3.mal], x: v.hundar[snabb].x < -2 }).toEqual({ snabb, byten: [0, 1, 2, 3], z: true, lur: [1, 0, 1], x: true });
   }
-}, 120000);
+});
 test('skallet lyser upp svamparna längs den rätta vägen, och inga i återvändsgränderna', async () => {
   const { v, lab } = await ny();
   medLyktan(v, lab, 0.8, -425);
@@ -154,7 +154,7 @@ test('den som har letat i trettio sekunder får hjälp av eldflugor, och efter t
   expect(lab.hack.genvag.mal).toBe(1);
   kor(v, L.genvag - L.visar + 2);
   expect(lab.hack.genvag.mal).toBe(0);
-}, 60000);
+});
 
 /** Framme vid porten: lyktan hänger på sin krok och häcken bakom dem är stängd. */
 const vidPorten = async () => {
@@ -179,7 +179,7 @@ test('den lilla kommer under porten bara medan den stora drar, och blomman bakom
   kor(v, 0.1, { formaga: 1 });
   kor(v, 1.5);
   expect([lab.port.port.stangd, lab.port.port.vaken]).toEqual([false, true]);
-}, 60000);
+});
 test('en port stängs aldrig om den som står under den', async () => {
   for (const i of [LITEN, STOR]) {
     const { v, lab } = await vidPorten(), p = lab.port.port;
@@ -190,7 +190,7 @@ test('en port stängs aldrig om den som står under den', async () => {
     for (let n = 0; n < 60 * 3; n++) { v.steg([STILLA, STILLA]); if (p.stangd && ute(v, i, p.block) < -0.12) klamd++; }
     expect({ i, klamd, stangd: p.stangd, ute: ute(v, i, p.block) > -0.1 }).toEqual({ i, klamd: 0, stangd: true, ute: true });
   }
-}, 60000);
+});
 test('skivan vrider sig bara när båda står på sina egna märken och lyktan är med', async () => {
   const { v, lab } = await ny(), s = lab.skiva;
   lab.port.port.satt();
@@ -213,7 +213,7 @@ test('skivan vrider sig bara när båda står på sina egna märken och lyktan �
   const [na, nb] = [lab.marke(LITEN), lab.marke(STOR)];
   expect(Math.hypot(v.hundar[STOR].x - na[0], v.hundar[STOR].z - na[1])).toBeLessThan(0.9);
   expect(Math.hypot(v.hundar[LITEN].x - nb[0], v.hundar[LITEN].z - nb[1])).toBeLessThan(0.9);
-}, 60000);
+});
 
 /** I var sin gång, precis när häcken har vuxit upp mellan dem. */
 const iGangarna = async () => {
@@ -248,7 +248,7 @@ test('i gångarna öppnar de för varandra i tur och ordning, och hinner den sto
   expect([v.hundar[STOR].z < g.a, v.hundar[LITEN].z < g.a, vantar.hallerFormaga]).toEqual([true, true, true]);
   tills(v, () => lab.klar, 40);
   expect(lab.klar).toBe(true);
-}, 120000);
+});
 test('den sista porten kräver båda på en gång', async () => {
   const { v, lab } = await iGangarna(), p = lab.port, g = D.gangar;
   tills(v, () => lab.lykta.lage === 'hanger' && lab.lykta.krok === D.krokar[2], 40);
@@ -262,13 +262,13 @@ test('den sista porten kräver båda på en gång', async () => {
   expect([lab.drar(2), p.slutL.vaken]).toEqual([true, false]);
   kor(v, 0.1, { formaga: 1 }, () => k.las(v, STOR));
   expect([p.slutL.vaken, p.slutS.vaken]).toEqual([true, true]);
-}, 120000);
+});
 test('den som hamnar i fel gång bärs hem till sin egen, och inte förbi en stängd port', async () => {
   const { v, lab } = await iGangarna(), g = D.gangar;
   stall(v, LITEN, g.x, -460);
   tills(v, () => false, 7, [{ las: () => ({ ...STILLA }) } as unknown as Kompis, { las: () => ({ ...STILLA, hallerFormaga: true }) } as unknown as Kompis]);
   expect([v.hundar[LITEN].x < 0, v.hundar[LITEN].bubbla, lab.delat]).toEqual([true, 0, true]);
-}, 60000);
+});
 test('ingen kan hoppa över en häck eller gå runt labyrinten', async () => {
   const { v } = await ny();
   for (const i of [LITEN, STOR]) for (const [x, z] of [[-13.4, r0 + 1], [13.4, r0 + 1], [-4.4, r0 + 1], [4.4, r0 + 1]]) {
@@ -276,7 +276,7 @@ test('ingen kan hoppa över en häck eller gå runt labyrinten', async () => {
     for (let n = 0; n < 60 * 3; n++) { const s = { ...STILLA, z: -1, hopp: +(n % 20 < 10) }; v.steg([i ? STILLA : s, i ? s : STILLA]); }
     expect({ i, x, forbi: v.hundar[i].z < r0 - 0.2 }).toEqual({ i, x, forbi: false });
   }
-}, 60000);
+});
 test('när trädet har vaknat är häckarna borta och det går att gå var som helst', async () => {
   const { v, lab } = await ny();
   tills(v, () => lab.klar, 60);
@@ -289,7 +289,7 @@ test('när trädet har vaknat är häckarna borta och det går att gå var som h
   stall(v, LITEN, -4.4, r2 + 1);
   kor(v, 2, { z: -1 });
   expect(v.hundar[LITEN].z).toBeLessThan(r3);
-}, 120000);
+});
 test('blommorna och öglorna har kroppar, och varje händelse har ett ljud', () => {
   for (const { p: [x, z] } of D.klockor) expect(SKOGEN.foremal.some((q) => Math.hypot(q[0] - x, q[1] - z) < 0.35 && q[3] > 1)).toBe(true);
   for (const { x, z } of D.grepp) expect(SKOGEN.foremal.filter((q) => Math.hypot(q[0] - x, q[1] - z) < 0.6).length).toBeGreaterThanOrEqual(3);

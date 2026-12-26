@@ -72,7 +72,7 @@ test('kompisen spelar sin del med en spelare som bara gör sin egen', async () =
     expect({ dator, klar: v.klar, moment: v.moment()?.id, lage: v.klar ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map(Math.round).join()) }).toEqual({ dator, klar: true, moment: undefined, lage: 0 });
     expect(Math.max(...Object.values(langst))).toBeLessThan(60);
   }
-}, 60000);
+});
 test('godiset: åttiofem, jämnt över scenerna, inget gömt, och inget ligger inne i något', () => {
   expect([0, 1, 2, 3].map((n) => bana.godis.filter((g) => g.scen === n).length)).toEqual([21, 21, 21, 22]);
   for (const g of bana.godis) for (const b of bana.block.filter((q) => q.typ === 'mur')) {
@@ -484,7 +484,7 @@ test.each([0, 1, 2, 3])('inget låser sig: hur hundarna än har irrat runt efter
   }, () => v.klar);
   kor(v, 290, dator(v), () => v.klar);
   expect({ klar: v.klar, moment: v.moment()?.id, lage: v.klar ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map(Math.round).join()) }).toEqual({ klar: true, moment: undefined, lage: 0 });
-}, 60000);
+});
 
 // ---------- Ingen fastnar ----------
 /** De här pusslen är lösta när hundarna har kommit till golvet framför muggarna. */

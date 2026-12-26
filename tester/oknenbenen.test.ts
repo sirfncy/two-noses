@@ -22,7 +22,7 @@ test('två som går omvägarna tar alla tre stora ben och många små', async ()
   expect(v.klar).toBe(true);
   expect([...v.ben].sort()).toEqual([0, 1, 2]);
   v.godis.forEach((n) => tagna.add(n));
-}, 60000);
+});
 test('i timglaset tar den stora sina ben när hon springer på sanden som stiger', async () => {
   const v = await skapa(vidSkal(3, [...lostaFore(oken, 3), 'solsalen'])), k = [new Kompis(true), new Kompis(true)], q = iOknen(v).glas;
   stall(v, 0, -3, -394, 9);
