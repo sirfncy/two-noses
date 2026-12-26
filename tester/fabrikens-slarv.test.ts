@@ -34,6 +34,8 @@ const FALL: [string, Lag[], Satt[]][] = [
   ['armen som lyfter', LAG, ['haller', 'mosar', 'segE', 'segK', 'segast', 'hoppar']],
   // Den som alltid är för sen kommer genom kanan ändå.
   ['kanan', ['mm', 'mK'], ['segast']],
+  // Händerna väntade tills båda stod stilla, och den som skuttar på stället gör aldrig det.
+  ['kanan', ['mm'], ['hoppar']],
 ];
 test('ingen fastnar för att den trycker för sent, för ofta eller på fel saker', async () => {
   const st = await starter(), fast: string[] = [];
