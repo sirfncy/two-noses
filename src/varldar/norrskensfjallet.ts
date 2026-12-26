@@ -670,7 +670,7 @@ export const norrskensfjallet = tomBana({
   // Kapitlet hade fem skålar till och med den 25 december 2026.
   forrSkalar: [{ antal: 5, nu: [SKALNR.start, SKALNR.vaggen, SKALNR.blasten, SKALNR.kronet, SKALNR.toppen] }, { antal: 6, nu: [SKALNR.start, SKALNR.vaggen, SKALNR.blasten, SKALNR.kronet, SKALNR.dalen, SKALNR.toppen] },
     { antal: 7, nu: [SKALNR.start, SKALNR.vaggen, SKALNR.blasten, SKALNR.bjornen, SKALNR.kronet, SKALNR.dalen, SKALNR.toppen] }],
-  skalar: [{ x: 3.2, y: A, z: 3, scen: 0 }, { x: -3.1, y: T, z: -83, scen: 1 }, { x: 3, y: R3, z: -196, scen: 2 }, { x: -3.3, y: R3, z: -250.2, scen: 2 }, { x: -3.1, y: I2, z: -352, scen: 2 }, { x: -3, y: S, z: -381.5, scen: 3 }, { x: -3, y: D, z: -631, scen: 3 }, { x: -3, y: TOPP, z: -1130, scen: 3 }],
+  skalar: [{ x: 3.2, y: A, z: 3, scen: 0 }, { x: -3.1, y: T, z: -83, scen: 1 }, { x: 3, y: R3, z: -196, scen: 2 }, { x: -3, y: R3, z: -250.2, scen: 2 }, { x: -3.1, y: I2, z: -352, scen: 2 }, { x: -3, y: S, z: -381.5, scen: 3 }, { x: -3, y: D, z: -631, scen: 3 }, { x: -3, y: TOPP, z: -1130, scen: 3 }],
   sak: { x: 0, y: TOPP, z: -1142, typ: 'halsduk' },
   moment,
   egna: fjallet(FJALL, [{ id: 'kulan', z: -9 }, { id: 'snobron', z: -34 }, { id: 'slungan', z: -52 }, { id: 'proppen', z: -93 }, { id: 'stoppet', z: -104 }, { id: 'kroken', z: -123 }, ...BLANKA.map((d) => ({ id: d.id, z: bradan(d).slut })), { id: 'stora', z: -180 }, { id: 'lilla', z: -180 }, { id: 'blasten', z: -194 }, { id: 'snokanonen', z: -214 }, ...FJALL.bagar.map((q) => ({ id: q.id, z: q.knut[2] - 1 })), { id: 'bjornen', z: -280 }, { id: 'bjornungen', z: -330 }, { id: 'gondolen', z: -362 }, { id: 'vallen', z: -385 }, { id: 'lavinen', z: -612 }, { id: 'liften', z: -646 }, { id: 'chokladen', z: -830 }, { id: 'sladen', z: -1109 }]),
