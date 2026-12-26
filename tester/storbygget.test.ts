@@ -392,11 +392,11 @@ test('jordhögen går att kliva upp på och gräva från alla håll', async () =
     expect({ k, i, kvar: q.propp[i], uppe: hogst > 0.8, T }).toEqual({ k, i, kvar: 0, uppe: true, T });
   }
 });
-test('hjullastaren hämtar tre lass och diket blir en bro', async () => {
+test('hjullastaren hämtar två lass och diket blir en bro', async () => {
   const lass: string[] = [];
   const r = await spela({ sparat: skal(1), till: (v) => v.maskin('lastaren').klar, varje: (v) => { for (const h of v.handelser.splice(0)) if (h.typ === 'lass' || h.typ === 'tipp' || h.typ === 'byt') lass.push(h.typ); } });
-  expect(lass).toEqual(['lass', 'tipp', 'lass', 'tipp', 'lass', 'tipp']);
-  expect(r.tid).toBeLessThan(60);
+  expect(lass).toEqual(['lass', 'tipp', 'lass', 'tipp']);
+  expect(r.tid).toBeLessThan(26);
 });
 test('pumpan rullar snabbast när båda springer, och går rakast när de styr åt samma håll', async () => {
   const fart = async (a: Partial<Styrning>, b: Partial<Styrning>) => {

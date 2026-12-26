@@ -4,6 +4,7 @@ import type { Bana } from '../regler/bana';
 import { bukt, GRUS as GRUSET, hogprofil } from '../regler/hogar';
 import type { MaskinLage } from '../regler/maskiner';
 import { majs } from './aker';
+import { backankorna } from './ankor';
 import { angsblomma, benform, boll, cyl, farga, glsl, hud, ihop, lada, malat, malatMaterial, pa, piller, ring, ror, sak, slump, stra, type Farg } from './former';
 import { sten } from './klippor';
 import type { Pensel, Varldsvy } from './varldsvy';
@@ -44,6 +45,7 @@ export function bygget(vy: Varldsvy, pensel: Pensel) {
   for (const q of v.maskiner) {
     if (!q.m.sjalv && q.m.delar.some((d) => d.gor === 'lasta')) grushogen(vy, q);
     if (!q.m.sjalv && q.m.delar.some((d) => d.gor === 'tippa')) grusbron(vy, q);
+    if (q.ankor) backankorna(vy, q);
   }
   for (const s of b.runda) if (s.typ === 'silo') silon(vy, s.x, s.z, s.r, s.h);
   vallen(vy, pensel);
@@ -69,12 +71,12 @@ function grushogen(vy: Varldsvy, q: MaskinLage) {
   g.add(sak(hogform(GRUSET.r, GRUSET.h, GRUSET.fro), 0.05, grusfarg), sak(ihop(Array.from({ length: 13 }, (_, i) => { const a = slump(i, 4) * 2 * P, r = 2.9 + slump(i, 6) * 0.7; return pa(sten(0.12 + slump(i, 2) * 0.14, i, i % 2 ? '#b8ac98' : '#9b948b'), Math.cos(a) * r, 0.06, Math.sin(a) * r); })), 0.03));
   let kvar = 1;
   vy.uppdatera.push((_, dt) => {
-    const tagna = q.klar ? 3 : q.m.delar.slice(0, q.del).filter((k) => k.gor === 'lasta').length, mal = 1 - tagna * GRUSET.lass;
+    const tagna = (q.klar ? q.m.delar : q.m.delar.slice(0, q.del)).filter((k) => k.gor === 'lasta').length, mal = 1 - tagna * GRUSET.lass;
     kvar = mot(kvar, mal, dt * 5);
     g.scale.set(kvar, kvar ** 1.8, kvar);
   });
 }
-/** Bron av grus växer med varje lass: tre högar i vattnet som till sist plattas ut till en väg. */
+/** Bron av grus växer med varje lass: högar i vattnet som till sist plattas ut till en väg. */
 function grusbron(vy: Varldsvy, q: MaskinLage) {
   const bro = q.m.bro!, tippar = q.m.delar.flatMap((d, i) => (d.gor === 'tippa' ? [{ x: d.x - bro.x, i }] : [])), NX = 34, NZ = 26, B = bro.b + 3.4, D = bro.d + 1.8;
   const form = new THREE.PlaneGeometry(B, D, NX, NZ).rotateX(-P / 2), p = form.attributes.position, m = new THREE.Mesh(farga(form.clone(), '#fff'), brofarg), ut = m.geometry.attributes.position, index = form.index!;
