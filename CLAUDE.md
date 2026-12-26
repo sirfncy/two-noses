@@ -180,6 +180,8 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Går en hund in bakom något stort öppnas ett titthål (`titthal` i kapitelvyn, `sikten.ts`). Står något nytt högt i skogen utan att vara ett block eller en rund kropp i banan läggs det till i `skogsskymmare` i `skogssikt.ts`.
 - Scenen dit börjar vid den delade pumpan i `skogsresan.ts` och byter till kapitlets egen värld i mörkret bakom en stam. Resten är `skogsankomst.ts`, där svamparna tänds en efter en (`ljusfront`).
 - Himlen är dyrast av allt i bilden. Därför ritas den efter allt som är tätt (`renderOrder` 5), så att bara det som syns av den målas.
+- Stammarna långt in, solen, skären och måsarna är målade i himlen (`skogshimlen` i `skogshimmel.ts`), och mosskuddarna, vitmossan och ringarna på vattnet i marken (`skogsmark.ts`). De kostar inga trianglar, så måla hellre dit något nytt än bygg det. Målade kuddar får aldrig ligga på stigen eller se ut som stenar att hoppa på.
+- De vita blommorna i porten bugar när den första hunden kommer, vilda eldflugor krymper undan nära kameran, och det böjda trädets krona får ett titthål först när den ligger ner (`liggandeKronan` i `broarna.ts`).
 - Kör `tester/bokskogen*.test.ts` när banan eller reglerna ändras och `tester/skogsresan.test.ts` när scenen eller starten ändras.
 
 ## Korallrevet (kapitel 4)

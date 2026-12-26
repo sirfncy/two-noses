@@ -7,7 +7,7 @@ import { dimma } from './former';
 import type { Bilden } from './kapitelvy';
 import { LANDSKAP } from './landskap';
 import { gryning } from './skogsmark';
-import { sjunken } from './skogshimmel';
+import { sjunken, stammar } from './skogshimmel';
 import type { Varldsvy } from './varldsvy';
 
 /** Vart bilden tittar i bokskogen: upp längs stammarna när Kåda klättrar, upp mot ugglan, och runt henne under flygturen. */
@@ -140,6 +140,7 @@ export function skogsfilmen(vy: Varldsvy, bild: Bilden) {
   // Gryningen kommer när jätteträdet har vaknat, och är kvar sedan.
   const g = mjukt(klam((iSkogen(vy.v).vaketi - 0.6) / 5));
   gryning.value = g;
+  stammar.value = z < -331 ? 0 : 1 - dimlatt(u);
   sjunken.value = u.lage === 'flyger' ? mjukt(klam((u.t - 1.5) / 5)) * (1 - mjukt(klam((u.t - 15) / 4))) : u.lage === 'hemma' ? 0.4 * g : 0;
   sol.color.lerpColors(SOL[0], SOL[1], g);
   luft.color.lerpColors(LUFT[0], LUFT[1], g);

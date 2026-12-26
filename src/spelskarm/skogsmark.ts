@@ -108,6 +108,17 @@ float drag=n3(vec3(vQ.x*.35+vQ.z*.12,3.,vQ.z*1.5))*.6+n3(vec3(vQ.x*1.1,7.,vQ.z*3
 vec3 m=mix(${glsl('#2c5d63')},${glsl('#478880')},stor);
 m=mix(m,${glsl('#263f5e')},smoothstep(.64,.75,dutt)*.5);
 m=mix(m,${glsl('#79bfb4')},(1.-smoothstep(.2,.29,dutt))*.42);
+// Kuddar av mossa i grupper, ljusa mot månen och mörka nertill, så att den tomma marken får form.
+vec2 kp=vQ.xz*vec2(.58,.76),kc=floor(kp);float kr=.15+.24*h3(vec3(kc,27.));
+vec2 kf=(fract(kp)-.5-(vec2(h3(vec3(kc,23.)),h3(vec3(kc,25.)))-.5)*(.62-1.5*kr))/kr;
+float kd=length(kf)+(dutt-.5)*.3,kudde=step(.18,h3(vec3(kc,21.)))*step(.54,n3(vec3(kc.x*.31,29.,kc.y*.27)))*smoothstep(.55,1.2,gang)*smoothstep(1.,1.8,str);
+if(kudde>.01&&kd<1.3){float mot=smoothstep(.8,-.85,kf.y-kf.x*.35),korn=n3(vec3(vQ.x*8.,4.,vQ.z*6.));
+vec3 kk=mix(${glsl('#1f5550')},${glsl('#4f9f78')},mot);kk=mix(kk,${glsl('#8fd19a')},smoothstep(.56,.68,korn)*mot*.6);kk*=1.-.34*smoothstep(.78,.96,kd);
+m*=1.-.38*kudde*(1.-smoothstep(1.,1.28,kd))*smoothstep(-.3,.8,kf.y);
+m=mix(m,kk,(1.-smoothstep(.96,1.,kd))*kudde);}
+// På morgonen är mossan gräsgrön och varm.
+float morgon=gry*(1.-smoothstep(-404.,-400.,vQ.z));
+m=mix(m,m*vec3(1.34,1.16,.68)+vec3(.035,.04,0.),morgon);
 // Stigen, ljus av torra löv, med en mörkare kant som ritar upp den.
 float slinga=gang-(n3(vec3(vQ.xz*.85,1.).xzy)-.5)*1.5,stig=1.-smoothstep(-.35,.4,slinga);
 vec3 tramp=mix(${glsl('#8a7f94')},${glsl('#bdb0ba')},drag);
@@ -130,7 +141,7 @@ m=mix(m,mix(jord,mix(${glsl('#2f6b5c')},${glsl('#5aa287')},drag),smoothstep(-.52
 m*=1.-.3*smoothstep(14.5,23.,ax);
 // Månljuset genom kronorna.
 float fl=n3(vec3(vQ.x*.17+sin(tid*.045)*.7,8.,vQ.z*.19+tid*.013))*.68+n3(vec3(vQ.x*.52-tid*.02,3.,vQ.z*.56))*.32,mane=smoothstep(.55,.585,fl)*(1.-brant);
-m*=mix(mix(vec3(.74,.8,.98),vec3(1.34,1.42,1.5),mane),mix(vec3(1.12,1.,.94),vec3(1.62,1.32,1.12),mane),gry*(1.-smoothstep(-404.,-400.,vQ.z)));
+m*=mix(mix(vec3(.74,.8,.98),vec3(1.34,1.42,1.5),mane),mix(vec3(1.12,1.,.94),vec3(1.62,1.32,1.12),mane),morgon);
 diffuseColor.rgb=m;`, {
   huvud: `uniform sampler2D markkarta;uniform float gry;
 ${LJUSVAG}vec3 lovet(vec2 p,float fro){vec2 c=floor(p),f=fract(p)-.5;float a=h3(vec3(c,fro))*6.283,s=h3(vec3(c,fro+3.));f-=(vec2(h3(vec3(c,fro+5.)),h3(vec3(c,fro+7.)))-.5)*.36;f=mat2(cos(a),-sin(a),sin(a),cos(a))*f;float y=f.y/.32,b=.155*(1.-y*y)*(1.-.25*y);return vec3(step(abs(y),1.)*step(abs(f.x),b),s,1.-smoothstep(.008,.024,abs(f.x)));}
@@ -157,9 +168,20 @@ vt=mix(vt,${glsl('#3f8b9c')},smoothstep(.58,.68,v2+v3*.1)*.55);
 vt=mix(vt,${glsl('#b9f1f4')},smoothstep(.72,.76,v2*.75+v3*.32)*mix(.55,.8,rinner));
 float g1=n3(vec3(vQ.x*.34,6.,vQ.z*.42)),g2=n3(vec3(vQ.x*1.7,3.,vQ.z*1.9)),fly=(g1*.72+g2*.28)-.09*smoothstep(6.,13.,abs(vQ.x));
 float om=(1.-smoothstep(.36,.38,fly))*(1.-rinner);
-vec3 vm=mix(${glsl('#2f6c60')},${glsl('#57a184')},smoothstep(.3,.7,g2));vm=mix(vm,${glsl('#8fd0ae')},smoothstep(.7,.78,n3(vec3(vQ.xz*3.4,1.).xzy))*.6);
+// Vitmossan skiftar från grönt till rosa, är mörkast ut mot vattnet och har ängsull i små prickar.
+float inat=1.-smoothstep(.24,.37,fly),ros=smoothstep(.5,.66,n3(vec3(vQ.x*.23,8.,vQ.z*.31)+2.));
+vec3 vm=mix(mix(${glsl('#275d58')},${glsl('#4a9079')},smoothstep(.2,.8,g2*.6+inat*.4)),mix(${glsl('#5a4a6c')},${glsl('#96738c')},smoothstep(.2,.8,g2*.6+inat*.4)),ros*.75);
+vm=mix(vm,mix(${glsl('#86c9a8')},${glsl('#cfa3b4')},ros),smoothstep(.68,.78,n3(vec3(vQ.xz*3.4,1.).xzy))*(.15+.45*inat));
+vec2 ull=vQ.xz*2.3,uc=floor(ull);float ut=length((fract(ull)-.5-(vec2(h3(vec3(uc,41.)),h3(vec3(uc,43.)))-.5)*.6)*vec2(1.,.8));
+vm=mix(vm,${glsl('#e6f3f1')},(1.-smoothstep(.07,.11,ut))*step(.86,h3(vec3(uc,45.)))*inat);
+// Runt gungflyna är vattnet grunt och ljusare.
+vt=mix(vt,${glsl('#3a8794')},smoothstep(.5,.42,fly)*(1.-rinner)*.6);
+// Ringar som sakta breder ut sig, som när någon liten tittar upp.
+for(float k=0.;k<2.;k++){vec2 rp=vQ.xz/6.5+k*vec2(.5,.37),rc=floor(rp);float rt=tid*.11+h3(vec3(rc,51.+k))*7.,ro=floor(rt),ru=fract(rt),rd=length((fract(rp)-.5-(vec2(h3(vec3(rc,ro+53.)),h3(vec3(rc,ro+57.)))-.5)*.4)*6.5);
+float rr=ru*1.7,rv=smoothstep(.0,.12,ru)*pow(1.-ru,1.5)*step(.45,h3(vec3(rc,ro+61.+k)))*(1.-rinner);
+vt=mix(vt,${glsl('#a5e6ea')},rv*.8*max(smoothstep(.09,.04,abs(rd-rr)),.6*smoothstep(.07,.03,abs(rd-rr*.6))));}
 vt=mix(vt,${glsl('#0f2c3e')},(1.-smoothstep(.38,.415,fly))*(1.-rinner));
-diffuseColor.rgb=mix(vt,vm*.8,om);`);
+diffuseColor.rgb=mix(vt,vm*.78,om);`);
 
 const PROFIL: [ut: number, y: number][] = [[0.62, -1.42], [0.34, -1.14], [0.16, -0.86], [0.1, -0.58], [0.17, -0.36], [0.15, -0.17], [0.05, -0.045], [-0.14, 0.012], [-0.55, 0]];
 /** Strandkanten: en rundad vall ner i vattnet, längs hela stranden. */
@@ -294,10 +316,12 @@ function luften(vy: Varldsvy) {
   const u = { tid: tiden, df: dimma.farg, dn: dimma.nara, dl: dimma.langt, gry: gryning, styrka: { value: 1 }, mork: morkgrad }, LANGT = 60, N = 22, d = new THREE.Object3D();
   const slojor = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: u,
-    vertexShader: 'varying vec2 vP;varying vec3 vW;varying float vD;void main(){vP=position.xy;vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vW=w.xyz;vec4 mv=viewMatrix*w;vD=-mv.z;gl_Position=projectionMatrix*mv;}',
-    fragmentShader: `${BRUS}uniform float tid,dn,dl,gry;uniform vec3 df,mork;varying vec2 vP;varying vec3 vW;varying float vD;
+    vertexShader: 'varying vec2 vP;varying vec3 vW;varying float vD,vG;void main(){vP=position.xy;vG=instanceMatrix[3][1]>0.?0.:-1.1;vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vW=w.xyz;vec4 mv=viewMatrix*w;vD=-mv.z;gl_Position=projectionMatrix*mv;}',
+    fragmentShader: `${BRUS}uniform float tid,dn,dl,gry;uniform vec3 df,mork;varying vec2 vP;varying vec3 vW;varying float vD,vG;
 void main(){float n=n3(vec3(vW.x*.32-tid*.09,vW.y*.9,vW.z*.5))*.65+n3(vec3(vW.x*.9-tid*.16,vW.y*2.,tid*.05))*.35;
 float a=smoothstep(1.,.35,abs(vP.x))*smoothstep(-1.,-.45,vP.y)*smoothstep(1.,-.1,vP.y)*smoothstep(.34,.68,n);
+// Tunn mot marken, så att det aldrig syns var skivan skär den.
+a*=smoothstep(0.,.85,vW.y-vG);
 a*=.34*smoothstep(8.,13.,vD)*(1.-.5*smoothstep(dn,dl,vD))*(1.-.86*mork.z*smoothstep(mork.x+4.,mork.x,vW.z)*smoothstep(mork.y-1.,mork.y+2.,vW.z));
 gl_FragColor=vec4(mix(mix(${glsl('#8fdbe4')},df,.35),${glsl('#ffd9c4')},gry),a);
 #include <colorspace_fragment>
