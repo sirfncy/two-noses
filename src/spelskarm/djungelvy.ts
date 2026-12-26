@@ -17,6 +17,7 @@ import { ritten } from './djungel/rittvy';
 import { himlen, kameran, ljuset } from './djungel/stamning';
 import { skrap } from './djungel/skrapvy';
 import { klubban } from './djungel/klubbvy';
+import { krokodilfloden } from './djungel/krokvy';
 import { rovodlorna } from './djungel/rovvy';
 import { ruinen } from './djungel/stenvy';
 import { spillror } from './djungel/spillror';
@@ -38,7 +39,7 @@ export const djungelvy: Kapitelvy = {
     const s: Scen = { vy, pensel, d: iDjungeln(vy.v), liten: vy.v.med('skall') as 0 | 1, stor: vy.v.med('klibb') as 0 | 1, fast };
     himlen(vy);
     marken(vy);
-    delar = [langhalsarna(s), ruinen(s), klubban(s), ritten(s), agget(s), rovodlorna(s), chilin(s), lianerna(s), rex(s), jakt(s), aningar(s), lava(s), unge(s), helikoptern(s), skrap(s), spillror(s)];
+    delar = [langhalsarna(s), ruinen(s), klubban(s), ritten(s), agget(s), rovodlorna(s), chilin(s), lianerna(s), krokodilfloden(s), rex(s), jakt(s), aningar(s), lava(s), unge(s), helikoptern(s), skrap(s), spillror(s)];
     lunden(s);
     Object.values(fast).forEach((q: Stilla) => q.bygg(vy));
   },

@@ -9,7 +9,7 @@ import { mot, spelare, stall } from './spela';
 
 /** Det som bara händer när människor spelar: fel hund först, tryck i otakt och en som är långt före. Datorns hundar gör alltid allt i rätt ordning, så inget annat prov ser det. */
 const { skapa, vidSkal, skalFore } = spelare(djungeln);
-const ALLA = ['melonen', 'melonvagen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'klubban', 'ritten', 'agget', 'rovodlorna', 'chilin', 'lianerna', 'rexen', 'jakten', 'lavan', 'plattan', 'bonorna'];
+const ALLA = ['melonen', 'melonvagen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'klubban', 'ritten', 'agget', 'rovodlorna', 'chilin', 'lianerna', 'krokodilerna', 'rexen', 'jakten', 'lavan', 'plattan', 'bonorna'];
 const vid = (id: string, skal = skalFore(id)) => skapa(vidSkal(skal, ALLA.slice(0, ALLA.indexOf(id))));
 const kor = (v: Varld, sekunder: number, styr: (n: number) => [Styrning, Styrning], till?: () => boolean) => { let n = 0; for (; n < sekunder / INST.steg && !till?.(); n++) v.steg(styr(n)); return n * INST.steg; };
 const tva = (v: Varld, sekunder: number, id: string) => { const k = [new Kompis(true), new Kompis(true)]; return kor(v, sekunder, () => [k[0].las(v, 0), k[1].las(v, 1)], () => v.moment()?.id !== id); };
@@ -209,8 +209,8 @@ test('helikoptern: hamnar Kåda på Echos rygg hoppar hon ner och hjälper till'
   const v = await vid('helikoptern'), k = [new Kompis(true), new Kompis(true)];
   // Lianerna är borta, och hon ska till snöret på andra sidan: rakt över Echo, och där tar det stopp.
   Object.assign(iDjungeln(v).heli, { lage: 'startar', loss: 4, tid: 0 });
-  stall(v, 0, -2.5, -886.39, 17.4);
-  stall(v, 1, -2.73, -886.37, 18.21);
+  stall(v, 0, -2.5, -932.39, 17.4);
+  stall(v, 1, -2.73, -932.37, 18.21);
   kor(v, 60, () => [k[0].las(v, 0), k[1].las(v, 1)], () => v.klar || v.moment()?.id !== 'helikoptern');
   expect(v.klar || v.moment()?.id !== 'helikoptern').toBe(true);
 }, 60000);
@@ -349,10 +349,10 @@ test('lianerna: den som alltid trycker för sent kommer över ändå, efter någ
 }, 60000);
 
 test('hoppbönorna: den som blev kvar när vännen kom upp på annat sätt hämtas till den', async () => {
-  for (const [i, x, y, z] of [[0, 3, 8.7, -869.5], [1, 3, 8.7, -869.5], [0, 2, 17.4, -883], [1, 2, 17.4, -883]] as const) {
+  for (const [i, x, y, z] of [[0, 3, 8.7, -915.5], [1, 3, 8.7, -915.5], [0, 2, 17.4, -929], [1, 2, 17.4, -929]] as const) {
     const v = await vid('bonorna'), van = v.hundar[i], jag = v.hundar[i ? 0 : 1];
     stall(v, i, x, z, y);
-    stall(v, i ? 0 : 1, -4.3, -856, 0);
+    stall(v, i ? 0 : 1, -4.3, -902, 0);
     kor(v, 14, () => [STILLA, STILLA], () => jag.y > y - 0.3 && jag.paMarken);
     expect([i, y, jag.y > y - 0.4, Math.hypot(jag.x - van.x, jag.z - van.z) < 4]).toEqual([i, y, true, true]);
     expect(tva(v, 80, 'bonorna')).toBeLessThan(70);

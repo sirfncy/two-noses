@@ -11,7 +11,7 @@ type Vag = readonly [mitt: number, halv: number, ut: number];
 interface Klippa { a: number; b0: number; b1: number; c0: number; c1: number; d: number }
 
 /** Kanterna som går tvärs över banan. Plus är ut över vattnet. */
-const kanterna = (K: Klippa, D: Djungelplan, lavan: number): Record<'fram' | 'bak', [z: number, ...Vag[]][]> => ({
+const kanterna = (K: Klippa, D: Djungelplan, lavan: number, [s0, s1, s2, s3] = D.krok.strander): Record<'fram' | 'bak', [z: number, ...Vag[]][]> => ({
   bak: [
     [K.a, [-11.8, 3.8, 2.3], [2, 4, 1.7], [8.4, 4.2, -1.5], [14, 3.4, 2]],
     [K.b1, [-11.2, 4.1, 2.5], [-0.2, 2.6, 1.3], [9.8, 4.2, -1.6], [14, 2.6, 1.6]],
@@ -19,6 +19,10 @@ const kanterna = (K: Klippa, D: Djungelplan, lavan: number): Record<'fram' | 'ba
     ...D.sten.rum.map((r: Stenrum, n): [number, ...Vag[]] => [r.kant, ...ruinens[n].har]),
     [D.agg.stockar.z0, [-9.2, 5.6, 2.6], [7, 3.8, -1.3], [13, 3.6, 2.2]],
     [D.lian.plan[0].z1, [-10.6, 4, 2.4], [0, 1.5, 0.7], [9.7, 3.1, -1.4], [14, 3, 2]],
+    // Krokodilfloden: rakt där krokodilerna ligger och simmar, och i den smala delen går båda stränderna åt samma håll.
+    [s0[1], [-9, 5, -1.3], [8.4, 5.4, 1.7]],
+    [s1[1], [-8.2, 5.6, 1.5]],
+    [s2[1], [-12, 3.5, 1.9], [11.8, 3.3, -1.2]],
     [lavan, [-10.8, 4.6, 2.4], [10, 3.8, -1.5], [14, 2.8, 1.8]],
   ],
   fram: [
@@ -28,6 +32,9 @@ const kanterna = (K: Klippa, D: Djungelplan, lavan: number): Record<'fram' | 'ba
     ...D.sten.rum.map((r: Stenrum, n): [number, ...Vag[]] => [bortom(r), ...ruinens[n].bortom]),
     [D.agg.land, [-8, 4.8, 2.1], [-14, 3, -1.2], [8.4, 5, -1.5], [14, 3, 1.7]],
     [D.lian.plan[3].z0, [-8.6, 6.6, 2.2], [9.6, 4.4, -1.3], [14, 2.6, 1.6]],
+    [s1[0], [-8.4, 5, 1.8], [8.2, 5.2, -1.2]],
+    [s2[0], [-8.4, 5.6, -1.2]],
+    [s3[0], [-12.2, 3.6, 2.1], [11.6, 3.2, 1.5]],
   ],
 });
 

@@ -106,22 +106,33 @@ export function inne(b: Block, x: number, z: number) {
   return Math.sqrt(minst) * (inuti ? 1 : -1);
 }
 
+type Rektangel = [x0: number, x1: number, z0: number, z1: number];
 /** Ön delad i kroppar utan inåtgående hörn: en stor rektangel i mitten och runt den en krans av bitar ut till kanten. Varje bit är sina hörn uppifrån. */
-export function bitarna(b: Block): { mitt: [x0: number, x1: number, z0: number, z1: number]; krans: [x: number, z: number][][] } {
+export function bitarna(b: Block): { mitt: Rektangel; krans: [x: number, z: number][][] } {
   const tat = omkrets(b), glest = gles(tat, 0.02), [vx, hx] = ramen(b);
-  let mitt: [number, number, number, number] = [b.x, b.x, b.z, b.z], storst = 0;
+  const kransen = (mitt: Rektangel) => {
+    const hitat = (p: { x: number; z: number }): [number, number] => [Math.max(mitt[0], Math.min(mitt[1], p.x)), Math.max(mitt[2], Math.min(mitt[3], p.z))];
+    return glest.flatMap((p, i) => {
+      const q = glest[(i + 1) % glest.length], a = hitat(p), c = hitat(q), horn: [number, number][] = [[p.x, p.z], [q.x, q.z], c, a], hela = yta(horn);
+      return hela > 0.004 ? [Math.hypot(a[0] - c[0], a[1] - c[1]) < 0.01 ? horn.slice(0, 3) : horn] : [];
+    });
+  };
+  const val: [yta: number, mitt: Rektangel][] = [];
   for (let x0 = vx; x0 < b.x; x0 += 0.5) for (let x1 = hx; x1 > b.x; x1 -= 0.5) {
     let z0 = -Infinity, z1 = Infinity;
     for (const p of tat) if (p.x > x0 - 0.21 && p.x < x1 + 0.21) p.z < b.z ? (z0 = Math.max(z0, p.z)) : (z1 = Math.min(z1, p.z));
-    const yta = (x1 - x0) * (z1 - z0);
-    if (z1 > z0 && yta > storst) (storst = yta), (mitt = [x0, x1, z0, z1]);
+    if (z1 > z0) val.push([(x1 - x0) * (z1 - z0), [x0, x1, z0, z1]]);
   }
-  const hitat = (p: { x: number; z: number }): [number, number] => [Math.max(mitt[0], Math.min(mitt[1], p.x)), Math.max(mitt[2], Math.min(mitt[3], p.z))];
-  const krans = glest.flatMap((p, i) => {
-    const q = glest[(i + 1) % glest.length], a = hitat(p), c = hitat(q), horn: [number, number][] = [[p.x, p.z], [q.x, q.z], c, a], hela = yta(horn);
-    return hela > 0.004 ? [Math.hypot(a[0] - c[0], a[1] - c[1]) < 0.01 ? horn.slice(0, 3) : horn] : [];
-  });
-  return { mitt, krans };
+  // Den största rektangeln vars krans går ihop. På en grund ö kan en vik bredvid den annars gå in förbi hörnet, och då ligger bitarna om varandra.
+  const hela = yta(tat.map((p) => [p.x, p.z] as const));
+  let bast: { mitt: Rektangel; krans: [number, number][][] } | null = null;
+  for (const [stor, mitt] of val.sort((p, q) => q[0] - p[0])) {
+    const krans = kransen(mitt);
+    bast ??= { mitt, krans };
+    if (Math.abs(stor + krans.reduce((n, h) => n + yta(h), 0) - hela) < hela * 0.005) return { mitt, krans };
+  }
+  const mitt: Rektangel = [b.x, b.x, b.z, b.z];
+  return bast ?? { mitt, krans: kransen(mitt) };
 }
 /** Ytan innanför hörnen. */
 export const yta = (h: readonly (readonly [number, number])[]) => Math.abs(h.reduce((a, [x, z], i) => { const [u, w] = h[(i + 1) % h.length]; return a + (x * w - u * z) / 2; }, 0));

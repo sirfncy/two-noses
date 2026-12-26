@@ -77,7 +77,7 @@ export function chilin(s: Scen): Del {
   const vida = new Samling(0.045), blommor = noje.d.blommor.map(([x, z]) => { const q = nysblomma(), g = vida.lagg(vy, q.stjalk, x, 0, z), h = vida.sak(q.huvud); h.position.set(0, 1.75, 0.05); g.add(h); return { g, h }; });
   sam.bygg(vy, -491, 90);
   // Blommorna som nyser står längs hela vägen.
-  vida.bygg(vy, -301, 642);
+  vida.bygg(vy, -324, 688);
   // Snåren med den trånga öppningen vid varje gejser.
   for (const [k, [, z]] of C.gejsrar.entries()) skarm(vy, z, 4, [-1, 1].map((q) => snar(24, 3, k * 5 + q + 30).translate(q * 13.1, 0, z)), 0.055);
   const stralar = C.gejsrar.map(([x, z]) => { const q = strom(-2.6), m = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.5, 1, 18, 1, true).translate(0, 0.5, 0), q.m), g = new THREE.Group(); m.renderOrder = 6; g.add(m); g.position.set(x, 0.1, z); vy.rot.add(g); vy.bitar.push({ g, z }); return { g, m, u: q.u }; });

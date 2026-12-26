@@ -85,6 +85,14 @@ export const LJUD: Record<string, Rad> = {
   utslappta: () => ({ in: [['rep-knak', 0.4, 0, { langd: 0.8 }], ['tra-duns', 0.4, 0.5]], ton: () => (spel([s(5), s(7), s(9), s(12)], 0.1, 0.1, 0.24), [0.5, 0.64, 0.8].forEach((q, i) => glid(700 + i * 90, 1150 + i * 120, 0.13, 0.08, q, 'triangle'))) }),
   bradan: (h) => ({ in: [['tra-duns', 0.5, 0, { fart: 1.2 - (h.nr ?? 0) * 0.1 }], ['rep-knak', 0.3, 0.05, { langd: 0.5 }]], annars: () => ljud.duns(0.4), ton: () => stav(s(5 + (h.nr ?? 0) * 2), 0, 0.2) }),
   portenuppe: () => ({ in: [['tra-duns', 0.7, 0, { fart: 0.7 }], ['glitter', 0.4, 0.2]], annars: () => ljud.duns(0.6), ton: () => spel([s(5), s(8), s(10), s(12), s(15)], 0.1, 0.09, 0.24) }),
+  // ---------- Krokodilfloden ----------
+  smack: (h) => ({ in: [['tra-duns', 0.4, 0, { fart: 1.5 }], ['klunk', 0.4, 0, { fart: 1.2 }]], annars: () => ljud.duns(0.3), ton: () => stav(s(4 + ((h.nr ?? 0) % 3) * 2), 0, 0.18) }),
+  gapar: () => ({ ton: () => glid(147, 220, 0.5, 0.05) }),
+  krokvaknar: () => ({ in: [['bubblor', 0.3, 0, { langd: 0.8 }]], ton: () => glid(131, 110, 0.4, 0.09) }),
+  krokdyker: () => ({ in: [['plums-stor', 0.6], ['bubblor', 0.4, 0.2, { langd: 1 }]], annars: () => brus(0.5, 700, 0.5), ton: () => glid(262, 98, 0.45, 0.14) }),
+  krokkast: () => ({ in: [['svep', 0.5, 0, { fart: 0.9 }], ['plask', 0.4, 0.05]], annars: () => brus(0.3, 900, 0.3), ton: () => glid(294, 660, 0.35, 0.12) }),
+  oglan: () => ({ in: [['rep-knak', 0.4, 0, { langd: 0.5 }], ['tra-duns', 0.4, 0.08, { fart: 1.2 }]], annars: () => ljud.duns(0.3), ton: () => spel([s(5), s(9)], 0.12, 0.1, 0.24) }),
+  floden: () => ({ in: [['glitter', 0.4, 0.1]], ton: () => spel([s(5), s(7), s(9), s(10), s(12)], 0.09, 0.09, 0.24) }),
   // ---------- Pansarödlan ----------
   skalen: () => ({ in: [['sten-duns', 0.4, 0, { fart: 1.2 }]], annars: () => ljud.duns(0.3), ton: () => stav(s(3), 0, 0.2) }),
   retad: (h) => ({ in: [['snus', 0.5, 0, { fart: 0.6 }], ['rep-knak', 0.24, 0.1, { fart: 0.6, langd: 0.5 }]], ton: () => (brum(0.9 + (h.nr ?? 0) * 0.06, 0.08, 0, 0.5), glid(147, 294, 0.7, 0.1, 0.1, 'triangle')) }),
@@ -251,7 +259,7 @@ export function musiken(v: Varld): number {
 /** Vad de går på när det inte är gräs. */
 export function underlaget(v: Varld, i: number): Underlag | null {
   const h = v.hundar[i];
-  if (h.z < -599) return 'sten';
+  if (h.z < -645) return 'sten';
   if (h.ombord || h.y > 2.4) return 'lov';
   return Math.abs(h.x) < 2.4 ? 'jord' : null;
 }
