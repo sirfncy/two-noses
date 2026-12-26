@@ -17,8 +17,8 @@ export interface Rittplan {
   /** Sjön är grund. Där går kamelen på botten. */
   sjo: { x: number; z: number; rx: number; rz: number; djup: number };
 }
-/** Var på ryggen de sitter: den lilla längst fram och den stora bakom, så att hon når tygeln. */
-export const SITTER = [0.62, -0.34] as const;
+/** Var på ryggen de sitter: den stora längst fram, vid tygeln, och den lilla bakom. Kameran är bakom dem, så då syns båda. */
+export const SITTER = [-0.46, 0.5] as const;
 
 /**
  * Kamelritten: båda hoppar upp och den travar iväg av sig själv. Vid varje lina ska de säga till samtidigt: den lilla skäller och den stora rycker i tygeln.

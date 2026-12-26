@@ -4,6 +4,7 @@ import { boll, brada, BRUS, cyl, farga, ihop, kantad, pa, ring, ror, slump, svar
 import { Samling } from '../kontor/samling';
 import { snitt } from '../kontor/snitt';
 import { Stel } from '../kontor/stel';
+import { Tamp } from '../tamp';
 import { darr, klam, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { F, STEN } from './farg';
 import { P, platt, smalna, sten, tecken, tona, type G, type V3 } from './form';
@@ -97,17 +98,16 @@ export function solporten({ vy, o, liten, stor, fast }: Scen): Del {
   const LJUS: V3[] = [0, 1, 2, 3].map((i) => [-TORN.x + 0.2, 3.1 + i * 1.75, MUR - 0.25 + (TORN.d / 2) * (1 - 0.017 * (3.1 + i * 1.75)) + 0.1]);
   fast.sten.lagg(ihop([kantad(ror([[NX - 0.35, 0.95, NZ - 2.1], [NX - 0.3, 0.9, NZ - 2.8], [-TORN.x + 0.2, 1.1, MUR + 1.05], [-TORN.x + 0.2, 2.2, MUR + 0.98], [-TORN.x + 0.2, 5.5, MUR + 0.82], [-TORN.x + 0.2, 8.6, MUR + 0.72]], 0.09, '#4f9cf2', 40, 8)), ...LJUS.map(([x, y, z]) => kantad(pa(cyl(0.44, 0.48, 0.16, '#2b5aa8', 20), x, y, z, [P / 2, 0, 0])))]), 0, 0, 0);
   const lampor = new Stel(vy, LJUS.map(() => kantad(farga(new THREE.SphereGeometry(0.32, 16, 10).scale(1, 1, 0.5), '#8cc6ff'))), MUR, 6, 0.05, PORT);
-  // Repet: från ett handtag nere vid platsen, över en trissa och in till halvan av guld.
-  const TX = TORN.x - 0.2, TZ = MUR + 1.15, trissa = rorligt.lagg(vy, [kantad(ring(0.42, 0.1, F.guld, P * 2, [8, 24])), kantad(pa(cyl(0.12, 0.12, 0.3, F.guldmork, 12), 0, 0, 0, [P / 2, 0, 0])), ...[0, 1, 2].map((i) => kantad(pa(brada(0.09, 0.78, 0.08, F.guldmork), 0, 0, 0, [0, 0, (i / 3) * P]), 0.6))], TX, SY + 0.3, TZ);
-  const handtag = rorligt.lagg(vy, [kantad(pa(ring(0.27, 0.075, F.vit, P * 2, [8, 22]), 0, 0, 0)), ...[0, 1, 2].map((i) => kantad(pa(cyl(0.075, 0.09, 0.1, i % 2 ? F.vit : F.guld, 10), 0, -0.34 - i * 0.09, 0))), kantad(pa(cyl(0.06, 0.15, 0.3, F.guld, 10), 0, -0.72, 0))], RX, 1.4, RZ - 1.3);
-  const repbit = [0, 1].map(() => rorligt.lagg(vy, kantad(farga(new THREE.CylinderGeometry(0.065, 0.065, 1, 8, 12).translate(0, 0.5, 0), (_x, y) => (Math.round(y * 12) % 2 ? '#ffd76a' : '#e0a336'))), 0, 0, 0));
+  // Repet: från den lösa änden på marken, som hon tar i munnen, över en trissa och in till halvan av guld.
+  const [TX, TZ] = OKEN.port.trissa, trissa = rorligt.lagg(vy, [kantad(ring(0.42, 0.1, F.guld, P * 2, [8, 24])), kantad(pa(cyl(0.12, 0.12, 0.3, F.guldmork, 12), 0, 0, 0, [P / 2, 0, 0])), ...[0, 1, 2].map((i) => kantad(pa(brada(0.09, 0.78, 0.08, F.guldmork), 0, 0, 0, [0, 0, (i / 3) * P]), 0.6))], TX, SY + 0.3, TZ);
+  const tamp = new Tamp(vy, 'klibb', [RX, 0, RZ], 0.065, ['#ffd76a', '#e0a336']), trissans = new THREE.Vector3(TX + 0.42, SY + 0.3, TZ);
+  const repbit = [0].map(() => rorligt.lagg(vy, kantad(farga(new THREE.CylinderGeometry(0.065, 0.065, 1, 8, 12).translate(0, 0.5, 0), (_x, y) => (Math.round(y * 12) % 2 ? '#ffd76a' : '#e0a336'))), 0, 0, 0));
   rorligt.bygg(vy, MUR, 12, PORT);
   skarm(vy, MUR, 12, mur, 0.05, PORT);
   // Solen som lyser genom ringen.
   const skenu = { tid: tiden, tackt: { value: 0 }, mork: { value: 0 } }, skiva = new THREE.Mesh(new THREE.CircleGeometry(6.3, 48), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: skenu, vertexShader: 'varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: BRUS + SKEN }));
   skiva.renderOrder = 6;
   vy.lagg(skiva, SX, SY, MUR - 0.7);
-  vy.grepp.set('halvmanen', () => ({ p: [handtag.position.x, handtag.position.y - 0.2, handtag.position.z], r: 0.12, ut: 0.5 }));
   const blaring = new Tassplats(vy, 'skall', NX + 0.1, 0.03, NZ, 'flera', 1.05, 1.3, 4), gulring = new Tassplats(vy, 'klibb', RX - 0.1, 0.03, RZ, 'hall', 1.05);
 
   // ---------- Natten ----------
@@ -116,7 +116,7 @@ export function solporten({ vy, o, liten, stor, fast }: Scen): Del {
   const blommor = new Stel(vy, blomplats.map((_p, i) => ihop([
     kantad(ror([[0, 0, 0], [0.04, 0.22, 0], [0, 0.46, 0.02]], 0.028, '#4f9a5c', 6, 5), 0.5), ...[0, 1, 2, 3, 4].map((k) => kantad(pa(farga(new THREE.SphereGeometry(0.17, 8, 6), (_x, y) => (y > 0.06 ? ['#fff', '#ffe3f2', '#dfe6ff'][i % 3] : ['#ffb7de', '#c7a6ff', '#8fc3ff'][i % 3])), sin((k / 5) * P * 2) * 0.17, 0.52, cos((k / 5) * P * 2) * 0.17, [cos((k / 5) * P * 2) * 0.9, 0, -sin((k / 5) * P * 2) * 0.9], [0.62, 1.25, 0.4]), 0.45)), kantad(pa(boll(0.075, '#ffe58a', 8), 0, 0.55, 0), 0.5),
   ])), -70, 32), q3 = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), upp = new THREE.Vector3(0, 1, 0);
-  let ut = 0, slog = 9, blax = 1, gulx = 1, oppet = o.port.oppen ? 1 : 0;
+  let slog = 9, blax = 1, gulx = 1, oppet = o.port.oppen ? 1 : 0;
   const mellan = (led: THREE.Object3D, p: V3, r: V3) => { a.set(...p); b.set(...r); led.position.copy(a); led.scale.set(1, a.distanceTo(b), 1); led.quaternion.setFromUnitVectors(upp, q3.subVectors(b, a).normalize()); };
 
   return {
@@ -141,13 +141,8 @@ export function solporten({ vy, o, liten, stor, fast }: Scen): Del {
       ora.scale.setScalar(1 + darr(slog, 24, 6) * 0.18 + (lyssnar ? Math.max(0, sin(t * 4.4)) * 0.03 : 0));
       blaring.rita(t, dt, stangd && !!nara(vy, NZ + 2, NZ - 6, 14, 4), Math.hypot(L.x - NX, L.z - NZ) < 2.4, false, q.bla);
       gulring.rita(t, dt, stangd && !!nara(vy, NZ + 2, NZ - 6, 14, 4), Math.hypot(S.x - RX, S.z - RZ) < 2.3, S.fast === 'halvmanen');
-      // Repet är spänt när den stora drar.
-      ut = mot(ut, q.haller ? 1 : q.gul, 9, dt);
-      const hx = RX - 0.05 + sin(t * 1.4) * 0.05 * (1 - ut), hy = 2.0 - ut * 0.95, hz = RZ - 1.5 + ut * 0.55;
-      handtag.position.set(hx, hy, hz);
-      handtag.rotation.set(-ut * 0.5, 0, 0);
-      mellan(repbit[0], [hx, hy + 0.27, hz], [TX + 0.42, SY + 0.3, TZ]);
-      mellan(repbit[1], [TX - 0.35, SY + 0.12, TZ], [gulhalva.position.x + 0.2, SY + 0.1, MUR - 0.15]);
+      tamp.rita(t, dt, trissans, S.fast === 'halvmanen' ? stor : null);
+      mellan(repbit[0], [TX - 0.35, SY + 0.12, TZ], [gulhalva.position.x + 0.2, SY + 0.1, MUR - 0.15]);
       trissa.rotation.z = gulx * 9;
       // Kameran följer med igenom: hålet växer när hundarna har gått under ringen.
       const mz = (L.z + S.z) / 2, inne = mjuk(mz, MUR - 0.5, MUR - 6);

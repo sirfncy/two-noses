@@ -202,7 +202,7 @@ export class Grottan {
     if (!this.tagen) return inom(...fat[0], 1.3) ? egen(i === this.stor ? 'fackla' : 'nosa') : null;
     if (i === this.stor) return this.bar ? egen('lyft') : null;
     if (hogar.some((q, n) => this.hog[n] < N.hog && Math.abs(h.x - q.x) < q.b / 2 + 0.5 && Math.abs(h.z - q.z) < q.d / 2 + 1.15)) return egen('hog');
-    return this.gnag < N.gnag && this.iGallret(h) && inom(galler.rep[0], galler.rep[2], 1) ? egen('gnag') : null;
+    return this.gnag < N.gnag && this.iGallret(h) && inom(galler.rep[0], galler.rep[2], 1) ? { ...egen('gnag'), bett: { x: galler.rep[0], z: galler.rep[2], y: galler.rep[1] } } : null;
   }
   gor(h: HundLage, i: 0 | 1, id: string) {
     const { fat, hogar, galler } = this.d, mot = (x: number, z: number) => (h.vinkel = Math.atan2(x - h.x, z - h.z));

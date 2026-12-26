@@ -225,6 +225,8 @@ const fot = (farg: string, ljus: string): G[] => [svarv([[0, 0], [0.62, 0], [0.6
 /** Är det som reglaget driver redan klart, och behövs det just nu? */
 function lage(f: Fabriken, till: string): { klart: boolean; nu: boolean } {
   const band = f.band.lage.find((q) => (q.b.grupp ?? q.b.id) === till);
+  // Banden sida vid sida ska byta håll först när den stora har åkt förbi bommen på det andra.
+  if (till === 'ner2') return { klart: band!.klar, nu: f.v.hundar[f.v.med('klibb')].z < f.band.id('ner2b').b.bom! - 1 };
   if (band) return { klart: band.klar, nu: true };
   if (till === 'skopor') return { klart: f.skopor.klar, nu: true };
   if (till.startsWith('kran')) { const n = +till.at(-1)! - 1; return { klart: f.klo.klar || f.klo.kula.nr > n, nu: f.klo.kula.nr === n && f.klo.over }; }

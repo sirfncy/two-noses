@@ -84,7 +84,8 @@ export const INST = {
       /** Kugghjulen som hakar i varandra: hur nära skallet måste vara, hur länge de är isär och hur fort de rör sig. */
       hors: 5, oppet: 2.6, isar: 0.35, grind: 0.8,
       /** Efter varje miss: kugghjulen räknas som mindre (högst så här mycket), hon får blåsa längre, de är isär längre och bubblan sjunker långsammare. */
-      latt: { kugg: 0.13, minst: 0.8, frist: 0.25, oppet: 0.6, sjunk: 0.12, /** Efter så många missar studsar den mot kugghjulen i stället för att spricka. */ studs: 2 },
+      latt: { kugg: 0.13, minst: 0.8, frist: 0.25, oppet: 0.6, sjunk: 0.12, /** Efter så många missar studsar den mot kugghjulen i stället för att spricka. */ studs: 2,
+        /** Står bubblan och väntar på samma ställe så här länge räknas det som en miss. Efter fyra missar drar den lite mot höjden där det går att komma fram, och efter tio så här fort. */ vantar: 5, drar: [4, 10, 3.4] },
     },
     /** Löpbandet: hur mycket korgen stiger för varje meter hunden springer, och hur fort den sjunker när den stannar. */
     lopband: { upp: 0.13, ner: 0.7 },
@@ -798,6 +799,8 @@ export const INST = {
     visare: { fart: 0.38, trog: 2.8, vantar: 0.5, hem: 1.7 },
     /** Månens halvor i solporten: antal hack för den blå, hur nära snäckan man skäller, hur länge den stannar och hur lång tid det är mellan hacken ner. Den gula: hur länge den stora drar, hur länge hon orkar och hur fort den glider hem. Sist hur länge mörkret räcker. */
     mane: { hack: 4, hor: 3.4, star: 1.5, glider: 0.9, drar: 1.4, orkar: 2.4, hem: 0.9, tid: 6.8 },
+    /** Stenhundarna vid pyramiden: så tätt ska båda landa, hur många gånger, hur stor plattan är, hur länge ett hopp måste vara i luften, steg mellan hoppen när datorn leder, och sekunder tills porten är nere. */
+    vakt: { ihop: 0.4, slag: 3, r: 1.25, luft: 0.12, takt: 78, ner: 0.7 },
     /** Kaktussaften: hur många gånger fortare man springer, hur länge den räcker på het sand, och hur långt varje steg är när den tonar ut. Hur nära kuddens mitt den stora trampar, hur snart det finns mer saft, hur länge den flyger (vid porten och ute på fältet) och hur långt den når. */
     saft: { fart: 1.9, tid: 1.3, tonar: 0.2, kudde: 1.35, fyller: 1.1, flyger: [0.6, 0.26], racker: 13 },
     /**

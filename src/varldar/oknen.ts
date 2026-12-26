@@ -91,6 +91,8 @@ export const FYRFAT: [x: number, z: number][] = [[-13.1, -340], [13.1, -340], [-
 export const GRAVKISTOR: [x: number, z: number, vrid: number][] = [[12.7, -374.1, -0.9], [12.7, -382.4, -1.15]];
 export const GULDHOG = { x: -12.6, z: -379.6, r: 1.5, h: 0.95 } as const;
 export const GRAVKRUKOR: [x: number, z: number, r: number, h: number][] = [[13.3, -386.6, 0.66, 1.5], [12.2, -387.1, 0.5, 1.05], [-13.4, -382.3, 0.6, 1.3]];
+/** Plattorna framför stenhundarna, där hundarna ska hoppa på en gång. */
+export const VAKTPLATTOR: [x: number, z: number][] = [[-3.5, -328.9], [3.5, -328.9]];
 export const STATYER = { x: 8.7, z: -329.6, b: 3.4, d: 5.2, h: 6.4, sockel: 1.1 } as const;
 
 export const OKEN: Okenplan = {
@@ -101,7 +103,7 @@ export const OKEN: Okenplan = {
     socklar: [[OBELISK.x, OBELISK.z, 2.2, 1.9]],
   },
   solur: { visare: VISARE, o: O, lyssnar: { x: O[0], z: O[1], r: 2.4 }, rad: RAD, vag: { x: 8.6, vanster: DAMM.x1, fran: SAND.h0, till: SAND.h1 }, fram: SAND.v0, bortom: SAND.v1 },
-  port: { z: -51, b: 6, sol: [0, 8.6, 2.6], snacka: [-6.4, -46.6], rep: [6.6, -46.8], slut: SAND.natt1 },
+  port: { z: -51, b: 6, sol: [0, 8.6, 2.6], snacka: [-6.4, -46.6], rep: [4.4, -46.7], trissa: [5.85, -49.85], slut: SAND.natt1 },
   // Två par kaktusar: ett på den svala platsen innanför porten och ett mitt ute på den heta sanden.
   saft: { port: -51.6, borjan: SAND.natt0, slut: SAND.natt1, spar: 3.6, par: [{ flaska: [-6.6, -55.4], kudde: [4.2, -54.8] }, { flaska: [-7, -69.4], kudde: [3.6, -68.6] }] },
   dyn: { x: 12.7, z: -33.05, r: 0.9, stolpe: 'skugga4', tag: 2 },
@@ -133,6 +135,7 @@ export const OKEN: Okenplan = {
     verser: [['bla', 'gul', 'bla', 'gul'], ['bla', 'bla', 'gul', 'bla', 'gul', 'gul'], ['gul', 'bla', 'gul', 'bla', 'bla', 'gul', 'bla', 'bada']],
     vag: ORMVAG, av: [-0.5, AVSATS.topp, -326.2],
   },
+  vakt: { z: PYRAMID.port, golv: G, b: PYRAMID.portb + 0.2, h: 5.5, plattor: VAKTPLATTOR },
   sal: {
     speglar: [[-7.6, G + 1.7, -356], [7.6, G + 1.7, -356]], platser: [[-6.6, -354.6], [6.6, -354.6]],
     lampor: [[4.2, G + 6.9, -356], [0, G + 7.7, -356], [-4.5, G + 6.4, -356]], oga: [0, G + 5.4, -356], mitt: [0, G + 4.2, -357],
@@ -262,8 +265,12 @@ const godis: Godis[] = [
 ];
 
 const o = iOknen;
-/** Bredvid den vita kamelen. Har vännen gått förbi den till fots är det inget att vänta på. */
-const pavita = (v: Varld, i: 0 | 1): Mal | null => { const { kropp } = o(v).oasritt, van = v.hundar[i ? 0 : 1], [x, z] = o(v).oasritt.uppstig(i); return !van.ombord && van.z < kropp.z - 5 ? null : { x, z, nara: 0.5, gor: 'skall' }; };
+/** Bredvid den vita kamelen. Har vännen gått förbi den till fots är det inget att vänta på, och har båda gjort det går de resten av vägen på egna tassar. */
+const pavita = (v: Varld, i: 0 | 1): Mal | null => {
+  const { kropp } = o(v).oasritt, van = v.hundar[i ? 0 : 1], [x, z] = o(v).oasritt.uppstig(i), forbi = (h: Varld['hundar'][number]) => !h.ombord && h.z < kropp.z - 5;
+  if (!forbi(van)) return { x, z, nara: 0.5, gor: 'skall' };
+  return forbi(v.hundar[i]) ? { x: i ? 5.6 : 3.4, z: OKEN.oasritt.linor.at(-1)!.z - 6, nara: 1 } : null;
+};
 const sadeln = (v: Varld, i: 0 | 1): Mal => { const [x, z] = o(v).kameler.uppstig(i); return { x, z, nara: 0.5, gor: 'skall' }; };
 /** Är alla ben tagna som man når från kamelen vid z? */
 const benen = (v: Varld, z: number) => godis.every((g, n) => g.egen || g.y < 3.5 || Math.abs(g.z - z) > 3 || v.godis.has(n));
@@ -331,7 +338,7 @@ const moment: Moment[] = [
     id: 'solporten', scen: 0, z: -46.6, klar: (v) => o(v).port.oppen > 0,
     // Den lilla skäller upp sin halva tre hack, och det sista när vännens halva är på väg in.
     skall: (v) => { const q = o(v).port; return { x: OKEN.port.snacka[0] + 0.3, z: OKEN.port.snacka[1] + 1.7, nara: 0.6, gor: q.hack < INST.oken.mane.hack - 1 || q.gul > 0.6 ? 'skall' : undefined }; },
-    klibb: (v) => { const q = o(v).port; return { x: OKEN.port.rep[0] - 0.4, z: OKEN.port.rep[1] + 1.4, nara: 0.4, gor: q.hack >= 2 || q.haller ? 'hall' : undefined }; },
+    klibb: (v) => { const q = o(v).port; return { x: OKEN.port.rep[0] - 0.2, z: OKEN.port.rep[1] + 0.35, nara: 0.4, gor: q.hack >= 2 || q.haller ? 'hall' : undefined }; },
   },
   {
     // De ger varandra saft, springer ihop och ger varandra mer mitt på fältet.
@@ -377,6 +384,8 @@ const moment: Moment[] = [
   },
   // Den som redan står uppe på hyllan är långt från svansen. Datorns hund ska komma efter ändå, uppför ormen.
   { id: 'trappan', scen: 2, x: ORMVAG[0][0], z: ORMVAG[0][2], nara: 30, direkt: true, klar: (v) => v.hundar.every((h) => h.z < AVSATS.z && h.y > AVSATS.topp - 0.5), skall: uppfor, klibb: uppfor },
+  // Stenhundarna framför porten härmar dem: båda ska hoppa på en gång.
+  { id: 'vakterna', scen: 2, z: VAKTPLATTOR[0][1], nara: 16, direkt: true, klar: (v) => o(v).vakt.oppen > INST.oken.vakt.ner, skall: () => ({ x: VAKTPLATTOR[0][0], z: VAKTPLATTOR[0][1], nara: 0.3 }), klibb: () => ({ x: VAKTPLATTOR[1][0], z: VAKTPLATTOR[1][1], nara: 0.3 }) },
   {
     id: 'salen', scen: 3, z: -354.6, klar: (v) => o(v).ping.klar && o(v).ping.tid > INST.oken.ping.smalter,
     skall: () => ({ x: OKEN.sal.platser[0][0], z: OKEN.sal.platser[0][1], nara: 0.4 }), klibb: () => ({ x: OKEN.sal.platser[1][0], z: OKEN.sal.platser[1][1], nara: 0.4 }),
@@ -394,6 +403,6 @@ export const oken = tomBana({
   block, godis, ben: [{ x: 12.7, y: 0.9, z: -33.05 }, { x: MUR.pelare[0], y: MUR.topp + 3.32, z: MUR.pelare[1] }, { x: OKEN.mumie.kista[0], y: G + 0.9, z: OKEN.mumie.kista[1] + 1.3 }], skalar: [{ x: -6.4, y: 0, z: 1.5, scen: 0 }, { x: -2.8, y: 0, z: -89.5, scen: 1 }, { x: 2.8, y: 0, z: -184.5, scen: 2 }, { x: -2.8, y: G, z: -338.5, scen: 3 }, { x: -2.8, y: G, z: -408.4, scen: 4 }, { x: 2.8, y: PYRAMID.tak, z: -458.4, scen: 4 }],
   sak: { x: TAK.staty[0], y: PYRAMID.tak + 2.2, z: TAK.staty[1] + 0.8, typ: 'solglasogon' },
   moment,
-  egna: oknen(OKEN, [{ id: 'solporten', z: OKEN.port.z }, { id: 'grottan', z: inn(77) }, { id: 'ormen', z: -316 }, { id: 'solsalen', z: PYRAMID.dorr }, { id: 'timglaset', z: PYRAMID.glas }, { id: 'mattan', z: -420 }]),
+  egna: oknen(OKEN, [{ id: 'solporten', z: OKEN.port.z }, { id: 'grottan', z: inn(77) }, { id: 'ormen', z: -316 }, { id: 'vakterna', z: PYRAMID.port }, { id: 'solsalen', z: PYRAMID.dorr }, { id: 'timglaset', z: PYRAMID.glas }, { id: 'mattan', z: -420 }]),
 });
 export const vidSolen = (v: Varld) => o(v).sol;
