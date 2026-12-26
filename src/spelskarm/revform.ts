@@ -131,7 +131,9 @@ function utat(linje: [x: number, z: number, topp: number][], varv = false): Kant
 }
 const steg = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
 /** Muren går ut i sluttningen på båda sidor. Där ingen kommer åt den är den grövre. */
-const YTTER = 15, UTANFOR = [16.2, 17.8, 19.8, 22.2, 25];
+const YTTER = 15, UTANFOR = [16.2, 17.8, 19.8, 22.2, 25, 28, 32];
+/** Längst ut sjunker den ner i sanden. Annars slutar den med en rak, avklippt kant ovanför sluttningen. */
+const sankt = (x: number) => 1 - 0.62 * mjuk((Math.abs(x) - 21) / 11);
 
 /** En mur med sin bank. Med kanjon blir det två halvor. */
 export function vallform(q: Vall): G {
@@ -142,16 +144,16 @@ export function vallform(q: Vall): G {
   const yta = ([x, y, z]: P3) => MATTAN + (SANDEN - MATTAN) * Math.max(0.94 * nere(y), 0.62 * stig(x, z)), knol = (x: number, z: number, y: number) => tuva(x, z, Math.max(nere(y), stig(x, z)));
   const matta = (rader: P3[][], vand: boolean) => ut.nat(rader, ([x, , z]) => algfarg(x, z, 0.62), yta, vand, false, 0);
   if (q.hal === undefined) {
-    const kant = utat([...[...UTANFOR].reverse().map((x) => -x), ...steg(-YTTER, YTTER, 70), ...UTANFOR].map((x) => [x, framkant(q, x), q.topp]));
+    const kant = utat([...[...UTANFOR].reverse().map((x) => -x), ...steg(-YTTER, YTTER, 70), ...UTANFOR].map((x) => [x, framkant(q, x), q.topp * sankt(x)]));
     brant(ut, kant, D), flikar(ut, kant, D);
     matta(kant.map((k) => {
       const f = ficka(k, D) + 0.1, z0 = k.z - k.ut[1] * f, x0 = k.x - k.ut[0] * f;
-      return [[x0, q.topp + 0.015, z0], ...[0.22, 0.5, 0.78].map((v): P3 => { const z = z0 + (q.kron - z0) * v; return [x0 + (k.x - x0) * v, q.topp + knol(k.x, z, q.topp), z]; }), ...[q.kron, ...bankrader].map((z): P3 => [k.x, hojd(z) + knol(k.x, z, hojd(z)), z])] as P3[];
+      return [[x0, k.topp + 0.015, z0], ...[0.22, 0.5, 0.78].map((v): P3 => { const z = z0 + (q.kron - z0) * v; return [x0 + (k.x - x0) * v, k.topp + knol(k.x, z, q.topp), z]; }), ...[q.kron, ...bankrader].map((z): P3 => [k.x, hojd(z) * sankt(k.x) + knol(k.x, z, hojd(z)), z])] as P3[];
     }), false);
     return ut.klar();
   }
   // Ryggarna i ravinen har ett knöligt krön. De är för höga för hundarna, så bara bilden är knölig.
-  const over = (x: number, z: number) => hojd(z) + (q.knolar ?? 0) * 2.3 * (brus(x * 0.5 + 9, 5, z * 0.42) - 0.46) * mjuk(hojd(z) / q.topp);
+  const over = (x: number, z: number) => hojd(z) * sankt(x) + (q.knolar ?? 0) * 2.3 * (brus(x * 0.5 + 9, 5, z * 0.42) - 0.46) * mjuk(hojd(z) / q.topp);
   for (const s of [-1, 1] as const) {
     const KOL = 26, djup = [0, 0.05, 0.16, 0.34, 0.6, 0.95, RUNDNING], zrad = [...djup.map((v) => q.fram - v), (q.fram - RUNDNING + q.kron) / 2, q.kron, ...steg(q.kron, q.slut + q.utlopp.langd, 18).slice(1), ...[13, 26, 38, 49, 59, 68, 76, 82].map((a) => q.slut + q.utlopp.langd * (1 - sin((a / 180) * P)))];
     // Hörnet är tätt mellan raderna och resten av framsidan följer sin våg.
