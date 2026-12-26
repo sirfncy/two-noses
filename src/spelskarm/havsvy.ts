@@ -71,6 +71,7 @@ export const havsvy: Kapitelvy = {
   bygg(vy, b) {
     // Den som slutade mitt i ravinen ska inte ha kvar mörkret.
     vattnet.djupt.value = 0;
+    vy.naraSkuggor = true;
     const bubblor = new Bubblor();
     bubblor.tak = YTAN - 0.1;
     vy.rot.add(bubblor.g, havsbotten(b, b.zMax + 20, b.zMin - 50));
