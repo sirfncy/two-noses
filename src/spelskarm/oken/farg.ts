@@ -106,7 +106,9 @@ export const sandfarg = sanden('okensand');
 const KRON = DRIVA.kron - 0.8;
 export const dynfarg = sanden('okendyn', `if(vQ.z>${(KRON - 0.02).toFixed(2)}&&vQ.y>.4&&min(krona(s0,1.45),krona(s1,1.75))<.72+.36*(kpr(gl_FragCoord.xy*.25)*.0625+kpr(gl_FragCoord.xy*.5)*.25+kpr(gl_FragCoord.xy)))discard;
 `, `uniform vec3 s0,s1;float kpr(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}
-float krona(vec3 D,float R){if(D.z>${KRON.toFixed(2)}||D.y>vQ.y+.4)return 9.;vec3 a=D-cameraPosition,q=vQ-cameraPosition;float t=dot(q,a)/dot(a,a);return t>.965?9.:length(q-a*t)/(R*(.5+.5*t))+1.-smoothstep(.1,.9,${KRON.toFixed(2)}-D.z);}
+float krona(vec3 D,float R){if(D.z>${KRON.toFixed(2)}||D.y>vQ.y+.4)return 9.;vec3 a=D-cameraPosition,q=vQ-cameraPosition;float t=dot(q,a)/dot(a,a);if(t>.965)return 9.;
+// Hålet slutar där siktlinjen når marken bakom krönet. Närmare kameran ligger den mörka marken under själva dynen.
+float mz=cameraPosition.z+q.z*(.05-cameraPosition.y)/min(q.y,-.01);return length(q-a*t)/(R*(.5+.5*t))+1.-smoothstep(.1,.9,${KRON.toFixed(2)}-D.z)+smoothstep(${(KRON - 0.75).toFixed(2)},${(KRON - 0.1).toFixed(2)},mz);}
 `, (({ s0, s1 }) => ({ s0, s1 }))(titthal.uniformer()));
 
 /** Sten som alltid är sval: blågrå, med ljusa drag. */
