@@ -265,11 +265,10 @@ const godis: Godis[] = [
 ];
 
 const o = iOknen;
-/** Bredvid den vita kamelen. Har vännen gått förbi den till fots är det inget att vänta på, och har båda gjort det går de resten av vägen på egna tassar. */
-const pavita = (v: Varld, i: 0 | 1): Mal | null => {
-  const { kropp } = o(v).oasritt, van = v.hundar[i ? 0 : 1], [x, z] = o(v).oasritt.uppstig(i), forbi = (h: Varld['hundar'][number]) => !h.ombord && h.z < kropp.z - 5;
-  if (!forbi(van)) return { x, z, nara: 0.5, gor: 'skall' };
-  return forbi(v.hundar[i]) ? { x: i ? 5.6 : 3.4, z: OKEN.oasritt.linor.at(-1)!.z - 6, nara: 1 } : null;
+/** Bredvid den vita kamelen. Har någon av dem gått förbi den till fots går båda vidare på egna tassar, förbi den sista linan. */
+const pavita = (v: Varld, i: 0 | 1): Mal => {
+  const { kropp, d } = o(v).oasritt, [x, z] = o(v).oasritt.uppstig(i), forbi = v.hundar.some((h) => !h.ombord && h.z < kropp.z - 5);
+  return forbi ? { x: i ? 5 : 3.4, z: d.linor.at(-1)!.z - 7, nara: 0.8 } : { x, z, nara: 0.5, gor: 'skall' };
 };
 const sadeln = (v: Varld, i: 0 | 1): Mal => { const [x, z] = o(v).kameler.uppstig(i); return { x, z, nara: 0.5, gor: 'skall' }; };
 /** Är alla ben tagna som man når från kamelen vid z? */
