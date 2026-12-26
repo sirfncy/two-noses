@@ -118,7 +118,7 @@ export function langhalsarna(s: Scen): Del {
   // Stocken över sjön, med en krans av kvistar som bara den lilla kommer igenom.
   const [sx, sy] = S.stock, bark = (x: number, y: number, z: number) => (y > sy - 0.12 + (brus(x * 2, 3, z * 0.8) - 0.5) * 0.4 ? (brus(x * 3, 1, z) > 0.5 ? '#8fc153' : '#a9d566') : brus(x * 2, y * 2, z * 0.5) > 0.55 ? F.barkmork : F.bark);
   fast.stort.lagg(ihop([
-    kantad(farga(pa(cyl(0.6, 0.66, KLIPPA.b1 - KLIPPA.c0 + 1.6, '#fff', 14), sx, sy - 0.52, (KLIPPA.b1 + KLIPPA.c0) / 2, [P / 2, 0, 0]), bark)), ...[0, 1, 2, 3].map((i) => kantad(ror([[sx, sy - 0.7, -44 - i * 4], [sx + (i % 2 ? 0.9 : -0.9), sy - 1.1, -44.3 - i * 4], [sx + (i % 2 ? 1.4 : -1.4), sy - 0.7, -44.8 - i * 4]], 0.12, F.bark, 6, 6), 0.8)),
+    kantad(farga(pa(new THREE.CylinderGeometry(0.6, 0.66, KLIPPA.b1 - KLIPPA.c0 + 1.6, 14, 6), sx, sy - 0.52, (KLIPPA.b1 + KLIPPA.c0) / 2, [P / 2, 0, 0]), bark)), ...[0, 1, 2, 3].map((i) => kantad(ror([[sx, sy - 0.7, -44 - i * 4], [sx + (i % 2 ? 0.9 : -0.9), sy - 1.1, -44.3 - i * 4], [sx + (i % 2 ? 1.4 : -1.4), sy - 0.7, -44.8 - i * 4]], 0.12, F.bark, 6, 6), 0.8)),
     ...Array.from({ length: 5 }, (_, i) => pa(lian([0, 0, 0], [0.2, -2.2 - slump(i, 3) * 1.4, 0.2], 0, 0.06, 5, i), sx + (i % 2 ? 0.55 : -0.55), sy - 0.5, -42.6 - i * 3.6)),
   ]), 0, 0, 0);
   const krans: G[] = [];
