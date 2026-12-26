@@ -239,7 +239,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Snökanonen (`snokanonen.ts`, `snokanonvy.ts`): den ena siktar med handtaget i munnen och den andra hoppar på pumpen, och sedan byter de.
 - Björnungen (`bjornungen.ts`, `bjornungvy.ts`): Echo biter loss stocken och knuffar flaket i land, och Kåda bär ungen i munnen till dess mamma.
 - Lavinen (`lavinen.ts`, `lavinvy.ts`): hundarna springer mot kameran, som vänder sig om (`vand` i `kapitelvy.ts`). Hindren står i `LAVINEN` i banfilen. Den som blir begravd börjar om från närmaste plats i `platser`, och varje miss gör just det hindret lättare.
-- Ankarliften (`ankarliften.ts`, `liftvy.ts`) bär båda upp igen. De håller den rak med sin tyngd. Marken i backen är `BACKEN` i banfilen och ritas av `backmark.ts`.
+- Ankarliften (`ankarliften.ts`, `liftvy.ts`) bär båda upp igen. De håller den rak med sin tyngd. Marken i backen är `BACKEN` i banfilen och ritas av `backmark.ts`. Stolpar står aldrig mellan kameran och hundarna: liftens är alla på den storas sida, och bortom gapet hänger gondolens hjul i en vajer mellan två stolpar vid backens kanter (`stolpar` i `gondol`).
 - En kamera i kapitlet som står långt från hundarna måste säga var den tittar (`kamera(v)` i `kapitelvy.ts`), annars ritas inte marken närmast.
 - Allt i kapitlet som rör sig glider mellan stegen (`Glid`, listan sist i konstruktorn i `fjallet.ts`). Lägg nya saker där, det testas i `tester/fjallglid.test.ts`.
 - Kapitlet har fått fler skålar. `forrSkalar` i banan översätter gamla sparningar.

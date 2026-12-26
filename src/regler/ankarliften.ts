@@ -27,10 +27,10 @@ type H = 0 | 1;
 
 /** Liftens mått. Reglerna och bilden läser samma: linans höjd, var masterna står, hjulen i båda ändarna och maskinhuset. Allt i z räknas från där bygeln väntar och där den släpper. */
 export const LIFTMATT = { lina: 4.9, station: 3.5, stolpe: 3.1, retur: 2.2, hjul: 1.1, bygel: 4.1, mellan: 21, hang: 0.4, nere: 3.2, uppe: -4.4, hus: [7.4, 1.4] } as const;
-/** Masterna nerifrån och upp. De yttersta håller i hjulen. */
+/** Masterna nerifrån och upp, alla på den storas sida. Kameran åker till vänster om linan, och då går bjälkarna aldrig framför hundarna. De yttersta håller i hjulen. */
 export function stolparna(d: Liftplan): { z: number; sida: number; fast: boolean }[] {
   const [a, b] = [d.bas + LIFTMATT.nere, d.topp + LIFTMATT.uppe], n = Math.round((a - b) / LIFTMATT.mellan);
-  return Array.from({ length: n + 1 }, (_, i) => ({ z: a + ((b - a) * i) / n, sida: i === 0 || i === n || i % 2 === 0 ? 1 : -1, fast: i === 0 || i === n }));
+  return Array.from({ length: n + 1 }, (_, i) => ({ z: a + ((b - a) * i) / n, sida: 1, fast: i === 0 || i === n }));
 }
 /** Det som man kan gå in i: masterna i båda ändarna och maskinhuset. */
 export const liftkroppar = (d: Liftplan) => {
