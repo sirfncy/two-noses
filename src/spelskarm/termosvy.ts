@@ -78,7 +78,7 @@ export class Termosvy {
     const klump = isform([[[0, 0.1, 0], [0.08, 0.5, 0], 0.62, 0.4, 0.2], [[-0.45, 0, 0.25], [-0.4, 0.3, 0.2], 0.38, 0.24, 0.16], [[0.42, 0, -0.2], [0.46, 0.38, -0.16], 0.36, 0.2, 0.16], [[0.2, 0, 0.46], [0.18, 0.2, 0.42], 0.32, 0.22, 0.16]], [[-1.1, -0.3, -1], [1.1, 1.2, 1]], 0.11);
     this.is = new Narflock(vy, [{ g: klump, kant: 0.04, material: isfargen }], d.is.length);
     this.remtag.set(d.rem[0] + 0.75, d.rem[1] + 0.12, d.rem[2]);
-    this.reptag.set(d.rep[0] - 0.62, d.rep[1] + 0.12, d.rep[2] - 0.56);
+    this.reptag.set(...this.repvila());
     this.dra = paSno(vy.ring(1.05, 'klibb', 'hall', d.rem[0], d.rem[1] + 0.05, d.rem[2]));
     this.drick = paSno(vy.ring(0.9, 'skall', 'klick', mx + 0.8, my + 0.05, mz + 0.3));
     this.slapa = paSno(vy.ring(1.05, 'klibb', 'hall', d.rep[0], d.rep[1] + 0.05, d.rep[2]));
@@ -91,6 +91,11 @@ export class Termosvy {
     vy.rot.add(prov);
   }
   private get q() { return (this.vy.v.egna as Fjallet).choklad; }
+  /** Repets ände på marken: framför nosen på den som ställer sig där. */
+  private repvila(): [number, number, number] {
+    const { rep, pale } = this.q.d, x = pale[0] - rep[0], z = pale[2] - rep[2], l = Math.hypot(x, z);
+    return [rep[0] + (x / l) * 0.8, rep[1] + 0.1, rep[2] + (z / l) * 0.8];
+  }
 
   handelse(h: Handelse) {
     const { rok } = this.hundarna, runt = (n: number, r: number, fart: number, s: number, liv: number, varm = 0, upp = 0.8) => { for (let k = 0; k < n; k++) { const v = (k / n) * 2 * P + slump(k, 1); rok.puff([h.x + Math.sin(v) * r, h.y, h.z + Math.cos(v) * r], [Math.sin(v) * fart, upp + slump(k, 2) * 0.6, Math.cos(v) * fart], s, liv, 0.6, 2.2, 0, varm); } };
@@ -150,7 +155,7 @@ export class Termosvy {
     const a = -mjukt(q.tippad) * 1.86 + Math.sin(t * 1.5) * 0.02 * (1 - q.tippad), haller = q.drar('termos');
     this.termos.rotation.z = a;
     const ogla = new V3(tx + Math.cos(a) * -0.44 + Math.sin(a) * OGLA, ty + AXEL + Math.sin(a) * -0.44 - Math.cos(a) * OGLA, tz);
-    this.remtag.lerp(new V3(d.rem[0] + (haller ? 0.62 : 0.8), d.rem[1] + (haller ? 0.62 : 0.1), d.rem[2]), Math.min(1, dt * 10));
+    this.remtag.lerp(haller ? vy.munnar[v.med('klibb')] : new V3(d.rem[0] + 0.8, d.rem[1] + 0.1, d.rem[2]), Math.min(1, dt * (haller ? 24 : 10)));
     this.rem.satt(Array.from({ length: 14 }, (_, k) => { const f = k / 13, p = new V3().lerpVectors(ogla, this.remtag, f); p.y = Math.max(ty + 0.06, p.y - (haller ? 0.05 : 0.5) * 4 * f * (1 - f)); return p; }), (k) => (k > 11 ? 0.075 : 0.045));
     // Chokladen rinner i en båge från pipen ner i muggen.
     const rinner = q.tippad >= 1 && q.mugg < 1, pip = new V3(tx - Math.sin(a) * PIP, ty + AXEL + Math.cos(a) * PIP, tz);
@@ -161,7 +166,7 @@ export class Termosvy {
 
     // Repet: från slädens nos, runt pålen och ut till den som ska dra. När släden glider blir det slakt.
     const slade = (v.egna as Fjallet).slade, drar = q.drar('sladrep'), [px, py, pz] = d.pale, nos = new V3(slade.x + 0.3, py + 0.34, slade.z - 1.5), spant = drar && !q.loss;
-    this.reptag.lerp(new V3(d.rep[0] - (drar ? 0.5 : 0.62), d.rep[1] + (drar ? 0.62 : 0.1), d.rep[2] - 0.56), Math.min(1, dt * 10));
+    this.reptag.lerp(drar ? vy.munnar[v.med('klibb')] : new V3(...this.repvila()), Math.min(1, dt * (drar ? 24 : 10)));
     const till = this.reptag, bana: THREE.Vector3[] = [], runt = 0.2, a0 = Math.atan2(nos.x - px, nos.z - pz), a1 = Math.atan2(till.x - px, till.z - pz);
     const hang = (p: THREE.Vector3, b: THREE.Vector3, n: number, slak: number) => { for (let k = 0; k < n; k++) { const f = k / n, m = new V3().lerpVectors(p, b, f); m.y = Math.max(py + 0.06, m.y - slak * 4 * f * (1 - f)); bana.push(m); } };
     // Runt utsidan av pålen, på sidan bort från släden.

@@ -168,4 +168,4 @@ test('det går att gå runt bilen men inte igenom den, varken när den väntar e
       expect({ lage, i, k, utanfor: narmast > v.typer[i].kropp.radie * 0.6, kvar: Math.hypot(h.x - b.x, h.z - b.z) < 6 }).toEqual({ lage, i, k, utanfor: true, kvar: true });
     }
   }
-}, 30000);
+});

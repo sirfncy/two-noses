@@ -5,7 +5,7 @@ import { Kompis } from '../src/regler/kompis';
 import type { Rymd } from '../src/regler/rymd';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
-import { KLIPPAN, KRATRAR, manen, RAVINEN } from '../src/varldar/manen';
+import { BERGET, KLIPPAN, KRATRAR, manen, RAVINEN } from '../src/varldar/manen';
 import { spelare, stall } from './spela';
 
 /** Den som gör samma fel om och om igen på månen klarar det till slut, men inte de första gångerna. */
@@ -105,4 +105,21 @@ test('Echo vänder alltid ryggen till när han skäller vid bron, och till slut 
   }
   expect(bro.lage).not.toBe('tom');
   expect(skall.length).toBeGreaterThan(3);
+});
+test('datorns hund hittar genom det kluvna berget även när den står långt ut åt sidan', async () => {
+  const forbi = lostaFore(manen, 1).concat('landaren', 'bilen', 'meteorerna');
+  for (const dator of [0, 1] as const) for (const x of [-12.4, -9.6, 11.5]) {
+    const v = await skapa(vidSkal(1, forbi)), van = dator ? 0 : 1, k = new Kompis();
+    expect(R(v).regnet.lage).toBe('klar');
+    v.ensam = van, v.auto[van] = false, v.auto[dator] = true;
+    stall(v, dator, x, BERGET.fram + 2.2), stall(v, van, 0.5, 30);
+    let t = 0, bubbla = false;
+    for (; t < 12 && v.hundar[dator].z > BERGET.bak - 1; t += INST.steg) {
+      const s = k.las(v, dator);
+      bubbla ||= !!s.hamtas || v.hundar[dator].bubbla > 0;
+      v.steg(dator ? [STILLA, s] : [s, STILLA]);
+    }
+    expect({ dator, x, framme: t < 10, bubbla }).toEqual({ dator, x, framme: true, bubbla: false });
+    v.frigor();
+  }
 });

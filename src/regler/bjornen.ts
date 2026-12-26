@@ -9,7 +9,7 @@ import type { HundLage, Varld } from './varld';
  * Isbjörnen på platån. Där hennes blick faller är snön ljus, och den som är mörk syns där. Hundarna tar sig förbi i tre steg:
  * 1. Den som rullar sig i en snöhög blir vit och syns inte på en stund.
  * 2. De lockar åt varandra: den lilla skäller bakom sitt isblock, och den stora drar ner snön från en gren. Björnen går dit det lät, och då är den andra sidan fri.
- * 3. Hon märker dem ändå, reser sig och ryter, och båda springer mot linbanan.
+ * 3. Hon märker dem ändå, reser sig och ryter, och båda springer ut på sjöns is, som inte håller för henne.
  * Den som blir upptäckt blåses tillbaka ett steg som en snöboll. Allt är en ren funktion av läget, utan slump.
  */
 const DT = INST.steg, B = INST.fjall.bjorn;
@@ -38,7 +38,7 @@ export interface Bjornplats {
   ramp: { x: [number, number]; z: [number, number, number]; h: number };
   /** Granen med den tunga grenen: stammen, grenens spets där den stora tar tag, och där snön dunsar ner. */
   gran: { stam: XZ; spets: P3; duns: XZ };
-  /** Där hon stannar, framför linbanan. */
+  /** Där hon stannar, vid sjön. */
   stopp: XZ;
   /** Idet där ungen bor, hur stort det är och åt vilket håll öppningen vetter. */
   ide: { x: number; z: number; r: number; vinkel: number };
@@ -86,7 +86,7 @@ export class Bjornen {
   sno = 1;
   /** Så många gånger i rad någon har blivit upptäckt på samma ställe. */
   missar = 0;
-  /** Hundarna är i linbanan. */
+  /** Hundarna är ute på isen. */
   lost: boolean;
   /** Den som björnen ryter åt. */
   mot: P3;
@@ -96,8 +96,11 @@ export class Bjornen {
   private morrat = [false, false];
   private skramd = false;
   private stegen = 0;
+  /** När ungen är på väg hem styrs hon av `bjornungen.ts`, och det här är vad hon gör. */
+  egen = false;
+  pose: 'sitter' | 'star' | 'gar' | 'nosar' | 'reser' = 'sitter';
 
-  constructor(private v: Varld, private bygg: Byggare, readonly d: Bjornplats, private skutt: Skuttare, readonly iKorgen: (i: 0 | 1) => boolean) {
+  constructor(private v: Varld, private bygg: Byggare, readonly d: Bjornplats, private skutt: Skuttare, readonly undan: (i: 0 | 1) => boolean) {
     this.lost = bygg.lost(d.id);
     [this.x, this.z] = this.lost ? d.stopp : d.hem;
     this.mot = [d.hem[0], d.y, d.hem[1] + 9];
@@ -119,10 +122,12 @@ export class Bjornen {
   /** Spår för den lilla är 0 och för den stora 1. */
   private spar(i: number) { return i === this.stor ? 1 : 0; }
   private annan(i: 0 | 1) { return this.v.hundar[i ? 0 : 1]; }
-  /** Efter två missar i rad blir hon lite långsammare. */
-  get lugn() { return this.missar > 1; }
+  /** För varje miss lyssnar hon längre och behöver längre tid på sig för att se någon. */
+  get talamod() { return 1 + B.lugn[0] * Math.min(12, this.missar); }
+  /** Så mycket av farten har hon kvar i jakten. Den blir lite lägre för varje miss. */
+  get iver() { return Math.max(0.5, 1 - B.lugn[1] * this.missar); }
   /** Har båda kommit förbi henne? Då är det bara jakten kvar. */
-  forbi() { return this.natt.every((n, i) => n > 1 || this.iKorgen(i as 0 | 1)); }
+  forbi() { return this.natt.every((n, i) => n > 1 || this.undan(i as 0 | 1)); }
   iSkydd(h: { x: number; z: number }, rad: 0 | 1, i: 0 | 1) {
     const [x, z] = this.d.skydd[rad][this.spar(i)];
     return Math.hypot(h.x - x, h.z - z) < B.skydd;
@@ -163,7 +168,7 @@ export class Bjornen {
   }
   grepp() {
     const { gran: { spets } } = this.d, h = this.v.hundar[this.stor];
-    return this.lost || this.iKorgen(this.stor) || Math.abs(h.y - this.d.y) > 1.5 ? [] : [{ id: 'bjorngren', x: spets[0], z: spets[2], r: -3.6 }];
+    return this.lost || this.undan(this.stor) || Math.abs(h.y - this.d.y) > 1.5 ? [] : [{ id: 'bjorngren', x: spets[0], z: spets[2], r: -3.6 }];
   }
   /** Den stora drar i grenen med svansen, tills snön dunsar ner. */
   private dra(h: HundLage, i: 0 | 1, s: Styrning): boolean {
@@ -184,7 +189,7 @@ export class Bjornen {
     this.locka(h.x, h.z, B.lockar, 'skall', i);
   }
   private locka(x: number, z: number, kvar: number, vem: 'skall' | 'gren', i: 0 | 1) {
-    this.lock = { x, z, kvar: kvar * (this.lugn ? B.lugn[0] : 1), vem, i };
+    this.lock = { x, z, kvar: kvar * this.talamod, vem, i };
     if (this.lage !== 'lockad') this.till('lockad');
     this.bygg.hand('fjall:lockas', this.x, this.d.y + 1.5, this.z, i, vem === 'gren' ? 1 : 0);
     this.bygg.framsteg();
@@ -213,10 +218,10 @@ export class Bjornen {
     if (this.lage === 'vaktar' || this.lage === 'lockad') this.titta();
     this.kropp.form.setTranslation({ x: this.x, y: d.y + 0.85, z: this.z });
     this.kropp.form.setEnabled(this.lage !== 'jagar' && this.lage !== 'reser');
-    if (!this.v.hundar.every((_, i) => this.iKorgen(i as 0 | 1))) return;
+    if (!this.v.hundar.every((_, i) => this.undan(i as 0 | 1))) return;
     this.lost = true;
     this.skramd = false;
-    // Var hon inte efter dem när den sista hoppade i springer hon fram till kanten ändå.
+    // Var hon inte efter dem när den sista kom ut på isen springer hon fram till kanten ändå.
     this.till('lugn');
     this.bygg.framsteg();
     this.bygg.hand('fjall:undan', this.x, d.y + 1, this.z);
@@ -234,7 +239,8 @@ export class Bjornen {
       this.forr[i] = h.z;
       for (const rad of [0, 1] as const) if (this.natt[i] <= rad && this.iSkydd(h, rad, i as 0 | 1) && h.paMarken && !this.skutt.nu[i as 0 | 1]) {
         this.natt[i] = rad + 1;
-        this.missar = 0;
+        // Hälften av hjälpen är kvar till nästa bit.
+        this.missar = this.missar >> 1;
         this.bygg.framsteg();
       }
     });
@@ -308,12 +314,12 @@ export class Bjornen {
   private titta() {
     this.v.hundar.forEach((h, k) => {
       const i = k as 0 | 1, inne = this.ljust(h.x, h.z), bakom = h.z < this.d.skydd[1][0][1] - B.skydd && !this.forbi();
-      const pa = !this.skutt.nu[i] && !h.ombord && !h.bubbla && Math.abs(h.y - this.d.y) < 2.4 && !this.iKorgen(i);
+      const pa = !this.skutt.nu[i] && !h.ombord && !h.bubbla && Math.abs(h.y - this.d.y) < 2.4 && !this.undan(i);
       const nara = pa && Math.hypot(h.x - this.x, h.z - this.z) < B.nara, syns = this.syns(i) && inne > 0;
       // Alldeles i kanten av ljuset morrar hon bara, så att man hinner backa.
       const hogst = nara || bakom || inne > B.varnar ? 1 : 0.7;
       const vill = pa && (nara || bakom || syns);
-      this.marker[i] = klam(this.marker[i] + (vill ? DT / (nara || bakom ? 0.32 : B.marker * (this.lugn ? B.lugn[0] : 1)) : -DT / 0.4), 0, Math.max(hogst, this.marker[i]));
+      this.marker[i] = klam(this.marker[i] + (vill ? DT / (nara || bakom ? 0.32 : B.marker * this.talamod) : -DT / 0.4), 0, Math.max(hogst, this.marker[i]));
       if (vill && this.marker[i] > 0.35 && !this.morrat[i]) (this.morrat[i] = true), this.bygg.hand('fjall:morrar', this.x, this.d.y + 1.5, this.z, i);
       if (this.marker[i] < 0.1) this.morrat[i] = false;
       if (this.marker[i] >= 1) this.sag(h, i);
@@ -345,7 +351,7 @@ export class Bjornen {
     this.skramd = false;
   }
   private res() {
-    const rygg = this.v.hundar.filter((_, i) => !this.iKorgen(i as 0 | 1)), n = Math.max(1, rygg.length);
+    const rygg = this.v.hundar.filter((_, i) => !this.undan(i as 0 | 1)), n = Math.max(1, rygg.length);
     const x = rygg.reduce((a, h) => a + h.x, 0) / n, z = rygg.reduce((a, h) => a + h.z, 0) / n;
     this.fart = 0;
     this.vandMot(Math.atan2(x - this.x, z - this.z), 7);
@@ -354,20 +360,20 @@ export class Bjornen {
       this.skramd = true;
       this.bygg.hand('fjall:ryter', this.x, this.d.y + 2.6, this.z, undefined, 1);
       // Båda hoppar till.
-      this.v.hundar.forEach((h, i) => { if (!this.iKorgen(i as 0 | 1) && h.paMarken && !h.bubbla && !this.skutt.nu[i as 0 | 1]) (h.fast = ''), this.skutt.ivag(h, i as 0 | 1, [h.x, h.y, h.z - 0.3], 0.38, 0.6); });
+      this.v.hundar.forEach((h, i) => { if (!this.undan(i as 0 | 1) && h.paMarken && !h.bubbla && !this.skutt.nu[i as 0 | 1]) (h.fast = ''), this.skutt.ivag(h, i as 0 | 1, [h.x, h.y, h.z - 0.3], 0.38, 0.6); });
     }
     if (this.tid > B.reser) this.till('jagar'), (this.fart = 2);
   }
   /** Hon springer efter den som är sist. Den som springer på hinner alltid, men bara precis. */
   private jaga() {
-    const { d } = this, kvar = this.v.hundar.map((h, i) => ({ h, i: i as 0 | 1 })).filter(({ i }) => !this.iKorgen(i) && !this.skutt.nu[i]);
+    const { d } = this, kvar = this.v.hundar.map((h, i) => ({ h, i: i as 0 | 1 })).filter(({ i }) => !this.undan(i) && !this.skutt.nu[i]);
     const jagad = kvar.filter(({ h }) => !h.ombord && !h.bubbla && Math.abs(h.y - d.y) < 3).sort((a, b) => b.h.z - a.h.z)[0], [sx, sz] = d.stopp;
     if (!jagad) return void this.ga(sx, Math.max(sz, this.z - 3), 3);
-    const { h, i } = jagad, l = Math.hypot(h.x - this.x, h.z - this.z), lugn = this.lugn ? B.lugn[1] : 1;
+    const { h, i } = jagad, l = Math.hypot(h.x - this.x, h.z - this.z), lugn = this.iver;
     const vill = klam((7.2 + (l - B.tar - 0.9) * 1.5) * lugn, 3.4, B.fart * lugn), a = Math.atan2(h.x - this.x, h.z - this.z);
     this.fart += (vill - this.fart) * Math.min(1, 5 * DT);
     this.vandMot(a, 6);
-    // Aldrig in i linbanan, och aldrig ut över kanten.
+    // Aldrig ut på isen.
     this.x = klam(this.x + Math.sin(a) * this.fart * DT, sx - 7, sx + 6);
     this.z = Math.max(sz, this.z + Math.cos(a) * this.fart * DT);
     this.tassa();
@@ -377,9 +383,9 @@ export class Bjornen {
     this.bygg.hand('fjall:ryter', this.x, d.y + 1.6, this.z, i, 2);
     this.blas(h, i);
   }
-  /** Hundarna är undan. Hon bromsar vid kanten, sätter sig, och ungen kommer fram. */
+  /** Hundarna är undan. Hon bromsar vid isen, sätter sig och tittar ut mot sin unge. */
   private lugna() {
-    if (this.tid > 12) return;
+    if (this.egen || this.tid > 12) return;
     const [x, z] = this.d.stopp, fram = this.z - z, fore = this.fart;
     if (fram > 0.05) {
       const l = Math.hypot(x - this.x, fram), fart = Math.min(Math.max(this.fart, 6), Math.sqrt(2 * 13 * l) + 0.4);
@@ -395,13 +401,27 @@ export class Bjornen {
     this.kropp.form.setEnabled(true);
   }
 
+  /** Flyttar henne dit ungens regler säger. */
+  flytta(x: number, z: number, pose: Bjornen['pose']) {
+    const dx = x - this.x, dz = z - this.z, l = Math.hypot(dx, dz);
+    this.fart = l / DT;
+    this.pose = pose;
+    if (l > 1e-3) this.vandMot(Math.atan2(dx, dz), 7), this.tassa();
+    [this.x, this.z] = [x, z];
+    this.kropp.form.setTranslation({ x, y: this.d.y + 0.85, z });
+  }
+  vandtill(vinkel: number) {
+    this.fart = 0;
+    this.vandMot(vinkel, 5);
+  }
+
   // ---------- Datorns hund, och tassarna som visar vägen ----------
   mal(i: 0 | 1): Mal | null {
     const { d } = this, h = this.v.hundar[i], o = this.annan(i), k = (i ? 0 : 1) as 0 | 1, s = this.spar(i), [px, pz] = d.hogar[s];
-    if (this.lost || this.iKorgen(i) || Math.abs(h.y - d.y) > 2.4) return null;
+    if (this.lost || this.undan(i) || Math.abs(h.y - d.y) > 2.4) return null;
     const till = ([x, z]: XZ, gor?: Mal['gor'], nara = 0.45): Mal => ({ x, z, gor, nara });
-    // Jakten: raka vägen mot linbanan.
-    if (this.lage === 'reser' || this.lage === 'jagar' || (this.forbi() && (this.lage === 'hem' || this.lage === 'ryter'))) return till([d.stopp[0] + (s ? -0.5 : 2), d.stopp[1] - 2.4], undefined, 0.2);
+    // Jakten: raka vägen ut på isen.
+    if (this.lage === 'reser' || this.lage === 'jagar' || (this.forbi() && (this.lage === 'hem' || this.lage === 'ryter'))) return till([d.stopp[0] + (s ? -6 : 2.6), d.stopp[1] - 3], undefined, 0.2);
     if (!this.natt[i]) {
       if (this.vit[i] < 0.5) return { x: px, z: pz + d.hogR * 0.55, gor: 'skall', nara: 0.7 };
       return till(d.skydd[0][s]);

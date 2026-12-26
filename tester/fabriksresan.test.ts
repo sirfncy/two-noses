@@ -72,7 +72,7 @@ test('hundarna lyfter av lukten, hoppar i ubåten och åker in genom luckan utan
   expect(satt).toEqual([true, true]);
   // Den lilla åker först, och har nosen i remsorna när scenen byter till insidan.
   expect(inne[0]).toBe(true);
-}, 60000);
+});
 
 const allt = (v: Varld) => JSON.stringify({ hundar: v.hundar, kladd: fabrik(v).kladd });
 /** Kapitlet som resan slutar i, och det lilla av bilden som ankomsten använder. */

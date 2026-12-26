@@ -99,6 +99,10 @@ export class Isen {
   hitta(id: string) {
     return this.block.find((q) => q.d.id === id)!;
   }
+  /** Så fort blocket glider. Kommer istappen för sent gång på gång går det långsammare, tills vem som helst hinner. */
+  farten(q: IsbitLage) {
+    return (q.d.fart ?? N.fart) * Math.max(0.3, 1 - 0.12 * Math.max(0, (this.tapp(q)?.missar ?? 0) - 1));
+  }
   tapp(q: IsbitLage) {
     return this.tappar[this.block.indexOf(q)];
   }
@@ -206,8 +210,9 @@ export class Isen {
       q.skak = 0.5;
       return;
     }
-    q.vx = x * (q.d.fart ?? N.fart);
-    q.vz = z * (q.d.fart ?? N.fart);
+    const fart = this.farten(q);
+    q.vx = x * fart;
+    q.vz = z * fart;
     q.hem = false;
     if (r.axel === 'x') q.z = r.vid;
     else q.x = r.vid;
@@ -306,6 +311,7 @@ export class Isen {
       return this.bygg.hand('fjall:horn', q.x + x * halv, q.d.y + 0.4, q.z + z * halv);
     }
     // Studsen mot snövallen skickar hem det igen.
+    this.tapp(q)?.forSent();
     this.bygg.hand('fjall:studs', q.x + x * halv, q.d.y + 0.4, q.z + z * halv);
     q.hem = true;
     q.vx = -x * fart * 0.8;

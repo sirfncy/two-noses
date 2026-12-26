@@ -29,7 +29,7 @@ test('båda kan vara den som svävar, och med vännens ljus tar de alla tre bene
     }
     expect({ ater, spelar, klar: bar.klar, fort: n / SEK < 30 }).toEqual({ ater, spelar, klar: true, fort: true });
   }
-}, 120000);
+});
 test('datorns hund hjälper den som äter, och gör det själv om spelaren bara står kvar', async () => {
   for (const spelar of [LITEN, STOR] as const) for (const ater of [true, false]) {
     const { v, bar } = await ny(), dator = (1 - spelar) as 0 | 1, k = new Kompis();
@@ -43,7 +43,7 @@ test('datorns hund hjälper den som äter, och gör det själv om spelaren bara 
     }
     expect({ spelar, ater, klar: bar.klar }).toEqual({ spelar, ater, klar: true });
   }
-}, 120000);
+});
 test('ensam går det inte, och utan bär når ingen upp', async () => {
   for (const i of [LITEN, STOR] as const) {
     // Med bäret men utan vännens ljus, även om hunden väcker svampen först.
@@ -61,7 +61,7 @@ test('ensam går det inte, och utan bär når ingen upp', async () => {
     for (let n = 0; n < 8 * SEK; n++) w.v.steg(par(i, mot(w.v, i, A.x, A.z, true), { ...STILLA, formaga: n % 60 === 0 ? 1 : 0 })), (topp = Math.max(topp, w.v.hundar[i].paMarken ? w.v.hundar[i].y : 0));
     expect(topp).toBeLessThan(1.8);
   }
-}, 60000);
+});
 test('den som är lätt singlar ner som ett frö och kan inte flyga över porten', async () => {
   for (const i of [LITEN, STOR] as const) {
     const { v, bar } = await ny();

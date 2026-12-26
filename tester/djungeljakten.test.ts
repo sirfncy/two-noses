@@ -9,10 +9,10 @@ import { djungeln } from '../src/varldar/djungeln';
 import { spelare, stall } from './spela';
 
 /** Jakten: tyrannosaurien vill leka, träden faller och båda måste göra rätt i sista sekunden. */
-const { skapa, vidSkal } = spelare(djungeln), G = djungeln.godis, N = INST.dino.jakt, FORE = ['melonen', 'skallran', 'gungan', 'ritten', 'agget', 'chilin', 'lianerna', 'rexen'];
+const { skapa, vidSkal, skalFore } = spelare(djungeln), G = djungeln.godis, N = INST.dino.jakt, FORE = ['melonen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'klubban', 'ritten', 'agget', 'flygodlorna', 'rovodlorna', 'chilin', 'lianerna', 'rexen'];
 /** Båda står vid starten med porten öppen: strax före linjen, eller strax efter den så att jakten börjar på en gång. */
 async function vidStarten(over = false) {
-  const v = await skapa(vidSkal(4, FORE)), J = iDjungeln(v).jakt;
+  const v = await skapa(vidSkal(skalFore('rexen'), FORE)), J = iDjungeln(v).jakt;
   stall(v, v.med('skall') as 0 | 1, -4, J.d.start + (over ? -1.5 : 1.5));
   stall(v, v.med('klibb') as 0 | 1, 0, J.d.start + (over ? -1.5 : 1.5));
   return { v, J };
@@ -34,7 +34,7 @@ test('två som gör rätt springer hela vägen utan att stanna, och ingen vänta
 
 test('stockarna stänger stigen tills båda är där', async () => {
   const { v, J } = await vidStarten();
-  stall(v, 1, 5, -490);
+  stall(v, 1, 5, -819);
   kor(v, 8, (n) => [{ ...STILLA, z: -1, hopp: +(n % 30 === 0), hallerHopp: true }, STILLA]);
   expect([J.lage, v.hundar[0].z > J.d.hinder]).toEqual(['vantar', true]);
 });
@@ -65,7 +65,7 @@ test('varje miss ger längre tid vid samma träd', async () => {
 });
 
 test('alla ben längs jakten går att ta medan man springer', async () => {
-  const tagna = new Set<number>(), dar = G.flatMap((g, n) => (g.z < -520 && g.z > -650 ? [n] : []));
+  const tagna = new Set<number>(), dar = G.flatMap((g, n) => (g.z < -849 && g.z > -979 ? [n] : []));
   expect(dar.length).toBe(10);
   for (let varv = 0; varv < 2; varv++) {
     const { v, J } = await vidStarten(), k = [new Kompis(true), new Kompis(true)];
@@ -81,6 +81,6 @@ test('alla ben längs jakten går att ta medan man springer', async () => {
 });
 
 test('den som börjar vid skålen före eller efter får jakten rätt', async () => {
-  const fore = iDjungeln(await skapa(vidSkal(4, lostaFore(djungeln, 4)))).jakt, efter = iDjungeln(await skapa(vidSkal(5, lostaFore(djungeln, 5)))).jakt;
+  const n = skalFore('jakten'), fore = iDjungeln(await skapa(vidSkal(n, lostaFore(djungeln, n)))).jakt, efter = iDjungeln(await skapa(vidSkal(n + 1, lostaFore(djungeln, n + 1)))).jakt;
   expect([fore.lage, efter.lage]).toEqual(['vantar', 'framme']);
 });

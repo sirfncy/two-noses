@@ -37,11 +37,12 @@ export const lyktor = { slut: { value: -1e5 }, mjuk: { value: 1 }, ljus: { value
 /** Eget skuggspråk till ett material: deklarationer för bildpunkterna, värden utifrån, och deklarationer och kod för hörnen. */
 interface Tillagg { nyckel?: string; huvud?: string; uniformer?: Record<string, { value: unknown }>; horn?: [deklarationer: string, kod: string] }
 /** Hur ett målat material är gjort, så att det går att göra om med något mer i. */
-export interface Recept { namn: string; extra: string; tillagg: Tillagg }
+interface Recept { namn: string; extra: string; tillagg: Tillagg }
+export const recepten = new WeakMap<THREE.Material, Recept>();
 /** Färgen ligger i hörnen, så att mycket kan slås ihop till ett ritanrop. Akvarellen och de streckade skuggorna läggs på här. */
 export function malatMaterial(namn = 'malat', extra = '', tillagg: Tillagg = {}) {
   const { nyckel = namn, huvud = '', uniformer = {}, horn = ['', ''] } = tillagg, m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp });
-  m.userData.recept = { namn, extra, tillagg } satisfies Recept;
+  recepten.set(m, { namn, extra, tillagg });
   m.onBeforeCompile = (s) => {
     s.uniforms.tid = tiden;
     s.uniforms.tathet = tathet;

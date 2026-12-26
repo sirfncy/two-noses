@@ -53,7 +53,7 @@ test('båda går från strand till strand med bara spaken, sakta och i full fart
     }
     expect({ mossen, fart, plums, bubblor: hogst, over: v.hundar.every((h) => h.z <= over - 0.8), tid: n / 60 < 45 }).toEqual({ mossen, fart, plums: 0, bubblor: 0, over: true, tid: true });
   }
-}, 60000);
+});
 test('svamparna vaknar långt före den som lyser, och de bakom sjunker först när vännen är för långt efter', async () => {
   const v = await skapa(vidSkal(0, ['lianen', 'stigen'])), s = iSkogen(v), q = s.stigar[1].hattar.slice(0, SKOGEN.VAGEN.length);
   s.ljus = true;

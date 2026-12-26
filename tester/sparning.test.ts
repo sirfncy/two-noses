@@ -64,6 +64,17 @@ test('det går att börja vid varje vattenskål', async () => {
   }
 });
 
+test('en sparning från djungeln utan ruinen hamnar vid samma skål som förut', () => {
+  const l = lager(), fore = ['melonvagen', 'skallran', 'gungan', 'ritten'];
+  spara({ v: 2, bana: 'djungeln', skal: 2, losta: fore, godis: [], ben: [], klar: false }, l);
+  expect(hamta(l)?.skal).toBe(3);
+  spara({ v: 2, bana: 'djungeln', skal: 2, losta: [...fore, 'sten0', 'sten1', 'sten2'], godis: [], ben: [], klar: false }, l);
+  expect(hamta(l)?.skal).toBe(2);
+  // Den som drack vid skålen före ritten får spela det nya.
+  spara({ v: 2, bana: 'djungeln', skal: 1, losta: ['melonvagen', 'skallran', 'gungan'], godis: [], ben: [], klar: false }, l);
+  expect(hamta(l)?.skal).toBe(1);
+});
+
 test('en sparning från tiden med tio skålar hamnar på rätt ö', async () => {
   const l = lager(), gammal = (skal: number, losta: string[]) => l.m.set('tva-nosar-spar', JSON.stringify({ v: 1, bana: 'tradgarden', skal, losta, godis: [1, 2], ben: [0], klar: false }));
   const forut = [3, -26, -53, -71, -91, -107, -139, -150, -186, -319];
@@ -93,4 +104,12 @@ test('spelet går att spela även när webbläsaren har spärrat lagringen', () 
     if (vanlig) Object.defineProperty(globalThis, 'localStorage', vanlig);
     else Reflect.deleteProperty(globalThis, 'localStorage');
   }
+});
+
+test('en sparning från djungeln före ravinen hamnar vid rätt skål efter den', () => {
+  const l = lager(), fore = ['melonvagen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'klubban', 'ritten', 'agget'], sparat = (skal: number, losta: string[]) => (spara({ v: 2, bana: 'djungeln', skal, losta, godis: [], ben: [], klar: false }, l), hamta(l)?.skal);
+  // Skålen före ravinen är densamma. Skålen efter chilin och lianerna har fått ett nummer till.
+  expect(sparat(4, fore)).toBe(4);
+  expect(sparat(5, [...fore, 'chilin', 'lianerna'])).toBe(6);
+  expect(sparat(5, [...fore, 'flygodlorna'])).toBe(5);
 });

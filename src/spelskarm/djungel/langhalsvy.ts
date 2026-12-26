@@ -126,6 +126,7 @@ export function langhalsarna(s: Scen): Del {
   for (let i = 0; i < 7; i++) { const a = (i / 7) * P * 2; krans.push(pa(lov(0.34, i, 0.8, undefined, 1), Math.cos(a) * 1.5, Math.sin(a) * 1.5, 0)); }
   fast.stort.lagg(ihop(krans), sx, sy + 0.62, KLIPPA.b1 - 1.2);
   // Jättenäckrosen under gungan, och små runt om.
+  let gungat: V3 | null = null;
   const G2 = gunga.d, ros = tva.lagg(vy, nackrosblad(2.5, 1, true), G2.nackros[0], -1.12, G2.nackros[2]);
   for (let i = 0; i < 16; i++) { const z = i < 6 ? -43 - i * 2.7 : i < 12 ? -68 - (i - 6) * 2.4 : -15.5 - (i - 12) * 2.2, x = (i % 2 ? 1 : -1) * (7.6 + slump(i, 5) * 7); fast.pynt.lagg(nackrosblad(0.8 + slump(i, 6) * 0.6, i, i % 3 === 0), x, -1.12, z, slump(i, 7) * 6); }
   const ihopring = new Taktring(1.5, 'alla'), gungknapp = [knappover(vy, 'skall', 0, 0, 0, 0.72), knappover(vy, 'klibb', 0, 0, 0, 0.72)];
@@ -186,7 +187,10 @@ export function langhalsarna(s: Scen): Del {
         skallknapp.g.position.set(fx, fy - 1.35, fz + 0.4);
         skallknapp.rita(t, dt, pag, skallra.ifran < 0.26 && Math.hypot(H[liten].x - fx, H[liten].z - fz) < 3.6);
         // Gungan.
-        const [gx, gy, gz] = gunga.hjassa, bada = gunga.lage === 'gungar';
+        // När hundarna har hoppat av gungar huvudet hem igen i sin egen takt.
+        const bada = gunga.lage === 'gungar', exakt = !gungat || bada || gunga.lage === 'lyfter' || gunga.pa[0] || gunga.pa[1], mal = gunga.hjassa;
+        gungat = gungat && !exakt ? (gungat.map((q, k) => mot(q, mal[k], 2.4, dt)) as V3) : mal;
+        const [gx, gy, gz] = gungat;
         jatten.luta = mot(jatten.luta, bada ? -gunga.fram * 0.42 : 0, 9, dt);
         jatten.nick = gunga.lage === 'vilar' ? Math.sin(t * 0.8) * 0.03 : 0;
         jatten.blund = mot(jatten.blund, bada && gunga.ut > 0.7 ? 0 : 0.2, 4, dt);

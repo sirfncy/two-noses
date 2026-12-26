@@ -9,6 +9,7 @@
     "test": "vitest run",
     "slump": "vitest run --dir slumptester",
     "test:e2e": "node tester/e2e/kor.mjs",
+    "scener": "node tester/e2e/scener.mjs",
     "kapitelbilder": "node tester/e2e/kapitelbilder.mjs",
     "build": "vite build",
     "preview": "vite preview"

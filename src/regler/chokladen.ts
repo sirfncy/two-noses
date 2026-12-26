@@ -62,8 +62,9 @@ export class Chokladen {
 
   grepp() {
     if (this.klar) return [];
-    const { rem, termos, rep } = this.d;
-    return [...(this.mugg < 1 && !this.varm && !this.loss ? [{ id: 'termos', x: rem[0] + (termos[0] - rem[0]) * 0.55, z: rem[2], r: -0.75 }] : []), { id: 'sladrep', x: rep[0] - 0.62, z: rep[2] - 0.56, r: -0.75 }];
+    // Remmen och repet tas i munnen. Då når den stora bara när hon står vid änden.
+    const { rem, termos, rep, pale } = this.d;
+    return [...(this.mugg < 1 && !this.varm && !this.loss ? [{ id: 'termos', x: rem[0], z: rem[2], r: -4.2, mun: [termos[0], termos[2]] as const }] : []), { id: 'sladrep', x: rep[0], z: rep[2], r: -4.2, mun: [pale[0], pale[2]] as const }];
   }
   vid(h: HundLage, i: 0 | 1) {
     return i === this.liten && !this.klar && this.mugg >= 1 && !this.dricker && !h.ombord && h.paMarken && Math.hypot(h.x - this.d.mugg[0], h.z - this.d.mugg[2]) < N.nara && Math.abs(h.y - this.d.mugg[1]) < 0.6;
@@ -98,7 +99,7 @@ export class Chokladen {
     }
     if (this.dricker && (this.dricker += DT) > N.dricker) {
       (this.dricker = 0), (this.mugg = 0);
-      this.varm = this.full = N.varm + Math.min(2, this.missar) * N.snall;
+      this.varm = this.full = N.varm + Math.min(8, this.missar) * N.snall;
       this.bygg.hand('fjall:varm', h.x, h.y + 0.5, h.z, this.liten);
       this.bygg.framsteg();
     }
@@ -111,7 +112,7 @@ export class Chokladen {
       const nara = this.varm > 0 && !h.ombord && Math.abs(h.y - y) < 1 && Math.hypot(h.x - x, h.z - z) < r + N.smalter, var_ = this.is[k];
       this.rors[k] = nara ? 0 : this.rors[k] + DT;
       // Isen kommer tillbaka lite i taget. Den som har missat två gånger får gott om tid.
-      this.is[k] = nara ? Math.max(0, var_ - DT / N.smalttid) : this.rors[k] > N.haller2 ? Math.min(1, var_ + DT / (this.missar > 1 ? N.fryser * 2.5 : N.fryser)) : var_;
+      this.is[k] = nara ? Math.max(0, var_ - DT / N.smalttid) : this.rors[k] > N.haller2 ? Math.min(1, var_ + DT / (N.fryser * (1 + 0.75 * this.missar))) : var_;
       if (var_ >= N.mjuk && this.is[k] < N.mjuk) this.bygg.hand('fjall:tinar', x, y + 0.3, z, this.liten, k), this.kroppar[k].form.setEnabled(false);
       // Ingen klump fryser fast runt en hund.
       if (var_ < N.mjuk && this.is[k] >= N.mjuk) {

@@ -49,7 +49,7 @@ test('husse, matte och barnet går ut genom dörren utan att skära i något', (
   expect([...new Set(fel)]).toEqual([]);
   expect(genom).toEqual({ husse: true, matte: true, barn: true });
   expect(minst).toBeGreaterThan(0.05);
-}, 60000);
+});
 
 test('hundarna springer ut genom luckan utan att skära i dörren', () => {
   const o = new Oppning(HUNDAR), fel = new Set<string>(), ute = [false, false];
@@ -75,7 +75,7 @@ test('hundarna springer ut genom luckan utan att skära i dörren', () => {
   console.log('luckan som mest', vid.toFixed(2), 'och sist', o.lucka.rotation.x.toFixed(2));
   expect([...fel]).toEqual([]);
   expect(ute).toEqual([true, true]);
-}, 60000);
+});
 
 test('hundarna ligger på golvet, inte i det eller ovanför', () => {
   const o = new Oppning(HUNDAR);

@@ -143,7 +143,7 @@ const rymd: Rymddata = {
     // Stjärnans tre väckningar: spegeln, proppen och den som vill uppåt.
     { id: 'spegeln', nar: 0, x: SPEGEL[0], z: SPEGEL[1], r: 0.95, plats: inne(7.8, -1.2), sta: inne(9.7, -2.9), mot: [1.1, 2.1, KRATERN.z - 2.2] },
     { id: 'proppen', nar: 1, x: PROPP[0], z: PROPP[1], r: 1.05, plats: runt(-1.75, 11), sta: inne(-10.3, -0.5) },
-    { id: 'ballongen', nar: 2, x: BALLONG[0], z: BALLONG[1], r: 0.9, ballong: [4.7, 1.05], mot: HOGT },
+    { id: 'ballongen', nar: 2, x: BALLONG[0], z: BALLONG[1], r: 0.9, ballong: [4.7, 1.05], sliter: true, mot: HOGT },
     // Under den här hänger ett guldben.
     { id: 'gommer', x: HANGER[0], z: HANGER[1], r: 1, ballong: [7.6, 5.65] },
   ],
@@ -305,10 +305,10 @@ const moment: Moment[] = [
     klibb: (v) => ({ x: rymd.hopp.rals.x - 1.5, z: rymd.hopp.rals.fran + 0.1, nara: 0.4, gor: v.hundar[ECHO].z < RAVINEN.fram + 11 ? 'skall' : undefined }),
   },
   {
-    // Kåda står beredd vid kanten och följer med skallet över. Så länge han håller i kan Echo springa på bandet efter dem.
+    // Kåda står vid kanten, hakar i skallet när det kommer och följer med över. Så länge han håller i kan Echo springa på bandet efter dem.
     id: 'bron', scen: 2, z: -122, klar: (v) => over(v, -136.7), fel: (v, i) => v.hundar[i].z > RAVINEN.fram - 0.5,
     skall: (v) => { const b = regler(v).bro; return b.lage === 'tom' ? { x: 0, z: -117.6, nara: 0.4 } : b.spand > 0.7 ? overBron(v, ECHO) : { x: 0, z: -121.2, nara: 0.3 }; },
-    klibb: (v) => { const b = regler(v).bro, [x, z] = b.plats(); return b.lage === 'klar' ? overBron(v, KADA) : { x, z, gor: 'hall', nara: b.lage === 'tom' ? 0.35 : 1.3 }; },
+    klibb: (v) => { const b = regler(v).bro, [x, z] = b.plats(); return b.lage === 'klar' ? overBron(v, KADA) : b.lage === 'tom' ? { x, z, nara: 0.35 } : { x, z, gor: 'hall', nara: 1.3 }; },
   },
   {
     // Stjärnbarnet sover i ett skal av kristall som glider ute över kratern. Kåda far dit som en komet och spräcker det, och Echo skäller innan det läker.

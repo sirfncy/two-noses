@@ -39,7 +39,7 @@ export const KAPITLETS: Record<string, string[]> = {
   skog: ['uggla', 'vingar', 'snark', 'eko', 'vagor', 'mas', 'rep-knak', 'skaka'],
   hav: ['ekolod', 'plums-liten', 'tass-sand', 'mas', 'vagor', 'val', 'rep-knak', 'rap', 'anga', 'ding', 'snark', 'vingar', 'bjallror', 'is-klirr', 'surr', 'skratt', 'snoras'],
   fabrik: ['band', 'press', 'hicka', 'rap', 'kex', 'skaka', 'anga', 'ding', 'kugg', 'vagor', 'mas', 'tass-sand', 'tass-sno', 'is-klirr', 'is-knak', 'plums-liten', 'rep-knak'],
-  fjall: ['tass-sno', 'slade', 'is-knak', 'is-klirr', 'snoras', 'rep-knak', 'bjallror', 'vingar', 'anga', 'skaka', 'snark', 'bjorn'],
+  fjall: ['tass-sno', 'slade', 'is-knak', 'is-klirr', 'snoras', 'rep-knak', 'bjallror', 'vingar', 'anga', 'skaka', 'snark', 'bjorn', 'plums-liten', 'skratt', 'surr'],
   rymd: ['tass-sand', 'raket-start', 'raket', 'surr', 'snoras', 'tass-sno', 'is-knak', 'skaka', 'anga', 'snark', 'rep-knak'],
   oken: ['tass-sand', 'anga', 'snark', 'snoras', 'rap', 'vingar', 'uggla', 'ding', 'bjallror', 'is-klirr', 'is-knak', 'rep-knak', 'papper', 'plums-liten', 'slade', 'raket'],
   djungel: ['kugg', 'skaka', 'surr', 'anga', 'snark', 'snoras', 'rap', 'vingar', 'is-knak', 'rep-knak', 'bjallror', 'plums-liten', 'flakt', 'papper', 'ding', 'is-klirr', 'uggla', 'slade'],

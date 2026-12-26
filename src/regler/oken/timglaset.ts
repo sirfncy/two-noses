@@ -153,7 +153,8 @@ export class Timglaset {
       // Begravd: bara nosen syns. Efter ett ögonblick skakar den sig fri.
       q.plopp -= DT;
       q.vx = 0;
-      if (q.plopp <= 0) (q.sand = 0), (q.vy = 6), (q.mark = false), this.bygg.hand('oken:plopp', q.x, q.y + 0.4, this.d.z, i);
+      // Den far upp ur sanden från där den sitter, så sanden runt den rinner undan i luften.
+      if (q.plopp <= 0) (q.vy = 6), (q.mark = false), this.bygg.hand('oken:plopp', q.x, q.y + 0.4, this.d.z, i);
     } else {
       q.vx += klam((haller ? 0 : s.x * 7) - q.vx, -44 * DT, 44 * DT);
       if (s.hopp > 0 && q.mark && !haller) (q.vy = Math.sqrt(2 * G * this.v.typer[i].hopphojd * 1.12)), (q.mark = false), h.antalHopp++;
@@ -266,14 +267,14 @@ export class Timglaset {
     // Springer fram och tillbaka på sanden.
     const lunk = (a: number, b: number) => (this.v.stegNr % 72 < 36 ? mot(b, 0.4) || 0.4 : mot(a, 0.4) || -0.4);
     if (this.uppe) {
-      const x = this.d.handtag[sida][0], dx = mot(x, 0.5);
+      const x = this.d.handtag[sida][0], dx = mot(x, 1.2);
       return { ...s, x: dx, formaga: +(!dx && this.tid > 0.5 && (ledare ? this.v.stegNr % 80 === 0 : this.ihop.svara(i))) };
     }
     const tak = this.d.vaningar[this.vaning];
     if (sida) {
       if (this.gong > 0) return { ...s, x: lunk(1.6, 4.4) };
       const uppe = van.y > tak - 0.2;
-      return Math.abs(q.x - 1.5) < 0.6 ? { ...s, hallerFormaga: !uppe } : { ...s, x: mot(1.5) };
+      return q.x < N.rep - 0.2 ? { ...s, hallerFormaga: !uppe } : { ...s, x: mot(1.5) };
     }
     const [a, b] = this.avsats(this.vaning), pa = q.y > tak - 0.2 && q.x < b + 0.2;
     if (pa) return { ...s, x: mot((a + b) / 2, 0.5), formaga: +(!this.gong && q.mark && (!van.sand || ledare) && this.v.stegNr % 60 === 0) };

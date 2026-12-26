@@ -105,6 +105,7 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr'>, fasta: numbe
   spruta: (h) => (h.nr
     ? { in: [['klafs', 0.26, 0.04, { fart: 0.75 }], ['klafs', 0.26, 0.24, { fart: 0.85 }]], annars: () => brus(0.5, 1500, 0.3), ton: () => [0, 0.07, 0.13, 0.2, 0.28, 0.35].forEach((om, i) => tonen(132 + i * 9, 84 + i * 8, 0.07, { typ: 'sawtooth', styrka: 0.1, om })) }
     : { in: [['plopp', 0.34, 0, { fart: 1.25 }]], annars: () => plopp(1.3, 0, 0.16) }),
+  sjunker: () => ({ in: [['klafs', 0.2]], annars: () => klafs(0.35), ton: () => sinus(230, 120, 0.26, 0.12) }),
   gradde: (h) => ({ in: [['klafs', 0.42]], annars: () => klafs(0.7), ton: () => (sinus(210, 74, 0.2, 0.2), kling(skala(h.nr ?? 0, 523), 0.08, 0.16)) }),
   hiss: () => ({ in: [['hydraulik', 0.2, 0, { fart: 0.85 }]], annars: () => brus(1.2, 700, 0.14), ton: () => (tonen(130, 320, 1.7, { styrka: 0.1 }), [0, 0.3, 0.6, 0.9, 1.2, 1.5].forEach((om, i) => kling(skala(i, 523), om, 0.07))) }),
   // Degrummet.

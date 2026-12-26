@@ -79,4 +79,4 @@ test('under ugglans färd syns inga knappar, pilar eller ringar från det som v�
   }
   expect(sett).toBeGreaterThan(20);
   expect([...fel]).toEqual([]);
-}, 60_000);
+});

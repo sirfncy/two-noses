@@ -87,8 +87,8 @@ export class Snodrivan {
   bada() { return this.v.hundar.every((h) => h.y > this.d.y - 0.5 && h.z < this.d.kant + 0.1); }
   /** Behövs repet bredvid inte mer? Den lilla är över, eller så går det att gå på bron. */
   repetKlart() { return this.f > 0 || this.faller || this.over(); }
-  /** Är det läge att skälla? Efter två försök för tidigt blir det lättare att träffa. */
-  redo() { return !this.f && !this.faller && this.sjunk > (this.missar > 1 ? D.lattare : D.redo); }
+  /** Är det läge att skälla? För varje försök som kommer för tidigt blir det lättare att träffa. */
+  redo() { return !this.f && !this.faller && this.sjunk > Math.max(0.05, D.redo - D.lattare * this.missar); }
   drar() { return this.v.hundar[this.stor].fast === this.d.id; }
 
   grepp() {
@@ -132,7 +132,7 @@ export class Snodrivan {
     const fore = this.drag;
     this.drag = klam(this.drag + (drar ? DT / D.drar : -DT / D.fjadrar), 0, 1);
     if (!fore && this.drag) this.bygg.hand('fjall:grenen', ...d.fot, this.stor);
-    this.sjunk = klam(this.sjunk + (this.drag >= 1 ? DT / D.sjunker : -DT / (this.missar > 1 ? D.reserSakta : D.reser)), 0, 1);
+    this.sjunk = klam(this.sjunk + (this.drag >= 1 ? DT / D.sjunker : -DT / (D.reser + D.reserSakta * this.missar)), 0, 1);
     // Nu är det dags: drivan knakar, och det rinner snö från läppen.
     if (this.redo() && !this.knakat) (this.knakat = true), this.bygg.hand('fjall:knakar', (d.x[0] + d.x[1]) / 2, d.under, d.lapp);
     if (fore >= 1 && this.drag < 1) {

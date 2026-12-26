@@ -363,7 +363,7 @@ export class Rymd implements Tillagg {
   }
   /** Går stenen att ta tag i? De i kratern väntar på sin tur. */
   gar(q: Svavsten) {
-    return !q.fardig && (q.s.nar === undefined || (this.stjarnan.vaken === q.s.nar && this.stjarnan.redo));
+    return !q.fardig && q.loss <= 0 && (q.s.nar === undefined || (this.stjarnan.vaken === q.s.nar && this.stjarnan.redo));
   }
 
   // ---------- Skallet som syns ----------
@@ -374,7 +374,7 @@ export class Rymd implements Tillagg {
     if (h.ombord === this.bilen.d.id) return this.bilen.skall();
     const mal = this.siktmal(h);
     // Den som gång på gång skäller åt fel håll behöver inte sikta lika noga.
-    this.felriktat = mal.length && mal.every((p) => vidsidan(h, p) > this.sikta) ? this.felriktat + 1 : 0;
+    this.felriktat = mal.length && mal.every((p) => vidsidan(h, p) > this.sikta) ? this.felriktat + 1 : Math.max(0, this.felriktat - 1);
     this.ringar.push(this.nyRing(h));
     this.bygg.hand('rymd:ring', h.x + Math.sin(h.vinkel) * 0.6, h.y + I.ring.hojd, h.z + Math.cos(h.vinkel) * 0.6, i);
     this.d.varelser.forEach(([x, z], k) => Math.hypot(x - h.x, z - h.z) < INST.forma.radie && this.skram(k, true));
@@ -405,7 +405,7 @@ export class Rymd implements Tillagg {
   private siktmal(h: HundLage): P3[] {
     const ut = [...this.stjarnan.siktmal(h)], kada = this.v.hundar[this.kada];
     for (const l of this.d.lyktor) if (!this.vakna.has(l.id) && this.krafter.sikt(l, h)) ut.push(this.krafter.plats(l));
-    if (this.bro.beredd && Math.hypot(kada.x - h.x, kada.z - h.z) < 12) ut.push([kada.x, h.y + I.ring.hojd, kada.z]);
+    if (this.bro.vidKanten && Math.hypot(kada.x - h.x, kada.z - h.z) < 12) ut.push([kada.x, h.y + I.ring.hojd, kada.z]);
     return ut;
   }
   /** Ett steg för en ring. Samma väg räknas ut i förväg för prickarna. Då är `pa` falskt, och inget händer på riktigt. */
@@ -448,6 +448,15 @@ export class Rymd implements Tillagg {
     this.bygg.hand('rymd:lykta', ...sov);
     this.bygg.framsteg();
   }
+  /** Ballongen sliter sig ur svansen, och Kåda far upp en bit med den. Är Echo med får de längre tid på sig nästa gång. */
+  private slitsLoss(q: Svavsten) {
+    const h = this.v.hundar[this.kada], echo = this.v.hundar[this.echo];
+    q.loss = I.sten.igen;
+    if (Math.hypot(echo.x - q.x, echo.z - q.z) < 16) q.missar++;
+    Object.assign(h, { fast: '', vy: I.sten.rycker, paMarken: false });
+    this.bygg.lyft(this.kada);
+    this.bygg.hand('rymd:sliter', q.x, q.y, q.z, this.kada);
+  }
   /** Stenen har gjort sitt. Då släpper Kåda den, och den går inte att ta igen. */
   undan(q: Svavsten) {
     q.fardig = true;
@@ -468,7 +477,7 @@ export class Rymd implements Tillagg {
     const { hand, framsteg } = this.bygg;
     this.antal++;
     this.blaset();
-    for (const q of this.stenar) q.steg(this.v, this.kada, q.s.nar === undefined ? null : this.stjarnan.inne);
+    for (const q of this.stenar) q.steg(this.v, this.kada, q.s.nar === undefined ? null : this.stjarnan.inne), q.spand >= 1 && this.slitsLoss(q);
     for (const q of this.svansar) q.steg(this.v, hand, framsteg);
     for (const q of this.ringar) this.flyttaRing(q, true);
     for (const q of this.ringar) if (q.slut) q.t = Math.max(q.t, I.ring.tid);
@@ -551,6 +560,8 @@ export class Rymd implements Tillagg {
     if (q.s.hiss) return kada.y > this.d.blas.topp - 0.4 && !q.under(echo) && !(echo.paMarken && echo.y > 2);
     // Aldrig den som han själv står på.
     if (kada.y > q.y && Math.hypot(kada.x - q.x, kada.z - q.z) < q.s.r + 0.5) return false;
+    // Den som sliter sig drar han ner först när vännen är där och kan skälla.
+    if (q.s.sliter) return q.halls || Math.hypot(echo.x - q.x, echo.z - q.z) < 14;
     // Stenen med guldbenet håller han bara så länge vännen är där och kan ta det.
     if (q.s.id === hangben.sten) return !this.v.ben.has(hangben.nr) && !echo.ombord && (this.datorn.ledare ? this.datorn.extra : Math.hypot(echo.x - q.x, echo.z - q.z) < 5.5);
     return true;
@@ -562,6 +573,7 @@ export class Rymd implements Tillagg {
     if (this.bars[i]) return { ...s, z: -1 };
     const flyger = this.krafter.kompis(i, s);
     if (flyger) return flyger;
+    if (i === this.kada && this.bro.kommer) return { ...s, hallerFormaga: true };
     const svans = this.svansar.find((q) => q.s.id === h.ombord);
     if (svans) {
       // Den hoppar strax efter vännen. Är den ledare börjar den själv när båda håller i.
@@ -599,9 +611,18 @@ export class Rymd implements Tillagg {
     const [gx, gz] = runtom([h.x, h.z], [x, z], runda, [], () => true, () => true), dx = gx - h.x, dz = gz - h.z, d = Math.hypot(dx, dz) || 1, f = Math.min(1, 0.25 + kvar / 1.6);
     return { ...s, x: (dx / d) * f, z: (dz / d) * f };
   }
+  /** Runt det kluvna berget: först fram till öppningen och sedan rakt igenom den. Den som står långt ut åt sidan skulle annars gå rakt in i berget. */
+  private genomBerget(h: HundLage, mal: { x: number; z: number }): Mal | null {
+    const { fram, bak, hal } = this.d.regn.berg, at = mal.z < h.z ? -1 : 1, [nara, bort] = at < 0 ? [fram + 1.6, bak - 1.6] : [bak - 1.6, fram + 1.6];
+    if (this.regnet.lage !== 'klar' || h.ombord || h.y > 2 || (h.z - bort) * at > 0 || (mal.z - nara) * at < 0) return null;
+    const vid = (z: number) => Math.abs(h.x + ((mal.x - h.x) * (z - h.z)) / (mal.z - h.z || at)) < hal - 1.4, fore = (h.z - nara) * at < 0;
+    if ((!fore || vid(nara)) && vid(bort)) return null;
+    return Math.abs(h.x) > hal - 1.4 ? { x: Math.sign(h.x) * (hal - 2), z: nara, nara: 0.3 } : { x: klam(h.x, 2 - hal, hal - 2), z: bort, nara: 0.3 };
+  }
   /** Över en krater: bara lite på snedden, för längre räcker inte hoppet. Aldrig tätt längs kanten på banan, och aldrig rakt på vännen som står på andra sidan. */
   vag(i: H, mal: { x: number; z: number }): Mal | null {
-    const h = this.v.hundar[i], van = this.v.hundar[i ? 0 : 1], fram = mal.z < h.z;
+    const h = this.v.hundar[i], van = this.v.hundar[i ? 0 : 1], fram = mal.z < h.z, genom = this.genomBerget(h, mal);
+    if (genom) return genom;
     const q = this.d.kratrar.find(([nara, bort]) => (fram ? h.z < nara + 3 && h.z > bort && mal.z < bort : h.z > bort - 3 && h.z < nara && mal.z > nara));
     if (!q || h.ombord) return null;
     const z = fram ? q[1] - 0.6 : q[0] + 0.6, snett = Math.abs(z - h.z) * 0.25;
@@ -634,7 +655,7 @@ export class Rymd implements Tillagg {
     const kada = this.v.hundar[this.kada], redan = (id: string) => this.siktar === id, avst = (q: { x: number; z: number }) => Math.hypot(q.x - h.x, q.z - h.z);
     // Skalet är öppet bara en kort stund, så ljuset måste hinna fram.
     const lykta = this.d.lyktor.filter((l) => !this.vakna.has(l.id) && l.id === this.d.kraft.skal.lykta && this.krafter.oppen > 0 && this.krafter.sikt(l, h)).map((l) => this.krafter.plats(l))[0];
-    const bro = this.bro.beredd && h.z > kada.z + (redan('bro') ? 1.5 : 2.5) && avst(kada) < (redan('bro') ? 9 : 8);
+    const bro = this.bro.dags && h.z > kada.z + (redan('bro') ? 1.5 : 2.5) && avst(kada) < (redan('bro') ? 9 : 8);
     this.siktar = lykta ? 'skalet' : bro ? 'bro' : '';
     return lykta ?? (bro ? [kada.x, 1, kada.z] : null);
   }
