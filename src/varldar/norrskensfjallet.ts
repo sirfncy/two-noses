@@ -251,7 +251,7 @@ export const FJALL: Fjallplan = {
   rulle: { id: 'vallen', topp: [9, B, -372.9], sidor: [7.4, 10.3], hogar: [[7.8, -375.4], [10.1, -378], [7.9, -380.8]], vall: { fram: -384.7, bak: -386.2, x: [-14, 14], y: S, h: 1.95 }, stannar: -388.2 },
   choklad: {
     id: 'chokladen', termos: [-5.3, S, -829], mugg: [-3.9, S, -828.9], rem: [-7.2, S, -828.9],
-    is: [[-0.45, -828.6, 0.5], [0.6, -830.5, 0.5], [1.65, -828.6, 0.5]], rep: [4.1, S, -830.7], pale: [2.4, S, -832.4], bak: 2.4,
+    is: [[-0.45, -828.6, 0.5], [0.6, -830.5, 0.5], [1.65, -828.6, 0.5]], rep: [4.5, S, -831.4], pale: [2.4, S, -832.4], bak: 2.4,
   },
   // Isbågens två ben, iskroken, stammen som lutar ut över kanten och linbanans två stolpar med sina stag.
   hinder: [...liftkroppar(LIFTEN), TOPPDRIVAN, STUBBEN, { x: -0.65, y: I2, z: -357.9, r: 0.2, h: 3 }, { x: 3.9, y: S, z: -376, r: 0.24, h: 5 }, { x: 5.9, y: S, z: -378.2, r: 0.14, h: 1.6 }, { x: 0, y: A, z: -44.2, r: 0.35, h: 1.6 }, { x: -3.3, y: A, z: -27, r: 0.55, h: 3 }, { x: 6.7, y: A, z: -27.6, r: 0.55, h: 3 },
@@ -309,7 +309,7 @@ const knuffa = (v: Varld, i: 0 | 1, id: string, dx: number, dz: number, nu = tru
 const stoppa = (v: Varld, id: string, dx: number, x: number, z: number): Mal => (forbi(isbit(v, id), dx) ? { x, z: z + 2.7, nara: 0.3 } : { x, z, nara: 0.3 });
 /** Vid istappen. Den lilla skäller när blocket är på väg och det ännu hinner bli stopp. */
 const vidTappen = (v: Varld): Mal => {
-  const q = isbit(v, 'stoppet'), { d } = f(v).isen.tapp(q)!, hinner = d.x - q.d.b / 2 - 0.4 - INST.fjall.is.fart * INST.fjall.isstopp.tapp.faller;
+  const q = isbit(v, 'stoppet'), { d } = f(v).isen.tapp(q)!, hinner = d.x - q.d.b / 2 - 0.4 - f(v).isen.farten(q) * INST.fjall.isstopp.tapp.faller;
   return { x: d.ring[0], z: d.ring[1], nara: 0.7, gor: q.vx > 0 && !q.hem && q.x < hinner ? 'skall' : undefined };
 };
 /** Är den lilla redo vid istappen, eller står tappen redan i isen? Då är det dags att knuffa. */

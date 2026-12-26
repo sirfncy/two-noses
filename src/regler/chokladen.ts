@@ -62,8 +62,9 @@ export class Chokladen {
 
   grepp() {
     if (this.klar) return [];
-    const { rem, termos, rep } = this.d;
-    return [...(this.mugg < 1 && !this.varm && !this.loss ? [{ id: 'termos', x: rem[0] + (termos[0] - rem[0]) * 0.55, z: rem[2], r: -0.75 }] : []), { id: 'sladrep', x: rep[0] - 0.62, z: rep[2] - 0.56, r: -0.75 }];
+    // Remmen och repet tas i munnen. Då når den stora bara när hon står vid änden.
+    const { rem, termos, rep, pale } = this.d;
+    return [...(this.mugg < 1 && !this.varm && !this.loss ? [{ id: 'termos', x: rem[0], z: rem[2], r: -4.2, mun: [termos[0], termos[2]] as const }] : []), { id: 'sladrep', x: rep[0], z: rep[2], r: -4.2, mun: [pale[0], pale[2]] as const }];
   }
   vid(h: HundLage, i: 0 | 1) {
     return i === this.liten && !this.klar && this.mugg >= 1 && !this.dricker && !h.ombord && h.paMarken && Math.hypot(h.x - this.d.mugg[0], h.z - this.d.mugg[2]) < N.nara && Math.abs(h.y - this.d.mugg[1]) < 0.6;
