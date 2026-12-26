@@ -47,8 +47,10 @@ function svarmarna(vy: Varldsvy, ljus: Sken) {
       if (Math.abs(hz - z) > 62) { (p.z = hz), (kallor[i].styrka = 0); continue; }
       const v = klam(Math.sin(t * 0.55 + i * 2.7) * 1.6 + 0.5), nx = hx + Math.sin(t * 0.31 + i) * 1.6 + Math.sin(t * 0.83 + i * 2) * 0.5, nz = hz + Math.cos(t * 0.27 + i * 1.4) * 1.6;
       p.vrid = Math.atan2(-(nx - p.x), -(nz - p.z));
-      Object.assign(p, { x: nx, y: hy + Math.sin(t * 0.7 + i * 3) * 0.4, z: nz, vaken: v });
-      Object.assign(kallor[i], { x: p.x, y: p.y, z: p.z, styrka: v * 0.62 });
+      const ny = hy + Math.sin(t * 0.7 + i * 3) * 0.4, k = vy.kamera?.position, fri = k ? mjukt(klam((Math.hypot(nx - k.x, ny - k.y, nz - k.z) - 5) / 4)) : 1;
+      // Den som kommer för nära kameran krymper undan, annars far en stor svart klump förbi framför hundarna när den är släckt.
+      Object.assign(p, { x: nx, y: ny, z: nz, vaken: v, s: (0.7 + slump(i, 1) * 0.3) * fri * (0.62 + 0.38 * v) });
+      Object.assign(kallor[i], { x: p.x, y: p.y, z: p.z, styrka: v * 0.62 * fri });
     }
     klunga.rita(z);
   });
@@ -140,15 +142,15 @@ function sipporna(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel) {
     if (Math.abs(mz - z) > 70) { if (!forst) return; }
     forst = false;
     const d = Math.min(dt, 0.03);
-    // När båda har gått igenom böjer de sig åt sidan, så att de aldrig skymmer hundarna.
-    bugar += ((vy.v.hundar.every((h) => h.z < z - 0.4) ? 1 : 0) - bugar) * Math.min(1, dt * 3.5);
+    // De bugar redan när den första hunden är på väg in mellan dem, så att de aldrig skymmer någon på andra sidan.
+    bugar += ((vy.v.hundar.some((h) => h.z < z + 2.8) ? 1 : 0) - bugar) * Math.min(1, dt * 4.2);
     alla.forEach((b, k) => {
       const m = nu[k], mal = mjukt(klam((par.oppen - b.dr) / 0.62));
       // Stjälkarna är spänstiga: de svänger över och tillbaka när blomman reser sig.
       m.v += ((mal - m.f) * 95 - m.v * 11) * d;
       m.f = klam(m.f + m.v * d, -0.1, 1.12);
       const f = m.f, vaj = Math.sin(t * 1.15 + k * 1.9) * 0.05, p: P3 = [blanda(b.st[0], b.op[0], f) + vaj * b.l, blanda(b.st[1], b.op[1], f), blanda(b.st[2], b.op[2], f)], porten = Math.abs(b.bas[0]) < 3.3 ? bugar * klam(f) : 0;
-      (p[0] += Math.sign(b.bas[0]) * 0.5 * porten), (p[1] *= 1 - 0.68 * porten);
+      (p[0] += Math.sign(b.bas[0]) * 0.95 * porten), (p[1] *= 1 - 0.68 * porten);
       q0.slerpQuaternions(b.sr, b.or, klam(f));
       q0.multiply(q1.setFromAxisAngle(dir.set(0, 0, 1), vaj * 1.4));
       dir.set(0, 1, 0).applyQuaternion(q0);

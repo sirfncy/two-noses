@@ -30,6 +30,9 @@ export function skogskameran(v: Varld) {
   if (irr > 0) return { bort: -0.6 * irr, hojd: 0.68 + 0.5 * irr, mer: -4 * irr };
   // Den som är högt uppe och den som lyser nerifrån ska båda synas.
   if (kl.y > 0.05 && (s.stammar.some((q) => q.fas) || s.gangar.some((g) => g.pa[v.med('klibb')]))) return { y: Math.min(1.6, kl.y * 0.24), bort: kl.y * 0.42, titt: kl.y * 0.2 };
+  // Den som har ätit lysbäret svävar högt. Då backar bilden och lyfter blicken, så att både den och vännen på marken syns.
+  const svavar = s.bar.svavar, hogt = svavar === null ? 0 : mjukt(klam((v.hundar[svavar].y - 1.8) / 3.6));
+  if (hogt > 0) return { y: y + 1.5 * hogt, bort: 2.2 * hogt, titt: 1.5 * hogt };
   // I labyrinten ser den ner i gångarna.
   const lab = mjukt(klam((-416 - z) / 6)) * (1 - mjukt(klam((-470 - z) / 6)));
   // I jätteträdet ser den rakt in i stammen, och följer den som är längst ner uppåt. Den stannar där tills filmen har tagit över, annars börjar filmen med ett ryck.

@@ -11,6 +11,7 @@ import { ihopLys, Klunga, lys, lysmalat, vaken, type Plats, type Sken } from './
 import { bark, BARK, fargaMed, LOV, MOSSA, ormbunke, rotform, tjocktlov, tvasidig, type G, type P3 } from './skogsform';
 import { mjukVag, Strangar } from './strangar';
 import { Handlingsknapp } from './symbol';
+import type { Skymmare } from './sikten';
 import type { Pensel, Varldsvy } from './varldsvy';
 
 /** Vägarna över klyftorna: det smala trädet som böjer sig under den stora, och den långa roten med stocken som hänger i sina lianer. */
@@ -37,8 +38,9 @@ export function tradform(d: Bojtrad): G {
   }); })), (x, y, z, _nx, ny) => bark(x, y, z, ny, 77, '#c4d0c6', klam(0.55 - y * 0.32, 0.08), 0.3 * Math.exp(-Math.max(0, y) * 1.2))));
   // Några kvistar långt ner visar att det är ett ungt träd, och kronan sitter mest åt sidorna.
   for (const [s, sida, l] of [[2.7, 1, 0.75], [3.9, -1, 0.85], [5.3, 1, 0.95]] as const) delar.push(...gren(l, Math.round(s * 7), 4).map((g) => g.rotateZ(0.5).rotateY(sida > 0 ? 0.5 : P - 0.5).translate(0, s, -0.08)));
+  // Ute i spetsen är kvistarna korta på den ena sidan: där står den lilla när trädet ligger ner.
   for (let i = 0; i < 15; i++) {
-    const s = 6.9 + i * 0.53, u = i / 14, sida = i % 2 ? 1 : -1, v = 0.42 - slump(i, 61) * 0.75, l = (2.25 - 1.05 * u) * (0.85 + slump(i, 62) * 0.3);
+    const s = 6.9 + i * 0.53, u = i / 14, sida = i % 2 ? 1 : -1, v = 0.42 - slump(i, 61) * 0.75, l = (2.25 - 1.05 * u) * (0.85 + slump(i, 62) * 0.3) * (sida < 0 && u > 0.55 ? 0.55 : 1);
     delar.push(...gren(l, i + 70, i % 3 ? 7 : 8).map((g) => g.rotateZ(0.4 + 0.45 * u).rotateY(sida > 0 ? v : P - v).translate(sida * bojradie(d, s) * 0.7, s, -0.04)));
   }
   for (let i = 0; i < 5; i++) delar.push(...gren(1.15, i + 90, 5).map((g) => g.rotateZ(1.05).rotateY(P * 0.15 + i * 1.32).translate(0, L - 0.5 + i * 0.12, 0)));
@@ -82,6 +84,12 @@ export class Bojd {
 function ram(d: Bojtrad, kurva: readonly (readonly [number, number, number])[], s: number) {
   const q = klam(s / d.langd) * 60, n = Math.min(59, Math.floor(q)), f = q - n, [fram, y, lut] = [0, 1, 2].map((k) => kurva[n][k] + (kurva[n + 1][k] - kurva[n][k]) * f), fx = Math.sin(d.hall), fz = Math.cos(d.hall), si = Math.sin(lut), co = Math.cos(lut);
   return { c: new THREE.Vector3(d.rot[0] + fx * fram, y, d.rot[1] + fz * fram), S: new THREE.Vector3(-fz, 0, fx), T: new THREE.Vector3(fx * si, co, fz * si), N: new THREE.Vector3(-fx * co, si, -fz * co), r: bojradie(d, s) };
+}
+
+/** Kronan när trädet ligger ner: runda klungor av löv på båda sidor om stammen, så att ett titthål kan öppnas i dem (`skogssikt.ts`). */
+export function liggandeKronan(d: Bojtrad): Skymmare[] {
+  const nere = bojkurva(d, 1);
+  return Array.from({ length: 9 }, (_, i) => 7.4 + i * 0.85).flatMap((l) => { const { c, S } = ram(d, nere, l); return [-1, 1].map((k) => ({ x: c.x + S.x * k * 0.95, z: c.z + S.z * k * 0.95, r: 0.95, botten: Math.max(0, c.y - 0.9), topp: c.y + 0.55 })); });
 }
 
 function bojtradet(vy: Varldsvy, ljus: Sken, s: Skogen, klump: G, { stort, smatt }: Pensel) {
