@@ -176,7 +176,7 @@ export function hoppbanan(m: Man) {
   const samling = new Samling(0.05), MAL: P3 = [0, 0.035, bort - 1.7];
   const delar = stenar.map((s, k) => {
     const { r: R } = s.s, y0 = -0.46, y1 = -0.2;
-    return samling.lagg(vy, [kantad(hoppsten(R, k * 5 + 2)), ...(q.behover(k) ? stenband((y) => bredd(R, y), y0, y1, VEMFARG.klibb, 14) : []), kantad(farga(new THREE.TorusGeometry(0.13, 0.045, 8, 16).translate(0, -DJUP(R) - 0.06, 0), STAL), 0.7)], s.x, s.y, s.z);
+    return samling.lagg(vy, [kantad(hoppsten(R, k * 5 + 2)), ...(q.gripbar(k) ? stenband((y) => bredd(R, y), y0, y1, VEMFARG.klibb, 14) : []), kantad(farga(new THREE.TorusGeometry(0.13, 0.045, 8, 16).translate(0, -DJUP(R) - 0.06, 0), STAL), 0.7)], s.x, s.y, s.z);
   });
   samling.lagg(vy, [kantad(svarv([[0, -0.09], [1.06, -0.09], [1.04, -0.03], [0.95, 0], [0, 0]], (x, y, z) => (y > -0.02 && hypot(x, z) < 0.9 ? MAN.ljus : '#eceef9'), 40), 0.6)], ...MAL);
   const korg = new THREE.Group(), kropp = samling.sak(vagnform(), 0.05), hjulen = [-0.5, 0.5].map((z) => { const h = samling.sak(hjulform(), 0.04); h.position.set(0, RALS + HJUL, z); return h; });
@@ -201,14 +201,14 @@ export function hoppbanan(m: Man) {
   vy.bitar.push({ g: kablar.g, z: mitt, d: langd });
   const plats = (n: Ande, ut: THREE.Vector3) => ('fast' in n ? ut.set(...n.fast) : ut.copy(delar[n.sten].position).setY(delar[n.sten].position.y - DJUP(stenar[n.sten].s.r) - 0.14));
   // Tassen där Echo ska landa, ringen och knappen på stenen som Kåda ska hålla, och märket vid vagnen.
-  const tass = new THREE.Mesh(tassmarke('skall', 1.35), malat), ringar = stenar.map((s, k) => (q.behover(k) ? new Ring(s.s.r + 0.3, 'klibb', 'hall') : null)), knapp = new Handlingsknapp('klibb', 0.8), upp = new Uppstig(vy.rot, 'klibb');
+  const tass = new THREE.Mesh(tassmarke('skall', 1.35), malat), ringar = stenar.map((s, k) => (q.gripbar(k) ? new Ring(s.s.r + 0.3, 'klibb', 'hall') : null)), knapp = new Handlingsknapp('klibb', 0.8), upp = new Uppstig(vy.rot, 'klibb');
   tass.receiveShadow = true;
   tass.visible = false;
   for (const ring of ringar) if (ring) (ring.g.visible = false), vy.rot.add(ring.g);
   vy.rot.add(tass, knapp.g);
   // Svansen går över vagnens kant och bort till stenens band.
   let vand = false;
-  stenar.forEach((s, k) => q.behover(k) && vy.grepp.set(q.namn(k), () => {
+  stenar.forEach((s, k) => q.gripbar(k) && vy.grepp.set(q.namn(k), () => {
     const p = delar[k].position, h = vy.v.hundar[r.kada], x = p.x - h.x, z = p.z - h.z, l = hypot(x, z) || 1;
     return { p: [p.x, p.y - 0.33, p.z], r: bredd(s.s.r, -0.33) + 0.02, ut: s.s.r + 0.5, over: [korg.position.x + (x / l) * (I.vagn.r + 0.14), korg.position.y + I.vagn.topp + 0.16, korg.position.z + (z / l) * (I.vagn.r + 0.14)], vand, mjukt: true };
   }));
@@ -268,7 +268,7 @@ export function hoppbanan(m: Man) {
     tass.scale.setScalar(max(0.01, syns));
     ringar.forEach((ring, k) => {
       if (!ring) return;
-      const p = delar[k].position, halls = q.haller === k, behovs = !q.klar && sitter && (halls || (k === nasta && stenar[k].upp > 0.55) || (k === q.natt && q.pa[r.echo] === k && q.haller < 0));
+      const p = delar[k].position, halls = q.haller === k, behovs = !q.klar && sitter && (halls || (k === nasta && q.behover(k) && stenar[k].upp > 0.55) || (k === q.natt && q.pa[r.echo] === k && q.haller < 0));
       ring.g.position.set(p.x, p.y + 0.05, p.z);
       ring.rita(t, dt, { visa: behovs, nara: q.gar(k) && !halls, haller: halls });
     });

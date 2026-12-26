@@ -146,9 +146,13 @@ export class Hoppbanan {
   behover(k: number) {
     return k >= 0 && k < this.antal && (!!this.stenar[k].s.snurrar || !!this.stenar[k].s.driver);
   }
+  /** Har Kåda någon nytta av att hålla i den? En som sjunker måste han inte hålla, men gör han det ligger den still och stiger igen medan Echo står på den. */
+  gripbar(k: number) {
+    return this.behover(k) || (k >= 0 && k < this.antal && !!this.stenar[k].s.sjunker);
+  }
   /** Går den att ta tag i från vagnen just nu? */
   gar(k: number) {
-    if (this.klar || !this.behover(k) || (k !== this.natt && k !== this.natt + 1)) return false;
+    if (this.klar || !(this.behover(k) || (this.gripbar(k) && k === this.natt && this.pa[this.r.echo] === k)) || (k !== this.natt && k !== this.natt + 1)) return false;
     const q = this.stenar[k];
     return q.upp > 0.9 && q.ut < I.nara * (1 + 0.35 * q.missar) && hypot(q.x - this.vagn.x, q.z - this.vagn.z) < I.nar;
   }
