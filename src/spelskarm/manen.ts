@@ -7,6 +7,7 @@ import { BERGET, DALEN, KLIPPAN, KRATERN, MELLAN, RAKET, RAVINEN, RINGEN, START 
 import { ihop, kantad, pa, sak, slump } from './former';
 import { doften, type Doftvyn } from './doftvy';
 import { berget, hogstenarna } from './bergvy';
+import { bergen } from './manberg';
 import { hoppbanan } from './hoppvy';
 import { Solcell } from './bilform';
 import { dalen } from './dalvy';
@@ -97,7 +98,7 @@ function porten(): G {
   return malad(nat(falt, [[-18, -5.5, -5], [18, 16, 5]], 0.5), (x, y, z) => manton(0.55 - (y / PORTEN.hojd) * 0.85 + 0.22 * sin(x * 0.5 + z), x * 0.5, y * 0.5, z * 0.5, new THREE.Color()));
 }
 
-const vyer = new WeakMap<Varldsvy, Man>(), dofter = new WeakMap<Varldsvy, Doftvyn>(), raketer = new WeakMap<Varldsvy, Raket>(), steg = new WeakMap<Varldsvy, number>(), flyter = new WeakMap<Varldsvy, [number, number]>();
+const vyer = new WeakMap<Varldsvy, Man>(), dofter = new WeakMap<Varldsvy, Doftvyn>(), raketer = new WeakMap<Varldsvy, Raket>(), steg = new WeakMap<Varldsvy, number>(), flyter = new WeakMap<Varldsvy, [number, number]>(), horisonter = new WeakMap<Varldsvy, ReturnType<typeof bergen>>();
 /** Muggen i den värld som byggdes senast. Den hämtas av `sak`, strax efter att marken är klar. */
 let muggen: THREE.Object3D;
 export const manen = (vy: Varldsvy) => vyer.get(vy)!;
@@ -121,7 +122,9 @@ function bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
   // Jorden hänger bakom alla kullar, i en svacka mellan dem.
   const jord = new Jorden(10.6);
   jord.g.position.set(-54, 11.6, -150);
-  vy.fjarran.add(stjarnstraket(166), stjarnor(900, 164, true), jord.g);
+  const horisont = bergen();
+  horisonter.set(vy, horisont);
+  vy.fjarran.add(stjarnstraket(166), stjarnor(900, 164, true), jord.g, horisont.m);
   stenarna(m);
   skallringarna(m);
   stjarnbarnen(m);
@@ -253,8 +256,8 @@ function iBild(v: Varld, l: Required<Lage>) {
 }
 /** Byter kameran läge glider den dit i stället för att rycka till. */
 const kameror = new WeakMap<Varld, { vad: string; fran: Required<Lage>; nu: Required<Lage>; sen: number }>();
-/** Så mycket längre bort än vanligt det syns. Den gamla landaren ska synas redan från raketen, och berget som spärrar vägen från fältets början. */
-const sikten = (z: number) => 24 * mjuk((z - DALEN.bak + 8) / 14) + 18 * mjuk((DALEN.bak + 4 - z) / 10) * mjuk((z - BERGET.bak - 7.2) / 12);
+/** Så mycket längre bort än vanligt det syns. Den gamla landaren och porten ska synas redan från raketen, berget som spärrar vägen från fältets början och bergen i rymden från stjärnans krater. */
+const sikten = (z: number) => 18 * mjuk((z - 452) / 14) + 12 * mjuk((z + 312) / 8) * mjuk((-250 - z) / 14) + 24 * mjuk((z - DALEN.bak + 8) / 14) + 18 * mjuk((DALEN.bak + 4 - z) / 10) * mjuk((z - BERGET.bak - 7.2) / 12);
 function kamera(v: Varld): Lage & { mer: number } {
   const [vad, mal] = utsikten(v), { antal } = v.egna as Rymd, [a, b] = v.hundar;
   const hel = { x: (a.x + b.x) * 0.4, y: max(0, min(a.y, b.y)), z: (a.z + b.z) / 2, bort: 0, hojd: 0.68, titt: 0, ...mal }, q = kameror.get(v) ?? { vad, fran: hel, nu: hel, sen: -1e3 };
@@ -280,14 +283,20 @@ function ljuset(vy: Varldsvy, { sol, luft }: Bilden) {
   sol.color.set(farg).lerp(VARMSOL, varme * 0.6);
   luft.intensity = styrka * (1 - 0.42 * morkt) * (1 + 0.4 * varme);
   luft.color.set(upp).lerp(VARMLUFT, varme * 0.5);
+  // Bergen vid horisonten får samma ljus.
+  const horisont = horisonter.get(vy)!;
+  horisont.varme.value = varme;
+  horisont.morkt.value = morkt;
+  // Så länge planeten eller stjärnans krater bara skymtar i diset går bergen bakom ner i samma mörker. De kommer fram igen när det stora är framme.
+  horisont.skum.value = max(0.72 * mjuk((-98 - z) / 20) * mjuk((z + 190) / 24) * (1 - mjuk((vy.v.egna as Rymd).planet.kom)), 0.66 * mjuk((-229 - z) / 11) * mjuk((z + 274) / 14));
   // Solen står lägre än på jorden, så att allt får långa, hårda skuggor.
   sol.position.copy(sol.target.position).add(SOLEN);
 }
 function rita(vy: Varldsvy, bild: Bilden, t: number, dt: number) {
   const m = manen(vy);
   ljuset(vy, bild);
-  // Månen har inga moln.
-  vy.fjarran.children.at(-1)!.visible = false;
+  // Månen har inga moln, och bergen i `manberg.ts` står där de andra kapitlens papperskullar är.
+  for (const n of [-1, -2]) vy.fjarran.children.at(n)!.visible = false;
   const flyt = flyter.get(vy) ?? [0, 0];
   flyter.set(vy, flyt);
   // Den som flyger med svansen i bandet av ljus sträcker ut benen, med rumpan före.

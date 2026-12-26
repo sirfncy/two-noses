@@ -4,14 +4,24 @@ import { skenet } from './rymdform';
 
 /** Rymden: stjärnor, ett målat stjärnstråk och jorden som en blågrön kula. */
 const { sin, cos, PI } = Math;
+/** Vintergatans plan: den går från horisonten till vänster och uppåt till höger. */
+const STRAKET = new THREE.Vector3(-0.2275, 0.9452, 0.234).normalize();
 
 /** Stjärnor på insidan av en kula. De tindrar långsamt, var och en i sin egen takt. `bara` begränsar dem till det håll kameran tittar, ovanför horisonten: längre ner lyste de fram mellan kullarna och marken. */
 export function stjarnor(antal: number, r: number, bara = false) {
   const g = new THREE.BufferGeometry(), lage: number[] = [], farg: number[] = [], hur: number[] = [], c = new THREE.Color(), hojd = { value: 1080 }, matt = new THREE.Vector2();
+  // Stjärnstoftet i Vintergatan: många små prickar, tätast i mitten av stråket.
+  for (let i = 0; i < antal * 1.4; i++) {
+    const v = (slump(i, 21) - 0.5) * (bara ? 2.5 : PI * 2), ut = slump(i, 22) + slump(i, 23) + slump(i, 24) - 1.5, upp = Math.atan2(STRAKET.x * sin(v) + STRAKET.z * cos(v), STRAKET.y) + ut * 0.13;
+    if (bara && upp < 0.02) continue;
+    lage.push(-sin(v) * cos(upp) * r, sin(upp) * r, -cos(v) * cos(upp) * r);
+    c.set(['#cfd0ff', '#ffffff', '#ffe6d2'][Math.floor(slump(i, 25) * 3)]).multiplyScalar(0.55 + slump(i, 26) * 0.45).toArray(farg, farg.length);
+    hur.push(2.6 + slump(i, 27) * 2, slump(i, 28), 0);
+  }
   for (let i = 0; i < antal; i++) {
     const v = bara ? (slump(i, 1) - 0.5) * 2.5 : slump(i, 1) * PI * 2, upp = bara ? 0.02 + slump(i, 2) ** 1.25 * 1.42 : Math.asin(slump(i, 2) * 2 - 1), stor = slump(i, 3);
     lage.push(-sin(v) * cos(upp) * r, sin(upp) * r, -cos(v) * cos(upp) * r);
-    c.set(['#ffffff', '#e4e9ff', '#ffffff', '#ffe9a0', '#cfdcff', '#ffd9b8'][Math.floor(slump(i, 4) * 6)]).toArray(farg, i * 3);
+    c.set(['#ffffff', '#e4e9ff', '#ffffff', '#ffe9a0', '#cfdcff', '#ffd9b8'][Math.floor(slump(i, 4) * 6)]).toArray(farg, farg.length);
     // De flesta är små prickar, och några få har strålar.
     hur.push(stor > 0.965 ? 30 + slump(i, 5) * 22 : stor > 0.8 ? 11 + slump(i, 5) * 5 : 4.5 + slump(i, 5) * 4.5, slump(i, 6), stor > 0.965 ? 1 : 0);
   }
@@ -31,15 +41,20 @@ if(a<.01)discard;gl_FragColor=vec4(vF,min(1.,a));
   return m;
 }
 
-/** Ett brett penseldrag av stjärndis tvärs över himlen. */
+/** Vintergatan: ett brett penseldrag av stjärndis tvärs över himlen. Ljusast är den i mitten, och där drar mörka stråk av stoft igenom. */
 export function stjarnstraket(r: number, styrka = 1) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 20), new THREE.ShaderMaterial({
     side: THREE.BackSide, transparent: true, depthWrite: false, uniforms: { styrka: { value: styrka } },
     vertexShader: 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `${BRUS}uniform float styrka;varying vec3 vP;
-void main(){vec3 d=normalize(vP),n=normalize(vec3(.62,.66,-.2));float a=dot(d,n)+.16+(n3(d*3.1)-.5)*.34,b=exp(-a*a*22.),lapp=n3(d*vec3(7.,9.,7.)+3.)*.62+n3(d*19.)*.38;
-vec3 f=mix(${glsl('#3a3678')},${glsl('#7a72c8')},smoothstep(.35,.75,lapp));f=mix(f,${glsl('#e2a9d6')},smoothstep(.62,.86,lapp)*b*.7);
-float al=b*smoothstep(.22,.72,lapp)*.62*styrka*smoothstep(.02,.16,d.y);if(al<.004)discard;gl_FragColor=vec4(f,al);
+void main(){vec3 d=normalize(vP),n=vec3(${STRAKET.toArray().map((v) => v.toFixed(4)).join()});float a=dot(d,n)+(n3(d*2.7)-.5)*.1,b=exp(-a*a*20.)*smoothstep(-.02,.12,d.y);
+if(b<.01)discard;
+// Penseldragen ligger längs med stråket.
+float lapp=n3(d*5.+n*a*21.+3.)*.6+n3(d*14.+n*a*52.)*.4,mitt=exp(-a*a*150.),stoft=smoothstep(.46,.62,n3(d*6.+n*a*34.+11.)*.6+n3(d*21.+n*a*50.)*.4)*exp(-(a+.012)*(a+.012)*620.);
+vec3 f=mix(${glsl('#37347a')},${glsl('#8d84cc')},mitt*smoothstep(.25,.7,lapp));
+f=mix(f,${glsl('#e3bfd2')},mitt*smoothstep(.5,.78,lapp)*.42);
+float al=(b*smoothstep(.15,.8,lapp)*.32+mitt*(.12+.2*smoothstep(.3,.7,lapp)))*(1.-.75*stoft)*styrka;
+if(al<.004)discard;gl_FragColor=vec4(f,al);
 #include <colorspace_fragment>
 }`,
   }));

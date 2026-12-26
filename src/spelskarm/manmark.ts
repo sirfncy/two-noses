@@ -189,6 +189,9 @@ export class Manmark {
 const STOFT = `
 float drag=n3(vec3(vQ.x*.32+vQ.z*.14,3.+vQ.y*.4,vQ.z*1.2))*.6+n3(vec3(vQ.x*1.3,7.,vQ.z*3.1))*.4;
 vec3 yta=mix(${glsl('#a9acc6')},${glsl('#cfd2e3')},smoothstep(.2,.78,n3(vec3(vQ.xz*.15,5.).xzy)*.62+drag*.38));
+// Stora mörka hav av stelnad lava, som på den riktiga månen, med en kant av penseldrag.
+float hav=smoothstep(.5,.6,n3(vec3(vQ.x*.055+7.,4.,vQ.z*.04))*.8+drag*.2);
+yta=mix(yta,yta*vec3(.74,.77,.92),hav);
 float plan=1.-smoothstep(.02,.2,vMan.y),langt=smoothstep(.5,1.2,-vMan.x);
 vec2 sol=vec2(-.78,.62);
 for(int i=0;i<2;i++)for(int j=0;j<2;j++){
@@ -202,12 +205,26 @@ for(int i=0;i<2;i++)for(int j=0;j<2;j++){
   yta=mix(yta,${glsl('#eef0fa')},finns*smoothstep(1.3,1.08,d)*smoothstep(.96,1.04,d)*(.3+.6*smoothstep(-.5,.6,-s)));
   yta=mix(yta,${glsl('#5d5f80')},finns*smoothstep(.09/R,.02/R,abs(d-1.))*.5*step(.3,R));
 }
+// Några unga nedslag har kastat ut ljust stoft i tunna strålar.
+vec2 ruta=floor(vQ.xz/19.),sla=vQ.xz-(ruta+.5+.5*(vec2(h3(vec3(ruta,1.)),h3(vec3(ruta,2.)))-.5))*19.;
+float bort=length(sla),R1=.5+.4*h3(vec3(ruta,4.));
+if(bort<R1*6.5&&h3(vec3(ruta,6.))>.3){float q=bort/R1,v=atan(sla.y,sla.x),hel=plan*langt,s=dot(sla/max(.01,bort),sol),stral=n3(vec3(cos(v)*4.6+ruta.x*3.,sin(v)*4.6+ruta.y*3.,q*.12))*.75+n3(vec3(cos(v)*11.,sin(v)*11.,q*.5))*.25;
+yta=mix(yta,${glsl('#f1f2fb')},smoothstep(.54,.64,stral-q*.012)*smoothstep(6.5,2.2,q)*step(1.,q)*.8*hel);
+yta=mix(yta,${glsl('#f4f5fd')},smoothstep(1.7,1.05,q)*step(1.,q)*.75*hel);
+yta=mix(yta,mix(${glsl('#b9bcd4')},${glsl('#6f7196')},smoothstep(-.2,.6,s)*smoothstep(.2,.9,q)),(1.-smoothstep(.95,1.,q))*hel);
+yta=mix(yta,${glsl('#5d5f80')},smoothstep(.09/R1,.02/R1,abs(q-1.))*.55*hel);}
 yta=mix(yta,${glsl('#eceef9')},smoothstep(-.62,-.2,vMan.x)*(1.-vMan.y)*.75);
 if(vMan.x>0.&&vMan.y>0.){
 vec3 grop=mix(${glsl('#8d8fb0')},${glsl('#4d4b7d')},smoothstep(.12,.7,vMan.y));
 grop=mix(grop,${glsl('#312f63')},smoothstep(.62,1.,vMan.y));
 grop*=.9+.22*n3(vec3(vQ.x*.9,vQ.y*2.6,vQ.z*.9));
-grop+=vec3(.95,.86,.5)*smoothstep(.9,.97,n3(vec3(vQ.x*2.9,1.+tid*.12,vQ.z*2.9)))*smoothstep(.8,1.,vMan.y)*.3;
+// Lager i väggen, och längst ner en älv av stjärnstoft som sakta rinner fram. Det är den som bär upp den som ramlar.
+float nere=smoothstep(.78,1.,vMan.y),lager=n3(vec3(vQ.x*.12,vQ.y*1.9+n3(vec3(vQ.x*.3,2.,vQ.z*.3))*1.6,vQ.z*.12));
+grop=mix(grop,grop*vec3(1.3,1.28,1.36),smoothstep(.52,.6,lager)*(1.-nere)*.8);
+float alv=n3(vec3(vQ.x*.13+tid*.05,3.+tid*.012,vQ.z*.34))*.62+n3(vec3(vQ.x*.4+tid*.09,9.,vQ.z*.95))*.38;
+grop=mix(grop,${glsl('#5a55a6')},smoothstep(.42,.62,alv)*nere*(.75+.25*smoothstep(-7.,-11.,vQ.y)));
+grop=mix(grop,${glsl('#9a90dc')},smoothstep(.58,.74,alv)*nere*(.62+.3*smoothstep(-7.,-11.,vQ.y)));
+grop+=vec3(.95,.88,.7)*smoothstep(.87,.95,n3(vec3(vQ.x*4.6+tid*.1,1.+tid*.12,vQ.z*4.6)))*nere*.5;
 yta=mix(yta,grop,smoothstep(.0,.06,vMan.x)*smoothstep(.0,.08,vMan.y));
 }
 yta=mix(yta,${glsl('#34305a')},(1.-smoothstep(.035,.07,abs(vMan.x-.05)))*.85);
