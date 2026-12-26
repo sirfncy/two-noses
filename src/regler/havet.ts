@@ -77,9 +77,9 @@ export class Havet implements Tillagg {
     if (this.v.hundar[i].ombord && this.ubat) return this.ubat.kompis(i, s, ledare);
     return this.revet.draken?.kompis(i, s, ledare) ?? this.hajen?.kompis(i, s, ledare) ?? this.revet.blas?.kompis(i, s) ?? this.revet.krabban?.kompis(i, s, ledare) ?? this.revet.fors?.kompis(i, s, ledare) ?? this.revet.rockan?.kompis(i, s, ledare) ?? this.hundar[i].las(s, ledare, tarExtra);
   }
-  /** I strömmen drar den i spaken utan att komma någonstans, men den har inte kört fast. Det har den inte heller när slangen är sträckt till en vän som har stannat och väntar. */
+  /** I strömmen drar den i spaken utan att komma någonstans, men den har inte kört fast. Det har den inte heller när slangen är sträckt till en vän som har stannat och väntar, eller när den sitter på rockan och lutar sig. */
   trampar(i: H2) {
-    return !!this.revet.draken?.trampar(i) || (!this.torrt && this.simning.vantar(i));
+    return !!this.revet.draken?.trampar(i) || !!this.revet.rockan?.pa[i] || (!this.torrt && this.simning.vantar(i));
   }
   /** Runda saker att simma runt: x, z, radie och höjd. */
   runt3(): [number, number, number, number][] {

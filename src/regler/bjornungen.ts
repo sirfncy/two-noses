@@ -549,6 +549,8 @@ export class Bjornungen {
     const mot = this.rakt(this.v.hundar[i], 0.95, 0.6);
     return mot && { ...s, x: mot[0], z: mot[1], hopp: 0, formaga: this.unge.radd > 0.4 ? 1 : 0 };
   }
+  /** Med tassarna mot flaket kommer den ingenstans förrän vallen är borta, men den har inte kört fast. */
+  trampar(i: 0 | 1) { return i === this.liten && this.igang() && this.lutar(this.v.hundar[i]); }
   runt(): [number, number, number][] {
     if (this.klar || !this.mamma.lost) return [];
     const { d } = this, h = this.v.hundar[this.liten], hal = this.v.hundar.some((q) => this.pasjon(q)) ? this.rutor.filter((q) => q.hal >= 0 && q.hal < U.fryser - 0.3 && Math.hypot(q.x - h.x, q.z - h.z) < 7).map((q): [number, number, number] => [q.x, q.z, U.ruta * 0.62]) : [];

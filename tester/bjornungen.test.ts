@@ -260,3 +260,16 @@ test('smiter ungen när den stora är uppe på kanten hamnar den aldrig nedanfö
     expect(q.unge.lage, `från ${z}`).toBe('mun');
   }
 });
+test('datorns Echo som håller flaket mot en vall ber inte om en bubbla när Kåda dröjer', async () => {
+  const v = await borja(), ai = new Kompis(), ledare = new Kompis(true), u = f(v).ungen;
+  v.ensam = S;
+  // Kåda spräcker den första vallen så att den bara har ett slag kvar, och går sedan och tittar på något annat.
+  let bad = 0, vid = 0;
+  for (let n = 0; n < 60 * 60; n++) {
+    const s = ai.las(v, L), langt = n > 60 * 6;
+    v.steg([s, langt ? mot(v, S, -9.4, d.strand[0] + 1.4) : ledare.las(v, S)]);
+    if (s.hamtas) bad++;
+    if (Math.abs(u.flak.u - u.stopp) < 0.1) vid++;
+  }
+  expect({ bad, vid: vid > 60 }).toEqual({ bad: 0, vid: true });
+});

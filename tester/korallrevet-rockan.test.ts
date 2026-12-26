@@ -124,3 +124,21 @@ test('datorns Echo som vill upp på rockan ber inte om en bubbla när Kåda har 
   for (let n = 0; n < 60 * 20 && rocka(v).fas === 'vantar'; n++) v.steg([ai.las(v, 0), jag.las(v, 1)]);
   expect(rocka(v).fas).toBe('simmar');
 });
+test('datorns Echo som redan sitter på rockan ber inte om en bubbla när Kåda simmar runt en stund', async () => {
+  const v = await redo(), ai = new Kompis(), jag = new Kompis(true), [e] = v.hundar;
+  v.ensam = 1;
+  // Kåda är nära tills Echo har hoppat upp, och simmar sedan fram och tillbaka vid sidan av.
+  for (let n = 0; n < 60 * 20 && !rocka(v).pa[0]; n++) v.steg([ai.las(v, 0), STILLA]);
+  expect(rocka(v).pa).toEqual([true, false]);
+  let bad = 0, bubbla = 0;
+  stall(v, 1, -5, ROCKAN.z - 2);
+  for (let n = 0; n < 60 * 15; n++) {
+    const s = ai.las(v, 0);
+    v.steg([s, { ...STILLA, x: n % 240 < 200 ? -1 : 1 }]);
+    if (s.hamtas) bad++;
+    bubbla = Math.max(bubbla, +!!e.bubbla);
+  }
+  expect([bad, bubbla, rocka(v).pa[0]]).toEqual([0, 0, true]);
+  for (let n = 0; n < 60 * 20 && rocka(v).fas === 'vantar'; n++) v.steg([ai.las(v, 0), jag.las(v, 1)]);
+  expect(rocka(v).fas).toBe('simmar');
+});
