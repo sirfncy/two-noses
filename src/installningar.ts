@@ -84,7 +84,8 @@ export const INST = {
       /** Kugghjulen som hakar i varandra: hur nära skallet måste vara, hur länge de är isär och hur fort de rör sig. */
       hors: 5, oppet: 2.6, isar: 0.35, grind: 0.8,
       /** Efter varje miss: kugghjulen räknas som mindre (högst så här mycket), hon får blåsa längre, de är isär längre och bubblan sjunker långsammare. */
-      latt: { kugg: 0.13, minst: 0.8, frist: 0.25, oppet: 0.6, sjunk: 0.12, /** Efter så många missar studsar den mot kugghjulen i stället för att spricka. */ studs: 2 },
+      latt: { kugg: 0.13, minst: 0.8, frist: 0.25, oppet: 0.6, sjunk: 0.12, /** Efter så många missar studsar den mot kugghjulen i stället för att spricka. */ studs: 2,
+        /** Står bubblan och väntar på samma ställe så här länge räknas det som en miss. Efter fyra missar drar den lite mot höjden där det går att komma fram, och efter tio så här fort. */ vantar: 5, drar: [4, 10, 3.4] },
     },
     /** Löpbandet: hur mycket korgen stiger för varje meter hunden springer, och hur fort den sjunker när den stannar. */
     lopband: { upp: 0.13, ner: 0.7 },

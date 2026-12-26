@@ -13,8 +13,8 @@ const FALL: [string, Lag[], Satt[]][] = [
   ['klon', LAG, ['mosar', 'haller', 'klocka', 'segE']],
   // En form som snurrade förbi räknades aldrig som en miss.
   ['pressen', LAG, ['segK', 'segast']],
-  // Den som skällde hela tiden fick bubblan att dallra redan på marken, och hjälpen växte inte när hjulen gick ihop.
-  ['ballongen', LAG, ['vanlig', 'mosar', 'klocka', 'segE', 'segK']],
+  // Den som skällde hela tiden fick bubblan att dallra redan på marken, och hjälpen växte inte när hjulen gick ihop. Den som aldrig slutade blåsa hängde kvar under taket.
+  ['ballongen', LAG, ['vanlig', 'mosar', 'klocka', 'segE', 'segK', 'haller', 'segast']],
   // Var den stora redan över floden nådde hon inte den lilla.
   ['klibbet', LAG, ['rusar', 'klocka']],
   // Den stora som väntade vid hammaren gick aldrig över bron när den lilla hade rusat i förväg.
@@ -35,7 +35,7 @@ test('ingen fastnar för att den trycker för sent, för ofta eller på fel sake
         const q = st.find((s) => s.id === id)!, v = await vid(q), ensam = vilka !== 'mm';
         const k = [vilka === 'mK' ? new Kompis() : new Slarvig(sa, 3, ensam), vilka === 'mE' ? new Kompis() : new Slarvig(sa, 4, ensam)];
         if (ensam) v.ensam = vilka === 'mK' ? 1 : 0;
-        const mest = id === 'kanan' ? 75 : 50;
+        const mest = id === 'kanan' || id === 'ballongen' ? 75 : 50;
         let n = 0;
         while (n * S < mest && !forbi(v, q)) n++, v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
         if (!forbi(v, q)) fast.push(`${id} ${vilka} ${sa}`);
