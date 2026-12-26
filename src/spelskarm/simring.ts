@@ -30,11 +30,11 @@ gl_FragColor=vec4(f,a);
     this.m.position.y = -0.04;
     hund.f.g.add(this.m);
   }
-  /** sim är hur mycket den simmar, från 0 på botten till 1. */
-  rita(sim: number) {
-    const m = this.hund.m.material as THREE.MeshBasicMaterial;
-    this.u.hur.value = sim;
-    this.m.visible = sim > 0.01;
+  /** sim är hur mycket den simmar, från 0 på botten till 1. Slår den en kullerbytta tonar ringen bort, för den ska ligga under tassarna. I en scen syns den inte alls. */
+  rita(sim: number, film = false) {
+    const m = this.hund.m.material as THREE.MeshBasicMaterial, { x, z } = this.hund.f.g.quaternion, upp = 1 - 2 * (x * x + z * z), hur = film ? 0 : sim * Math.max(0, Math.min(1, (upp - 0.45) / 0.3));
+    this.u.hur.value = hur;
+    this.m.visible = hur > 0.01;
     m.opacity = 1 - 0.55 * sim;
     if (sim > 0.01) this.hund.m.scale.multiplyScalar(1 - 0.35 * sim);
   }

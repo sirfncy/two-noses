@@ -119,8 +119,8 @@ function flikar(ut: Hog, kant: Kant[], djup: number, varv = false) {
   }
   ut.nat(rader, ([x, , z]) => algfarg(x, z, 0.34).multiplyScalar(0.93), () => MATTAN, false, varv, (i) => tjock[i]);
 }
-/** Knölar i mattan: låga tuvor, aldrig högre än att tassarna sjunker ner i dem. */
-const tuva = (x: number, z: number) => 0.015 + 0.13 * mjuk((brus(x * 0.8, 9, z * 0.8) - 0.42) * 2.4);
+/** Knölar i mattan: låga tuvor, aldrig högre än att tassarna sjunker ner i dem. Där det är sand i stället för matta är det slätt, så att ringar och skuggor på marken syns. */
+const tuva = (x: number, z: number, sand = 0) => 0.015 + 0.13 * (1 - sand) * mjuk((brus(x * 0.8, 9, z * 0.8) - 0.42) * 2.4);
 /** Kantens riktning utåt, räknad ur grannarna. Linjen går med reven till vänster. */
 function utat(linje: [x: number, z: number, topp: number][], varv = false): Kant[] {
   const n = linje.length;
@@ -138,14 +138,15 @@ export function vallform(q: Vall): G {
   const ut = new Hog(), D = 1, bankrader = steg(q.kron, q.slut - 0.25, 13).slice(1);
   const hojd = (z: number) => (z > q.kron ? q.topp : Math.max(-0.12, (q.topp * (z - q.slut)) / (q.kron - q.slut)));
   // Mattan glesnar ner mot sanden, och vägen går över banken.
-  const yta = ([x, y, z]: P3) => MATTAN + (SANDEN - MATTAN) * Math.max(0.94 * mjuk(1.12 - y / 2.6), q.hal ? 0 : 0.62 * (1 - mjuk((Math.abs(x - sin(z * 0.13) * 1.5 - sin(z * 0.31) * 0.5) - 2.2) / 1.6)));
+  const nere = (y: number) => mjuk(1.12 - y / 2.6), stig = (x: number, z: number) => (q.hal ? 0 : 1 - mjuk((Math.abs(x - sin(z * 0.13) * 1.5 - sin(z * 0.31) * 0.5) - 2.2) / 1.6));
+  const yta = ([x, y, z]: P3) => MATTAN + (SANDEN - MATTAN) * Math.max(0.94 * nere(y), 0.62 * stig(x, z)), knol = (x: number, z: number, y: number) => tuva(x, z, Math.max(nere(y), stig(x, z)));
   const matta = (rader: P3[][], vand: boolean) => ut.nat(rader, ([x, , z]) => algfarg(x, z, 0.62), yta, vand, false, 0);
   if (q.hal === undefined) {
     const kant = utat([...[...UTANFOR].reverse().map((x) => -x), ...steg(-YTTER, YTTER, 70), ...UTANFOR].map((x) => [x, framkant(q, x), q.topp]));
     brant(ut, kant, D), flikar(ut, kant, D);
     matta(kant.map((k) => {
       const f = ficka(k, D) + 0.1, z0 = k.z - k.ut[1] * f, x0 = k.x - k.ut[0] * f;
-      return [[x0, q.topp + 0.015, z0], ...[0.22, 0.5, 0.78].map((v): P3 => { const z = z0 + (q.kron - z0) * v; return [x0 + (k.x - x0) * v, q.topp + tuva(k.x, z), z]; }), ...[q.kron, ...bankrader].map((z): P3 => [k.x, hojd(z) + tuva(k.x, z), z])] as P3[];
+      return [[x0, q.topp + 0.015, z0], ...[0.22, 0.5, 0.78].map((v): P3 => { const z = z0 + (q.kron - z0) * v; return [x0 + (k.x - x0) * v, q.topp + knol(k.x, z, q.topp), z]; }), ...[q.kron, ...bankrader].map((z): P3 => [k.x, hojd(z) + knol(k.x, z, hojd(z)), z])] as P3[];
     }), false);
     return ut.klar();
   }
@@ -161,7 +162,7 @@ export function vallform(q: Vall): G {
     // Mattan: rad för rad bakåt. Närmast kanterna följer den fickorna i väggen.
     const punkt = (x: number, z: number, fram: boolean): P3 => {
       const inne = Math.abs(x) - kanjonkant(q, z), mot = kant.reduce((a, k) => (Math.hypot(k.x - x, k.z - z) < Math.hypot(a.x - x, a.z - z) ? k : a)), l = Math.hypot(mot.x - x, mot.z - z), f = (ficka(mot, D) + 0.1) * Math.max(0, 1 - l / 1.5) ** 1.5;
-      return [x - mot.ut[0] * f, over(x, z) + (fram || inne < 0.02 ? 0.015 : tuva(x, z)), z - mot.ut[1] * f];
+      return [x - mot.ut[0] * f, over(x, z) + (fram || inne < 0.02 ? 0.015 : knol(x, z, over(x, z))), z - mot.ut[1] * f];
     };
     // Framsidans rader går från hörnet och utåt, resten längs kanjonen.
     const X = (z: number) => [...steg(kanjonkant(q, z), YTTER, KOL), ...UTANFOR];

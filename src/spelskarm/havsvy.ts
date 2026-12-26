@@ -35,7 +35,7 @@ import { Havspensel, ihav, vattnet } from './havsfarg';
 import type { Hund } from './hund';
 import type { Bilden, Kapitelvy } from './kapitelvy';
 import { revblock, vaxtlighet } from './korall';
-import { sidform, sidyta, skivor, vallform } from './revform';
+import { sidform, sidyta, skivor, stenform, vallform } from './revform';
 import { Slangvy } from './slangvy';
 import { klippan } from './klippan';
 import { Simring } from './simring';
@@ -65,6 +65,11 @@ export const STIM: readonly Stim[] = [
   [-20, 15, VRAK.z - 9, 3, 14, 0.5, '#ff8a3c'], [5, 16.5, VRAK.z - 15, 4, 14, 0.46, '#ffc638'], [-25, 11, VRAK.z - 26, 5, 18, 0.8, '#ff7fa8'], [-24, 18.5, VRAK.z - 34, 4, 16, 0.7, '#ffc638'],
 ];
 
+/** Stenarna längs avgrundens kant, bredvid vraket: x, z framför vraket, radie och höjd. Där slutar botten, och utan dem blir kanten ett rakt streck. */
+const AVGRUNDSKANT: readonly [number, number, number, number][] = [
+  [4.6, 8.6, 1, 0.55], [6.2, 8.1, 0.6, 0.26], [8.4, 8.8, 1.45, 0.8], [10.1, 9.5, 0.6, 0.32], [12.4, 8.9, 0.8, 0.4], [14.4, 8.2, 1.6, 1.2], [16.4, 8.6, 0.8, 0.9], [18.7, 9.4, 1.5, 2.1],
+];
+
 /** Bilden av kapitel 4. */
 export const havsvy: Kapitelvy = {
   egenLuft: true,
@@ -91,6 +96,7 @@ export const havsvy: Kapitelvy = {
       return Math.abs(x) > sidkant(SIDOR, sida, z) - 0.4 || [[0.5, 0], [-0.5, 0], [0, 0.6], [0, -0.6]].some(([dx, dz]) => Math.abs(botten(x + dx, z + dz) - mur) > 0.6) || b.block.some((q) => 'slag' in q && Math.hypot(q.x - x, q.z - z) < q.b / 2 + 0.35) ? null : mur;
     }, (x, z) => fritt(x, z));
     klippan(pensel);
+    for (const [x, z, r, topp] of AVGRUNDSKANT) pensel.stort(VRAK.z + z, stenform(x, VRAK.z + z, r, topp));
     pensel.klar(vy);
     const moln = new Sandmoln(), ispona = spona(vy, hav, bubblor);
     vy.rot.add(moln.m);
@@ -201,7 +207,7 @@ export const havsvy: Kapitelvy = {
     const q = alla.get(vy), hav = havet(vy.v);
     if (!q || !hav) return;
     // Hundarna först: ubåten flyttar dem till sina platser.
-    hundar.forEach((h, i) => (q.ringar[i] ??= new Simring(h, HUNDAR[i])).rita(simstil(h, HUNDAR[i], vy.v.hundar[i], hav.simning.sim[i], t, dt) * +(hav.hajen?.fas !== 'slukar')));
+    hundar.forEach((h, i) => (q.ringar[i] ??= new Simring(h, HUNDAR[i])).rita(simstil(h, HUNDAR[i], vy.v.hundar[i], hav.simning.sim[i], t, dt) * +(hav.hajen?.fas !== 'slukar'), vy.film));
     q.rund(hundar, dt);
     if (!q.slang) {
       vy.rot.add((q.slang = new Slangvy(hundar, HUNDAR, q.bubblor)).g);

@@ -6,7 +6,7 @@ import { sandfarg } from './havsfarg';
 
 const mjuk = (v: number) => { const q = Math.max(0, Math.min(1, v)); return q * q * (3 - 2 * q); };
 /** Avgrunden: bakom det sista revet slutar botten, till höger om vraket och bortom det. Vraket ligger och väger på kanten. 1 är längst ner. */
-export const avgrund = (x: number, z: number) => Math.max(mjuk((x - 3.6 + Math.sin(z * 0.8) * 0.7) / 6.5) * mjuk((VRAK.z + 8.5 - z) / 5), mjuk((VRAK.z - 6 - z + Math.sin(x * 0.4) * 1.2) / 7));
+export const avgrund = (x: number, z: number) => Math.max(mjuk((x - 3.6 + Math.sin(z * 0.8) * 0.7) / 6.5) * mjuk((VRAK.z + 8.5 + Math.sin(x * 0.75) * 0.8 - z) / 5), mjuk((VRAK.z - 6 - z + Math.sin(x * 0.4) * 1.2) / 7));
 /** Bottens höjd i bilden. Där hundarna går är den platt, och åt sidorna reser den sig till sluttningar. */
 export function bottenhojd(x: number, z: number, halv: number) {
   const ut = Math.max(0, Math.abs(x) - halv - 0.5), knol = Math.sin(z * 0.21 + Math.sign(x)) * 0.8 + Math.sin(z * 0.47 + x * 0.2) * 0.5;

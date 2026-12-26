@@ -154,11 +154,11 @@ function kanten(q: Block, tat: number, hornet = 0.7, dropp = 0) {
   return ut;
 }
 const TARTA = ['#f7d296', '#fff3dc', '#f3c787', '#ffc9d3'];
-/** Ett golv: ovansidan, glasyren som rinner över kanten och tårtbottnarna under. `platt` är där något ansluter till kanten, så att glasyren inte sticker upp. */
-export function golvbit(q: Block, platt: (x: number, z: number) => boolean) {
+/** Ett golv: ovansidan, glasyren som rinner över kanten och tårtbottnarna under. `platt` är där något ansluter till kanten, så att glasyren inte sticker upp. `skarv` är där nästa golv tar vid i samma höjd: där ligger glasyren under golvet. */
+export function golvbit(q: Block, platt: (x: number, z: number) => boolean, skarv: (x: number, z: number) => boolean = () => false) {
   const { topp } = q, runt = kanten(q, 0.19, 0.7, topp > 1 ? 1.05 : 0.62), [glas, blank] = GLASYR[scenen(q.z)];
   const glasyr = hud(runt.map((k): P3[] => {
-    const { l } = k, inat = 0.34 + 0.13 * Math.sin(k.s * 1.7 + q.z) + 0.07 * Math.sin(k.s * 4.1), slat = platt(k.x, k.z), u = slat ? -0.02 : 1, p = (ut: number, y: number): P3 => [k.x + k.nx * ut, topp + y, k.z + k.nz * ut];
+    const { l } = k, inat = 0.34 + 0.13 * Math.sin(k.s * 1.7 + q.z) + 0.07 * Math.sin(k.s * 4.1), slat = platt(k.x, k.z), u = slat ? -0.02 : 1, ner = skarv(k.x, k.z) ? 0.3 : 0, p = (ut: number, y: number): P3 => [k.x + k.nx * ut, topp + y - ner, k.z + k.nz * ut];
     return [p(-inat, 0.012 * u), p(-inat + 0.07, 0.05 * u), p(-0.02, 0.055 * u), p(0.09, -0.02), p(0.14, -0.14), p(0.14, -l + 0.1), p(0.09, -l), p(-0.05, -l + 0.02)];
   }));
   const c = new THREE.Color(), ljus = new THREE.Color(blank), bas = new THREE.Color(glas), glasyren = farga(glasyr, (_x, y) => c.copy(bas).lerp(ljus, klam((y - topp + 0.06) * 9) * 0.75));
@@ -227,9 +227,12 @@ export function hallen(vy: Varldsvy, b: Bana, pensel: Pensel) {
   const f = fabrik(vy.v), ytor: G[] = [], golv = b.block.filter((q) => q.typ === 'mark');
   // Där ett band eller en bro ansluter ligger glasyren platt.
   const ansluter = [...f.data.band.flatMap((q) => [[q.x, q.fran[0], q.b], [q.x, q.till[0], q.b]]), [0, f.data.klibb.flod.fran, 30], [0, f.data.klibb.flod.till, 30], [0, f.data.deg.fran, f.data.deg.b], [0, f.data.deg.till, f.data.deg.b], [0, f.data.snodd.matta.till, 4], [0, f.data.snodd.matta.fran, 4], [f.data.skopor.x, f.data.skopor.z, 2.6], [0, f.data.port.z, 30]];
-  const platt = (x: number, z: number) => ansluter.some(([ax, az, bred]) => Math.abs(z - az) < 0.8 && Math.abs(x - ax) < bred / 2 + 0.25);
+  const { matta } = f.data.snodd, platt = (x: number, z: number) => ansluter.some(([ax, az, bred]) => Math.abs(z - az) < 0.8 && Math.abs(x - ax) < bred / 2 + 0.25) || (Math.abs(x) < matta.b / 2 + 0.25 && z > matta.fran && z < matta.till);
+  // Två golv i samma höjd som möts är ett enda golv. Ytterst på sidorna är glasyren kvar.
+  const skarvar = golv.flatMap((q) => golv.filter((r) => r.topp === q.topp && Math.abs(r.z + r.d / 2 - (q.z - q.d / 2)) < 0.01).map((r) => ({ z: r.z + r.d / 2, halv: Math.min(q.b, r.b) / 2 - 0.9 })));
+  const skarv = (x: number, z: number) => skarvar.some((q) => Math.abs(z - q.z) < 0.5 && Math.abs(x) < q.halv);
   for (const q of golv) {
-    const { stort, yta } = golvbit(q, platt);
+    const { stort, yta } = golvbit(q, platt, skarv);
     pensel.stort(q.z, ...stort);
     ytor.push(yta);
   }

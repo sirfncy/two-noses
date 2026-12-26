@@ -334,8 +334,8 @@ export const korallrevet: Bana = tomBana({
     ...STENAR, ...BUKETTER,
     // Korallerna vid portens gångjärn.
     ...[-1, 1].map((s): Block => ({ x: s * 3.3, z: PLATS.port + 0.62, topp: 0.95, h: 1.6, b: 1.2, d: 1.2, typ: 'hylla', rund: true })),
-    // Vraket går det inte att simma in i, och från sandbanken går det inte att gå ut i vattnet.
-    { x: 0, topp: 15, z: VRAK.z + 0.3, b: BREDD, h: 16, d: 3, typ: 'osynlig' }, { x: -12.7, z: SIDOR.till + 2.2, topp: 8, h: 8.6, b: 2.6, d: 2.6, typ: 'hylla', rund: true }, { x: 0, topp: 30, z: BANK.z0 + 0.4, b: BREDD, h: 6, d: 0.8, typ: 'osynlig' },
+    // Vraket går det inte att simma in i, inte heller ut över avgrunden till höger om det, och från sandbanken går det inte att gå ut i vattnet.
+    { x: 0, topp: 15, z: VRAK.z + 0.3, b: BREDD, h: 16, d: 3, typ: 'osynlig' }, { x: 9.8, topp: 15, z: VRAK.z + 4.5, b: 12.4, h: 16, d: 11.4, typ: 'osynlig' }, { x: -12.7, z: SIDOR.till + 2.2, topp: 8, h: 8.6, b: 2.6, d: 2.6, typ: 'hylla', rund: true }, { x: 0, topp: 30, z: BANK.z0 + 0.4, b: BREDD, h: 6, d: 0.8, typ: 'osynlig' },
   ],
   godis,
   ben: [{ x: PLAN.jatte!.x, y: 1, z: PLAN.jatte!.z, egen: true }, { x: FORSEN.ringar[8].x, y: 2, z: FORSEN.ringar[8].z }, { x: -12, y: 8, z: VRAK.z, egen: true }],
