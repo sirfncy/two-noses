@@ -58,7 +58,8 @@ export class Snokanonvy {
   private pa: { k: number; f: number }[] = [];
   private slangar: THREE.CatmullRomCurve3[];
   private tag;
-  private knappar = { skall: new Handlingsknapp('skall', 0.8, 34), klibb: new Handlingsknapp('klibb', 0.8, 34) };
+  /** Den bortre kanonen är nästan 40 meter från kameran, och även där måste knappen synas. */
+  private knappar = { skall: new Handlingsknapp('skall', 0.8, 46), klibb: new Handlingsknapp('klibb', 0.8, 34) };
   private tassar: { liten: Golvtass; stor: Golvtass }[];
   private pumptass: Golvtass[];
   private skjuter = [0, 0];
@@ -137,7 +138,8 @@ export class Snokanonvy {
       const i = q.siktar(k), h = v.hundar[i], [hx, hz] = q.handtag(k), visa = !film && !q.klar && nara && !q.haller[k] && (k ? over : !over), l = Math.hypot(h.x - hx, h.z - hz), vem = p.siktar;
       this.tag[k].g.position.set(hx, d.y + 0.05, hz);
       this.tag[k].rita(t, dt, { visa, nara: l < 1.25 });
-      this.knappar[vem].g.position.set(hx, d.y + (k ? 1.7 : 2.2), hz);
+      // Den närmre knappen hänger över kanonen och den bortre bredvid den, så att de aldrig täcker den som står vid handtaget. Där borta är bildens överkant nära.
+      this.knappar[vem].g.position.set(hx + k * 1.4, d.y + (k ? 1 : 3.6), hz);
       this.knappar[vem].rita(t, dt, visa && l < 6, l < 1.25);
       this.pumptass[k].rita(t, dt, !film && !q.klar && nara && (k ? over : !over) && !q.redo(q.pumpar(k)));
       if (q.haller[k]) hundar[i].hallning = { ...hundar[i].hallning, mun: 1 };

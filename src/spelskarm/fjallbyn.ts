@@ -3,13 +3,12 @@ import { FJALL, HOJD } from '../varldar/norrskensfjallet';
 import { backtopp } from './backmark';
 import type { Kallpensel } from './fjall';
 import { SNO } from './fjallfarg';
-import type { Snorok } from './fjallhund';
 import { driva, gran, istapp, klump } from './fjallvaxt';
 import { farga, lada, pa, slump } from './former';
 import type { Varldsvy } from './varldsvy';
 
 /**
- * Den lilla byn på åsarna längs ankarliften: timmerstugor med ljus i fönstren och rök ur skorstenen, och granar i dungar. Bara för ögat.
+ * Den lilla byn på åsarna längs ankarliften: timmerstugor med ljus i fönstren, och granar i dungar. Bara för ögat.
  * Allt står utanför det som går att nå, för längs liften kommer hundarna aldrig ner på marken, och så långt ut åt sidorna att det aldrig kommer mellan kameran och hundarna.
  */
 type G = THREE.BufferGeometry;
@@ -59,8 +58,7 @@ const fot = (x: number, z: number, r: number) => Math.min(mark(x, z), mark(x - M
 export const BYLJUS = STUGOR.map(({ x, z, vrid, s }): [number, number, number, number] => { const lx = x + Math.sin(vrid) * 2.4 * s, lz = z + Math.cos(vrid) * 2.4 * s; return [lx, mark(lx, lz) + 0.6, lz, 5.2]; });
 
 export class Fjallbyn {
-  private rok: { x: number; y: number; z: number; om: number }[] = [];
-  constructor(private vy: Varldsvy, kall_: Kallpensel, private puffar: Snorok, sken: (antal: number) => THREE.InstancedMesh) {
+  constructor(vy: Varldsvy, kall_: Kallpensel, sken: (antal: number) => THREE.InstancedMesh) {
     const rutor = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.56, 0.58), new THREE.MeshBasicMaterial({ color: '#ffd382' }), STUGOR.length * RUTOR.length), glans = sken(STUGOR.length * 2), M = new THREE.Matrix4();
     STUGOR.forEach(({ x, z, vrid, s }, i) => {
       const ror = new THREE.Matrix4().makeRotationY(vrid), y = mark(x, z) * 0.72 + fot(x, z, 1.5 * s) * 0.28, hem = new THREE.Matrix4().makeTranslation(x, y, z).multiply(ror).multiply(M.clone().makeScale(s, s, s));
@@ -68,8 +66,6 @@ export class Fjallbyn {
       RUTOR.forEach(([rx, ry, rz, v], nr) => void rutor.setMatrixAt(i * RUTOR.length + nr, new THREE.Matrix4().makeRotationY(v).setPosition(rx + Math.sin(v) * 0.075, ry, rz + Math.cos(v) * 0.075).premultiply(hem)));
       const in_ = x < 0 ? 2 : 3;
       [0, in_].forEach((_, j) => { const [rx, ry, rz] = j ? RUTOR[in_] : [0, 1.1, 1.4, 0], q = new THREE.Vector3(rx, ry, rz).applyMatrix4(hem); glans.setMatrixAt(i * 2 + j, M.makeScale(j ? 3.2 : 4.4, j ? 3.2 : 4.4, 1).setPosition(q)); });
-      const topp_ = new THREE.Vector3(-0.62, 3.95, -0.55).applyMatrix4(hem);
-      this.rok.push({ x: topp_.x, y: topp_.y, z: topp_.z, om: i * 0.23 });
     });
     rutor.frustumCulled = false;
     vy.rot.add(rutor, glans);
@@ -85,15 +81,6 @@ export class Fjallbyn {
         kall_.lagg(zz, ...gran(h, Math.abs(nr) + 300, k ? 3 : 4, k > 0).map((g) => pa(g, x, fot(x, zz, 0.55) - 0.2, zz, [(slump(nr, 5) - 0.5) * 0.09, slump(nr, 6) * 6, (slump(nr, 7) - 0.5) * 0.1])));
       }
       if (slump(n, 14 + s) > 0.5) { const x = s * ((dal ? 15.2 : 6.6) + slump(n, 15) * 1.2), r = 0.45 + slump(n, 16) * 0.45; if (fri(x, z)) kall_.lagg(z, kall(pa(klump(r * 1.3, r * 1.25, r * 1.1, n), x, fot(x, z, r * 0.8) - r * 0.35, z, [0, n, -s * 0.3]))); }
-    }
-  }
-  /** Röken ur skorstenarna. Bara där kameran är nära. */
-  rita(dt: number) {
-    const kz = this.vy.kamera?.position.z ?? 0;
-    for (const q of this.rok) {
-      if (q.z > kz - 4 || q.z < kz - 46 || (q.om -= dt) > 0) continue;
-      q.om = 0.85;
-      this.puffar.puff([q.x, q.y, q.z], [0.3, 0.85, 0.1], 0.2, 2.6, 0.42, 3.2);
     }
   }
 }

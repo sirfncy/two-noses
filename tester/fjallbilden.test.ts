@@ -7,7 +7,8 @@ import type { Fjallet } from '../src/regler/fjallet';
 import { Kompis } from '../src/regler/kompis';
 import { STILLA } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
-import { FJALL, SKALNR, norrskensfjallet as bana } from '../src/varldar/norrskensfjallet';
+import { FJALL, HOJD, SKALNR, norrskensfjallet as bana } from '../src/varldar/norrskensfjallet';
+import { Marken } from '../src/spelskarm/fjallmark';
 import { Slang } from '../src/spelskarm/slang';
 import { spelare, stall } from './spela';
 
@@ -93,4 +94,18 @@ test('gondolens draglina är knuten i pålen på kanten, från det att den syns 
   expect(langst).toBeLessThan(0.16);
   // Den som springer förbi ska inte gå rakt igenom pålen.
   expect(FJALL.hinder.some((h) => h.x === pale.x && h.z === pale.z && h.r >= 0.12)).toBe(true);
+});
+
+test('i istunnlarna står väggarna så långt ut att ingen hund kan stå halvvägs in i isen', async () => {
+  const v = await skapa(vidSkal(1, ['proppen', 'stoppet', 'kroken'])), m = new Marken(bana.block, FJALL.slade), { R2, T } = HOJD;
+  v.auto[0] = v.auto[1] = false;
+  for (const [z, y] of [[-99, T], [-110, R2], [-135, R2 + 1.2], [-155, R2 + 1.2], [-172, R2]]) for (const s of [-1, 1]) {
+    stall(v, L, s * 11, z, y), stall(v, S, s * 11, z - 1.6, y);
+    for (let n = 0; n < 150; n++) v.steg([{ ...STILLA, x: s }, { ...STILLA, x: s }]);
+    v.hundar.forEach((h, i) => {
+      // Sidan av kroppen, i höjd med benen och ryggen.
+      const ut = h.x + s * v.typer[i].kropp.radie * 0.6, p = m.pelare(ut, h.z);
+      for (const upp of [0.35, 0.6, 0.9]) expect({ z, s, i, langst: Math.abs(h.x) > 13, inne: m.falt(p, h.y + upp) < 0 }).toEqual({ z, s, i, langst: true, inne: false });
+    });
+  }
 });

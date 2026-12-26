@@ -126,7 +126,7 @@ export class Snokrigvy {
     VEM.forEach((vem, n) => {
       const i = v.med(vem), h = v.hundar[i], [px, pz] = q.plats(i), har = nara && !film && Math.abs(h.y - y) < 1.5;
       this.tass[n].rita(t, dt, har && q.lage === 'vantar' && !q.vid(i) && (Math.hypot(h.x - px, h.z - pz) < 4.6 || q.vid((1 - i) as 0 | 1)));
-      this.knapp[n].g.position.set(h.x, h.y + v.typer[i].kropp.hojd + 1, h.z - 0.2);
+      this.knapp[n].g.position.set(h.x, h.y + v.typer[i].kropp.hojd + 1.7, h.z - 0.5);
       this.knapp[n].rita(t, dt, har && q.lage === 'krig' && this.kastat[i] < 2 && !q.frusen[i]);
     });
     // Toppen med flaggan växer upp på vinnarens vall och sjunker undan när en ny omgång börjar.

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { BREDD } from '../varldar/delar';
 import { BLANKA, HOJD } from '../varldar/norrskensfjallet';
 import { IS, SNO } from './fjallfarg';
 import { driva } from './fjallvaxt';
 import type { Kallpensel } from './fjall';
+import { TUNNEL } from './fjallmark';
 import { farga, ihop, pa, slump } from './former';
 import { isen } from './repvy';
 import type { Varldsvy } from './varldsvy';
@@ -31,11 +31,11 @@ export function klase(nr: number, s: number, inat: number): G[] {
 }
 
 export function kristallerna(vy: Varldsvy, pensel: Kallpensel) {
-  const h = BREDD / 2, fran = BLANKA[0].z + 3, till = BLANKA[1].z - 19;
+  const h = TUNNEL.vagg - 0.15, fran = BLANKA[0].z + 3, till = BLANKA[1].z - 19;
   const delar: G[] = [];
   for (let z = fran, n = 0; z > till; z -= 3.1, n++) for (const s of [-1, 1]) {
     if (slump(n, 81 + s) < 0.3) continue;
-    const zz = z + (slump(n, 83 + s) - 0.5) * 2, st = 0.7 + slump(n, 85 + s) * 0.65, x = s * (h - 0.05), y = HOJD.R2 + 1.2;
+    const zz = z + (slump(n, 83 + s) - 0.5) * 2, st = 0.85 + slump(n, 85 + s) * 0.65, x = s * h, y = HOJD.R2 + 1.2;
     klase(n * 2 + (s > 0 ? 1 : 0), st, -s).forEach((g) => delar.push(pa(g, x, y, zz)));
     pensel.lagg(zz, pa(farga(driva(0.95 * st, 0.4 * st, 1.4 * st, n), (_x, q) => bland(SNO.skugga, '#ffffff', 0.4 + q * 2)), x, y - 0.06, zz));
   }
