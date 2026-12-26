@@ -109,7 +109,7 @@ function banan({ vy, pensel }: Scen) {
   }
 }
 
-/** Dörrarna som den lilla skäller upp: ett blått öra på väggen hör skallet, och kabeln går därifrån till motorn ovanför som rullar upp dörren. */
+/** Dörrarna som den lilla skäller upp: ett blått öra på väggen hör skallet, och kabeln går därifrån till motorn ovanför som öppnar dörren. De flesta rullas upp, den fjärde glider isär och den sista flyger upp åt båda håll. */
 function dorrarna({ vy, k }: Scen) {
   const H = 3.4, T = 4.9;
   const alla = DORRAR.map((q, n) => {
@@ -120,19 +120,34 @@ function dorrarna({ vy, k }: Scen) {
       // Motorn på lådan och kabeln från örat.
       pa(cyl(0.36, 0.36, 0.5, GULD, 20), q.x + s * (q.halv - 0.3), H + 0.42, z + 0.72, [P / 2, 0, 0]), pa(ror([[ox, 2.15, z + 0.3], [ox, 2.9, z + 0.3], [ox, H + 0.42, z + 0.34], [q.x + s * (q.halv + 0.1), H + 0.42, z + 0.62], [q.x + s * (q.halv - 0.25), H + 0.42, z + 0.72]], 0.075, VEMFARG.skall, 26, 7), 0, 0, 0),
     ]);
-    const S = new Samling(0.045), L = 8, lam = S.lagg(vy, [...Array.from({ length: L }, (_, i) => pa(kloss(q.halv * 2 - 0.1, H / L + 0.01, 0.14, i % 2 ? '#dfe7ee' : '#c4d0dc', 0.04), 0, -(i + 0.5) * (H / L), 0)), ...[0.42, 0.78, 1.14].map((r) => pa(ring(r, 0.085, VEMFARG.skall, 1.9, [7, 20]), -0.35, -H * 0.55, 0.12, [0, 0, -0.95])), pa(boll(0.22, VEMFARG.skall, 12), -0.35, -H * 0.55, 0.1)], q.x, H, z);
-    const list = S.lagg(vy, [pa(lada(q.halv * 2 - 0.06, 0.24, 0.28, K.rod, 0.07), 0, 0.12, 0)], q.x, 0, z);
+    const S = new Samling(0.045), L = 8, hur = n === 3 ? 'isar' : n === 5 ? 'svang' : 'rullar', vagor = (r: number[], x: number, y: number): G[] => [...r.map((q) => pa(ring(q, 0.085, VEMFARG.skall, 1.9, [7, 20]), x, y, 0.12, [0, 0, -0.95])), pa(boll(0.22, VEMFARG.skall, 12), x, y, 0.1)];
+    let stall_: (oppen: number, skak: number) => void;
+    if (hur === 'rullar') {
+      const lam = S.lagg(vy, [...Array.from({ length: L }, (_, i) => pa(kloss(q.halv * 2 - 0.1, H / L + 0.01, 0.14, i % 2 ? '#dfe7ee' : '#c4d0dc', 0.04), 0, -(i + 0.5) * (H / L), 0)), ...vagor([0.42, 0.78, 1.14], -0.35, -H * 0.55)], q.x, H, z);
+      const list = S.lagg(vy, [pa(lada(q.halv * 2 - 0.06, 0.24, 0.28, K.rod, 0.07), 0, 0.12, 0)], q.x, 0, z);
+      stall_ = (oppen, skak) => { const y = oppen * (H - 0.12); lam.scale.y = max(0.03, 1 - y / H); lam.position.z = list.position.z = z - skak; list.position.y = y; };
+    } else {
+      // Två halvor med gångjärn eller hjul i kanten. Där de möts är det en röd list.
+      const b = q.halv - 0.04, blad = [-1, 1].map((k) => S.lagg(vy, [
+        pa(kloss(b, H - 0.1, 0.15, '#dfe7ee', 0.05), -k * b * 0.5, H / 2, 0), ...[0.72, 2.62].map((y) => pa(kloss(b - 0.5, 1.12, 0.2, '#c4d0dc', 0.05), -k * b * 0.5, y + 0.06, 0)), pa(lada(0.17, H - 0.12, 0.26, K.rod, 0.06), -k * (b - 0.08), H / 2, 0),
+        ...vagor([0.32, 0.6], -k * b * 0.5 - 0.2, H * 0.5).map((g) => g.translate(0, 0, 0.04)),
+      ], q.x + k * q.halv, 0, z));
+      stall_ = (oppen, skak) => blad.forEach((m, i) => {
+        const k = i ? 1 : -1;
+        // Som i en hiss skjuts halvorna ihop medan de glider in bakom väggen.
+        if (hur === 'isar') m.scale.x = 1 - 0.42 * oppen, m.position.set(q.x + k * (q.halv + oppen * b * 0.62), 0, z - 0.12 - 0.26 * min(1, oppen * 8) - skak);
+        else m.rotation.y = -k * (oppen * 1.62 + skak * 0.3);
+      });
+    }
     // Örat: en blå tratt som vänder sig mot dem.
     const ora = S.lagg(vy, [svarv([[0, 0], [0.16, 0], [0.18, 0.2], [0.3, 0.44], [0.56, 0.66], [0.6, 0.7], [0.54, 0.7], [0.26, 0.46], [0, 0.3]], (x, y, zz) => (y > 0.3 && hypot(x, zz) < 0.5 && y < 0.68 ? '#1f6fb8' : VEMFARG.skall), 22)], ox, 1.85, z + 0.24);
     ora.rotation.x = P / 2;
     S.bygg(vy, q.z, 3, oppning);
-    return { lam, list, ora, z };
+    return { stall: stall_, ora };
   });
   return (t: number) => alla.forEach((e, n) => {
-    const d = k.race.dorrar[n], skak = darr(d.bom, 38, 6) * 0.22, y = d.oppen * (H - 0.12);
-    e.lam.scale.y = max(0.03, 1 - y / H);
-    e.lam.position.z = e.list.position.z = e.z - skak;
-    e.list.position.y = y;
+    const d = k.race.dorrar[n];
+    e.stall(d.oppen, darr(d.bom, 38, 6) * 0.22);
     e.ora.scale.setScalar(1 + 0.35 * darr(d.sedan, 24, 5) + 0.05 * sin(t * 4));
   });
 }
