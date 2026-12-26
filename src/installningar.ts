@@ -45,7 +45,7 @@ export const INST = {
   /** Jättepumpan: farten när ingen, en eller båda springer, och hur fort den går i sidled när båda styr åt samma håll. */
   rull: { fart: [3, 4.6, 6.6], /** m/s åt sidan när båda styr åt samma håll, och hur stor del av det en ensam klarar. */ sidled: 6, ensam: 0.28, /** Så nära ett ben måste den rulla för att få med det. */ tar: 3, undan: 2.9, /** Farten som grävmaskinens slag ger, och hur många sekunder den varar. */ small: 5, smallTid: 1.8 },
   /** Fåren: farten när de springer och går, så länge ett skall skrämmer dem, hur snart de går tillbaka och hur nära grinden de följer efter varandra. */
-  vall: { fart: 5, ga: 1.6, radd: 1.35, lugn: 3.2, sjalv: 3.4, vrid: 9, r: 0.6, skygg: 1.1, hopp: 0.85, hojd: 0.26, mellan: 0.46, grind: 0.35, vantar: 0.9 },
+  vall: { fart: 5, ga: 1.6, radd: 1.35, lugn: 3.2, sjalv: 3.4, vrid: 9, r: 0.6, skygg: 1.1, hopp: 0.85, hojd: 0.26, mellan: 0.46, grind: 0.35, vantar: 0.9, /** För varje gång de har gått hem igen står de kvar så många sekunder längre nästa gång, och som mest så mycket. */ talamod: 1.5, mest: 9 },
   /** Godisfabriken: meter, sekunder och meter per sekund. */
   fabrik: {
     /** Varje miss gör just det stället lite lättare, så här många gånger. Då går det för vem som helst. */
@@ -181,6 +181,7 @@ export const INST = {
     tyngd: 5, // m/s² när de faller. Lite lättare än på riktigt, så att den lilla hinner
     fall: 3.6, // m/s som mest
     fangar: 1.05, // m från korgen som ett äpple får landa
+    vanare: { bredare: 0.16, vantar: 0.1, mest: 8 }, // för varje missat äpple når korgen så många m längre och nästa äpple sitter kvar så många s till, som mest så många gånger
     korg: 0.55, // m över marken där korgen hänger
     r: 0.2, // m, hur stort ett äpple är
     vidTraget: 2.2, // m från tråget där korgen kan tömmas
@@ -207,6 +208,7 @@ export const INST = {
     nara: 1.05, // m från slangen räknas som att stå på den
     latt: 0.3, // så mycket kläms slangen av den som är liten
     klam: 0.3, // s tills slangen är helt klämd, eller släppt
+    vanare: { langre: 0.5, mest: 6 }, // för varje gång någon har blivit blöt rätar den ut sig så många s långsammare, som mest så många gånger
     sinar: 0.4, // s tills vattnet är borta
     kommer: 0.7, // s tills det sprutar för fullt igen
     torrt: 0.3, // under det går det att springa förbi
