@@ -44,6 +44,7 @@ import { spridaren } from './spridarvy';
 import { vattning } from './vattning';
 import { gungbrada } from './vippvy';
 import { benform, BRUS, boll, cyl, dimma, farga, glsl, ihop, type Klipp, kontur, konturform, malat, pa, piller, remsa, ring, ror, sak, slapp, slump, storblad, stra, tiden, vattenfarg, vinddrag } from './former';
+import { tryggt } from './tryggt';
 
 type G = THREE.BufferGeometry;
 const P = Math.PI, BIT = 40;
@@ -876,7 +877,7 @@ gl_FragColor=vec4(f,a);
       if (b.skuggor) b.skuggor.forEach((o) => (o.castShadow = true)), (b.skuggor = undefined);
       else b.g.traverse((o) => o.castShadow && (b.skuggor ??= []).push(o)), (b.skuggor ??= []).forEach((o) => (o.castShadow = false));
     }
-    this.uppdatera.forEach((f) => f(t, dt));
+    this.uppdatera.forEach((f) => tryggt(f, () => f(t, dt)));
     if (this.sikten && this.kamera) this.sikten.rita(dt, this.kamera.position, this.film);
     const m = new THREE.Matrix4();
     let sist = 0;

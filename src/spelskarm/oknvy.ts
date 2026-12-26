@@ -31,6 +31,7 @@ import { timglaset } from './oken/timglaset';
 import { toppen } from './oken/toppen';
 import { vakterna } from './oken/vakterna';
 import { vilkamelerna } from './oken/vilkameler';
+import { tryggt } from './tryggt';
 
 /** Kapitel 8 i bild och ljud: soluret, oasen, pyramiden och den flygande mattan. Delarna ligger i `src/spelskarm/oken/`. */
 let delar: Del[] = [];
@@ -49,7 +50,7 @@ export const oknvy: Kapitelvy = {
   // Allt ritas av kapitlets egna filer. Blocken är bara kroppar.
   block: () => true,
   handelse(vy, h, liten) {
-    delar.forEach((d) => d.handelse?.(vy, h));
+    delar.forEach((d) => tryggt(d, () => d.handelse?.(vy, h)));
     if (!vy.varld) return false;
     ekar(h, liten);
     return spelaOknen(vy.varld.v, h, liten);
@@ -67,7 +68,7 @@ export const oknvy: Kapitelvy = {
     for (const h of bild.hundar) h.hallning = {};
     titta(mitt[0].set(H[0].x, H[0].y + 0.5, H[0].z), mitt[1].set(H[1].x, H[1].y + 0.7, H[1].z));
     ljuset(vy, bild, dt);
-    delar.forEach((d) => d.rita?.(bild, t, dt));
+    delar.forEach((d) => tryggt(d, () => d.rita?.(bild, t, dt)));
     slingorna(vy, dt);
     film.nu?.efter(vy, bild, t, dt);
   },

@@ -36,6 +36,7 @@ import { stadroboten } from './kontor/stadrobot';
 import { kameran, ljuset, sikten } from './kontor/stamning';
 import { titta } from './kontor/snitt';
 import { trappan } from './kontor/trappvy';
+import { tryggt } from './tryggt';
 
 /** Kapitel 10 i bild och ljud: entrén, kontorslandskapet, glashissen och den sista dörren. Delarna ligger i `src/spelskarm/kontor/`. */
 let delar: Del[] = [], slutet: Slutet | null = null;
@@ -53,7 +54,7 @@ export const kontorvy: Kapitelvy = {
   // Allt ritas av kapitlets egna filer. Blocken är bara kroppar.
   block: () => true,
   handelse(vy, h, liten) {
-    delar.forEach((d) => d.handelse?.(vy, h));
+    delar.forEach((d) => tryggt(d, () => d.handelse?.(vy, h)));
     return !!vy.varld && spelaKontoret(vy.varld.v, h, liten);
   },
   // I rummet bakom den sista dörren är golvet av trä.
@@ -69,7 +70,7 @@ export const kontorvy: Kapitelvy = {
     const [x, y] = bild.hundar.map((h) => h.f.g.position);
     titta(a.copy(x).setY(x.y + 0.45), b.copy(y).setY(y.y + 0.65));
     for (const h of bild.hundar) h.hallning = {};
-    delar.forEach((d) => d.rita?.(bild, t, dt));
+    delar.forEach((d) => tryggt(d, () => d.rita?.(bild, t, dt)));
     film.nu?.efter(vy, bild, t, dt);
   },
 };

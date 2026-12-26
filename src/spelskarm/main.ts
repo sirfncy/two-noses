@@ -33,6 +33,7 @@ import { hamta, hamtaSkatten, spara } from './sparning';
 import { Tangentbord, TANGENTHUND } from './tangentbord';
 import type { Linje } from './spar';
 import { Vy, type Resa } from './vy';
+import { tryggt } from './tryggt';
 
 /** Kapitlens bilder, tagna ur spelet av `npm run kapitelbilder`. */
 const KORT = import.meta.glob<string>('./kapitel/*.jpg', { eager: true, query: '?url', import: 'default' });
@@ -541,7 +542,8 @@ function handelser() {
   for (const h of varld.handelser.splice(0)) {
     if (lage === 'spel' && !provyta) vakt.handelse(h);
     const liten = h.hund !== undefined && HUNDAR[h.hund].storlek === 'liten';
-    if (!KAPITELVYER[varld.bana.miljo]?.handelse?.(vy, h, liten)) spelaHandelse(h, liten, (h.x - (varld.hundar[0].x + varld.hundar[1].x) / 2) / 12);
+    const kapitel = KAPITELVYER[varld.bana.miljo];
+    if (!(kapitel?.handelse && tryggt(kapitel, () => kapitel.handelse!(vy, h, liten)))) spelaHandelse(h, liten, (h.x - (varld.hundar[0].x + varld.hundar[1].x) / 2) / 12);
     const m = KAPITELVYER[varld.bana.miljo]?.moln?.[h.typ] ?? MOLN[h.typ];
     if (m) vy.varld?.puff(h.x, h.y + 0.4, h.z, ...m);
     if (h.typ === 'skal') {

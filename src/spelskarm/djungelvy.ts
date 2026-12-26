@@ -29,6 +29,7 @@ import type { Kapitelvy } from './kapitelvy';
 import { film } from './kontor/film';
 import { titta } from './kontor/snitt';
 import { Stilla } from './oken/stilla';
+import { tryggt } from './tryggt';
 
 /** Kapitel 9 i bild och ljud: långhalsarna, ritten, ägget, lianerna, tyrannosaurien och vulkanen. Delarna ligger i `src/spelskarm/djungel/`. */
 let delar: Del[] = [];
@@ -51,7 +52,7 @@ export const djungelvy: Kapitelvy = {
   underlag: underlaget,
   musik: musiken,
   handelse(vy, h, liten) {
-    delar.forEach((d) => d.handelse?.(vy, h));
+    delar.forEach((d) => tryggt(d, () => d.handelse?.(vy, h)));
     return !!vy.varld && spelaDjungeln(vy.varld.v, h, liten);
   },
   sak: () => ({ form: new THREE.Object3D(), vrid: 0 }),
@@ -64,7 +65,7 @@ export const djungelvy: Kapitelvy = {
     for (const h of bild.hundar) h.hallning = {};
     titta(mitt[0].set(H[0].x, H[0].y + 0.5, H[0].z), mitt[1].set(H[1].x, H[1].y + 0.7, H[1].z));
     ljuset(vy, bild, dt);
-    delar.forEach((d) => d.rita?.(bild, t, dt));
+    delar.forEach((d) => tryggt(d, () => d.rita?.(bild, t, dt)));
     film.nu?.efter(vy, bild, t, dt);
     // Marken skakar mjukt av stora steg, aldrig med ryck.
     if (skalv.nu > 0.01) bild.kam.position.y += Math.sin(t * 24) * 0.075 * skalv.nu;

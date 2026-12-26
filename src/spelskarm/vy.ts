@@ -17,6 +17,7 @@ import { underlag } from './underlag';
 import { utanSlingor } from './utskrivet';
 import { Varldsvy } from './varldsvy';
 import { varmUpp } from './varmt';
+import { tryggt } from './tryggt';
 
 const mix = (a: number, b: number, f: number) => a + (b - a) * f;
 
@@ -261,7 +262,8 @@ export class Vy {
     if (this.varld) {
       this.hundar.forEach((h, i) => h.munnen(this.varld!.munnar[i]));
       this.folj(v, fore, andel, t, dt, ut);
-      KAPITELVYER[v.bana.miljo]?.rita?.(this.varld, { scen: this.scen, kam: this.kam, sol: this.sol, luft: this.luft, hundar: this.hundar }, t, dt);
+      const varld = this.varld, kapitel = KAPITELVYER[v.bana.miljo];
+      if (kapitel?.rita) tryggt(kapitel, () => kapitel.rita!(varld, { scen: this.scen, kam: this.kam, sol: this.sol, luft: this.luft, hundar: this.hundar }, t, dt));
       stadigSkugga(this.sol);
     } else this.passaYta();
     if (hall?.stangd) return this.hallen(hall);
