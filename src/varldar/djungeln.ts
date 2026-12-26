@@ -32,13 +32,13 @@ export const TOPPEN = HYLLOR.at(-1)!.topp;
 export const OAR: [number, number][] = [[-835, -842], [-847, -851.6], [-856.6, -861.2], [-866.2, -870.8], [-875.8, -880.4], [-885.4, -893]].map(([z0, z1]) => [fram(z0), fram(z1)]);
 
 /**
- * Ruinen med de runda stenarna. Först en sten och en pelare, sedan två stenar där den ena är stopp för den andra, och sist tre stenar och skivan som vänder dem.
- * I det sista rummet måste en sten flyttas undan för att bli rätt. `losning` i `stenspar.ts` visar att det går, och provet går igenom alla lägen.
+ * Ruinen med de runda stenarna. Först en sten och en pelare, sedan två stenar där den ena är stopp för den andra, och sist skivan, som alla tre stenarna ska rulla över.
+ * I det sista rummet kommer de från var sitt håll, så skivan måste vändas emellan. `losning` i `stenspar.ts` visar att det går, och provet går igenom alla lägen.
  */
 export const RUINEN: readonly Stenrum[] = [
   { kant: -99, x0: -4.6, ut: 2, spar: [[[0, 1], [4, 1]], [[2, -1], [2, 1]]], stenar: [[0, 1]], pelare: [[3, 1]], plattor: [[7.6, -92.4]], snore: [-9, -93] },
-  { kant: -114.5, x0: -5.75, ut: 2, spar: [[[1, 0], [4, 0]], [[1, 1], [4, 1]], [[2, -1], [2, 1]], [[3, 0], [3, 2]]], stenar: [[4, 0], [4, 1]], pelare: [[1, 0]], plattor: [[-9.2, -110.6]], snore: [9.4, -108.4] },
-  { kant: -134.5, x0: -5.75, ut: 3, spar: [[[2, 1], [5, 1]], [[0, 2], [4, 2]], [[3, -1], [3, 2]], [[4, 1], [4, 3]]], stenar: [[2, 1], [5, 1], [0, 2]], pelare: [[4, 3]], skiva: { ruta: [3, 2], vand: 0 }, plattor: [[9, -126.4]], vev: [-1.6, -124.8], snore: [-9.4, -126.4] },
+  { kant: -114.5, x0: -5.75, ut: 2, spar: [[[1, 0], [4, 0]], [[1, 1], [4, 1]], [[2, -1], [2, 1]], [[3, 0], [3, 2]]], stenar: [[2, 1], [4, 1]], pelare: [[1, 0]], plattor: [[-9.2, -110.6]], snore: [9.4, -108.4] },
+  { kant: -134.5, x0: -5.75, ut: 3, spar: [[[2, 1], [5, 1]], [[0, 2], [4, 2]], [[3, -1], [3, 2]], [[4, 1], [4, 3]]], stenar: [[0, 2], [4, 1], [4, 2]], pelare: [[4, 3]], skiva: { ruta: [3, 2], vand: 0 }, plattor: [[9, -126.4]], vev: [-1.6, -124.8], snore: [-9.4, -126.4] },
 ];
 
 /** Kanterna på ravinen som flygödlorna bär dem genom. */
