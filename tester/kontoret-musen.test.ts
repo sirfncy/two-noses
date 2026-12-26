@@ -69,6 +69,17 @@ test('sitter den stora för det andra hålet är den fast, och då är vägen up
   kor(v, 3, { ...STILLA, x: 1 }, STILLA, () => q.lage === 'retas');
   expect({ del: q.del, lage: q.lage, missar: q.missar }).toEqual({ del: 1, lage: 'retas', missar: 1 });
 });
+test('sitter den stora för fel hål när den lilla redan är inne kommer de fram ändå', async () => {
+  // Den lilla är mellan den stora och musen, och då är vägen ut fri för musen. En hund jagar bara på inne i lådan, den andra är datorns.
+  for (const dator of [false, true]) for (const n of [0, 1] as const) {
+    const { v, q } = await iLadan(), k = new Kompis(true);
+    stall(v, 1, 0, -28), stall(v, 0, HAL[n], LADAN.fram + 0.9);
+    kor(v, 2, { ...STILLA, z: -1 }, STILLA, () => q.inne);
+    stall(v, 1, HAL[n], LADAN.fram + 0.95);
+    const tid = kor(v, 40, () => (dator ? k.las(v, 0) : { ...STILLA, x: Math.sign(q.x - v.hundar[0].x) }), HALL, () => q.del === 2);
+    expect({ dator, n, inne: q.del, tid: tid < (dator ? 12 : 25) }).toEqual({ dator, n, inne: 2, tid: true });
+  }
+});
 test('under mattan flyr den från den lilla, och bara den stora kan stänga ett veck', async () => {
   // Ensam under mattan jagar den lilla runt, runt.
   const a = await inaldre(), k = new Kompis(true);

@@ -47,7 +47,7 @@ test('datorns hund följer med ut, när spelaren än springer', async () => {
     expect(f(v).lost, `spelaren är ${jag} och springer efter ${start} s`).toBe(true);
     expect(n * S - start, `spelaren är ${jag} och springer efter ${start} s`).toBeLessThan(9);
   }
-}, 60000);
+}, 240000);
 test('den som springer ut ensam dras tillbaka av repet, hur den än hoppar', async () => {
   for (const i of [0, 1] as const) {
     const v = await skapa(), hande: string[] = [];

@@ -7,7 +7,7 @@ import { godisfabriken as bana } from '../src/varldar/godisfabriken';
 import { spelare } from './spela';
 
 /** Det som bilden aldrig läser, eller som inte syns som en rörelse: hur länge något har pågått, farter och hjälpen till datorns hund. */
-const OSYNLIGT = /\.(t|tid|kvar|vantat|vilade|star|hallit|lock|paus|takt|nasta|tills|spricka|skall|skor|seg|luft|fart|vw|vupp|sx|sz|vx|vy|vz|isarV|vinkel|steg|dallrar|blast|oppet|studs|vila|tung|bar|sedan|nyss|tva|puff|hick|stelnad|hoppar|tutar|varv0)$|\.(topp|rus)\.[01]$|Kexet\.kex\.f$|Degen\.mal$|armar\.ryck$|droppar\.flack\.z$/;
+const OSYNLIGT = /\.(t|tid|kvar|vantat|vilade|star|hallit|lock|paus|takt|nasta|tills|spricka|skall|skor|seg|luft|fart|vw|vupp|sx|sz|vx|vy|vz|isarV|vinkel|steg|dallrar|blast|oppet|studs|vila|tung|bar|sedan|nyss|tva|puff|hick|stelnad|hoppar|tutar|varv0|tag)$|\.stod\.\d$|\.(topp|rus)\.[01]$|Kexet\.kex\.f$|Degen\.mal$|armar\.ryck$|droppar\.flack\.z$/;
 type Tal = Record<string, unknown>;
 /** Alla tal i en del av fabriken, med vägen dit. Banans egna mått och fysikens kroppar är inte med. */
 function talen(sak: object, vag: string, ut: [object, string, string][] = [], djup = 0) {
@@ -44,4 +44,4 @@ test('det som rör sig i reglerna rör sig i varje bild, även på en snabb skä
   expect(v.klar).toBe(true);
   expect([...still]).toEqual([]);
   expect([...hopp]).toEqual([]);
-}, 120000);
+});

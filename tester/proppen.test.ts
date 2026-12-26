@@ -39,7 +39,7 @@ test('den stora drar så att det blir en glipa, den lilla kryper in och skäller
   expect(hande.filter((h) => ['kryper', 'spricker', 'propp'].includes(h))).toEqual(['kryper', 'spricker', 'spricker', 'spricker', 'spricker', 'propp']);
   // De landar på marken framför och kan gå vidare in i tunneln.
   for (const h of [L, K]) expect(h.y).toBeCloseTo(HOJD.T, 1), expect(h.ombord).toBe(''), expect(h.z).toBeGreaterThan(-89);
-}, 20000);
+});
 test('släpper den stora sluts glipan, och den lilla skjuts mjukt ut. Sprickorna är kvar', async () => {
   const { p, kor, hande, L } = await borja();
   kor(1, (n) => [STILLA, drar(n)]);
@@ -49,7 +49,7 @@ test('släpper den stora sluts glipan, och den lilla skjuts mjukt ut. Sprickorna
   expect({ ombord: L.ombord, sprickor: p.slag, ut: hande.includes('klams') }).toEqual({ ombord: '', sprickor: 1, ut: true });
   expect(L.z).toBeGreaterThan(-91.5);
   expect(L.paMarken).toBe(true);
-}, 20000);
+});
 test('utan glipa darrar proppen bara, och bara den lilla får plats', async () => {
   const { v, p, liten, stor, kor, hande, L, K } = await borja();
   kor(3, (n) => [tryck(n), STILLA]);
@@ -58,7 +58,7 @@ test('utan glipa darrar proppen bara, och bara den lilla får plats', async () =
   stall(v, liten, -1.6, -86.8, HOJD.T), stall(v, stor, fore[0], fore[2], HOJD.T);
   kor(3, (n) => [drar(n), tryck(n)]);
   expect({ spant: p.spant, sprickor: p.slag, liten: L.ombord, stor: K.ombord }).toEqual({ spant: 0, sprickor: 0, liten: '', stor: '' });
-}, 20000);
+});
 test('ingen kan stå inuti proppen, och den som vill backa ut ur glipan får det', async () => {
   const { v, liten, stor, kor, L, K } = await borja();
   // Den stora springer rakt mot proppens mitt och stannar framför buken.
@@ -71,7 +71,7 @@ test('ingen kan stå inuti proppen, och den som vill backa ut ur glipan får det
   expect(L.ombord).toBe(D.id);
   kor(1.2, () => [{ ...STILLA, z: 1 }, HALL]);
   expect(L.ombord).toBe('');
-}, 20000);
+});
 test('datorns hund klarar båda rollerna', async () => {
   for (const dator of [0, 1]) {
     const v = await skapa(vidSkal(1, lostaFore(bana, 1))), k = [new Kompis(dator !== 0), new Kompis(dator !== 1)];
@@ -79,4 +79,4 @@ test('datorns hund klarar båda rollerna', async () => {
     for (; t < 20 && !(v.egna as Fjallet).propp.ut; t += S) v.steg([k[0].las(v as Varld, 0), k[1].las(v, 1)]);
     expect(t, `datorn är hund ${dator}`).toBeLessThan(11);
   }
-}, 20000);
+});

@@ -20,6 +20,7 @@ import { BUREN, GLAS, GLASDORR, LURAR, RABATTER, SLUSS } from '../regler/kontor/
 import { HAVET, SKRIVARE } from '../regler/kontor/papper';
 import { GANGEN, JORDEN, LADDARE, VAGEN, VAGGAR } from '../regler/kontor/roboten';
 import { banhojden, RACET, racleden } from '../regler/kontor/stolsracet';
+import { CHEFEN, GOLVET, UTGANG } from '../regler/kontor/kattkropp';
 import { SISTA, YLPLATS } from '../regler/kontor/trappan';
 import type { HundLage, Varld } from '../regler/varld';
 import { blomvag, BREDD, mark, over, rad, vid } from './delar';
@@ -65,7 +66,7 @@ export const DAMM = { z0: -93.5, z1: -105.3 } as const;
 
 const block: Block[] = [
   // En vattenskål per stycke mark, och inget pussel mellan skålen och början av stycket.
-  mark(10, GLASDORR.z), mark(GLASDORR.z, DAMM.z0), mark(DAMM.z1, -139.6), mark(-139.6, SJON.z0), mark(SJON.z1, HAVET.z0), mark(HAVET.z1, HALLEN.z0), mark(HALLEN.z1, HISS.z - HISS.d), mark(HISS.z - HISS.d, YLPLATS.kant), mark(YLPLATS.kant, VAGGAR[2].z), mark(VAGGAR[2].z, BLACK.z0), mark(BLACK.z1, SPARREN.z - 1), mark(SPARREN.z - 1, RACET.start), mark(RACET.start, RACET.mal), mark(RACET.mal, SISTA.z - 6),
+  mark(10, GLASDORR.z), mark(GLASDORR.z, DAMM.z0), mark(DAMM.z1, -139.6), mark(-139.6, SJON.z0), mark(SJON.z1, HAVET.z0), mark(HAVET.z1, HALLEN.z0), mark(HALLEN.z1, HISS.z - HISS.d), mark(HISS.z - HISS.d, YLPLATS.kant), mark(YLPLATS.kant, VAGGAR[2].z), mark(VAGGAR[2].z, BLACK.z0), mark(BLACK.z1, SPARREN.z - 1), mark(SPARREN.z - 1, RACET.start), mark(RACET.start, RACET.mal), mark(RACET.mal, CHEFEN.z0), mark(CHEFEN.z0, UTGANG.z - 6),
   ...Object.values(MOBLER),
   // 1. Fasaden, disken, soffan, spärrarna och glasväggen.
   ...vagg(DORR.z, 0.6, [-2.95, 2.95]),
@@ -102,6 +103,8 @@ const block: Block[] = [
   // Finalen: bänkarna på var sin sida om bläcket, och disken, godset och väggen på var sin sida om bandet.
   ...[-1, 1].flatMap((s) => [osynlig(s * (BREDD / 4 + 2.1), (BLACK.z0 + BLACK.z1) / 2, BREDD / 2 - 4.2, BLACK.z0 - BLACK.z1 - 0.1), osynlig(s * (BREDD / 4 + BAND.b / 4), (BAND.z0 + 0.6 + JALUSI.z - 0.2) / 2, BREDD / 2 - BAND.b / 2, BAND.z0 - JALUSI.z + 0.8)]),
   osynlig(0, SISTA.z, BREDD, 1, 20),
+  // Chefens rum bakom den, och den allra sista dörren.
+  osynlig(0, UTGANG.z, BREDD, 1, 20),
 ];
 
 // ---------- Godis: 21 per scen, och 22 i den sista ----------
@@ -185,11 +188,12 @@ const moment: Moment[] = [
   m('bockerna', 3, -932, (v) => laget(v).final.bocker > 1.1, (v, i) => laget(v).final.mal('bockerna', i), { nara: 14 }),
   m('overst', 3, -934, (v) => laget(v).final.overst > 1.5, (v, i) => laget(v).final.mal('overst', i), { nara: 14 }),
   m('laset', 3, -941.8, (v) => laget(v).las.klart, (v, i) => laget(v).las.mal(i), { nara: 14 }),
-  m('handtaget', 3, -942, (v) => v.klar, (v, i) => laget(v).final.mal('handtaget', i)),
+  m('handtaget', 3, -942, (v) => laget(v).final.inne, (v, i) => laget(v).final.mal('handtaget', i)),
+  m('katten', 3, GOLVET[1], (v) => v.klar, (v, i) => laget(v).katt.mal(i), { nara: 40, direkt: true }),
 ];
 
 export const kontoret = tomBana({
-  id: 'kontoret', namn: 'Kontoret', nr: 'Kapitel 10', miljo: 'kontor', bredd: BREDD, zMin: SISTA.z + 0.6, zMax: 9.5, start: [0, 0, 4.5],
+  id: 'kontoret', namn: 'Kontoret', nr: 'Kapitel 10', miljo: 'kontor', bredd: BREDD, zMin: UTGANG.z + 0.6, zMax: 9.5, start: [0, 0, 4.5],
   scener: ['Receptionen', 'Kontorslandskapet', 'Glashissen', 'Den sista dörren'],
   block,
   blommor: [{ id: 'krukan1', x: -1.2, y: 0.12, z: -96, r: 1.1, tid: 7, vackare: 'skall' }, { id: 'krukan2', x: 1.2, y: 0.12, z: -99.4, r: 1.1, tid: 7, vackare: 'klibb' }, { id: 'krukan3', x: -0.6, y: 0.12, z: -102.8, r: 1.1, tid: 7, vackare: 'skall' }],
@@ -198,6 +202,8 @@ export const kontoret = tomBana({
   skalar: [
     // En per stycke mark.
     { x: 0, y: 0, z: 3, scen: 0 }, { x: 2.6, y: 0, z: -87.5, scen: 1 }, { x: 2.6, y: 0, z: -142, scen: 1 }, { x: 2.6, y: 0, z: -334.5, scen: 2 }, { x: 2.6, y: 0, z: -380, scen: 3 }, { x: 2.6, y: 0, z: -470.4, scen: 3 }, { x: 3, y: 0, z: -522.6, scen: 3 }, { x: 2.8, y: 0, z: -919.8, scen: 3 },
+    // Hos chefen, precis före slutbossen.
+    { x: CHEFEN.skal.x, y: 0, z: CHEFEN.skal.z, scen: 3 },
   ],
   vissling: 5,
   moment,
@@ -205,7 +211,7 @@ export const kontoret = tomBana({
     skapa: kontoretsRegler,
     pussel: [
       { id: 'svangdorren', z: DORR.z }, { id: 'korgen', z: KORG.z }, { id: 'sparrarna', z: SPARR.z }, { id: 'glasdorrarna', z: GLASDORR.z }, { id: 'halslagaren', z: PAPPER.z }, { id: 'lampa0', z: GLIPOR[0].z }, { id: 'lampa1', z: GLIPOR[1].z },
-      { id: 'kaffet', z: SJON.z1 }, { id: 'bubblorna', z: MUR.z }, { id: 'pappret', z: HAVET.z1 }, { id: 'flakten', z: FLAKT.z }, { id: 'vikningen', z: HALLEN.z0 + 1 }, { id: 'flygturen', z: HALLEN.z0 }, { id: 'kopian', z: ARKIV.z - 1 }, { id: 'hissen', z: HISS.z }, { id: 'dominon', z: BRADA.z }, { id: 'ylet', z: YLPLATS.z }, { id: 'vagen', z: VAGGAR[0].z }, { id: 'slussen', z: VAGGAR[1].z }, { id: 'yrsel', z: VAGGAR[2].z }, { id: 'blacket', z: BLACK.z1 }, { id: 'jalusin', z: JALUSI.z - 1 }, { id: 'stolsracet', z: RACET.mal + 1 }, { id: 'parmarna', z: -925 }, { id: 'bockerna', z: -934 }, { id: 'overst', z: -936 }, { id: 'laset', z: -942 },
+      { id: 'kaffet', z: SJON.z1 }, { id: 'bubblorna', z: MUR.z }, { id: 'pappret', z: HAVET.z1 }, { id: 'flakten', z: FLAKT.z }, { id: 'vikningen', z: HALLEN.z0 + 1 }, { id: 'flygturen', z: HALLEN.z0 }, { id: 'kopian', z: ARKIV.z - 1 }, { id: 'hissen', z: HISS.z }, { id: 'dominon', z: BRADA.z }, { id: 'ylet', z: YLPLATS.z }, { id: 'vagen', z: VAGGAR[0].z }, { id: 'slussen', z: VAGGAR[1].z }, { id: 'yrsel', z: VAGGAR[2].z }, { id: 'blacket', z: BLACK.z1 }, { id: 'jalusin', z: JALUSI.z - 1 }, { id: 'stolsracet', z: RACET.mal + 1 }, { id: 'parmarna', z: -925 }, { id: 'bockerna', z: -934 }, { id: 'overst', z: -936 }, { id: 'laset', z: -942 }, { id: 'handtaget', z: SISTA.z + 1 }, { id: 'katten', z: UTGANG.z },
     ],
   },
 });

@@ -12,8 +12,8 @@ export class Lugnet {
     if (++this.missar > 1) this.lugn = Math.min(1, this.lugn + 0.5);
   }
   /** En träff tar bara bort en del av missarna. Annars nollar datorns hund dem åt den som missar varannan gång, och då kommer hjälpen aldrig. */
-  traff() {
-    this.missar = Math.max(0, this.missar - 0.4);
+  traff(bort = 0.4) {
+    this.missar = Math.max(0, this.missar - bort);
   }
   /** Har det gått fel flera gånger i rad? Då väntar det man har tryckt på till det rätta ögonblicket, där det går. */
   get hjalper() {

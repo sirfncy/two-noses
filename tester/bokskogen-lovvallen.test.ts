@@ -34,7 +34,7 @@ test('ett hopp i taget räcker inte, men landar båda nästan samtidigt far löv
   vid(v, 0, 0, 1.4), stall(v, 1, 0, -62.6);
   kor(v, 1.2, [-1, -1], { z: -1 });
   expect(v.hundar[1].z).toBeLessThan(V.z - 1);
-}, 60_000);
+});
 
 test('ett vanligt hopp upp på svampen puffar också', async () => {
   const v = await skapa(vidSkal(0, FORE)), sedda: string[] = [];
@@ -47,7 +47,7 @@ test('ett vanligt hopp upp på svampen puffar också', async () => {
   }
   expect(mest).toBeGreaterThan(1);
   expect(sedda).toContain('skog:poff');
-}, 60_000);
+});
 
 test('ingen tar sig över vallen på något annat sätt, inte ens från sin väns rygg', async () => {
   for (const x of [-9, -2.2, 0, 2.2, 9]) {
@@ -59,14 +59,14 @@ test('ingen tar sig över vallen på något annat sätt, inte ens från sin vän
     // De kom ända fram till den.
     expect(Math.min(v.hundar[0].z, v.hundar[1].z), `x ${x}`).toBeLessThan(V.z + 2);
   }
-}, 60_000);
+});
 
 test('har någon ändå hamnat på andra sidan blåser löven bort av sig själva', async () => {
   const v = await skapa(vidSkal(0, FORE)), { vall } = iSkogen(v);
   vid(v, 0, 0), stall(v, 1, 0, V.z - 1.6);
   kor(v, 1.2);
   expect([vall.klar, vall.oppen]).toEqual([true, 1]);
-}, 60_000);
+});
 
 test('löven hänger kvar lite längre för varje miss, tills det räcker för den som alltid är två sekunder sen', async () => {
   const v = await skapa(vidSkal(0, FORE)), { vall } = iSkogen(v), tider: number[] = [];
@@ -75,7 +75,7 @@ test('löven hänger kvar lite längre för varje miss, tills det räcker för d
   expect(vall.klar).toBe(true);
   expect(tider.length).toBeLessThan(8);
   expect(tider[1] - tider[0]).toBeCloseTo(U.mer);
-}, 60_000);
+});
 
 test('datorns hund hoppar med, vilken av dem man än spelar och vilken svamp man än tar', async () => {
   for (const jag of [0, 1] as const) for (const n of [0, 1]) for (const tryck of [true, false]) {
@@ -91,4 +91,4 @@ test('datorns hund hoppar med, vilken av dem man än spelar och vilken svamp man
     }
     expect(vall.klar, `spelaren är hund ${jag} på svamp ${n}, ${tryck ? 'börjar själv' : 'väntar'}`).toBe(true);
   }
-}, 120_000);
+});

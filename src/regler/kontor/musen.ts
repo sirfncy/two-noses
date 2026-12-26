@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, blanda, DT, klam, PI, vrid, type Del, type I, type P2, type Rum } from './grund';
+import { avst, blanda, DT, klam, PI, vrid, type Del, type I, type P2, type Rum, type Glid } from './grund';
 
 const T = INST.kontor.mus;
 /** Kortet ligger framme på golvet, och musen lurar under soffan. */
@@ -18,7 +18,13 @@ export const OSTEN = { x: -9.4, z: -34, r: 0.8 } as const, HUNGRIG: P2 = [OSTEN.
 const LYFTPLATS: P2 = [OSTEN.x - 0.1, OSTEN.z + 2.1];
 /** Så långt ut från hålet sitter den stora, och så nära vecket måste hon stå för att det ska vara stängt. */
 const SITTER = 0.62, STANGER = 1.5;
-export const paMattan = (h: { x: number; z: number }, kant = 0) => Math.abs(h.x - MATTAN.x) < MATTAN.b / 2 - kant && Math.abs(h.z - MATTAN.z) < MATTAN.d / 2 - kant;
+export const paMattan = (h: { x: number; z: number }, kant = 0) => mattkant(h.x, h.z) > kant;
+/** Så runda är mattans hörn, och så långt in från kanten en plats ligger. Utanför är det minus. */
+export const MATTHORN = 1.8;
+export function mattkant(x: number, z: number) {
+  const a = Math.abs(x - MATTAN.x) - MATTAN.b / 2 + MATTHORN, b = Math.abs(z - MATTAN.z) - MATTAN.d / 2 + MATTHORN;
+  return MATTHORN - Math.hypot(Math.max(a, 0), Math.max(b, 0)) - Math.min(Math.max(a, b), 0);
+}
 
 export type Muslage = 'gomd' | 'springer' | 'retas' | 'inne' | 'flyger' | 'under' | 'skakar' | 'kilar' | 'yr' | 'fast' | 'hungrig' | 'byter' | 'hemma';
 /**
@@ -98,6 +104,7 @@ export class Musen implements Del {
     return null;
   }
   gor() {}
+  glider(): Glid[] { return [[this, ['x', 'y', 'z', 'vinkel', 'lyft']]]; }
   grepp() { return this.del === 3 ? [{ id: 'ostkupan', x: OSTEN.x, z: OSTEN.z, r: -3.2 }] : []; }
   /** Hålet som en hund står framför, eller −1. */
   private vidHal(h: HundLage) { return h.y < 0.5 && h.z < LADAN.fram + 1.7 ? HAL.findIndex((x) => Math.abs(h.x - x) < 1) : -1; }
@@ -232,6 +239,8 @@ export class Musen implements Del {
     if (this.inne) {
       this.tittar = Math.max(0, this.tittar - DT * 6);
       const n = L.x < this.x ? 1 : 0;
+      // Har den lurat dem några gånger hinner den inte ut igen när han redan sitter där inne och väntar.
+      if (this.missar >= 3 && this.plugg >= 0 && Math.abs(L.x - this.x) < 1.35 && L.z < LADAN.z + 0.2) return this.flyger(L);
       if (this.plugg !== n) {
         if (this.mot(HAL[n], LADAN.z, T.lada * 1.35)) this.smiterUr(n);
         return;
@@ -396,7 +405,10 @@ export class Musen implements Del {
     const till = (x: number, z: number) => { const l = Math.hypot(x - h.x, z - h.z) || 1; s.x = (x - h.x) / l; s.z = (z - h.z) / l; return s; };
     if (this.del === 1) {
       const n = this.halet(i);
+      // Är den ute igen kryper han också ut, så att han kan komma in bakom den.
+      if (this.inne && this.plugg >= 0 && this.lage !== 'inne') { s.x = klam((HAL[1 - this.plugg] - h.x) * 3, -0.7, 0.7); s.z = 1; return s; }
       if (this.inne) { s.x = Math.sign(this.x - h.x); return s; }
+      if (this.lage !== 'inne') return null;
       if (this.plugg < 0 || this.plugg === n || Math.abs(h.x - HAL[n]) > 0.5 || h.z > LADAN.fram + 1.3) return null;
       s.x = klam((HAL[n] - h.x) * 3, -0.4, 0.4);
       s.z = -1;

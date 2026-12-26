@@ -123,7 +123,7 @@ test('tidsresan: ingen skär i den andra, i kabinen, i mammuten, i bladet eller 
   expect(S0).toBeGreaterThan(20);
   expect(r.t).toBeGreaterThan(18);
   expect(r.t).toBeLessThan(28);
-}, 60000);
+});
 
 test('scenen slutar med allt på sin plats, även när någon hoppar över den', async () => {
   for (const hoppa of [0, 3.2, TID.klipp + 2, TID.klipp + LAND.pling]) for (const helt of hoppa ? [false, true] : [false]) {
@@ -141,4 +141,4 @@ test('scenen slutar med allt på sin plats, även när någon hoppar över den',
     expect([vy.film, film.nu, vy.rot.children.length, vy.bitar.length, gryning.nu]).toEqual([false, null, q.barn, q.bitar, 1]);
     if (hoppa) expect(sekunder - hoppa).toBeLessThan(helt ? 0.1 : 3.2);
   }
-}, 90000);
+});

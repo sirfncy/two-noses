@@ -72,7 +72,7 @@ test('kompisen spelar sin del med en spelare som bara gör sin egen', async () =
     expect({ dator, klar: v.klar, moment: v.moment()?.id, lage: v.klar ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map(Math.round).join()) }).toEqual({ dator, klar: true, moment: undefined, lage: 0 });
     expect(Math.max(...Object.values(langst))).toBeLessThan(60);
   }
-}, 60000);
+});
 test('pumpan sitter djupt i jorden tills traktorn drar, och rullar först när grävmaskinen slår till', async () => {
   const b = storbygget.rull!, spar = { grop: 0, dragen: 1, small: 0, sidled: 0, innan: 0 };
   await spela({ sparat: skal(3), sekunder: 120, till: (v) => v.rull.rullar && v.rull.z < b.hinder[0].z - b.r + 0.3, varje: (v) => {

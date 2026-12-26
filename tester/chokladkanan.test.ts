@@ -129,7 +129,7 @@ test('slumpad styrning fastnar aldrig, och hundarna är aldrig utanför rännan'
     }, slut, 200, (q) => q.akare.forEach((a, i) => a.lage === 'ranna' && expect({ fro, i, inne: Math.abs(a.w) <= F.brett && a.w + 0.5 < RANNA + 0.1 }).toEqual({ fro, i, inne: true })));
     expect({ fro, fas: k.fas }).toEqual({ fro, fas: 'klar' });
   }
-}, 60000);
+});
 const ups = dator();
 test('chokladen rinner alltid nedåt, och där rännorna korsas får hunden plats under den andra', async () => {
   const { rannor, d } = fabrik(await skapa(borjan())).kanan;

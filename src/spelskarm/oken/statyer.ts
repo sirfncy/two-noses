@@ -36,8 +36,8 @@ export function hundstaty(vem: Vilken, { ned = STEN.mellan as string, upp = STEN
   return ihop(ut);
 }
 /** Statyn på en sockel med guldlist, vänd åt `vrid`. */
-export const paSockel = (g: G, b: number, h: number, d: number, f: string = F.lapis): G => {
+export const paSockel = (g: G | null, b: number, h: number, d: number, f: string = F.lapis): G => {
   const steg = (y: number, k: number, hh: number, fro: number): G => kantad(pa(sten(b * k, hh, d * k, fro, [STEN.ljus, STEN.mellan], 0.12), 0, y, 0)), list = (y: number, k: number, hh: number, ff: string): G => kantad(pa(farga(new THREE.BoxGeometry(b * k, hh, d * k), ff), 0, y, 0), 0.5);
-  return ihop([steg(0, 1.08, h * 0.28, 2), steg(h * 0.26, 0.98, h * 0.74, 4), list(h * 0.42, 1.0, 0.1, F.guld), list(h * 0.56, 1.0, 0.22, f), list(h * 0.7, 1.0, 0.1, F.guld), g]);
+  return ihop([steg(0, 1.08, h * 0.28, 2), steg(h * 0.26, 0.98, h * 0.74, 4), list(h * 0.42, 1.0, 0.1, F.guld), list(h * 0.56, 1.0, 0.22, f), list(h * 0.7, 1.0, 0.1, F.guld), ...(g ? [g] : [])]);
 };
 export type { V3 };

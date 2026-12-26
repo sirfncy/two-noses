@@ -69,7 +69,8 @@ export class Popcornet implements Tillagg {
     // Kullen är låga trappsteg, och varje höjd har sin egen uppsättning.
     for (let n = 1; n <= GANGER; n++) { const H = (d.hylla.topp * n) / GANGER; for (let y = STEG; y < H + 0.01; y += STEG) this.lager.push({ k: bygg.rund(d.kulle.x, y, d.kulle.z, this.bredd(y - STEG, H), STEG, false), y, n }); }
     const { till, topp } = d.hylla, antal = Math.round(topp / STEG), djup = (till - d.trappa.till) / (antal - 1);
-    for (let i = 1; i < antal; i++) bygg.block({ x: 0, topp: topp - i * STEG, z: till - (i - 0.5) * djup, b: d.trappa.b, h: 0.4, d: djup, typ: 'hylla' });
+    // Trappan ner är hel ända till golvet, annars går det att springa in under den från sidan och bli stående där.
+    for (let i = 1; i < antal; i++) bygg.block({ x: 0, topp: topp - i * STEG, z: till - (i - 0.5) * djup, b: d.trappa.b, h: topp - i * STEG, d: djup, typ: 'hylla' });
     this.kroppar();
   }
   /** Så bred är kullen på höjden y när den är H hög. */

@@ -22,11 +22,11 @@ const P = Math.PI, T = INST.fjall.isstopp.tapp, V3 = THREE.Vector3;
 const klam = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 
 /** Där drevet blåser in: vid vilket block, var det börjar, hur brett det är och hur långt åt sidorna. */
-const DREVEN = [{ id: 'kroken', z: -121.2, b: 3, sida: 0 }, { id: 'stora', z: -146.4, b: 2.4, sida: 3.7 }];
+const DREVEN = [{ id: 'kroken', z: -121.2, b: 3, sida: 0 }, { id: 'stora', z: -182.4, b: 2.4, sida: 3.7 }];
 /** Så stor del av tappen som är ovanför isen när den står. Resten har huggit sig ner. */
-const OVAN = 0.92;
+export const OVAN = 0.92;
 /** Tappen: tjock vid roten och med valkar, som en riktig istapp. Origo är i isen där den hugger fast. */
-function tappform(l: number): G {
+export function tappform(l: number): G {
   const n = 26, ljus = new THREE.Color(IS.ljus), mork = new THREE.Color(IS.mellan), p = Array.from({ length: n + 1 }, (_, i): [number, number] => { const u = i / n; return [Math.max(0.002, 0.44 * u ** 0.74 * (1 + 0.075 * Math.sin(u * 25 + 1))), (u - 1 + OVAN) * l]; });
   return farga(svarva([...p, [0.3, OVAN * l + 0.05], [0.001, OVAN * l + 0.07]], IS.ljus, 16), (x, y, z) => mork.clone().lerp(ljus, klam(0.25 + (y / l) * 0.6 + Math.sin(y * 23 + 1) * 0.16 - x * 0.5 + z * 0.3)));
 }

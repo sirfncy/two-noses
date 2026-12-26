@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, blanda, DT, HUND, klam, lugnet, mjuk, PI, vrid, type Del, type I, type P3, type Rum } from './grund';
+import { avst, blanda, DT, HUND, klam, lugnet, mjuk, PI, vrid, type Del, type I, type P3, type Rum, type Glid } from './grund';
 
 const T = INST.kontor.rorpost;
 /** Arkivlådorna är en hög mur tvärs över. Ovanpå den sitter fläkten som suger i rörposten. */
@@ -158,6 +158,7 @@ export class Rorposten implements Del {
       bygg.hand('kontor:ventilen', RATT.x - 1.6, MUR.h + 1.4, MUR.z);
     }
   }
+  glider(): Glid[] { return [[this, ['lucka', 'varv', 'loss', 'over']], [this.farden, ['0', '1']]]; }
   losta() { return this.klar ? ['bubblorna'] : []; }
   trampar(i: I) { return this.plats[i] === 'ratten'; }
 

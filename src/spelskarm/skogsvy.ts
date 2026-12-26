@@ -19,8 +19,9 @@ import { lysbaret } from './lysbarvy';
 import { lovhogarna } from './lovhogar';
 import { lovvallen } from './lovvall';
 import { igelkotten } from './skogshyss';
-import { nyFilm, skogsfilmen, skogskameran } from './skogskamera';
+import { langtBort, nyFilm, skogsfilmen, skogskameran } from './skogskamera';
 import { nattljud, skogshandelse } from './skogsljud';
+import { skogssikten } from './skogssikt';
 import { skogsmorkret } from './skogsmorkret';
 import { skogsmarken, tillStigen, type Upptaget } from './skogsmark';
 import { hisstecknet, palsen, paraplyet, roksvampar, smasvampar, stigarna, tonsvampar } from './svampar';
@@ -84,10 +85,12 @@ let sistKameran: (kam: Bilden['kam'], dt: number) => void = () => {};
 let sistIBilden: (bild: Bilden, t: number, dt: number) => void = () => {};
 export const skogsvyn: Kapitelvy = {
   egenLuft: true,
+  titthal: true,
   // Gräsgrönt lyser i natten. Här är det mossa som yr.
   moln: { duns: ['#7db8ad', 8, 3] },
   bygg(vy, b, pensel) {
     nyFilm();
+    vy.uppdatera.unshift(() => langtBort(vy));
     const ljus = new Sken(vy), upptaget = upptagna(b), morkret = skogsmorkret(vy, ljus);
     smasvampar(vy, ljus, smaPlatser(b, upptaget));
     skogsmarken(vy, b, pensel, upptaget);
@@ -111,6 +114,7 @@ export const skogsvyn: Kapitelvy = {
     const kronor = ravinen(vy, ljus, ugglan.nu);
     sistKameran = (kam, dt) => (kronor(kam), hackar(kam, dt), lovverket(kam));
     himlen(vy);
+    skogssikten(vy);
     const natten = nattljud(vy, ugglan);
     paHundarna = [loven, palsen(vy, ljus), (_bild, t) => natten(t)];
     sistIBilden = morkret;

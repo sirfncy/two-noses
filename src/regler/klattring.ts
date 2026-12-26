@@ -158,7 +158,8 @@ export class StamLage {
         if (this.pa === this.sist && this.s.upp) this.fas = 'haver';
       }
     }
-    if (s.hopp > 0 && this.fas === 'sitter') this.slapp(this.s.fot);
+    // Den som håller i sig hoppar inte av misstag. Vill den ner släpper den knappen först.
+    if (s.hopp > 0 && !this.vill && this.fas === 'sitter') this.slapp(this.s.fot);
   }
   /** Magen mot barken och nosen uppåt. Benen sköter bilden, i `klatter.ts`. hur är 1 när den håller om stammen och 0 när den står på alla fyra. */
   private lagg(h: HundLage, q: Hall, hur: number) {

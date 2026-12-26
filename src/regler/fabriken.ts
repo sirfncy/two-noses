@@ -24,8 +24,8 @@ import type { HundLage, Varld } from './varld';
  */
 export type P3 = [x: number, y: number, z: number];
 /** Spaken är igång så länge någon håller i den. Tratten är igång en stund efter ett skall. `till` är det den driver. */
-export interface Reglage { id: string; typ: 'spak' | 'tratt'; x: number; y: number; z: number; till: string; tid?: number }
-export interface ReglageLage { r: Reglage; pa: boolean; kvar: number }
+export interface Reglage { id: string; typ: 'spak' | 'tratt'; x: number; y: number; z: number; till: string; tid?: number; vilar?: number }
+export interface ReglageLage { r: Reglage; pa: boolean; kvar: number; /** Hur många skall som har kommit medan tratten redan går, och hur länge den vilar efteråt. */ extra: number; vilar: number }
 /** Det som kan fastna på en hund. */
 export type Kladd = 'deg' | 'choklad' | 'gradde' | 'tuggummi' | 'socker';
 
@@ -140,7 +140,7 @@ export class Fabriken implements Tillagg {
     const s = v.bana.skalar[v.skal] ?? { x: 0, y: 0, z: 0 };
     this.trygg = [[s.x - 1.6, s.y, s.z], [s.x + 1.6, s.y, s.z]];
     this.vaggar = v.bana.block.filter((b) => b.topp > 1);
-    this.reglage = data.reglage.map((r) => ({ r, pa: false, kvar: 0 }));
+    this.reglage = data.reglage.map((r) => ({ r, pa: false, kvar: 0, extra: 0, vilar: 0 }));
     for (const { r } of this.reglage) bygg.rund(r.x, r.y + 1, r.z, 0.34, 1, true);
     for (const q of data.prylar) bygg.rund(q.x, q.y + q.h, q.z, q.sort === 'lykta' ? 0.32 : q.r, q.h, true);
     // Drivorna är låga trappsteg, så att hundarna springer upp på dem utan att hoppa.
@@ -240,7 +240,9 @@ export class Fabriken implements Tillagg {
       const pa = q.r.typ === 'spak' ? klibb.fast === q.r.id : q.kvar > 0;
       if (pa !== q.pa) this.bygg.hand(q.r.typ === 'spak' ? 'fabrik:spak' : 'fabrik:tyst', q.r.x, q.r.y + 1, q.r.z, undefined, +pa);
       q.pa = pa;
-      q.kvar = Math.max(0, q.kvar - DT);
+      q.vilar = Math.max(0, q.vilar - DT);
+      // Den som skäller hela tiden låter den aldrig stanna. Då måste den vila en stund, så att vännen får åka på det andra bandet också.
+      if (q.kvar > 0 && (q.kvar -= DT) <= 0) (q.kvar = 0), q.r.vilar && q.extra > 1 && (q.vilar = q.r.vilar);
     }
     for (const d of this.delar) d.steg?.(styr);
     v.hundar.forEach((h, i) => {
@@ -273,7 +275,9 @@ export class Fabriken implements Tillagg {
   formaga(h: HundLage, i: 0 | 1, vad: 'skall' | 'klibb') {
     if (vad === 'skall') for (const q of this.reglage) {
       if (q.r.typ !== 'tratt' || Math.hypot(q.r.x - h.x, q.r.z - h.z) > INST.forma.radie || Math.abs(q.r.y - h.y) > 4) continue;
-      q.kvar = q.r.tid ?? F.band.tid;
+      if (q.vilar > 0) continue;
+      q.extra = q.kvar > 0 ? q.extra + 1 : 0;
+      if (!q.r.vilar || q.extra < 2) q.kvar = q.r.tid ?? F.band.tid;
       this.bygg.hand('fabrik:tratt', q.r.x, q.r.y + 1, q.r.z, i);
       this.bygg.framsteg();
     }

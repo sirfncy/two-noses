@@ -87,6 +87,14 @@ test('den som står där kullen växer lyfts av den, och trappan går att gå å
   kor(v, 5, () => [STILLA, mot(v, K, 0, -52)]);
   expect(v.hundar[K].y).toBeLessThan(0.1);
 });
+test('ingen kommer in under trappan från sidan', async () => {
+  const v = await skapa(vidSkal(0, ['band1', 'popcornet'])), kant = D.trappa.b / 2;
+  for (const sida of [-1, 1]) for (const z of [-45.6, -46.4, -47.2]) {
+    stall(v, K, sida * (kant + 1.6), z), stall(v, E, sida * (kant + 1.2), z - 1.6);
+    kor(v, 1.2, () => [mot(v, E, 0, z - 0.4), mot(v, K, 0, z)]);
+    for (const h of v.hundar) expect(Math.abs(h.x) > kant || h.y > 0.2, `${sida} ${z}`).toBe(true);
+  }
+});
 test('en gammal sparning efter kitteln är förbi den', async () => {
   const v = await skapa(vidSkal(1, lostaFore(bana, 1).filter((id) => id !== 'popcornet')));
   expect(fabrik(v).popcornet.klar).toBe(true);

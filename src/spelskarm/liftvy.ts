@@ -38,9 +38,9 @@ const vandhjul = (): G => ihop([
   pa(ring(M.hjul - 0.08, 0.1, ROD), 0, 0, 0, [P / 2, 0, 0]), pa(ring(M.hjul * 0.72, 0.045, GRADDE), 0, 0, 0, [P / 2, 0, 0]), pa(farga(new THREE.CylinderGeometry(0.17, 0.2, 0.34, 14), JARN), 0, 0, 0),
   ...Array.from({ length: 6 }, (_, k) => pa(lada(M.hjul * 2 - 0.3, 0.07, 0.1, k % 2 ? GRADDE : ROD), 0, 0, 0, [0, (k / 6) * P, 0])).slice(0, 3),
 ].map(kall));
-/** En mast med snö på: foten, armen in över spåret och de små hjulen som linan ligger på. `sida` är vilken sida den står på. */
-function mast(sida: number, h: number): G[] {
-  const x = sida * M.stolpe, in_ = sida > 0 ? -0.35 : M.retur + 0.35, rand = (_x: number, y: number) => (y > 0.9 && y < 1.5 ? GRADDE : y > 0.35 && y < 2.05 ? ROD : bland(JARN, LJUSJARN, 0.35));
+/** En mast med snö på: foten, armen in över spåret och de små hjulen som linan ligger på. `sida` är vilken sida den står på. De längs vägen står längre ut än skyltarna, så att de inte skymmer dem. */
+function mast(sida: number, fast: boolean): G[] {
+  const h = fast ? M.station : M.lina, x = sida * (M.stolpe + (fast ? 0 : 0.8)), in_ = sida > 0 ? -0.2 : M.retur + 0.35, rand = (_x: number, y: number) => (y > 0.9 && y < 1.5 ? GRADDE : y > 0.35 && y < 2.05 ? ROD : bland(JARN, LJUSJARN, 0.35));
   return [
     pa(farga(new THREE.CylinderGeometry(0.15, 0.2, h + 0.35, 14, 14).translate(0, h / 2 + 0.02, 0), rand), x, 0, 0), stock([x, h + 0.1, 0], [in_, h + 0.1, 0], 0.1, LJUSJARN), stock([x, h - 0.95, 0], [mot(x, in_, 0.45), h + 0.06, 0], 0.06, JARN),
     ...[0, M.retur].flatMap((lx) => [-0.24, 0.24].map((z) => pa(farga(new THREE.CylinderGeometry(0.15, 0.15, 0.09, 14), (px, _y, pz) => (Math.hypot(px, pz) > 0.1 ? JARN : GRADDE)), lx, h - 0.14, z, [0, 0, P / 2]))),
@@ -64,7 +64,7 @@ function hus(): G[] {
 }
 
 /** En rund skylt i hundens färg med en pil som säger vad den ska göra: upp är hoppa, ner är ducka och åt sidan är att svänga över till vännen. */
-function skylt(farg: string, vinkel: number, fot = 1.7): G[] {
+export function skylt(farg: string, vinkel: number, fot = 1.7): G[] {
   const d = new THREE.Shape([[-0.15, -0.3], [0.15, -0.3], [0.15, 0.02], [0.33, 0.02], [0, 0.36], [-0.33, 0.02], [-0.15, 0.02]].map(([x, y]) => new THREE.Vector2(x, y))), y = fot + 0.3;
   return [
     pa(piller(0.06, fot + 0.1, (_x, h) => bland(MORK, TRA, 0.6 + h * 0.2)), 0, fot / 2, 0), pa(farga(new THREE.CylinderGeometry(0.56, 0.56, 0.08, 26), GRADDE), 0, y, 0, [P / 2, 0, 0]), pa(ring(0.54, 0.06, farg), 0, y, 0.03),
@@ -117,7 +117,7 @@ export class Liftvy {
     this.ringar = (['skall', 'klibb'] as const).map((vem) => { const [x, z] = this.q.plats(vy.v.med(vem) as 0 | 1); return paSno(vy.ring(0.72, vem, 'klick', x, this.q.hojd(z) + 0.05, z)); });
     // ---------- Masterna, linan och husen ----------
     const punkter = stolparna(d);
-    punkter.forEach(({ z, sida, fast }) => pensel.lagg(z, ...mast(sida, fast ? M.station : M.lina).map((g) => pa(g, d.x, this.q.hojd(z), z))));
+    punkter.forEach(({ z, sida, fast }) => pensel.lagg(z, ...mast(sida, fast).map((g) => pa(g, d.x, this.q.hojd(z), z))));
     for (const lx of [0, M.retur]) for (let i = 1; i < punkter.length; i++) {
       const [a, b] = [punkter[i - 1].z, punkter[i].z], n = 7, p = Array.from({ length: n + 1 }, (_, k): P3 => { const z = mot(a, b, k / n); return [d.x + lx, linan(d, z), z]; });
       pensel.lagg((a + b) / 2, kall(ror(p, 0.03, '#4a5376', 14, 6)));

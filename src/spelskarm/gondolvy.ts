@@ -153,16 +153,21 @@ export class Gondolvy {
   constructor(private vy: Varldsvy, kall: Kallpensel, private klumpar: Klumpar, private hundarna: Fjallhundar) {
     const q = (this.q = (vy.v.egna as Fjallet).gondolen), { d } = q, [a, b] = d.master, golv = d.fran[1];
     this.pose = q.pose;
-    // ---------- Det som står still: två gamla stolpar av stockar ----------
-    const vid = [a[0] - 2.25, a[2]], borta = [b[0] + 2.3, b[2] - 0.4], mark = d.kana[2][1];
+    // ---------- Det som står still: en gammal stolpe av stockar, och på andra sidan två med en vajer emellan ----------
+    const vid = [a[0] - 2.25, a[2]], mark = d.kana[2][1], topp = b[1] + 1.1;
     kall.lagg(a[2],
       stock([vid[0], golv - 0.3, vid[1]], [vid[0] + 0.1, a[1] + 0.75, vid[1]], 0.15), stock([vid[0] - 0.35, a[1] + 0.28, vid[1]], [a[0] + 0.3, a[1] + 0.3, a[2]], 0.11), stock([vid[0] + 0.06, a[1] - 0.95, vid[1]], [vid[0] + 1.2, a[1] + 0.24, a[2]], 0.075), stock([vid[0] + 0.1, a[1] + 0.68, vid[1]], [a[0] + 0.05, a[1] + 0.42, a[2]], 0.035, JARN),
       pa(boll(0.17, JARN, 12), a[0], a[1] + 0.13, a[2], [0, 0, 0], [0.7, 1, 1.5]), ror([[vid[0] + 0.08, a[1] + 0.5, vid[1]], [vid[0] - 1, golv + 1.7, vid[1] + 1.1], [vid[0] - 1.7, golv + 0.1, vid[1] + 1.9]], 0.035, '#8b93b8', 10, 6),
       pa(driva(0.24, 0.2, 0.24, 5), vid[0] + 0.1, a[1] + 0.86, vid[1]), pa(driva(0.5, 0.16, 0.2, 6), a[0] - 0.8, a[1] + 0.38, a[2]), pa(driva(0.7, 0.36, 0.6, 7), vid[0], golv, vid[1]), pa(driva(0.4, 0.3, 0.36, 8), vid[0] - 1.7, golv, vid[1] + 1.9));
-    kall.lagg(b[2],
-      stock([borta[0], mark - 0.8, borta[1]], [borta[0] - 0.1, b[1] + 0.8, borta[1]], 0.16), stock([borta[0] + 0.35, b[1] + 0.3, borta[1]], [b[0] - 0.3, b[1] + 0.3, b[2]], 0.12), stock([borta[0] - 0.06, b[1] - 1, borta[1]], [borta[0] - 1.25, b[1] + 0.24, (b[2] + borta[1]) / 2], 0.08),
-      pa(boll(0.19, JARN, 12), b[0], b[1] + 0.1, b[2], [0, 0, 0], [0.7, 1, 1.5]), ror([[borta[0] - 0.08, b[1] + 0.5, borta[1]], [borta[0] + 1.2, mark + 2.6, borta[1] - 1.4], [borta[0] + 2.1, mark - 0.9, borta[1] - 2.3]], 0.035, '#8b93b8', 10, 6),
-      pa(driva(0.26, 0.22, 0.26, 9), borta[0] - 0.1, b[1] + 0.92, borta[1]), pa(driva(0.55, 0.18, 0.22, 10), b[0] + 0.9, b[1] + 0.4, (b[2] + borta[1]) / 2), pa(driva(0.9, 0.4, 0.8, 11), borta[0], mark, borta[1] + 0.1));
+    // Vajern hänger ner mot hjulet, som sitter i ett järn under den.
+    for (const [x, z] of d.stolpar) {
+      const s = Math.sign(x), bag = [0, 0.25, 0.5, 0.75, 1].map((f): P3 => [x + (b[0] - x) * f, topp - 0.65 * (1 - (1 - f) ** 2), z + (b[2] - z) * f]);
+      kall.lagg(z,
+        stock([x, mark - 0.8, z], [x + s * 0.12, topp + 0.35, z], 0.17), ror(bag, 0.05, '#4a5376', 16, 6), pa(boll(0.13, JARN, 10), x - s * 0.12, topp, z),
+        ror([[x + s * 0.1, topp, z], [x + s * 1.1, mark + 3.4, z - 1.2], [x + s * 1.9, mark - 0.6, z - 2.1]], 0.035, '#8b93b8', 10, 6),
+        pa(driva(0.27, 0.22, 0.27, 9 + s), x + s * 0.12, topp + 0.45, z), pa(driva(0.9, 0.4, 0.8, 11 + s), x, mark, z + 0.1));
+    }
+    kall.lagg(b[2], pa(boll(0.19, JARN, 12), b[0], b[1] + 0.1, b[2], [0, 0, 0], [0.7, 1, 1.5]), stock([b[0], b[1] + 0.1, b[2]], [b[0], topp - 0.62, b[2]], 0.05, JARN), pa(driva(0.2, 0.1, 0.16, 10), b[0], topp - 0.58, b[2]));
     // Drivan där den kör in nosen.
     const [sx, sy, sz] = d.kana.at(-1)!;
     kall.lagg(sz, pa(farga(snonat([[[-0.2, 0.2, 0], [-1.5, 0.3, 0.2], 1, 1.25, 0.5], [[-0.9, 0.2, -1.2], [-0.9, 0.3, 1.4], 1, 0.85, 0.5], [[-1.7, 0.7, -0.3], [-1.7, 0.7, -0.3], 0.95, 0.95, 0.5]], [[-3.6, -0.15, -2.8], [1.3, 2.1, 2.7]], 0.2).toNonIndexed(), (x, y, z) => bland(SNO.mellan, '#ffffff', y * 0.7 + 0.12 + (brus(x, y, z) - 0.5) * 0.4)), sx, sy, sz));

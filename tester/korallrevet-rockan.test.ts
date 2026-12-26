@@ -105,4 +105,4 @@ test('ingen kommer tillbaka upp över kammen när rockan har simmat sin väg, f�
     for (let n = 0; n < 60 * 25; n++) { const s = { ...STILLA, z: 1, hopp: +(hopp && n % 22 === 0) }; v.steg([s, s]); langst = Math.max(langst, ...v.hundar.map((h) => h.z)); }
     expect({ hopp, x, over: langst > PLATS.kam }).toEqual({ hopp, x, over: false });
   }
-}, 60000);
+});

@@ -14,6 +14,7 @@ globalThis.addEventListener ??= (() => {}) as typeof addEventListener;
 const { Slutet } = await import('../src/spelskarm/kontor/slutet');
 const { film } = await import('../src/spelskarm/kontor/film');
 const { dorrbild } = await import('../src/spelskarm/kontor/dorrvy');
+const { pakronan } = await import('../src/spelskarm/kontor/kattvy');
 const { figur, Rorelse } = await import('../src/spelskarm/hund');
 const { HEM } = await import('../src/spelskarm/kontor/hemlamning');
 const { HEMFARD } = await import('../src/spelskarm/kontor/hemresan');
@@ -29,12 +30,14 @@ const V = THREE.Vector3, p = new V(), liten = HUNDAR.findIndex((k) => k.storlek 
 type Figur = ReturnType<typeof figur>;
 
 /** Kapitlet precis när den sista dörren släpper, och det av bilden som slutet använder. Hundarna har sina riktiga former. */
-async function scenen() {
+async function scenen(platser: [number, number][] = [[-3.5, 24], [4, 26]]) {
   const v = await Varld.skapa(HUNDAR, kontoret);
-  [[0.05, liten], [2.15, stor]].forEach(([x, i]) => Object.assign(v.hundar[i], { x, y: 6.6, z: DORREN + 1.8, vx: 0, vy: 0, vz: 0, vinkel: Math.PI, paMarken: true }));
+  [liten, stor].forEach((i, n) => Object.assign(v.hundar[i], { x: platser[n][0], y: 0, z: DORREN + platser[n][1], vx: 0, vy: 0, vz: 0, vinkel: 0.6, paMarken: true }));
   const vy = { film: false, v, rot: new THREE.Group(), uppdatera: [], bitar: [], puff: () => {} } as unknown as Varldsvy;
   dorrbild.nu = { blad: new THREE.Group(), handtag: new THREE.Group(), golvljus: { styrka: { value: 1 }, oppen: { value: 0 } }, springa: new THREE.Mesh() };
   const hundar = HUNDAR.map((k, i) => { const f = figur(k), ror = new Rorelse(f, k.ansikte.oron === 'hangande', i); return { f, m: new THREE.Object3D(), ror, hallning: {}, skaller: () => ror.skall() }; });
+  // Kronan landade på den storas huvud när katten blev av med den.
+  pakronan(hundar[stor].f);
   const scen = new THREE.Scene();
   scen.fog = new THREE.Fog('#fff', 21, 50);
   scen.background = new THREE.Color('#fff');
@@ -53,8 +56,8 @@ async function scenen() {
       f.g.rotation.set(0, h.vinkel, 0, 'YXZ');
       ror.steg({ fart: h.ombord ? 0 : Math.min(1, Math.hypot(h.vx, h.vz) / 6), vy: h.vy, luft: !h.paMarken, ...hallning }, dt);
     });
-    bild.kam.position.set(0.9, 14.9, DORREN + 19);
-    bild.kam.lookAt(1.1, 10, DORREN - 1);
+    bild.kam.position.set(0.2, 11.4, DORREN + 45);
+    bild.kam.lookAt(0.1, 6, DORREN + 27);
     bild.kam.updateMatrixWorld();
     r.flyg(bild.kam);
     for (const h of hundar) h.hallning = {};
@@ -138,7 +141,30 @@ test('i rummet går ingen in i någon annan, i kassen eller i golvet', async () 
     }
   }
   expect(v.over(lagom)).toEqual([]);
-}, 60000);
+});
+
+test('hundarna springer från sina platser, förbi katten och in genom dörren, utan hopp', async () => {
+  // Var de än står när dörren går upp: långt bort, nära dörren eller bakom katten.
+  for (const platser of [[[-3.5, 24], [4, 26]], [[-12, 40], [12, 38]], [[1, 3], [-2, 5]], [[11.5, 9], [10.5, 12]], [[-9, 30], [2, 2]]] as [number, number][][]) {
+    const { r, v, steg } = await scenen(platser), forra = v.hundar.map((h) => ({ ...h })), start = r.t;
+    expect(start, 'börjar').toBeGreaterThan(-4.5);
+    while (r.t < 4) {
+      steg();
+      for (const i of [liten, stor]) {
+        const h = v.hundar[i], f = forra[i];
+        expect(Math.hypot(h.x - f.x, h.z - f.z), `hund ${i} vid ${r.t.toFixed(2)}`).toBeLessThan(0.2);
+        expect(Math.abs(Math.atan2(Math.sin(h.vinkel - f.vinkel), Math.cos(h.vinkel - f.vinkel))), `hund ${i} vänder vid ${r.t.toFixed(2)}`).toBeLessThan(0.3);
+        // Genom öppningen, inte genom karmen.
+        if (Math.abs(h.z - DORREN) < 0.6) expect(Math.abs(h.x)).toBeLessThan(2.6);
+        // Den som inte redan stod bakom katten går inte igenom honom.
+        if (platser[0][0] < 10) expect(Math.hypot(h.x - 6.4, h.z - DORREN - 10.9)).toBeGreaterThan(3.2);
+        Object.assign(f, h);
+      }
+    }
+    // Då är båda inne, och de har stått still en liten stund.
+    for (const i of [liten, stor]) expect(v.hundar[i].z).toBeLessThan(DORREN - 7);
+  }
+});
 
 /** Hur långt en punkt är från en yta, i världens mått. Minus när den är innanför. */
 function fran(m: THREE.Mesh, punkt: THREE.Vector3) {
@@ -171,7 +197,7 @@ test('mattes passerkort byter hals, och remmen går aldrig in i något huvud', a
   }
   passerkort.nu = null;
   expect(v.over(() => 0)).toEqual([]);
-}, 60000);
+});
 
 test('paraplyet skymmer ingens ansikte, varken i kassen eller i luften', async () => {
   const { r, vy, bild, steg } = await scenen(), { husse, matte, barnet } = r.familjen, v = new Varst(), blick = new THREE.Raycaster();
@@ -191,7 +217,7 @@ test('paraplyet skymmer ingens ansikte, varken i kassen eller i luften', async (
     }
   }
   expect(v.over(() => 0)).toEqual([]);
-}, 60000);
+});
 
 test('i bilen och i hallen ligger och står hundarna intill varandra, men inte i varandra', async () => {
   const { r, steg } = await scenen(), v = new Varst();
@@ -212,7 +238,7 @@ test('i bilen och i hallen ligger och står hundarna intill varandra, men inte i
   mat(r.morgonen.o.hundar.map((h) => h.f), 1, true, 4);
   expect(r.slut).toBe(true);
   expect(v.over(() => 0.1)).toEqual([]);
-}, 60000);
+});
 
 test('delarna kommer i ordning, och kameran åker utan klipp i var och en', async () => {
   const { r, bild, steg } = await scenen(), varit: string[] = [], plats = new V(), blick = new V(), forra = new V(), forraBlick = new V();
@@ -245,7 +271,7 @@ test('delarna kommer i ordning, och kameran åker utan klipp i var och en', asyn
   expect(film.nu).toBe(r);
   r.stang();
   expect(film.nu).toBeNull();
-}, 60000);
+});
 
 test('ingen knapp hoppar över något i slutet, och lugna rörelser slipper springet och bilfärden', async () => {
   const { r, steg } = await scenen();
@@ -278,7 +304,7 @@ test('ingen knapp hoppar över något i slutet, och lugna rörelser slipper spri
   expect(lugnt.r.del).toBe('segern');
   for (let n = 0; lugnt.r.del === 'segern' && n < 60 * 20; n++) lugnt.steg();
   expect(lugnt.r.del).toBe('morgonen');
-}, 60000);
+});
 
 test('segerskärmen räknar allt godis, och trycken häller fortare', async () => {
   const alla = Object.fromEntries(KAPITEL.map((b) => [b.id, b.godis.length + b.ben.length * INST.guldben])), av = KAPITEL.length * INST.fullt;
@@ -321,7 +347,7 @@ test('segerskärmen räknar allt godis, och trycken häller fortare', async () =
   expect(s.alla).toBe(true);
   r.hoppa();
   expect([r.del, saker()]).toEqual(['hemat', utan.map((n) => n + 1)]);
-}, 60000);
+});
 
 test('familjen ritas med samma svarta linjer som allt annat, och deras skugga väger mycket mindre än det som syns', async () => {
   const { r } = await scenen(), [kropp, linje] = r.familjen.skinn.children as THREE.Mesh[], { attributes: a, drawRange } = kropp.geometry, k = a.kontur;

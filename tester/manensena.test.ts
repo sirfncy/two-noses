@@ -41,7 +41,7 @@ test('datorns Kåda tar tyngdstenen vid fyren så fort Echo är full av stoft, �
   for (; t < 40 && !q.fyrklar; t += DT) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
   expect(q.fyrklar).toBe(true);
   v.frigor();
-}, 60_000);
+});
 
 test('bron av skall: den som trycker när ringen kommer åker med, men den som bara håller inne missar ringen de första gångerna', async () => {
   const borja = async () => {
@@ -70,7 +70,7 @@ test('bron av skall: den som trycker när ringen kommer åker med, men den som b
   for (let n = 0; n < 1500 && bro.lage === 'tom'; n++) v.steg([{ ...STILLA, formaga: n % 100 === 90 ? 1 : 0 }, { ...STILLA, hallerFormaga: true }]);
   expect([bro.lage, bro.missar]).toEqual(['flyger', 6]);
   v.frigor();
-}, 120_000);
+});
 
 test('planetens hjärta fjädrar: den som står där ensam studsar av, och två som landar nästan samtidigt klarar det', async () => {
   const borja = async () => {
@@ -151,7 +151,7 @@ test('den tredje väckningen: ballongen sliter sig om Echo dröjer, men den som 
   // Han far upp en bit med den, men inte mer än ett litet hopp.
   expect(aldrig.hogst).toBeGreaterThan(0.2);
   expect(aldrig.hogst).toBeLessThan(2);
-}, 120_000);
+});
 
 test('svansen: den som hoppar först har inte missat något om vännen hinner med, men dröjer vännen räknas det en gång', async () => {
   // Echo hoppar först och Kåda så många sekunder senare.
@@ -173,7 +173,7 @@ test('svansen: den som hoppar först har inte missat något om vännen hinner me
   expect(await prova(0.25)).toEqual([true, 0]);
   expect(await prova(9)).toEqual([false, 1]);
   expect(await prova(0.5)).toEqual([false, 1]);
-}, 60_000);
+});
 
 test('datorns Echo vid muren på planeten vänder sig mot den och skäller, även när han står rätt men åt fel håll', async () => {
   for (const at of [-0.62, -0.5, -0.4]) {
@@ -190,4 +190,4 @@ test('datorns Echo vid muren på planeten vänder sig mot den och skäller, äve
     expect({ at, klar: p.pussel !== 1, snabbt: t < 6 }).toEqual({ at, klar: true, snabbt: true });
     v.frigor();
   }
-}, 120_000);
+});

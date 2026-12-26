@@ -301,6 +301,8 @@ export class Skogen implements Tillagg {
   private senast: [HattLage | null, HattLage | null] = [null, null];
   /** I en bubbla, eller på väg ner ur den. */
   private faller: [boolean, boolean] = [false, false];
+  /** Trycken på handlingsknappen: hur många tätt i rad, sekunder sedan den var nere, och är den nere nu? */
+  private readonly tryck = [0, 1].map(() => ({ antal: 0, uppe: 9, nere: false }));
   /** Så många gånger någon har ramlat i. Efter två gånger är svamparna vakna längre. */
   plums = 0;
   readonly lov: LovLage;
@@ -447,7 +449,9 @@ export class Skogen implements Tillagg {
       return bett && { typ: 'egen', id: 'knuten', bett };
     }
     if (this.lab.vidGrepp(h) || this.trad.hanger) return null;
-    if (this.ljuset.vid(h, i)) return { typ: 'egen', id: 'lykta' };
+    const l = this.ljuset.vid(h, i);
+    // Den som trycker om och om igen tar inte ner lyktan som hon just har hängt upp.
+    if (l && !(l.lage === 'hanger' && l.tid < S.tryck.hanger && this.hamrar(i))) return { typ: 'egen', id: 'lykta' };
     if (this.narLianen(h)) return { typ: 'egen', id: this.d.lian.id };
     if (this.rot.ute(i)) return { typ: 'egen', id: 'gunga' };
     const stam = this.vidStam(h);
@@ -458,8 +462,8 @@ export class Skogen implements Tillagg {
     const { l, h: q, klar, tid } = this.lian;
     return !klar && tid < 0 && h.y > this.stigar[l.stig].hattar[l.hatt].h.topp * 0.7 && Math.hypot(h.x - q.x, h.z - q.z) < q.r + 0.2;
   }
-  private vidStam(h: HundLage) {
-    return this.stammar.find((q) => q.ledig && h.y < 0.6 && Math.hypot(q.s.fot[0] - h.x, q.s.fot[1] - h.z) < 1.5);
+  private vidStam(h: HundLage, hogst = 0.6, inom = 1.5) {
+    return this.stammar.find((q) => q.ledig && h.y < hogst && Math.hypot(q.s.fot[0] - h.x, q.s.fot[1] - h.z) < inom);
   }
   gor(h: HundLage, i: H, id: string) {
     if (id === this.d.vall.id) return this.vall.gor(h, i);
@@ -481,6 +485,7 @@ export class Skogen implements Tillagg {
   /** Hur länge den har stått på sin väns rygg och velat därifrån. */
   private readonly rygg = [0, 1].map(() => ({ x: 0, z: 0, tid: 0 }));
   spaken(h: HundLage, i: H, s: Styrning) {
+    if (!this.ljuset.vidKrok(h, i)) s = this.stadig(i, s);
     // Den som släpps ur bubblan landar först och går sedan. Med spaken framåt far den annars rakt ut i vattnet igen, om och om igen.
     if (this.faller[i]) return { ...s, x: 0, z: 0 };
     // Att smyga går långsamt, och ingen hoppar.
@@ -493,8 +498,24 @@ export class Skogen implements Tillagg {
   trampar(i: H) {
     return this.gangar.some((g) => g.pa[i]) || this.boj.kast?.i === i;
   }
+  /** Den som trycker om och om igen i stället för att hålla knappen inne håller också. Anropas en gång per steg och hund. */
+  private raknaTryck(i: H, s: Styrning) {
+    const q = this.tryck[i];
+    if (s.hallerFormaga && !q.nere) q.antal = q.uppe < S.tryck.glapp ? q.antal + 1 : 1;
+    q.nere = s.hallerFormaga;
+    q.uppe = q.nere ? 0 : q.uppe + DT;
+  }
+  private hamrar(i: H) {
+    const q = this.tryck[i];
+    return q.antal >= S.tryck.antal && q.uppe < S.tryck.glapp;
+  }
+  private stadig(i: H, s: Styrning): Styrning {
+    return !s.hallerFormaga && this.hamrar(i) ? { ...s, hallerFormaga: true } : s;
+  }
   styr(h: HundLage, i: H, s: Styrning): boolean {
     const u = this.uggla;
+    this.raknaTryck(i, s);
+    s = this.stadig(i, s);
     h.smyg = 0;
     if (u.lage === 'vaknar' || u.lage === 'flyger') return this.aker(h, i);
     if (u.lage === 'hoar' && u.blaser(h, i)) return true;
@@ -518,6 +539,9 @@ export class Skogen implements Tillagg {
       if (this.lian.tid >= 0 && !this.lian.klar) return this.hanger(h, i);
       const stam = this.stammar.find((q) => q.fas);
       if (stam) return this.klattrar(h, i, stam, s);
+      // Den som hoppar mot stammen med knappen nere tar tag i den i luften.
+      const iLuften = !h.paMarken && !h.ombord && s.hallerFormaga && this.vidStam(h, 2.2, 1.2);
+      if (iLuften) return iLuften.hoppaUpp(h, i, this.bygg), this.klattrar(h, i, iLuften, s);
     }
     const { hopphojd } = this.v.typer[i], gang = this.gangar.find((g) => g.pa[i] || g.kliver(h, i));
     if (gang?.steg(h, i, s, this.bygg, tyngden(hopphojd), hopphojd)) return true;
@@ -652,7 +676,7 @@ export class Skogen implements Tillagg {
     if (this.rullar > 0 || (this.lian.tid >= 0 && !this.lian.klar)) return s;
     const q = this.stammar.find((k) => k.fas), bok = this.bok, [mx, mz] = bok.klatt.s.inne!;
     // Har spelaren gått sin väg hoppar den ner ur boken och följer efter.
-    if (q) return { ...s, hallerFormaga: true, hopp: q === bok.klatt && q.fas === 'sitter' && bort(van, mx, mz) > 7 && q.tid > 0.5 ? 1 : 0 };
+    if (q) { const ner = q === bok.klatt && q.fas === 'sitter' && bort(van, mx, mz) > 7 && q.tid > 0.5; return { ...s, hallerFormaga: !ner, hopp: +ner }; }
     return this.uppe(h, i, s, van);
   }
 
