@@ -122,7 +122,8 @@ test('släpper den stora lyktan uppe på en av jätteträdets rötter hamnar den
   for (const [x, z] of [[-7, -490], [-5, -493.5], [7, -489.5], [2.5, -495.5]]) {
     stall(v, LITEN, -9, -468);
     stall(v, STOR, x, z, 2.4);
-    for (let n = 0; n < 40; n++) v.steg([STILLA, STILLA]);
+    // Precis så länge att den hinner landa. Sedan blir den mörkrädd och går därifrån.
+    for (let n = 0; n < 40 && !(n > 5 && v.hundar[STOR].paMarken); n++) v.steg([STILLA, STILLA]);
     expect(v.hundar[STOR].y).toBeGreaterThan(1);
     Object.assign(q, { lage: 'bars', krok: -1, tid: 1, tand: 1, vack: true });
     v.steg([STILLA, STILLA]);

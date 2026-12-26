@@ -273,7 +273,7 @@ export const INST = {
       /** Benen i luften: så långt ut åt sidan och så högt över golvet i korgen de hänger. */
       luftben: { ut: 3.45, upp: 1.95 },
       /** Varningen: s från att snarkningen tystnar tills hon ser, längst i början. nad är hur länge man får röra sig efteråt, ser hur länge man rör sig i ljuset innan hon märker det, och lugnare hur mycket allt förlängs för den som har blivit sedd två gånger. */
-      varnar: 1.05, lar: 1.35, nad: 0.2, ser: 0.12, lugnare: 1.4, vackt: 1.6,
+      varnar: 1.2, lar: 1.35, nad: 0.2, ser: 0.12, lugnare: 1.4, vackt: 1.6,
       /** Ljuskäglan: halva bredden närmast henne och hur mycket den växer per meter, och hur långt ut åt sidorna ett svep når. */
       kagla: [1.5, 0.075], svep: 5,
       /** Kvistarna: så långt går den stora mellan varje knak, och så mycket stör det henne. */
@@ -282,7 +282,7 @@ export const INST = {
       stot: 1.15, blaser: 1.5, hojd: 3.6, yr: 1.15,
     },
     /** Mörkret: så länge går den som lämnar ljuset innan den blir rädd, så mycket längre lyser skallet för varje gång efter de två första, så länge darrar den, i den farten går den tillbaka (som spaken) och så länge väntar den innan en bubbla hämtar den. irrat är hur länge den får irra ut och in i mörkret innan samma sak händer, och glomt hur fort det glöms i ljuset. skall är vågen av ljus: farten, hur långt den når och hur länge allt som kan glöda svarar. */
-    mork: { radd: 0.28, langre: 0.3, darrar: 0.5, hem: 0.62, hamtas: 4, irrat: 6, glomt: 0.25, skall: { fart: 16, r: 9, kvar: 3.6 } },
+    mork: { radd: 0.45, langre: 0.3, darrar: 0.5, hem: 0.62, hamtas: 4, irrat: 6, glomt: 0.25, skall: { fart: 16, r: 9, kvar: 3.6 } },
     /** Den stora lyktan: hur långt den lyser när den bärs eller hänger och när den står på marken, hur stor del av farten den som bär har kvar, så nära tas den och hängs den på en krok, och var den hänger bakom hunden. */
     lykta: { bars: 5.6, star: 4.8, tungt: 0.66, tag: 2.2, krok: 2.3, bak: 1, svans: 0.68, hojd: 0.46 },
     /** Labyrinten: s som en häck darrar innan den rör sig och tar på sig, farten den knuffar undan en hund med, s för en rotport att öppnas och stängas, så nära blomman måste skallet komma, s som den stora har på sig genom porten i sin gång och hur mycket längre efter två missar. snabb är hur länge en häck darrar när den stängs mitt framför nosen. Efter visar sekunder utan framsteg flyger eldflugorna före, och efter genvag öppnar sig en genväg. sjunker sekunder efter att trädet har vaknat är häckarna borta. */
@@ -313,7 +313,7 @@ export const INST = {
      * hur länge man får vara i det ljusa och hur långt in hon bara morrar. Lockbeten: sekunder för ett skall och för snön som dunsar, och hur nära hon går för att nosa. ga är hur långt åt sidan hon vandrar och hur fort, och varv ett varv av det.
      * nara är där man alltid upptäcks, skydd radien på gömställena och andas tiden innan hon märker båda. Jakten: tiden på bakbenen, farten och hur nära hon kommer. kast är den som blåses i väg: tid och höjd. lugn är för varje miss: hur mycket längre tid man får, och hur mycket av farten hon tappar.
      */
-    bjorn: { vit: 6, rullar: 1.3, snoar: 4, drar: 0.7, ljus: 11.2, vid: 2.15, smal: 0.62, marker: 0.6, varnar: 1.5, lockar: 2.9, dunsar: 4.2, nosar: 2.5, gar: 3.2, ga: [2, 1.7], varv: 6.4, nara: 2.3, skydd: 1.35, andas: 0.7, ryter: 0.95, reser: 1.35, fart: 10.6, hem: 6, tar: 2.8, kast: [0.95, 1.9], lugn: [0.25, 0.07] },
+    bjorn: { vit: 6, rullar: 1.3, snoar: 4, drar: 0.7, ljus: 11.2, vid: 2.15, smal: 0.62, marker: 0.42, varnar: 1.5, lockar: 2.9, dunsar: 4.2, nosar: 2.5, gar: 3.2, ga: [2, 1.7], varv: 6.4, nara: 2.3, skydd: 1.35, andas: 0.7, ryter: 0.95, reser: 1.35, fart: 10.6, hem: 6, tar: 2.8, kast: [0.95, 1.9], lugn: [0.25, 0.07] },
     /**
      * Gondolen: hur långt farten från språnget räcker och hur lång tid det tar, ett tag i draglinan (meter och sekunder) och vilan för den som bara håller inne knappen. Hur långt ett skall når längs vajern, hur nära isen hjulet stannar, hur länge rycket är och hur långt den slinter.
      * lut är hur mycket en vindby lutar den, karvar när hjulet nyper fast och glid hur fort den då glider bakåt. sidled är hundarnas fart åt sidan. Vindbyn: varning, hur länge de ska hålla den rak, som längst och efteråt. kana är farten i backen när den står rakt i svängen.
@@ -363,7 +363,7 @@ export const INST = {
      * arm är avståndet från vridpunkten till den som håller, r hyllornas radie, traff hur nära strålen måste landa, fyller sekunderna det tar att bygga en hylla och packar att göra den hård, star hur länge den står och smalter hur lång tid den tar på sig att försvinna.
      * Efter trogt sekunder utan framsteg blir det lite lättare.
      */
-    kanon: { nar: [3.5, 16.5], tag: 0.3, pyser: 0.46, vrider: 0.8, vid: 0.6, arm: [2.35, 1.85], pump: 0.85, r: 1.8, traff: 1.35, fyller: 1.9, packar: 1.7, star: 10, smalter: 4, trogt: 9 },
+    kanon: { nar: [3.5, 16.5], tag: 0.3, pyser: 0.46, vrider: 0.8, vid: 0.6, arm: [2.35, 1.85], pump: 0.85, r: 1.8, traff: 1.15, fyller: 1.9, packar: 1.7, star: 10, smalter: 4, trogt: 9 },
     /**
      * Den blanka isen för två. ruta är rutornas storlek i meter, fart hur fort hundarna glider (från och till) och drag hur fort farten växer, vila en liten paus när det tar stopp, och faller sekunderna innan en istapp står i isen.
      * sten är curlingstenen: farten och hur stor den är. ledtrad är sekunderna utan framsteg innan en pil växer fram i isen, först och när den har behövts många gånger. tanker är hur länge datorns hund tänker före varje drag, den lilla och den stora.
@@ -374,7 +374,7 @@ export const INST = {
      * Bygeln: hur mycket tyngre den stora är, hur snabbt det väger över, hur mycket det bromsar och reser sig självt, och vid vilken lutning den tippar. isar är hur nära varandra de får stå.
      * hopp är farten uppåt och tyngdkraften. over är så långt över på vännens sida man ska vara för att klara en stolpe. kanar är farten ner på magen. stot är knuffen bygeln får av en miss. latt är hur mycket lättare allt blir för varje miss, och sent hur många sekunder för sent man då får hoppa och ducka.
      */
-    lift: { fart: 7, drar: 2.2, sidled: 3, ut: [-0.6, 1.9], tung: 1.7, vager: 1.75, broms: 3.2, reser: 5, tippar: 0.46, isar: 0.86, hopp: [4.3, 14], over: -0.05, kanar: 9, stot: 1.9, latt: 0.14, sent: 0.08 },
+    lift: { fart: 7, drar: 2.2, sidled: 3, ut: [-0.6, 1.9], tung: 1.7, vager: 1.75, broms: 3.2, reser: 5, tippar: 0.38, isar: 0.86, hopp: [4.3, 14], over: -0.05, kanar: 9, stot: 1.9, latt: 0.14, sent: 0.08 },
     /** Isproppen i tunnelns mynning: hur snabbt repet spänns, hur spänt det ska vara för att den lilla ska få plats i glipan, hur nära den ska stå och hur fort den kryper in. */
     propp: { spann: 2.4, glipa: 0.6, nar: 1.3, kryper: 0.28 },
     /** Blåsten i skaret: farten bakåt för den lilla när den står still och när den springer emot, den storas fart framåt, hur brett det är lä bakom den, hur många meter den går innan den är insnöad, hur länge den står så innan den nyser loss sig själv, hur länge den lilla orkar emot innan den rullar iväg, hur länge det tar för blåsten att mojna, och hur länge den blåser på en ensam som är kvar. by är kastbyn: så mycket snö har den stora på sig när den kommer, hur länge den syns innan, hur sent man får trycka, hur länge ett enda tryck räcker, hur länge det blåser, farten bakåt för den som inte tar spjärn, och efter så många missar gör den det av sig själv. */

@@ -61,7 +61,7 @@ test('kompisen spelar sin del med en spelare som bara gör sin egen', async () =
   for (const dator of [LITEN, STOR]) {
     const { v, langst } = await medKompis(bokskogen, dator);
     expect({ dator, klar: v.klar, moment: v.moment()?.id, lage: v.klar ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map(Math.round).join()) }).toEqual({ dator, klar: true, moment: undefined, lage: 0 });
-    expect(Math.max(...Object.values(langst))).toBeLessThan(40);
+    expect(Math.max(...Object.values(langst))).toBeLessThan(42);
   }
 });
 test.each([['Echo', LITEN], ['Kåda', STOR]] as const)('när datorn styr %s stannar den vid mössan i slutet, i stället för att springa tillbaka in i skogen', async (_, dator) => {

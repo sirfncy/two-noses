@@ -106,7 +106,8 @@ export class Sockret implements Tillagg {
   }
   /** Står hunden på golvet bortom bandet, eller bortom bron? */
   overBandet = (h: HundLage) => h.z < this.bandet.b.till[0] - 0.2 && h.y > -0.3;
-  overBron = (h: HundLage) => h.z < this.d.bro.till - 0.2 && h.y > -0.3;
+  /** Uddarna på den bortre stranden når längre fram än bron, så bredvid den räcker det att stå på dem. */
+  overBron = (h: HundLage) => h.y > -0.3 && (h.z < this.d.bro.till - 0.2 || (h.z < this.d.bro.till + 1.2 && Math.abs(h.x - this.d.bro.x) > this.d.bro.b / 2 + 0.5));
   /** Det går lite lättare för varje miss. */
   private hjalp = (n: 0 | 1) => Math.min(INST.fabrik.mest, this.missar[n]);
 

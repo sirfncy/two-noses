@@ -394,9 +394,9 @@ export class Bjornungen {
     u.lage = 'rymmer';
     u.tid = 0;
     u.humor = 1;
-    // Den stannar på samma sida om kanten och valven, så att den alltid går att nå.
-    const spar = [z0, d.kant.z[0] + 0.9, d.kant.z[2], ...d.valv.map((z) => z + 1.3), ...d.valv.map((z) => z - 1.3)];
-    const bak = Math.min(...spar.filter((z) => z > h.z), z0), kvar = h.z > d.kant.z[0] ? Math.min(h.z + 3, z0) : klam(h.z + 3, h.z, Math.max(h.z, bak));
+    // Den stannar på samma sida om kanten och valven, så att den alltid går att nå. Är hunden uppe på kanten hamnar den aldrig nedanför.
+    const spar = [z0, d.kant.z[2], ...d.valv.map((z) => z + 1.3), ...d.valv.map((z) => z - 1.3)];
+    const bak = Math.min(...spar.filter((z) => z > h.z), Math.max(h.z, d.kant.z[0] - 0.7)), kvar = h.z > d.kant.z[0] ? Math.min(h.z + 3, z0) : klam(h.z + 3, h.z, Math.max(h.z, bak));
     this.mot = [klam(h.x + (h.x > 0 ? -1.6 : 1.6), -1.4, 1.4), kvar];
     Object.assign(u, { y: this.marken(u.z) });
     this.bygg.hand('fjall:smiter', u.x, u.y + 0.3, u.z, this.stor);

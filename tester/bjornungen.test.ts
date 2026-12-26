@@ -246,3 +246,17 @@ test('smällen skrämmer ungen så att flaket går trögt, tills någon skäller
   expect(forst).toBeLessThan(60 * INST.fjall.unge.lugnar + 5);
   expect(await tid(5)).toBeLessThan(forst);
 });
+
+test('smiter ungen när den stora är uppe på kanten hamnar den aldrig nedanför, och datorn får med sig den igen', async () => {
+  for (const z of [-327, -328, -329.3, -331]) {
+    const v = await borja(), q = f(v).ungen, k = new Kompis(true);
+    for (let n = 0; n < 120 / INST.steg && q.unge.lage !== 'mun'; n++) v.steg([new Kompis(true).las(v, 0), k.las(v, 1)]);
+    stall(v, S, 0, z, d.y + d.kant.h * Math.min(1, (z - d.kant.z[2]) / (d.kant.z[1] - d.kant.z[2])) + 0.1);
+    v.steg([STILLA, STILLA]);
+    q.unge.humor = 0.0001;
+    for (let n = 0; n < 60 && q.unge.lage !== 'marken'; n++) v.steg([STILLA, STILLA]);
+    expect(q.unge.z, `från ${z}`).toBeLessThan(d.kant.z[0]);
+    for (let n = 0; n < 8 / INST.steg && q.unge.lage !== 'mun'; n++) v.steg([STILLA, k.las(v, 1)]);
+    expect(q.unge.lage, `från ${z}`).toBe('mun');
+  }
+});

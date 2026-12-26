@@ -283,3 +283,17 @@ test('en ensam hund kommer varken över bandet eller bron', async () => {
     expect({ bara, band: fabrik(r.v).sockret.bandet.klar, klar: fabrik(r.v).sockret.klar, z: r.v.hundar[bara].z > -276 }).toEqual({ bara, band: false, klar: false, z: true });
   }
 });
+
+test('den som står längst ut på den bortre stranden, bredvid bron, är över, och då ligger bron kvar', async () => {
+  for (const sida of [-1, 1]) for (const i of [E, K] as const) {
+    const { v, s, bro } = await vidBron(), h = v.hundar[i];
+    stall(v, i, sida * 5, bro.till + 0.2);
+    stall(v, i ? E : K, 0, bro.till - 2);
+    kor(v, 0.5);
+    expect({ y: Math.round(h.y * 10), over: s.overBron(h), klar: s.klar }, `hund ${i}, sida ${sida}`).toEqual({ y: 0, over: true, klar: true });
+  }
+  // Den som står mitt på bron är inte över förrän den har kommit i land.
+  const { v, s, bro } = await vidBron();
+  stall(v, E, 0, bro.till + 0.5);
+  expect(s.overBron(v.hundar[E])).toBe(false);
+});
