@@ -19,7 +19,7 @@ import { lysbaret } from './lysbarvy';
 import { lovhogarna } from './lovhogar';
 import { lovvallen } from './lovvall';
 import { igelkotten } from './skogshyss';
-import { nyFilm, skogsfilmen, skogskameran } from './skogskamera';
+import { langtBort, nyFilm, skogsfilmen, skogskameran } from './skogskamera';
 import { nattljud, skogshandelse } from './skogsljud';
 import { skogsmorkret } from './skogsmorkret';
 import { skogsmarken, tillStigen, type Upptaget } from './skogsmark';
@@ -88,6 +88,7 @@ export const skogsvyn: Kapitelvy = {
   moln: { duns: ['#7db8ad', 8, 3] },
   bygg(vy, b, pensel) {
     nyFilm();
+    vy.uppdatera.unshift(() => langtBort(vy));
     const ljus = new Sken(vy), upptaget = upptagna(b), morkret = skogsmorkret(vy, ljus);
     smasvampar(vy, ljus, smaPlatser(b, upptaget));
     skogsmarken(vy, b, pensel, upptaget);
