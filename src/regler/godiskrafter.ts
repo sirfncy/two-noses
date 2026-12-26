@@ -2,7 +2,7 @@ import { INST } from '../installningar';
 import type { Mal } from './bana';
 import type { Rum } from './fabriken';
 import type { Styrning } from './styrning';
-import type { Kroppen, Tillagg } from './tillagg';
+import { medKlocka, type Glid, type Kroppen, type Tillagg } from './tillagg';
 import type { HundLage } from './varld';
 
 /**
@@ -213,6 +213,9 @@ export class Godiskrafter implements Tillagg {
     return true;
   }
 
+  glider(): Glid[] {
+    return [[this.grind, ['0', '1', '2']], [this.byte, ['vag', 'lucka']], [this.pump, ['luft', 'tryck']], ...medKlocka(this.pump.ned, ['0', '1']), ...medKlocka(this.kast, ['slag'], ['ner'])];
+  }
   losta() {
     return STALLEN.filter((_, n) => this.klar[n]);
   }

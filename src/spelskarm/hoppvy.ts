@@ -8,7 +8,7 @@ import { nat, smalt, type Falt } from './mjuk';
 import { Uppstig } from './pilar';
 import { Ring, tassmarke, VEMFARG } from './ringar';
 import { Handlingsknapp } from './symbol';
-import { Jamn, klam, MAN, malad, manton, mellan, mjuk, mot, stenband, tick, VITT, type Man, type P3 } from './rymdform';
+import { Jamn, Marke, klam, MAN, malad, manton, mellan, mjuk, mot, stenband, tick, VITT, type Man, type P3 } from './rymdform';
 
 /**
  * Hoppbanan i bild: stenarna som vaknar nere i mörkret, rälsen med sina lyktor, vagnen som Kåda åker i och kabeln som sicksackar mellan dem.
@@ -213,7 +213,8 @@ export function hoppbanan(m: Man) {
     return { p: [p.x, p.y - 0.33, p.z], r: bredd(s.s.r, -0.33) + 0.02, ut: s.s.r + 0.5, over: [korg.position.x + (x / l) * (I.vagn.r + 0.14), korg.position.y + I.vagn.topp + 0.16, korg.position.z + (z / l) * (I.vagn.r + 0.14)], vand, mjukt: true };
   }));
   const lagen = stenar.map((s) => new Jamn(r, () => [s.x, s.y, s.z, s.vinkel, s.snurr])), rull = new Jamn(r, () => [vagn.x, vagn.z, vagn.dopp]);
-  let syns = 0, vagnZ = vagn.z, vrid = 0, fast = -1;
+  const marke = new Marke(0);
+  let vagnZ = vagn.z, vrid = 0, fast = -1;
   const stod: [number, number] = [-1, -1];
   m.efter.push(({ hundar }, t, dt) => {
     const [ha, hb] = vy.v.hundar, nara = min(ha.z, hb.z) < d.kant[0] + 40 && max(ha.z, hb.z) > bort - 30;
@@ -261,9 +262,9 @@ export function hoppbanan(m: Man) {
     // ---------- Vad de ska göra ----------
     const nasta = q.natt + 1, s = nasta < antal ? stenar[nasta] : null, framme = !q.klar && !vy.film && echo.z < d.kant[0] + 12;
     const trygg = framme && !!s && s.upp > 0.92 && q.pa[r.echo] !== nasta && (!q.behover(nasta) || q.haller === nasta);
-    syns = mot(syns, trygg ? 1 : 0, dt, 9);
+    const syns = marke.steg(trygg ? nasta : null, dt), har = delar[marke.pa].position;
     tass.visible = syns > 0.03;
-    if (s) tass.position.set(delar[nasta].position.x, delar[nasta].position.y + 0.09, delar[nasta].position.z);
+    tass.position.set(har.x, har.y + 0.09, har.z);
     tass.scale.setScalar(max(0.01, syns));
     ringar.forEach((ring, k) => {
       if (!ring) return;

@@ -1,6 +1,6 @@
 import { INST } from '../installningar';
 import type { Rymd } from './rymd';
-import { klam, vrid, type H } from './rymdtal';
+import { klam, latt, snallt, vrid, type H, type P3 } from './rymdtal';
 import type { Styrning } from './styrning';
 import type { Kroppen } from './tillagg';
 import type { HundLage } from './varld';
@@ -28,6 +28,8 @@ export class Ljusstenar {
   readonly tand: number[];
   klar: boolean;
   private kvar = 0;
+  /** Hur många gånger någon har ramlat i. När en ny sten tänds är hälften kvar. */
+  missar = 0;
   private kroppar: Kroppen[];
   private hopptid: [number, number] = [0, 0];
   constructor(private r: Rymd, readonly d: Ljusstendata) {
@@ -58,11 +60,13 @@ export class Ljusstenar {
         this.natt = n;
         this.tand[n] = 0;
         this.kvar = 0;
+        this.missar >>= 1;
         bygg.framsteg();
         bygg.hand('rymd:ton', this.d.stenar[n][0], 0.3, this.d.stenar[n][1], this.vems(n), n % 7);
-      } else if (n && star[this.vems(n - 1)] === n - 1) this.kvar = I.kvar;
+      } else if (n && star[this.vems(n - 1)] === n - 1) this.kvar = snallt(I.kvar, latt(this.missar));
       else this.kvar = Math.max(0, this.kvar - DT);
     }
+    if (this.missar && !this.klar) v.hundar.forEach((h, i) => this.hjalp(h, i as H));
     // Är en av dem över tänds resten, så att ingen blir kvar. Den som är kvar har ingen som kan tända åt sig.
     if (!this.klar && v.hundar.some((h) => h.paMarken && h.z < this.d.z[1] - 0.3)) (this.klar = true), bygg.framsteg();
     this.upp.forEach((u, k) => {
@@ -72,6 +76,26 @@ export class Ljusstenar {
       if (framme && this.klar && this.tand[k] < 0) this.tand[k] = 0;
       this.kroppar[k].form.setEnabled(this.upp[k] > 0.85);
     });
+  }
+  /** Den som nästan når fram till en sten får hjälp det sista, mer för varje miss. */
+  private hjalp(h: HundLage, i: H) {
+    if (h.paMarken || h.ombord || h.bubbla > 0 || h.vy > 0 || h.y > 1.5 || h.y < -0.2 || this.r.virvel[i]) return;
+    const nar = I.hjalp * this.missar, q = this.d.stenar.find(([x, z], k) => { const d = Math.hypot(h.x - x, h.z - z); return this.upp[k] > 0.85 && this.vems(k) === i && k > this.natt - 2 && d < this.d.r + nar && d > this.d.r * 0.7; });
+    if (!q) return;
+    const dx = q[0] - h.x, dz = q[1] - h.z, d = Math.hypot(dx, dz) || 1, sug = 2 + nar * 2;
+    this.r.bygg.skjuts(i, (dx / d) * sug, (dz / d) * sug);
+  }
+  /** Dit virveln bär den som har ramlat i: till sin senaste sten som lyser, och efter många missar till nästa. Utan svar till stranden. */
+  hem(h: HundLage, i: H): (() => P3) | undefined {
+    const { stenar, z: [nara, bort] } = this.d, nasta = this.natt + 1, slut = nasta >= stenar.length, { x } = h;
+    if (!this.vaken || this.klar || h.z > nara || h.z < bort) return;
+    this.missar++;
+    const egna = stenar.map((_, k) => k).filter((k) => this.vems(k) === i && k <= this.natt).pop(), vidare = this.missar >= I.vidare;
+    if (vidare && slut) return () => [x, 0, bort - 1.4];
+    const k = vidare && this.vems(nasta) === i && this.upp[nasta] > 0.9 ? nasta : egna;
+    if (k === undefined) return;
+    if (k === nasta) this.kvar = I.kvar[1];
+    return () => [stenar[k][0], 0, stenar[k][1]];
   }
   losta() {
     return this.klar ? [this.d.id] : [];

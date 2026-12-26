@@ -50,7 +50,7 @@ function blomrabatten(vy: Varldsvy, s: ReturnType<typeof iSkogen>, sankt: (x: nu
   vy.uppdatera.push(() => {
     if (s.trad.fas !== 'vaknar') return void (klunga.g.visible = false);
     alla.forEach((q, k) => { const f = klam(sankt(q.x, q.z) * 1.7 - 0.7); q.s = stor[k] * f * (1 + 0.35 * Math.sin(Math.min(1, f) * P)); });
-    klunga.rita((vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, {}, 62, 90);
+    klunga.rita((vy.hundpa[0].z + vy.hundpa[1].z) / 2, {}, 62, 90);
   });
 }
 /** Där gick vi: hundarnas egna spår genom labyrinten lyser en stund när man ser den uppifrån. */
@@ -92,7 +92,7 @@ export function rotoglor(vy: Varldsvy, grepp: { id: string; x: number; z: number
 }
 
 export function labyrinten(vy: Varldsvy, ljus: Sken) {
-  const s = iSkogen(vy.v), { lab } = s, { d } = lab, { gangar: g, skiva: S } = d, [sk, kl] = [vy.v.med('skall'), vy.v.med('klibb')], mitten = () => (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2, nara = () => { const z = mitten(); return z < d.fran + 50 && z > d.till - 30; };
+  const s = iSkogen(vy.v), { lab } = s, { d } = lab, { gangar: g, skiva: S } = d, [sk, kl] = [vy.v.med('skall'), vy.v.med('klibb')], mitten = () => (vy.hundpa[0].z + vy.hundpa[1].z) / 2, nara = () => { const z = mitten(); return z < d.fran + 50 && z > d.till - 30; };
   /** Sekunder sedan trädet vaknade. Häckarna sjunker i en våg bort från det, men först när kameran har hunnit upp så att man ser alltihop. */
   let vaknat = s.vaknat ? 99 : 0;
   vy.uppdatera.push((_, dt) => { vaknat = s.vaknat ? vaknat + dt : 0; });

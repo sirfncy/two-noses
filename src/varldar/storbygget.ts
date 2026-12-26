@@ -36,6 +36,11 @@ const VALL = { z: -172, djup: 6, hal: -4, grind: 4.5 };
 const vall = (fran: number, till: number): Block => ({ x: (fran + till) / 2, topp: 5, z: VALL.z, b: till - fran, h: 5.5, d: VALL.djup, typ: 'mur' });
 /** Lerfältet som bara pumpan kan rulla över. */
 const LERA = [-272, -370] as const;
+/** Häcken med gluggen som balen ligger i, och halva gluggen. */
+const HACKEN = -196, GLUGGEN = 1.7;
+const bortomHacken = (v: Varld, i: H) => !v.tung('balen').klar && v.hundar[i].z < HACKEN - 0.7;
+/** Balen knuffas av båda. Den som står på andra sidan häcken går tillbaka genom gluggen först. */
+const runtBalen = (v: Varld, i: H, sida: number): Mal => (bortomHacken(v, i) && v.hundar[i].z < v.tung('balen').z + 1 ? { x: Math.sign(v.hundar[i].x || sida) * 1.15, z: HACKEN + 1, nara: 0.3 } : knuffa(v, i, 'balen', sida));
 /** Där pumpan stannar vid skogskanten. */
 const SLUT = -376;
 /** Husses stövel står till vänster om vägen, så att pumpan kan rulla förbi. */
@@ -103,7 +108,11 @@ const moment: Moment[] = [
     skall: (v) => (v.portar[1].oppen ? { x: 11, z: -186, nara: 0.2 } : { x: 11, z: -181.6, nara: 0.5 }),
     klibb: () => ({ x: 6.5, z: -181.5, nara: 0.4 }),
   },
-  { id: 'balen', scen: 2, z: -195.6, klar: (v) => v.tung('balen').klar, skall: (v, i) => knuffa(v, i, 'balen', -0.7), klibb: (v, i) => knuffa(v, i, 'balen', 0.7) },
+  {
+    id: 'balen', scen: 2, z: HACKEN, klar: (v) => v.tung('balen').klar, skall: (v, i) => runtBalen(v, i, -0.7), klibb: (v, i) => runtBalen(v, i, 0.7),
+    // Den som har kommit förbi häcken medan balen fortfarande fyller gluggen kommer inte tillbaka, och ensam rubbar vännen den inte.
+    fel: (v, i) => bortomHacken(v, i) && Math.hypot(GLUGGEN, v.tung('balen').z - HACKEN + 0.5) < 1.45 + 2 * v.typer[i].kropp.radie,
+  },
   (() => {
     const klar = (v: Varld) => { const q = appeltradet(v); return q.klar && q.gris.upp >= 1 && Math.abs(q.gris.x) > 2.6; };
     return {
@@ -140,7 +149,7 @@ export const storbygget = tomBana({
     mark(11, -54), mark(-64, -108), mark(-116, -232), mark(-243.8, LERA[0]), mark(LERA[1], -406),
     vall(-14, VALL.hal - 0.7), vall(VALL.hal + 0.7, VALL.grind - 1.5), vall(VALL.grind + 1.5, 14),
     { x: VALL.hal, topp: 5, z: VALL.z, b: 1.4, h: 3.6, d: VALL.djup, typ: 'mur' }, { x: VALL.hal, topp: 1.4, z: VALL.z, b: 1.4, h: 1.9, d: VALL.djup, typ: 'hal' },
-    ...farstaket(FAREN), ...hack(-196, [-1.7, 1.7]), ...grisstaket(BREDD), ...hack(-268, [-5.2, 5.2]),
+    ...farstaket(FAREN), ...hack(HACKEN, [-GLUGGEN, GLUGGEN]), ...grisstaket(BREDD), ...hack(-268, [-5.2, 5.2]),
     // Röret från vattentanken. Det går att hoppa upp och balansera på det.
     { x: -12.86, topp: 1.12, z: -16.12, b: 2.7, h: 1.2, d: 0.6, typ: 'osynlig', vrid: -0.2 },
     // Två steg upp på varje plats, och aldrig samma saker två gånger.

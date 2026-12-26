@@ -232,15 +232,15 @@ export function manbilen(m: Man) {
     tecken(true);
 
     function tecken(framme: boolean) {
-      const vantar = framme && !vy.film && lage === 'vantar', K = h[r.kada], E = h[r.echo];
+      const vantar = framme && !vy.film && lage === 'vantar', K = h[r.kada], e = hundar[r.echo].f.g.position, k = hundar[r.kada].f.g.position;
       upp.forEach((w, n) => { const i = n ? r.kada : r.echo, vill = vantar && !b.pa[i] && !b.sprang[i] && h[i].z < d.pa[i][1] + 11; w.rita(t, dt, vill ? d.pa[i] : null, hypot(h[i].x - d.pa[i][0], h[i].z - d.pa[i][1]) < 1.6); });
       const fri = !b.virvel, kr = b.kanten, brant = kor && !iLuften && b.lutning(b.x, b.z - 0.6) < -0.05, ramp = kor && b.rampen > 0 && b.z < d.ramp.z + 5 && b.z > d.ramp.z - d.ramp.langd, vill = brant || ramp || (kor && !iLuften && !!kr && b.tillKanten(kr) < 0.95 && b.tillKanten(kr) > 0);
       hall.g.position.set(vikt * I.vikt, ply + 0.02, BIL.plattan[1]);
       hall.rita(t, dt, { visa: vill && fri, nara: true, haller: K.hallerFormaga });
       // Knappen över den som ska göra något just nu. Echos kommer när lamporna närmar sig mitten.
-      knappar[0].g.position.set(E.x, E.y + 1.75, E.z);
+      knappar[0].g.position.set(e.x, e.y + 1.75, e.z);
       knappar[0].rita(t, dt, kor && fri && b.ljus >= 3 && !b.bage, b.ljus === 4);
-      knappar[1].g.position.set(K.x, K.y + 2.25, K.z);
+      knappar[1].g.position.set(k.x, k.y + 2.25, k.z);
       knappar[1].rita(t, dt, fri && (ramp || (brant && b.z > d.dal.fram - 54)) && !K.hallerFormaga);
       // Pilen: åt det här hållet ska Kåda luta sig för att räta upp bilen.
       const S = Math.sign(lut) || 1;

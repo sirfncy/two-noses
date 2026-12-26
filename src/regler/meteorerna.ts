@@ -1,6 +1,6 @@
 import { INST } from '../installningar';
 import type { Skallring, Rymd } from './rymd';
-import { klam, mjuk, runtom, skutt, vrid, type H, type P2, type P3 } from './rymdtal';
+import { klam, latt, mjuk, runtom, skutt, vrid, type H, type P2, type P3 } from './rymdtal';
 import type { Styrning } from './styrning';
 import type { Kroppen } from './tillagg';
 import type { HundLage } from './varld';
@@ -69,7 +69,7 @@ export class Meteorerna {
   nere = 0;
   readonly ungar: Unge[];
   readonly kast: [Kast | null, Kast | null] = [null, null];
-  /** Missar i rad. Efter två går det lite långsammare. */
+  /** Missar i rad. För varje går det lite långsammare, och när något lyckas är hälften kvar. */
   missar = 0;
   /** Jättestenen: vad den gör, hur länge, hela tiden för det och varifrån och vart. */
   jatte: { del: Jattedel; t: number; tid: number; fran: P3; till: P3 } | null = null;
@@ -77,6 +77,8 @@ export class Meteorerna {
   spricka = 0;
   /** Sekunder sedan den träffade berget. */
   krasch = 99;
+  /** Slag i rad då taket har stått vid ungen utan att någon har grävt. Från det andra är varje slag en miss, för då hinner de inte. */
+  private forgaves = 0;
   private stenNr = 0;
   private sagt = -1;
   private readonly mitten: Kroppen;
@@ -124,8 +126,13 @@ export class Meteorerna {
   skyddad(h: HundLage) {
     return this.uppe && h.y < I.hojd && Math.hypot(h.x - this.kada.x, h.z - this.kada.z) < I.tak - 0.02;
   }
+  /** Allt går långsammare och blir större för varje miss. */
   private get snall() {
-    return this.missar > 1 ? I.snall : 1;
+    return 1 + (I.snall - 1) * latt(this.missar);
+  }
+  /** Vid den sjätte missen klarar vem som helst jättestenen: taket håller emot av sig självt, och skallet träffar rätt varifrån det än kommer. */
+  private get hjalp() {
+    return latt(this.missar) >= 1;
   }
 
   // ---------- Knappen ----------
@@ -147,7 +154,7 @@ export class Meteorerna {
     if (!id.startsWith('unge')) return false;
     const n = Number(id.slice(4)), q = this.ungar[n], { x, z } = this.d.ungar[n];
     if (q.t < I.unge.tag) return true;
-    (q.t = 0), q.tag++;
+    (q.t = 0), q.tag++, (this.forgaves = 0);
     h.antalGrav++;
     h.vinkel += vrid(h.vinkel, Math.atan2(x - h.x, z - h.z)) * 0.6;
     hand('rymd:gravfram', x, 0.4, z, i, q.tag);
@@ -241,7 +248,8 @@ export class Meteorerna {
     this.missar++;
     this.r.bygg.hand('rymd:kastas', h.x, h.y + 0.4, h.z, i);
     const n = i === this.r.echo ? this.bars : -1;
-    if (n < 0) return;
+    // Efter flera missar håller sig ungen kvar på ryggen.
+    if (n < 0 || latt(this.missar) > 0.6) return;
     Object.assign(this.ungar[n], { del: 'flyr', t: 0, fran: [h.x, h.y + 0.8, h.z] });
     this.r.bygg.hand('rymd:ungeflyr', h.x, h.y + 0.8, h.z, undefined, n);
   }
@@ -290,7 +298,7 @@ export class Meteorerna {
   }
   /** Något slår i taket. Den som håller emot fjädrar bara till, den andre trycks platt. */
   private paTaket(stor: boolean) {
-    const { bygg, kada } = this.r, h = this.kada, holl = this.haller;
+    const { bygg, kada } = this.r, h = this.kada, holl = this.haller || (stor && this.hjalp);
     Object.assign(this.traff, { sen: 0, holl, stor });
     bygg.hand(holl ? 'rymd:gong' : 'rymd:platt', h.x, I.hojd, h.z, kada, stor ? 3 + this.spricka : this.raddade);
     if (!holl) this.nere = stor ? I.nere * 0.75 : I.nere;
@@ -307,6 +315,9 @@ export class Meteorerna {
     if (T.kvar > 0) return;
     this.sla();
     T.nr++;
+    const nasta = this.lage === 'bar' && this.bars < 0 ? this.d.ungar[this.nasta()] : undefined;
+    this.forgaves = nasta && Math.hypot(this.kada.x - nasta.x, this.kada.z - nasta.z) < I.unge.vid ? this.forgaves + 1 : 0;
+    if (this.forgaves > 1) this.missar++;
     T.hel = T.kvar = (this.uppe ? I.takt[Math.min(this.raddade, I.takt.length - 1)] : I.takt[0]) * this.snall;
   }
 
@@ -323,7 +334,7 @@ export class Meteorerna {
       if (q.del === 'flyr' && q.t >= I.unge.flyr) Object.assign(q, { del: 'gomd', t: 0, tag: Math.max(0, this.d.ungar[n].tag - 1), fran: [x, 0, z] });
       else if (q.del === 'pa' && q.t > 0.25 && !this.kast[this.r.echo] && this.uppe && this.nere <= 0 && Math.hypot(this.echo.x - this.kada.x, this.echo.z - this.kada.z) < I.unge.lamnar) {
         Object.assign(q, { del: 'over', t: 0, fran: [this.echo.x, this.echo.y + 0.75, this.echo.z] });
-        this.missar = 0;
+        this.missar >>= 1;
         bygg.framsteg();
         bygg.hand('rymd:raddad', this.kada.x, 1.2, this.kada.z, undefined, this.raddade);
       } else if (q.del === 'over' && q.t >= I.unge.hopp) {
@@ -382,6 +393,7 @@ export class Meteorerna {
   /** Var på berget stenen slår i om den knuffas åt det hållet från p, och om det är sprickan. Null om den aldrig når dit. */
   traffen(dx: number, dz: number, [x, , z]: P3) {
     const b = this.d.berg, l = Math.hypot(dx, dz) || 1, fram = -dz / l, traff = x + (dx / l / Math.max(0.2, fram)) * (z - b.fram);
+    if (this.hjalp) return { x: b.x, ratt: true };
     return fram < 0.25 ? null : { x: traff, ratt: Math.abs(traff - b.x) <= I.jatte.bred * this.snall ** 2 };
   }
   /** Skallet knuffar iväg den åt samma håll som ringen flög. Bara den som står bakom får den att träffa sprickan. */
@@ -392,7 +404,7 @@ export class Meteorerna {
       this.jatte = { del: 'ner', t: 0, tid: J.ner, fran: [x, y, z], till: this.paLocket(this.slaget) };
       return this.r.bygg.hand('rymd:felhall', x, y, z);
     }
-    this.missar = 0;
+    this.missar >>= 1;
     this.jatte = { del: this.spricka >= this.d.slag.length - 1 ? 'in' : 'mot', t: 0, tid: J.mot, fran: [x, y, z], till: [b.x, b.y, b.fram + J.r * 0.55] };
     this.r.bygg.hand('rymd:ivag', x, y, z, this.r.echo, this.spricka);
   }
@@ -438,7 +450,7 @@ export class Meteorerna {
       bygg.hand('rymd:klyvs', x, q.till[1], z);
     } else {
       // Den är nere. Står taket under studsar den, annars dunsar den i marken och alla i närheten far iväg.
-      const under = this.uppe && Math.hypot(k.x - sx, k.z - sz) < J.fangar, holl = under && this.paTaket(true);
+      const under = this.uppe && Math.hypot(k.x - sx, k.z - sz) < J.fangar * this.snall, holl = under && this.paTaket(true);
       if (!under) {
         bygg.hand('rymd:jatteduns', sx, 0, sz);
         for (const [i, h] of v.hundar.entries()) {

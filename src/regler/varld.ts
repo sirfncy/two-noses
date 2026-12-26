@@ -97,6 +97,7 @@ export interface Sparat {
 
 const { rorelse: R, steg: DT, forma: F } = INST;
 /** Luft mellan hunden och marken som Rapier behöver för att räkna stabilt. */
+const HUVUD_R = 0.6; // snigelns huvud
 const GLIPA = 0.05;
 /** Så högt över vattnet ligger en sten eller båtens däck, räknat från marken. */
 const BATDACK = 0.25;
@@ -293,7 +294,7 @@ export class Varld {
       return { snigel: t.snigel ? new SnigelLage(k) : null, t, x, z, f: k ? 1 : 0, klar: k, knuffas: false, grodTid: null, over: k ? 1 : 0, vx: 0, vz: 0, rullat: 0, borta: false, fallet: null, sparr: k && t.fri ? this.rullmark.hacken(t.x, t.z) : [], fall: k ? FALL.length : 0, fart: 0, last: k && !!t.snigel, bat: { sida: 0, lut: 0, vill: [0, 0] } };
     });
     this.tungForm = this.tunga.map((q) => rund(q.x, this.skaltopp(q), q.z, q.t.r, q.t.h, true));
-    this.huvudForm = this.tunga.map((q) => (q.t.snigel ? rund(q.x + q.t.snigel.huvud[0], 2, q.z + q.t.snigel.huvud[1], 0.6, 2, !q.klar) : null));
+    this.huvudForm = this.tunga.map((q) => (q.t.snigel ? rund(q.x + q.t.snigel.huvud[0], 2, q.z + q.t.snigel.huvud[1], HUVUD_R, 2, !q.klar) : null));
     this.broForm = bana.tunga.map((t) => (t.bro ? block(t.bro) : null));
     this.tunga.forEach((q, i) => {
       this.broForm[i]?.form.setEnabled(q.klar);
@@ -407,6 +408,8 @@ export class Varld {
       ...(this.bana.kanna ? [[this.bana.kanna.x, this.bana.kanna.z, this.bana.kanna.r] as [number, number, number]] : []),
       ...(this.egna.runt?.() ?? []),
       ...this.tunga.flatMap((q) => (q.t.fri && !q.borta && !q.snigel?.sjunk ? [[q.x, q.z, q.t.r] as [number, number, number]] : [])),
+      // Snigelns huvud, när den tittar ut. Mellan det och skalet är det trångt.
+      ...this.tunga.flatMap(({ x, z, t: { snigel } }, n) => (snigel && this.huvudForm[n]!.form.isEnabled() ? [[x + snigel.huvud[0], z + snigel.huvud[1], HUVUD_R] as [number, number, number]] : [])),
     ];
   }
   /** Sover den, väntar den på en annan maskin? */
@@ -912,6 +915,11 @@ export class Varld {
     this.styrning.enableAutostep(h.paMarken ? 0.3 : 0.08, 0.2, true); // i luften når hunden inte högre än den hoppar
     this.styrning.computeColliderMovement(q.form, { x: gx, y, z: gz }, undefined, undefined, (c) => !(liten && this.baraStor.has(c.handle)) && (c.handle !== vanForm || krock));
     let m = this.styrning.computedMovement();
+    // Den som har kilat fast i ett hörn i luften glider ner, hur den än drar i spaken.
+    if (!h.paMarken && y < -0.02 && Math.hypot(m.x, m.y, m.z) < 0.002 && !this.styrning.computedGrounded()) {
+      this.styrning.computeColliderMovement(q.form, { x: 0, y, z: 0 }, undefined, undefined, (c) => !(liten && this.baraStor.has(c.handle)) && (c.handle !== vanForm || krock));
+      m = this.styrning.computedMovement();
+    }
     // Ett runt hörn får inte lyfta hunden högre än den hoppar.
     if (!h.paMarken && h.y + m.y > q.tak) (m = { x: 0, y: Math.min(y, 0), z: 0 }), q.slog++;
     if (h.paMarken && this.darrar(q.gnager, gx, gz, m)) m = { x: q.gnager.medel[0], y: m.y, z: q.gnager.medel[1] };
@@ -1005,7 +1013,7 @@ export class Varld {
     const fel = this.moment()?.fel, ar = this.hundar.map((h, i) => !!fel && !h.ombord && !h.bubbla && fel(this, i as 0 | 1));
     this.hundar.forEach((h, i) => {
       this.vilse[i] = (ar[i] && !ar[i ? 0 : 1]) || (!h.ombord && !h.bubbla && this.utanfor(h, i)) ? this.vilse[i] + DT * VAR : 0;
-      if (this.vilse[i] >= INST.bubbla.hamtar && this.hamtaTill(h, i)) this.vilse[i] = 0;
+      if (this.vilse[i] >= INST.bubbla.hamtar && this.hamtaTill(h, i, 0)) this.vilse[i] = 0;
     });
   }
   /** Är platsen inne i ett bo, där den stora inte kommer ut genom hålet, eller på något annat ställe som bara vännen tar sig ifrån? Då är det här utanför. */
@@ -1015,14 +1023,14 @@ export class Varld {
     const hal = this.typer[i].storlek === 'stor' && bon(this.bana).find((q) => iBoet(p, q));
     return hal ? [hal.x, 0, hal.z + 1.4] : null;
   }
-  /** En bubbla hämtar hunden till vännen, en bit bort. Är vännen inte på fast mark bärs den tillbaka till land i stället. */
-  private hamtaTill(h: HundLage, i: number): boolean {
+  /** En bubbla hämtar hunden till vännen, en bit bort. Är vännen inte på fast mark bärs den tillbaka till land i stället. Är de närmare än `narmast` går den själv, om den kan. */
+  private hamtaTill(h: HundLage, i: number, narmast = 3): boolean {
     const van = this.hundar[i ? 0 : 1], [x, y, z] = this.inre[i ? 0 : 1].trygg, [ex, , ez] = this.inre[i].trygg, instangd = this.utanfor(h, i), ute = instangd ?? this.utanfor(van, i);
     // Sitter vännen på en maskin väntar den där tills båda är med. Då bärs hunden till platsen där vännen klev på.
     const vantar = this.maskiner.some((q) => q.m.id === van.ombord);
     if (h.ombord || h.bubbla || (!instangd && ((van.ombord && !vantar) || van.bubbla))) return false;
     if (ute) {
-      if (!instangd && Math.hypot(ute[0] - h.x, ute[2] - h.z) < 3) return false;
+      if (!instangd && Math.hypot(ute[0] - h.x, ute[2] - h.z) < narmast) return false;
       this.inre[i].trygg = ute;
     } else if (!vantar && Math.hypot(x - van.x, z - van.z) > 3) {
       // Är det nära går den några steg in på land i stället. Ute på kanten är det vatten åt alla håll den vill.
@@ -1032,7 +1040,7 @@ export class Varld {
         return false;
       }
     } else {
-      if (Math.hypot(x - h.x, z - h.z) < 3) return false;
+      if (Math.hypot(x - h.x, z - h.z) < narmast) return false;
       // Bredvid vännen, inåt mitten av banan. Är det något där, eller ingen mark i samma höjd, blir det på samma ställe som vännen.
       const bredvid = x - (Math.sign(x) || 1) * 1.4, mark = this.stralNer(i, bredvid, z, y + 0.5);
       this.inre[i].trygg = [mark !== null && Math.abs(mark - y) < 0.3 && this.fastMark(bredvid, z) && this.fritt(i, bredvid, y, z) ? bredvid : x, y, z];

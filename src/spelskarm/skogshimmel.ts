@@ -92,6 +92,6 @@ export function himlen(vy: Varldsvy) {
     const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2;
     for (const o of vy.fjarran.children) o.visible = o === skal;
     h.visible = z < -330 && gryning.value > 0;
-    h.position.set(0, HAVSYTA, Math.min(z, HAVET) + 6);
+    h.position.set(0, HAVSYTA, Math.min(vy.fjarran.position.z, HAVET) + 6);
   });
 }

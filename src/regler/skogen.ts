@@ -30,7 +30,7 @@ const fart = (h: HundLage) => Math.hypot(h.vx, h.vz);
 /** En svamp som sover tills ljuset från klocksvampen når den. topp är ovansidan när den är vaken, och sover när den sover. */
 export interface Hatt { x: number; z: number; r: number; topp: number; sover: number; /** Den är mjuk och håller ingen när den sover. */ mjuk?: boolean; /** Svampen i samma stig som tråden kommer från. Utan det kommer den från klockan. */ efter?: number }
 /** Klocksvampen hör skallet. Från den rinner ljuset ut i trådar i mossan till hattarna. I bädden bredvid växer svamparna som fastnar i en klibbig päls. Utan klocka vaknar hattarna bara av ljuset i pälsen. */
-export interface Stig { id: string; klocka?: [x: number, z: number]; hattar: Hatt[]; badd?: [x: number, z: number, r: number]; /** Hattarna hör till lysbäret, och bara vännen till den som svävar väcker dem. */ bar?: boolean }
+export interface Stig { id: string; klocka?: [x: number, z: number]; hattar: Hatt[]; /** Bädden med små gula svampar. Ljuset från klocksvampen rinner genom den på väg till stigen. */ badd?: [x: number, z: number, r: number]; /** Hattarna hör till lysbäret, och bara vännen till den som svävar väcker dem. */ bar?: boolean }
 
 export class HattLage {
   /** Sekunder kvar som vaken. */
@@ -67,10 +67,15 @@ export class StigLage {
   readonly hattar: HattLage[] = [];
   /** Sekunder kvar som klocksvampen är vaken. */
   kvar = 0;
+  /** Har klocksvampen ringt någon gång? Då är bädden vaken tills någon har rullat sig i den, så att ingen behöver skynda sig. */
+  vackt = false;
+  /** Hur lång tråden är från klocksvampen till bädden. */
+  readonly tillBadden: number;
   constructor(readonly s: Stig, bygg: Byggare) {
+    this.tillBadden = s.badd && s.klocka ? Math.hypot(s.badd[0] - s.klocka[0], s.badd[1] - s.klocka[1]) : 0;
     for (const h of s.hattar) {
-      const fran = h.efter === undefined ? null : this.hattar[h.efter], [x, z] = fran ? [fran.h.x, fran.h.z] : s.klocka ?? [h.x, h.z];
-      this.hattar.push(new HattLage(h, (fran?.bort ?? 0) + Math.hypot(h.x - x, h.z - z), bygg));
+      const fran = h.efter === undefined ? null : this.hattar[h.efter], [x, z] = fran ? [fran.h.x, fran.h.z] : s.badd ?? s.klocka ?? [h.x, h.z];
+      this.hattar.push(new HattLage(h, (fran?.bort ?? this.tillBadden) + Math.hypot(h.x - x, h.z - z), bygg));
     }
   }
 }
@@ -373,6 +378,17 @@ export class Skogen implements Tillagg {
   losta() {
     return [...(this.lian.klar ? [this.d.lian.id] : []), ...(this.ljus ? ['stigen'] : []), ...[this.boj, this.rot.klatt].filter((q) => q.klar).map((q) => q.s.id), ...this.par.filter((q) => q.klar).map((q) => q.p.id), ...(this.natt.klar ? ['morkret'] : []), ...(this.uggla.lage === 'hemma' ? ['ugglan'] : []), ...(this.lab.klar ? ['labyrinten'] : []), ...(this.trad.fas === 'klar' ? ['tradet'] : [])];
   }
+  /** Det som flyttar sig och ritas rakt av. Ugglan och korgen har sitt eget sätt (`nar`), för hennes tid börjar om i varje läge. */
+  glider(): [object, string[]][] {
+    const { lian, boj, rot, fall, natt, irr, lab, trad, ljuset } = this, xyz = ['x', 'y', 'z'];
+    return [
+      ...this.stigar.flatMap((q) => q.hattar.map((k): [object, string[]] => [k, ['y', 'niva']])),
+      [lian, ['oppen']], [boj, ['b', 'griper']], [rot, ['dopp', 'nara', 'borta']], [fall, ['lucka']], [natt, ['oppen', 'utrullad']], [trad, ['lyft']], [lab.skiva, ['vinkel']], [this.paraply, ['oppen']],
+      ...[...Object.values(irr.port), ...Object.values(lab.port), ...this.par].map((q): [object, string[]] => [q, ['oppen']]),
+      ...Object.values(lab.hack).map((q): [object, string[]] => [q, ['uppe']]),
+      ...[...ljuset.lyktor, ...this.par.flatMap((q) => q.svarmar)].map((q): [object, string[]] => [q, xyz]),
+    ];
+  }
   grepp() {
     return [this.d.fall.rep, ...this.irr.grepp(), ...this.lab.grepp(), ...this.trad.grepp()];
   }
@@ -412,10 +428,14 @@ export class Skogen implements Tillagg {
 
   // ---------- Hundarna ----------
   handling(h: HundLage, i: H): Extract<Handling, { typ: 'egen' }> | null {
-    if (i !== this.kl || this.lab.vidGrepp(h) || this.trad.hanger) return null;
+    if (i === this.sk) {
+      // Det som ska loss biter den lilla i, med samma knapp som skallet.
+      if (this.boj.narSpetsen(h)) return { typ: 'egen', id: 'spetsen', bett: { x: this.boj.d.tipp[0], z: this.boj.d.tipp[1], y: 0.35 } };
+      const bett = this.rot.bitbar(h, i, this.kl);
+      return bett && { typ: 'egen', id: 'knuten', bett };
+    }
+    if (this.lab.vidGrepp(h) || this.trad.hanger) return null;
     if (this.ljuset.vid(h, i)) return { typ: 'egen', id: 'lykta' };
-    const badd = this.stigar.find((q) => q.s.badd && q.kvar > 0 && Math.hypot(q.s.badd[0] - h.x, q.s.badd[1] - h.z) < q.s.badd[2] + 0.4);
-    if (badd && !this.ljus) return { typ: 'egen', id: 'badd' };
     if (this.narLianen(h)) return { typ: 'egen', id: this.d.lian.id };
     if (this.rot.ute(i)) return { typ: 'egen', id: 'gunga' };
     const stam = this.vidStam(h);
@@ -430,14 +450,11 @@ export class Skogen implements Tillagg {
     return this.stammar.find((q) => q.ledig && h.y < 0.6 && Math.hypot(q.s.fot[0] - h.x, q.s.fot[1] - h.z) < 1.5);
   }
   gor(h: HundLage, i: H, id: string) {
+    if (id === 'spetsen') return this.boj.bit(i);
+    if (id === 'knuten') return this.rot.bit(i);
     if (id === 'lykta') {
       const q = this.ljuset.vid(h, i);
       return void (q && q.lage !== 'bars' && this.ljuset.ta(q, i));
-    }
-    if (id === 'badd') {
-      this.rullar = INST.handling.rullTid;
-      h.antalRull++;
-      return this.bygg.hand('skog:rullar', h.x, h.y, h.z, i);
     }
     if (id === this.d.lian.id) {
       Object.assign(this.lian, { tid: 0, fran: [h.x, h.y, h.z] });
@@ -511,6 +528,14 @@ export class Skogen implements Tillagg {
     return false;
   }
 
+  /** Går den klibbiga hunden in bland svamparna i bädden när de är vakna rullar den sig i dem av sig själv, och de följer med i pälsen. */
+  private iBadden() {
+    const h = this.v.hundar[this.kl];
+    if (this.ljus || this.rullar > 0 || h.bubbla > 0 || h.ombord || !h.paMarken || !this.stigar.some(({ s: { badd: b }, vackt }) => b && vackt && bort(h, b[0], b[1]) < b[2] * 0.75)) return;
+    this.rullar = INST.handling.rullTid;
+    h.antalRull++;
+    this.bygg.hand('skog:rullar', h.x, h.y, h.z, this.kl);
+  }
   /** Den klibbiga hunden har rullat sig i bädden och har svampar i pälsen. */
   get ljus() {
     return this.rullat;
@@ -558,8 +583,9 @@ export class Skogen implements Tillagg {
     this.trad.skall(h, i);
     const nara = (x: number, z: number, r = F.radie) => Math.hypot(x - h.x, z - h.z) < r, { igelkott: g } = this.d;
     this.stigar.forEach((q, n) => {
-      if (!q.s.klocka || !nara(...q.s.klocka)) return;
+      if (!q.s.klocka || (!nara(...q.s.klocka) && !(q.s.badd && nara(q.s.badd[0], q.s.badd[1])))) return;
       q.kvar = S.vaken;
+      q.vackt = true;
       q.hattar.forEach((k) => k.vack());
       this.bygg.framsteg();
       this.bygg.hand('skog:vaknar', q.s.klocka[0], 1.2, q.s.klocka[1], i, n);
@@ -576,7 +602,6 @@ export class Skogen implements Tillagg {
       this.bygg.framsteg();
       this.bygg.hand('skog:grepp', p.x, p.y + 0.8, p.z, i, q.tanda++);
     }
-    this.boj.skall(h, i);
     this.rot.skall(h, i);
     if (this.bok.klatt.lyser === S.vaken) this.bok.skall(i);
     const [gx, gz] = this.igelkotten();
@@ -744,6 +769,7 @@ export class Skogen implements Tillagg {
       const pa = this.iMossen.find((k) => Math.hypot(h.x - k.h.x, h.z - k.h.z) < k.h.r + 0.3 && Math.abs(h.y - k.y) < 0.2);
       if (pa || Math.abs(h.y) < 0.03) this.senast[i] = pa ?? null;
     });
+    this.iBadden();
     this.somnar();
     this.lianens();
     for (const q of this.stammar) q.lyser = Math.max(0, q.lyser - DT);
