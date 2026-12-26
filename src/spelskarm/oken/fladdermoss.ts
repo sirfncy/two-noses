@@ -133,8 +133,6 @@ export class Fladdermossen {
     }
   }
 }
-/** Så många är de i varje svärm. */
-export const PER_SVARM = PER;
 export const svarmhem = (n: number, k: number): [number, number, number] => {
   // Ovanför öppningen i en liten klase, och den sista svärmen högt upp i hörnet vid eldfatet.
   if (n < 2) { const { z, d } = GROTTA.portar.find((p) => Math.abs(p.z - GROTTA.svarmar[n][1]) < 0.1)!, u = (k - (PER - 1) / 2) / (PER / 2); return [GROTTA.svarmar[n][0] + u * 1.75, 3.9 - u * u * 0.7 + (k % 3) * 0.24, z + d / 2 + 0.36 + (k % 2) * 0.12]; }

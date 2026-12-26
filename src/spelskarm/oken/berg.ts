@@ -13,8 +13,6 @@ import { klam, skev, type G } from './form';
  * Facklan är ett riktigt ljus i stenens skuggare. Hundarna är några klot som står i vägen för det, och därför far deras skuggor stora och fladdriga över väggarna.
  */
 const { galler: GA, z0: Z0 } = GROTTA, B = brus;
-/** Så många klot skuggorna är gjorda av: den lilla, den stora och den som inte är någon av dem. */
-export const KLOT = { liten: [0, 5], stor: [5, 8], okand: [8, 12] } as const;
 export const berg = {
   /** Lågans plats, och hur starkt den lyser. */
   fackla: { value: new THREE.Vector4(0, -50, 0, 0) },

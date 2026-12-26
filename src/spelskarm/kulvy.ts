@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import { brus } from '../karaktarer/pals';
 import type { Fjallet } from '../regler/fjallet';
-import { HALS, halvvarv, rullar, vallhojd, type Kulbana, type Rullage } from '../regler/kulan';
+import { HALS, rullar, vallhojd, type Kulbana, type Rullage } from '../regler/kulan';
 import type { Handelse } from '../regler/varld';
 import { FJALL } from '../varldar/norrskensfjallet';
 import type { Kallpensel } from './fjall';
@@ -209,5 +209,3 @@ export class Kulvy {
     }
   }
 }
-/** Hur lång tid huvudet behöver för ett helt varv. Ljudet läser den. */
-export const kulvarv = 2 * halvvarv(FJALL.kula);
