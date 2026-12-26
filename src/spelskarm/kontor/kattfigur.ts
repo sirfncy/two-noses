@@ -235,7 +235,8 @@ export class Kattfigur {
       m0.z -= s * ut * sin(this.g.rotation.y);
       m0.y -= hang;
       p.forEach((q, n) => { const f = n / (ARM - 1), g = 1 - f; q.set(0, 0, 0).addScaledVector(a0, g * g).addScaledVector(m0, 2 * g * f).addScaledVector(b0, f * f); });
-      this.armar[i].satt(p, (n) => (n ? 1.42 - 0.5 * (n / (ARM - 1)) ** 0.8 : 0.03));
+      // Den sista ringen är smal och ligger inne i tassen. Annars sticker ärmens kant upp ovanför den när armen ligger längs golvet.
+      this.armar[i].satt(p, (n) => (n ? (n === ARM - 1 ? 0.5 : 1.42 - 0.5 * (n / (ARM - 1)) ** 0.8) : 0.03));
     }
     const kurva = new THREE.CatmullRomCurve3(svans.map((q) => new V(...q)));
     this.svansp.forEach((q, n) => kurva.getPoint(n / (SVANS - 1), q));

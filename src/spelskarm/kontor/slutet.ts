@@ -73,7 +73,7 @@ const SKUGGAN = 2.7;
 /** Så länge är det bara ljus där inne, och familjen syns inte. */
 const FAMILJEN = 1.1;
 /** Innan kameran har kommit förbi katten är familjen bara gestalter i ljuset. Då växer deras linjer fram. */
-const LINJERNA = [2.62, 3.1] as const;
+const LINJERNA = [2.78, 3.2] as const;
 
 /** Slutets delar i ordning. Rummet spelas i kapitlets värld, och segerskärmen visas ovanpå det. Hemresan och morgonen har egna scener. */
 type Del = 'rummet' | 'segern' | 'hemat' | 'morgonen';
@@ -107,6 +107,8 @@ export class Slutet implements Resa, Framkomst, Filmen {
   /** När scenen börjar. Den som har långt till dörren behöver mer än noll sekunder på sig. */
   private forsta = 0;
   private forst = true;
+  /** Så långt syntes det i spelet när scenen började. Därifrån glider dimman, annars försvinner halva rummet i en bild. */
+  private sikt: [nara: number, langt: number] = [21, 50];
   private smala = new Map<THREE.BufferGeometry, { start: number; count: number }>();
   /** Rummet är med i de första bilderna, så att allt i det är hämtat när dörren går upp. Sedan ritas det inte förrän det syns. */
   private bilder = 0;
@@ -149,6 +151,7 @@ export class Slutet implements Resa, Framkomst, Filmen {
     this.svans = new Langsvans(HUNDAR.find((k) => k.formaga === 'klibb')!);
     this.varld.rot.add(this.svans.g);
     this.varld.film = true;
+    this.sikt = [max(21, dimma.nara.value), max(50, dimma.langt.value)];
     film.nu = this;
     return this;
   }
@@ -393,7 +396,7 @@ export class Slutet implements Resa, Framkomst, Filmen {
     dimma.farg.value.copy(fog.color);
     (bild.scen.background as THREE.Color).copy(fog.color);
     // Korridoren mellan kameran och dörren är alltid klar.
-    const nara = blanda(blanda(21, max(4, kz + 1), ut), 40, klart), langt = blanda(blanda(50, max(18, kz + 24), ut), 130, klart);
+    const nara = blanda(blanda(this.sikt[0], max(4, kz + 1), ut), 40, klart), langt = blanda(blanda(this.sikt[1], max(18, kz + 24), ut), 130, klart);
     fog.near = dimma.nara.value = nara;
     fog.far = dimma.langt.value = langt;
     bild.luft.color.lerp(new THREE.Color('#ffeeda'), klart);

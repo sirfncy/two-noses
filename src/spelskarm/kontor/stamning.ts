@@ -33,7 +33,7 @@ const STUNDER: Stund[] = [
   { z: -400, dis: '#5f5688', upp: '#c2b9ea', ner: '#5d5080', luft: 1.05, solf: '#ffcf9a', sol: 0.95, kvall: 1, flack: 0 },
   { z: -412, dis: '#1d1834', upp: '#aaa3da', ner: '#433a68', luft: 0.98, solf: '#ffcf9a', sol: 0.85, kvall: 1, flack: 0 },
 ];
-const [c0, c1] = [new THREE.Color(), new THREE.Color()];
+const [c0, c1] = [new THREE.Color(), new THREE.Color()], DISET = new THREE.Color(STUNDER[0].dis);
 let nu = -1e9;
 /** Var i kapitlet ljuset är. Andra delar kan läsa det, till exempel hissen som har sin egen kväll. */
 export const stund = { z: 0 };
@@ -63,6 +63,8 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
   }
   dimma.farg.value.copy(dis);
   fog.color.copy(dis);
+  // Kullarna längst bort är målade i morgonens dis. De byter färg med det, annars lyser de som en ljus ruta bakom allt under skrivbordet.
+  ((vy.fjarran.children[1] as THREE.Mesh).material as THREE.MeshBasicMaterial).color.setRGB(dis.r / DISET.r, dis.g / DISET.g, dis.b / DISET.b);
   (bild.scen.background as THREE.Color).copy(dis);
   dagen.kvall.value = m('kvall');
   dagen.sol.value = m('flack');

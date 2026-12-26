@@ -93,8 +93,8 @@ diffuseColor.rgb=f*mix(vec3(1.),vec3(1.12,1.02,.86),smoothstep(-10.,8.,p.x));`))
     pa(kloss(5.6, 0.34, 2, '#fffaf0', 0.14), 3.2, topp + 0.17, B.z + 1.6), ...Array.from({ length: 27 }, (_, i) => pa(kloss(0.5, 0.2, 0.46, i % 7 === 3 ? '#ffb347' : '#cfdae4', 0.08), 0.86 + (i % 9) * 0.585, topp + 0.4, B.z + 1.05 + Math.floor(i / 9) * 0.55)),
     stall(mugg(1.2, 2.2, '#ff7f86', '#7a4a2b', '#fffaf0'), -4.4, topp, B.z + 1.4, 0.5), stall(svarv([[1.02, 0], [1.1, 0.1], [1.1, 2.1], [1, 2.16], [0.94, 0.3], [0, 0.3]], '#4f86c6', 24), -8.9, topp, B.z - 0.6), ...[K.gul, K.rod, K.gron, K.orange].map((f, i) => pa(penna(3.6, 0.2, f), -8.9 + sin(i * 1.7) * 0.45, topp + 2.1, B.z - 0.6 + cos(i * 1.7) * 0.45, [cos(i) * 0.22, 0, P / 2 + sin(i * 2) * 0.24])),
     stall(bok(4.2, 0.7, 2.9, K.gron), 10.6, topp, B.z - 0.8, 0.2), stall(bok(3.8, 0.6, 2.6, K.gul), 10.5, topp + 0.7, B.z - 0.8, -0.12),
-    // Undersidan: en skena och sladdar som hänger i bågar, ut mot sidorna där ingen flyger.
-    ...[-1, 1].flatMap((s) => [0, 1, 2].map((i) => ror([[bx + s * (halv - 0.2), under - 0.3 - i * 0.4, B.z + 3 - i * 2.6], [bx + s * (halv - 1 - i * 0.2), under - 0.62 + i * 0.05, B.z + 2.4 - i * 2.6], [bx + s * (halv - 2.4), under - 0.05, B.z + 1.8 - i * 2.6]] as V3[], 0.1, ['#ff9a5c', '#3a3540', '#fffaf0'][i], 14, 6))));
+    // Undersidan: en skena och sladdar som hänger i bågar, ut mot sidorna där ingen flyger. De kommer ut ur hurtsarna, så att inga ändar syns.
+    ...[-1, 1].flatMap((s) => [0, 1, 2].map((i) => ror([[bx + s * (halv + 0.3), under - 0.3 - i * 0.4, B.z + 3 - i * 2.6], [bx + s * (halv - 1 - i * 0.2), under - 0.62 + i * 0.05, B.z + 2.4 - i * 2.6], [bx + s * (halv - 2.4), under - 0.05, B.z + 1.8 - i * 2.6]] as V3[], 0.1, ['#ff9a5c', '#3a3540', '#fffaf0'][i], 14, 6))));
 
   // ---------- Tejprullen på högkant, på en hög böcker ----------
   const R = HINDER.find((h) => h.typ === 'rulle')!;

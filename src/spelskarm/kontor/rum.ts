@@ -86,13 +86,13 @@ else{vec2 r=mat2(.82,.57,-.57,.82)*q;float d=max(abs(r.x)-.2,abs(r.y)-.05);for(i
 diffuseColor.rgb=f;}`;
 export const tapet = malatMaterial('kontorstapet', TAPETKOD);
 
-/** Staden utanför fönstren. Husen ligger på riktiga avstånd bakom rutan, så att de glider förbi olika fort. Långt bort tonar den ut i diset, annars slutar den med en rak kant när kameran är högt upp i rören. */
+/** Staden utanför fönstren. Husen ligger på riktiga avstånd bakom rutan, så att de glider förbi olika fort. Långt bort tonar den ut i diset, annars slutar den med en rak kant när kameran är högt upp i rören. Himlen ovanför taken tonar ut uppåt av samma skäl. */
 const stad = () => new THREE.ShaderMaterial({
   uniforms: { tid: tiden, kvall: dagen.kvall }, side: THREE.DoubleSide, transparent: true,
   vertexShader: 'varying vec3 vV;void main(){vV=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vV,1.);}',
   fragmentShader: `${BRUS}uniform float tid,kvall;varying vec3 vV;
 vec3 bakom(float d){vec3 s=vV-cameraPosition;float t=(vV.x+sign(vV.x)*d-cameraPosition.x)/(abs(s.x)<.01?.01:s.x);return cameraPosition+s*t;}
-void main(){vec3 s=normalize(vV-cameraPosition);
+void main(){vec3 s=normalize(vV-cameraPosition);float hus=0.;
 vec3 upp=mix(${glsl('#7fbdea')},${glsl('#4b4c8f')},kvall),ner=mix(${glsl('#dcecf4')},${glsl('#ffb27a')},kvall),f=mix(ner,upp,smoothstep(-.12,.42,s.y));
 vec3 m=bakom(90.);float moln=smoothstep(.52,.6,n3(vec3(m.z*.05+tid*.02,m.y*.12,3.))*.65+n3(vec3(m.z*.16+tid*.03,m.y*.3,1.))*.35);f=mix(f,mix(vec3(1.),${glsl('#ffd2b0')},kvall),moln*.8);
 for(int i=0;i<2;i++){float d=i==0?46.:17.;vec3 q=bakom(d);float bred=i==0?7.5:6.2,n0=floor(q.z/bred),n=h3(vec3(n0,float(i),7.)),hojd=(i==0?5.5:1.5)+n*(i==0?7.:4.5),u=fract(q.z/bred);
@@ -100,8 +100,8 @@ float tak=hojd+(n>.55?(1.-abs(u-.5)*2.)*1.9:0.)+.12*sin(q.z*1.7);
 if(q.y<tak&&u>.03&&u<.97){vec3 k=n<.25?${glsl('#e9b28d')}:n<.5?${glsl('#f1d9a8')}:n<.75?${glsl('#b8cfdf')}:${glsl('#dfa0a0')};if(q.y>hojd)k=mix(k,${glsl('#a85f4e')},.75);
 vec2 v=vec2(u*bred,q.y);vec2 c=floor(v/vec2(1.5,1.7)),e=abs(fract(v/vec2(1.5,1.7))-.5);float ruta=step(e.x,.24)*step(e.y,.3)*step(q.y,hojd-.6);
 k=mix(k,mix(${glsl('#7ba6c4')},h3(vec3(c,n*9.))>.42?${glsl('#ffe28a')}:${glsl('#5a5f8f')},kvall),ruta);
-k*=mix(vec3(1.),vec3(.62,.52,.78),kvall);k=mix(k,ner,i==0?.55:.22);if(u<.05||u>.95||abs(q.y-tak)<.12)k*=.72;f=mix(f,k,1.);}}
-gl_FragColor=vec4(f,1.-smoothstep(65.,140.,distance(vV,cameraPosition)));
+k*=mix(vec3(1.),vec3(.62,.52,.78),kvall);k=mix(k,ner,i==0?.55:.22);if(u<.05||u>.95||abs(q.y-tak)<.12)k*=.72;f=k;hus=1.;}}
+gl_FragColor=vec4(f,(1.-smoothstep(65.,140.,distance(vV,cameraPosition)))*(1.-mix(smoothstep(9.5,16.5,vV.y),smoothstep(16.,18.,vV.y),hus)));
 #include <colorspace_fragment>
 }`,
 });

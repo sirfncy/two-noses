@@ -35,7 +35,9 @@ float v=fract((z+abs(p.x)*.8)/3.);f=mix(f,${glsl('#ffd35c')},smoothstep(.0,.02,v
   }
   // Väggen med hålet, och lådan där jalusin rullas upp.
   const H = 5.4, bv = 14 - B, zv = JALUSI.z, vagg: G[] = [...[-1, 1].flatMap((s) => [pa(lada(bv, H, 0.5, '#ecd9bd', 0.08), s * (B + bv / 2), H / 2, zv), pa(lada(bv, 1.1, 0.58, '#8fa9c4', 0.08), s * (B + bv / 2), 0.55, zv), pa(lada(0.34, JALUSI.h + 0.1, 0.8, RAM, 0.09), s * (B + 0.1), JALUSI.h / 2, zv)]), pa(lada(28, 0.3, 0.7, '#fffaf0', 0.1), 0, H, zv), pa(lada(BAND.b + 1, 1.2, 1.1, RAM, 0.24), 0, JALUSI.h + 0.55, zv + 0.1), ...[-1.4, 0, 1.4].map((x) => pa(boll(0.13, GULD, 10), x, JALUSI.h + 0.6, zv + 0.66))];
-  skarm(vy, zv, 1.6, vagg, 0.05);
+  // Pennorna på hyllan ovanför hör ihop med väggen, så att titthålet går genom dem också när hundarna har kommit förbi.
+  vagg.push(...['#7fd0a8', '#ffc42e'].map((f, i) => pa(penna(BAND.b - 0.3, 0.2, f), i ? 0.12 : -0.1, HYLLAN.y, HYLLAN.z - 0.42 * (i + 1))));
+  skarm(vy, zv, 2.4, vagg, 0.05);
   const s = new Samling(0.045);
   const lameller = Array.from({ length: LAMELL }, (_, i) => s.lagg(vy, [lada(BAND.b, JALUSI.h / LAMELL + 0.02, 0.14, i % 2 ? '#c9d3df' : '#b3c0cf', 0.05), ...(i === 0 ? [pa(lada(BAND.b, 0.2, 0.26, K.rod, 0.07), 0, -0.08, 0), pa(ring(0.2, 0.06, K.mork), 0, 0.12, 0.14)] : [])], 0, 0, zv));
   // Handtaget på sin höga stolpe, och repet genom trissorna fram till lådan.
@@ -46,7 +48,6 @@ float v=fract((z+abs(p.x)*.8)/3.);f=mix(f,${glsl('#ffd35c')},smoothstep(.0,.02,v
   // Spärren på andra sidan: en blå spak med en vajer upp till lådan.
   pensel.stort(SPARREN.z, pa(cyl(0.5, 0.6, 0.24, RAM, 24), SPARREN.x + 2.9, 0.12, SPARREN.z), pa(piller(0.12, 1, RAM), SPARREN.x + 2.9, 0.7, SPARREN.z));
   const spak = s.lagg(vy, [pa(piller(0.09, 0.9, K.metall), 0, 0.45, 0), pa(boll(0.24, VEMFARG.skall, 16), 0, 0.98, 0), pa(cyl(0.2, 0.2, 0.3, GULD, 16), 0, 0, 0, [P / 2, 0, 0])], SPARREN.x + 2.9, 1.2, SPARREN.z);
-  pensel.stort(zv, ...['#7fd0a8', '#ffc42e'].map((f, i) => pa(penna(BAND.b - 0.3, 0.2, f), i ? 0.12 : -0.1, HYLLAN.y, HYLLAN.z - 0.42 * (i + 1))));
   // Pennorna som bandet skakar ner från hyllan ovanför jalusin. De ligger tvärs över hela bandet, så det går bara att hoppa.
   const pennor = ['#ffc42e', '#7fd0a8', '#ff8f7a'].map((f) => s.lagg(vy, penna(BAND.b - 0.3, INST.kontor.jalusin.pennor.tjock / 2, f), 0, -9, HYLLAN.z, 0.04));
   s.bygg(vy, MITT, L + 16);

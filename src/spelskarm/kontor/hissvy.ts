@@ -95,7 +95,14 @@ export function hissen({ vy, k, liten, stor }: Scen): Del {
   vaning.add(utanSkugga(snittsak(ihop([...sol, pa(boll(0.42, GULD, 16), 0, 6.95, zv + 0.32, [0, 0, 0], [1, 1, 0.5])]), 0.035, VAGGSNITT)));
   // Det som lyser: lampetterna, och ljuset i dörrarnas runda fönster.
   const lampor: THREE.Mesh[] = [], lyser = (g: G) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })); lampor.push(m); return m; };
-  vaning.add(lyser(ihop([-1, 1].flatMap((s) => [pa(boll(0.42, '#ffeeb4', 18), s * 5.4, 4.6, zv + 0.62), pa(cyl(1.5, 1.5, 0.02, '#f6dfb2', 30), s * 5.4, 4.6, zv + 0.27, [P / 2, 0, 0])]))));
+  vaning.add(lyser(ihop([-1, 1].flatMap((s) => [pa(boll(0.42, '#ffeeb4', 18), s * 5.4, 4.6, zv + 0.62)]))));
+  // Skenet runt dem tonar ut mjukt över väggen, som runt lamporna i korridoren.
+  const sken = new THREE.Mesh(mergeGeometries([-1, 1].map((s) => new THREE.PlaneGeometry(5, 5).translate(s * 5.4, 4.6, zv + 0.5))), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 vP;void main(){vP=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'varying vec2 vP;void main(){float a=max(0.,1.-length(vP));gl_FragColor=vec4(1.,.8,.46,a*a*.85);}',
+  }));
+  lampor.push(sken);
+  vaning.add(sken);
   const blad = [-1, 1].map((s) => {
     const g = snittsak(ihop([pa(lada(DORR, 6.1, 0.22, '#3f6fa8', 0.1), 0, 3.05, 0), pa(ring(0.82, 0.12, GULD, P * 2, [7, 30]), 0, 3.9, 0.12), pa(lada(DORR - 0.7, 1.5, 0.08, '#5b8cc4', 0.05), 0, 1.35, 0.1), pa(piller(0.08, 1.2, GULD), -s * (DORR / 2 - 0.34), 2.6, 0.22)]), 0.04, VAGGSNITT);
     g.add(lyser(pa(cyl(0.76, 0.76, 0.05, '#ffe2a0', 28), 0, 3.9, 0.11, [P / 2, 0, 0])));
