@@ -80,7 +80,8 @@ export type Lag = 'mm' | 'mK' | 'mE';
 export const LAG: Lag[] = ['mm', 'mK', 'mE'];
 /** Sparningen vid varje skål i ett vanligt spel, och vilka moment som börjar efter den. */
 export interface Start { id: string; sparat: Sparat | undefined }
-const klara = (v: Varld) => v.hundar.every((h) => h.paMarken && !h.ombord && !h.bubbla);
+/** Står båda på golvet? Vid pressen sitter den lilla redan i sin kula. */
+const klara = (v: Varld) => v.hundar.every((h) => (h.paMarken && !h.ombord && !h.bubbla) || v.moment()?.id === 'pressen');
 export async function starter(): Promise<Start[]> {
   const v = await skapa(), k = [new Kompis(true), new Kompis(true)], ut: Start[] = [];
   let nu = '', forr: Start = { id: '', sparat: undefined }, sparat: Sparat | undefined, skal = 0;

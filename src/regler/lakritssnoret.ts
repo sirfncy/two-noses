@@ -103,8 +103,8 @@ export class Lakritsen implements Tillagg {
     if (i !== this.E || this.flykt || Math.abs(h.y - this.d.topp) > 0.6) return null;
     const { steg, topp } = this.d, k = steg.findIndex((q, n) => !this.loss[n] && this.over(n, h) && Math.hypot(h.x - q.kil[0], h.z - q.kil[1]) < 1.5);
     if (k >= 0) return { typ: 'egen', id: `kil${k}`, bett: { x: steg[k].kil[0], z: steg[k].kil[1], y: topp + 0.45 } } as const;
-    // Även när vännen redan har tagit tag i änden går det att sätta sig.
-    const n = steg.findIndex((q, m) => { const [x, , z] = this.ogla(m); return !this.ute[m] && this.snoren[m].vem === null && !this.over(m, h) && (Math.hypot(h.x - q.x, h.z - q.z - OGLA) < 1.9 || Math.hypot(h.x - x, h.z - z) < 1.7); });
+    // Även när vännen redan har tagit tag i änden går det att sätta sig. Nästa snöre får vänta tills grinden är öppen för vännen.
+    const n = steg.findIndex((q, m) => { if (m > 0 && !this.loss[m - 1]) return false; const [x, , z] = this.ogla(m); return !this.ute[m] && this.snoren[m].vem === null && !this.over(m, h) && (Math.hypot(h.x - q.x, h.z - q.z - OGLA) < 1.9 || Math.hypot(h.x - x, h.z - z) < 1.7); });
     return n < 0 ? null : ({ typ: 'egen', id: `ogla${n}` } as const);
   }
   gor(_h: HundLage, i: H, id: string) {
