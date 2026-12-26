@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { kontur, malat } from './former';
 import type { P3 } from './skogsform';
+import { ritaBaraISikte } from './skogsljus';
 import type { Varldsvy } from './varldsvy';
 
 /** Många smala rör som läggs om i varje bild men ritas ihop: lianer, rötter som hänger och rep. */
@@ -14,6 +15,7 @@ export class Strangar {
   private f = new THREE.Vector3();
   /** Var varje rör ligger, från det bortersta till det närmaste. */
   private z: [bortre: number, hitre: number][] = [];
+  private klot: [x: number, y: number, z: number, r: number][] = [];
 
   /** `antal` rör med `ringar` ringar längs och `sidor` hörn runt om. farg ger färgen i rör k, ring i. */
   constructor(vy: Varldsvy, readonly antal: number, readonly ringar: number, private sidor: number, farg: (k: number, i: number, j: number) => THREE.Color, { kant = 0.03, skugga = true, material = malat as THREE.Material, egna = {} as Record<string, (k: number, i: number) => number> } = {}) {
@@ -34,6 +36,7 @@ export class Strangar {
     kropp.frustumCulled = linje.frustumCulled = false;
     this.g.add(kropp, linje);
     vy.rot.add(this.g);
+    ritaBaraISikte(vy, this.g, skugga, (syns) => this.klot.some((q) => syns(...q)));
     // De som ligger bakom kameran eller långt bort ritas inte.
     vy.uppdatera.push(() => { const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2; kropp.visible = linje.visible = this.z.some(([bortre, hitre]) => bortre < z + 22 && hitre > z - 62); });
   }
@@ -43,6 +46,8 @@ export class Strangar {
     const { ringar: n, sidor: m, a, b, f } = this;
     a.set(0.03, 0.02, 1);
     this.z[k] = [Math.min(...p.map((q) => q[2])), Math.max(...p.map((q) => q[2]))];
+    const mitt = ([0, 1, 2] as const).map((e) => p.reduce((s, q) => s + q[e], 0) / p.length);
+    this.klot[k] = [mitt[0], mitt[1], mitt[2], 0.2 + Math.max(...p.map((q) => Math.hypot(q[0] - mitt[0], q[1] - mitt[1], q[2] - mitt[2])))];
     for (let i = 0; i < n; i++) {
       const u = p[Math.min(n - 1, i + 1)], w = p[Math.max(0, i - 1)], c = p[i], rr = r(i);
       f.set(u[0] - w[0], u[1] - w[1], u[2] - w[2]).normalize();

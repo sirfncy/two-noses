@@ -12,7 +12,7 @@ import { mossan } from './mossan';
 import { nattgangen } from './nattgangen';
 import { ravinen } from './ravinen';
 import { rotterna } from './rotter';
-import { LJUS, ljusfront, Sken } from './skogsljus';
+import { LJUS, ljusfront, Sken, slackUtanfor } from './skogsljus';
 import { himlen } from './skogshimmel';
 import { jattetradet } from './jattetradvy';
 import { lysbaret } from './lysbarvy';
@@ -138,5 +138,6 @@ export const skogsvyn: Kapitelvy = {
     skogsfilmen(vy, bild);
     sistIBilden(bild, t, dt);
     sistKameran(bild.kam, dt);
+    slackUtanfor(vy, bild.kam);
   },
 };

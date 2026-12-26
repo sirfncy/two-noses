@@ -174,6 +174,27 @@ vec4 mv=modelViewMatrix*p;vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
   });
 }
 
+/** Säger om något av det som ritas ligger i bilden. */
+type Klotprov = (x: number, y: number, z: number, r: number) => boolean;
+const provas = new WeakMap<Varldsvy, { g: THREE.Object3D; skugga: boolean; nagon: (syns: Klotprov) => boolean; delar?: THREE.Object3D[] }[]>();
+/** Det som är hopslaget eller ligger utspritt ritas annars alltid, även när inget av det är i bilden. `nagon` frågar för varje del tills en syns. */
+export const ritaBaraISikte = (vy: Varldsvy, g: THREE.Object3D, skugga: boolean, nagon: (syns: Klotprov) => boolean) => void (provas.get(vy) ?? provas.set(vy, []).get(vy)!).push({ g, skugga, nagon });
+const kon = new THREE.Frustum(), konen = new THREE.Matrix4(), klot = new THREE.Sphere();
+/** Görs sist i varje bild, när kameran står där den ska. Lagret används i stället för `visible`, som reglerna för varje sak redan sköter. Det gäller skuggan också. */
+export function slackUtanfor(vy: Varldsvy, kam: THREE.Camera) {
+  kam.updateMatrixWorld();
+  kon.setFromProjectionMatrix(konen.multiplyMatrices(kam.projectionMatrix, kam.matrixWorldInverse));
+  for (const q of provas.get(vy) ?? []) {
+    if (!q.g.visible) continue;
+    if (!q.delar) (q.delar = []), q.g.traverse((o) => q.delar!.push(o));
+    // De flesta grupper står i världens mitt, men svamparna i pälsen följer med hunden.
+    const vaxt = q.g.matrix.getMaxScaleOnAxis();
+    // Något högt som står strax utanför kan ändå kasta sin skugga in i bilden. Solen står snett bakom kameran.
+    const syns = q.g.parent !== vy.rot || q.nagon((x, y, z, r) => { klot.center.set(x, y, z).applyMatrix4(q.g.matrix); klot.radius = r * vaxt + 1 + (q.skugga ? Math.max(0, y) * 0.7 : 0); return kon.intersectsSphere(klot); });
+    for (const o of q.delar) o.layers.mask = +syns;
+  }
+}
+
 /** Var en av många likadana saker står, hur stor den är och hur mycket den lyser. */
 export interface Plats { x: number; y: number; z: number; s: number; vrid?: number; hojd?: number; /** Lutningen framåt och åt sidan. */ luta?: number; rull?: number; /** Den egna tonen, om de inte är likadana. */ farg?: THREE.Color; /** Vridningen, när den är friare än så. */ q?: THREE.Quaternion; vaken: number }
 /** Många likadana saker som lyser var för sig. Bara de som är i närheten ritas, i ett ritanrop och ett till för konturen. */
@@ -202,6 +223,12 @@ export class Klunga {
     // Ingen har fått sin plats än. Utan det här ritas alla mitt i kapitlets början tills hundarna kommer i närheten.
     for (const o of this.g.children) (o as THREE.InstancedMesh).count = 0;
     vy.rot.add(this.g);
+    form.computeBoundingSphere();
+    const { center, radius } = form.boundingSphere!, R = center.length() + radius, m = this.m.instanceMatrix.array;
+    ritaBaraISikte(vy, this.g, skugga, (syns) => {
+      for (let n = 0; n < this.m.count * 16; n += 16) if (syns(m[n + 12], m[n + 13], m[n + 14], R * Math.max(Math.hypot(m[n], m[n + 1], m[n + 2]), Math.hypot(m[n + 4], m[n + 5], m[n + 6])))) return true;
+      return false;
+    });
   }
   /** `egna` är fler värden för varje sak, till det egna skuggspråket. */
   /** Det som är längst fram är litet och växer när man kommer närmare, så att inget dyker upp när man ser långt. Med kameran, som då ska stå rätt, ritas bara det som syns. Det går bara för sådant som inte kastar skugga. bara väljer ut några av dem. */
