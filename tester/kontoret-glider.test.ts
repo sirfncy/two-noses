@@ -30,4 +30,4 @@ test('allt som rör sig på kontoret har ett eget läge i varje bild, och inget 
   }
   expect({ klar: v.klar, fel: [...fel] }).toEqual({ klar: true, fel: [] });
   expect(Object.entries(vad).filter(([, sak]) => !rort.has(sak)).map(([namn]) => namn)).toEqual([]);
-}, 120000);
+});
