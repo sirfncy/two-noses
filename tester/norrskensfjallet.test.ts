@@ -357,3 +357,21 @@ test('drivan på toppen har en kropp, och står fritt från halsduken och godise
   expect(Math.hypot(hx + INST.fjall.halsduk.lang + 0.6 - D.x, hz - D.z)).toBeGreaterThan(D.r + 0.3);
   for (const g of bana.godis) if (g.z < -1106 && g.y < D.y + 2) expect(Math.hypot(g.x - D.x, g.z - D.z)).toBeGreaterThan(D.r + 1);
 });
+test('i det stora hoppet svänger släden bara ordentligt när båda lutar sig åt samma håll, och den landar alltid mitt på toppen', async () => {
+  const hopp = async (a: number, b: number) => {
+    const v = await skapa(vidSkal(SKALNR.dalen, ['vallen', 'lavinen', 'liften', 'chokladen'])), q = f(v).slade, k = [new Kompis(true), new Kompis(true)];
+    stall(v, 0, -1.4, -826, HOJD.S), stall(v, 1, 1.4, -826, HOJD.S);
+    let ut = 0;
+    for (let n = 0; n < 60 / INST.steg && q.lage !== 'landar'; n++) {
+      const flyger = q.lage === 'hoppar';
+      v.steg(flyger ? [{ ...STILLA, x: a }, { ...STILLA, x: b }] : [k[0].las(v, 0), k[1].las(v, 1)]);
+      if (flyger) ut = Math.max(ut, Math.abs(q.x));
+    }
+    return { ut, slut: Math.abs(q.x) };
+  };
+  const [ihop, ensam, mot] = [await hopp(1, 1), await hopp(1, 0), await hopp(1, -1)];
+  expect(ihop.ut).toBeGreaterThan(3);
+  expect(ensam.ut).toBeLessThan(1.8);
+  expect(mot.ut).toBeLessThan(0.5);
+  for (const h of [ihop, ensam, mot]) expect(h.slut).toBeLessThan(0.1);
+}, 30000);

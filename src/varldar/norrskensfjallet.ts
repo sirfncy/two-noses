@@ -205,6 +205,9 @@ export const FJALL: Fjallplan = {
     { x: -8.5, y: T, z: -87.4, b: 1.3, d: 1.1 }, { x: 9, y: T, z: -85.4, b: 1.2, d: 1 },
     { x: -8.2, y: R3, z: -196.4, b: 1.3, d: 1.1 },
     { x: 2.5, y: S, z: -382.2, b: 2.6, d: 1.6, vrid: 0.1 },
+    // Nere i dalen på väg till liften, och där uppe på väg till släden.
+    { x: 3.8, y: D, z: -623.6, b: 3.4, d: 1.9, vrid: 0.15 }, { x: -8.8, y: D, z: -637.6, b: 1.6, d: 1.3 }, { x: 8.8, y: D, z: -636, b: 1.4, d: 1.2 },
+    { x: -2.6, y: S, z: -821.4, b: 3.6, d: 1.8, vrid: -0.1 }, { x: 8.6, y: S, z: -818.6, b: 1.5, d: 1.2 }, { x: -10.4, y: S, z: -824, b: 1.2, d: 1 },
     { x: 2.4, y: TOPP, z: -1134.6, b: 3, d: 1.8, vrid: -0.1 }, { x: -6.6, y: TOPP, z: -1135.6, b: 1.3, d: 1.1 }, { x: 8.1, y: TOPP, z: -1136.4, b: 1.1, d: 0.9 },
   ],
   isbitar: [
@@ -618,7 +621,7 @@ const paLiften = (...p: [x: number, z: number][]): Godis[] => p.map(([x, z]) => 
 const paBagen = (nr: number, vag: number, ...f: number[]): Godis[] => f.map((q) => { const [x, y, z] = kurva(FJALL.bagar[nr].vagar[vag], q); return vid(2, x, y + 0.8, z); });
 const paKanan = (...f: number[]): Godis[] => f.map((q) => { const [x, y, z] = kurva(FJALL.kanor[0].vag, q); return vid(0, x, y + 0.7, z); });
 /** I det stora hoppet, högt över molnen. */
-const iHoppet = (...t: number[]): Godis[] => t.map((q) => { const [x, y, z] = flygvag(SLADEN.hopp, SLADEN.hopp.fran, q); return vid(3, x, y + 1.2, z); });
+const iHoppet = (...t: [andel: number, sida: number][]): Godis[] => t.map(([q, sida]) => { const [x, y, z] = flygvag(SLADEN.hopp, SLADEN.hopp.fran, q); return vid(3, x + sida, y + 1.2, z); });
 /** Där den lilla svingar förbi, räknat från krokens vinkel. */
 const iSvingen = (nr: number, ...vinklar: number[]): Godis[] => vinklar.map((v) => { const { krok: [x, y], sving } = FJALL.repplatser[nr], l = Math.hypot(sving!.fran[0] - x, sving!.fran[1] - y); return vid(0, x + Math.sin(v) * l, y - Math.cos(v) * l + 0.6, sving!.ut[2]); });
 /** I linbanan, så långt åt sidan att bara den som väger emot vindbyn når det: `g` är hur långt gondolen har kommit. */
@@ -649,7 +652,7 @@ const godis: Godis[] = [
   ...iBacken([2.4, -410], [-1.4, -443, 1.5], [3.4, -462.5], [-2.6, -486], [1.6, -499.5, 1.25]), vid(2, -5.4, I2 + 1.8, -327.4), ...iBacken([0.8, -539], [-1.6, -573, 1.5], [2.6, -580.4]), vid(3, 3.4, D + 0.7, -629), ...paLiften([-1.85, -722], [1.5, -732]),
   paBanan(-1.5, -859), iLuften(0, -3), iLuften(1, 3.2), paBanan(0.6, -936.4), iLuften(2, -3.6), 
   iLuften(3, 0, 1.4), paBanan(0.4, -999), iLuften(4, 1.8, 1.1), paBanan(0.6, -1045),
-  ...iHoppet(0.3, 0.65), vid(3, 3.6, TOPP + 0.7, -1135),
+  ...iHoppet([0.24, -2.4], [0.68, 2.5], [0.38, -2.8]),
   iDrivan(3, -11.6, S, -379.6), iDrivan(3, 11.4, S, -830), iDrivan(3, 9.4, TOPP, -1138), iDrivan(3, -9, TOPP, -1135),
 ];
 

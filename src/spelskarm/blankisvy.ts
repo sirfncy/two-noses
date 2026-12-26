@@ -41,7 +41,7 @@ function isgolv({ b, d }: Rumlage, y: number): G {
 }
 /** Curlingstenen: rund och tung, med ett rött handtag. Origo är på isen. */
 const curlingform = (): G => ihop([
-  svarva([[0.001, 0.02], [0.4, 0.02], [0.68, 0.12], [0.76, 0.26], [0.76, 0.36], [0.68, 0.5], [0.4, 0.58], [0.001, 0.6]], (_x, y) => (Math.abs(y - 0.31) < 0.075 ? '#eef4fb' : bland('#566285', '#93a2c8', y * 1.6)), 30),
+  svarva([[0.001, 0.02], [0.4, 0.02], [0.68, 0.12], [0.76, 0.26], [0.76, 0.36], [0.68, 0.5], [0.4, 0.58], [0.001, 0.6]], (_x, y) => (Math.abs(y - 0.31) < 0.075 ? '#eef4fb' : bland('#4f4a5c', '#9d95a3', y * 1.6)), 30),
   pa(farga(new THREE.CylinderGeometry(0.34, 0.36, 0.06, 24), ROD), 0, 0.6, 0),
   ror([[0, 0.6, 0.2], [0, 0.82, 0.2], [0, 0.86, 0.02], [0, 0.84, -0.3]], 0.075, ROD, 16, 10),
 ].map(kall));

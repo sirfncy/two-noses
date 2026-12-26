@@ -353,7 +353,7 @@ export class Fjallet implements Tillagg {
   kompis(i: 0 | 1, s: Styrning, ledare: boolean): Styrning | null {
     if (this.moln[i] || this.skutt.nu[i] || this.kanor.nu[i]) return s;
     const vila = () => { const n = this.v.stegNr, nu = n === this.skallde[i] || n - this.skallde[i] > 54; if (nu) this.skallde[i] = n; return nu; };
-    if (this.v.hundar[i].ombord === 'slade') return this.slade.kompis(i, s, vila);
+    if (this.v.hundar[i].ombord === 'slade') return this.slade.kompis(i, s, vila, ledare);
     if (this.v.hundar[i].ombord === 'gondol') return this.gondolen.kompis(i, s, vila);
     return this.lavin.kompis(i, s) ?? this.lift.kompis(i, s) ?? this.krig.kompis(i, s) ?? this.ungen.kompis(i, s) ?? this.kanon.kompis(i, s) ?? this.blank.kompis(i, s) ?? this.kulan.kompis(i, s, ledare) ?? this.blast.kompis(i, s, vila) ?? this.vinsch.kompis(i, s) ?? this.driva.kompis(i, s) ?? this.rep.kompis(i, s) ?? this.sken.kompis(i, s) ?? this.bjornen.kompis(i, s) ?? this.propp.kompis(i, s, vila) ?? this.slunga.kompis(i, s) ?? this.rulle.kompis(i, s) ?? this.choklad.kompis(i, s);
   }
