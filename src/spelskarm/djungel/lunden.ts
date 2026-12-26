@@ -60,7 +60,7 @@ function rankor(fast: Scen['fast'], b: number, y: number, kant: number, n: numbe
 function branterna(fast: Scen['fast']) {
   const S = (g: G, x: number, y: number, z: number, v = 0) => fast.stort.lagg(g, x, y, z, v);
   // Klipporna följer uddarna och vikarna.
-  const klippan = (z: number, y: number, a: number, b: number) => { const kant = tvars(26, (x) => z + avstand(z, x)); S(stenlangs(kant, -2.1, y, z, a), 0, 0, z); S(mossalangs(kant, y, z, b), 0, 0, z); };
+  const klippan = (z: number, y: number, a: number, b: number) => { const kant = tvars(y ? 26 : 21, (x) => z + avstand(z, x)); S(stenlangs(kant, y ? -2.1 : -1.5, y, z, a), 0, 0, z); S(mossalangs(kant, y, z, b), 0, 0, z); };
   for (const [z, y, n] of [[KLIPPA.b0, KLIPPA.b, 1], [KLIPPA.c0, KLIPPA.c, 2], [KLIPPA.d, 0, 3], [DJUNGEL.agg.land, 0, 4], ...RUINEN.map((r, k) => [bortom(r), 0, 7 + k] as const)] as const) { klippan(z, y, n * 9, n * 5); rankor(fast, 50, y, z, n); }
   klippan(DJUNGEL.lian.plan[3].z0, 0, 71, 37);
   // Sidohyllan vid starten: en egen klippa i kanten av djungeln, med det stora benet på.
