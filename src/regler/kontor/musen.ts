@@ -18,7 +18,13 @@ export const OSTEN = { x: -9.4, z: -34, r: 0.8 } as const, HUNGRIG: P2 = [OSTEN.
 const LYFTPLATS: P2 = [OSTEN.x - 0.1, OSTEN.z + 2.1];
 /** Så långt ut från hålet sitter den stora, och så nära vecket måste hon stå för att det ska vara stängt. */
 const SITTER = 0.62, STANGER = 1.5;
-export const paMattan = (h: { x: number; z: number }, kant = 0) => Math.abs(h.x - MATTAN.x) < MATTAN.b / 2 - kant && Math.abs(h.z - MATTAN.z) < MATTAN.d / 2 - kant;
+export const paMattan = (h: { x: number; z: number }, kant = 0) => mattkant(h.x, h.z) > kant;
+/** Så runda är mattans hörn, och så långt in från kanten en plats ligger. Utanför är det minus. */
+export const MATTHORN = 1.8;
+export function mattkant(x: number, z: number) {
+  const a = Math.abs(x - MATTAN.x) - MATTAN.b / 2 + MATTHORN, b = Math.abs(z - MATTAN.z) - MATTAN.d / 2 + MATTHORN;
+  return MATTHORN - Math.hypot(Math.max(a, 0), Math.max(b, 0)) - Math.min(Math.max(a, b), 0);
+}
 
 export type Muslage = 'gomd' | 'springer' | 'retas' | 'inne' | 'flyger' | 'under' | 'skakar' | 'kilar' | 'yr' | 'fast' | 'hungrig' | 'byter' | 'hemma';
 /**
