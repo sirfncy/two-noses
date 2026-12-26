@@ -386,8 +386,8 @@ export class Slangvy {
     this.forsta = false;
     uppe.delningen.value = D.y;
     const kurva = new THREE.CatmullRomCurve3(this.stam);
-    // Tätare med ringar längst ner, där man ser den. Den tar slut strax ovanför ytan.
-    const langd = this.slap > 0.5 ? Math.min(0.9, (D.y - YTAN + 3) / (HOGT * 0.55)) : Math.max(0.02, Math.min(1, (YTAN + 1.5 - D.y) / HOGT));
+    // Tätare med ringar längst ner, där man ser den. Den tar slut strax ovanför ytan. Hackar bilden när rockan hoppar är mitten kvar under ytan, och då får längden inte bli negativ.
+    const langd = this.slap > 0.5 ? Math.max(0.02, Math.min(0.9, (D.y - YTAN + 3) / (HOGT * 0.55))) : Math.max(0.02, Math.min(1, (YTAN + 1.5 - D.y) / HOGT));
     this.ut.forEach((p, i) => kurva.getPoint(Math.min(langd, (i / (STAM - 1)) ** 1.75), p));
     const q = new THREE.Vector3();
     delningen(this.ut, (d) => kurva.getPoint(Math.min(langd, d / HOGT), q));

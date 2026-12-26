@@ -164,7 +164,7 @@ export class Fjallkamera {
     const rum = blankrum(v);
     if (rum) {
       // Från tre meter snö framför isen till en bit bakom den bortre väggen, i 52 graders lutning.
-      const { y } = (v.egna as Fjallet).blank.plan, fram = rum.d.z + 3, bak = rum.b.slut - 3, nu = klam(Math.max(a.z, o.z) + 4.5, mot(bak, fram, 0.64), fram), nara = (fram - nu) / (fram - bak) / 0.36, kx = x * mot(0.12, 0.6, nara);
+      const { y } = (v.egna as Fjallet).blank.plan, fram = rum.d.z + 3, bak = rum.b.slut - 5, nu = klam(Math.max(a.z, o.z) + 4.5, mot(bak, fram, 0.64), fram), nara = (fram - nu) / (fram - bak) / 0.36, kx = x * mot(0.12, 0.6, nara);
       const ut = Math.max(Math.abs(a.x - kx), Math.abs(o.x - kx)) + 1.5, hojd = Math.max(((nu - bak) / 1.119) * smal, ut / (0.374 * aspect)), kz = nu + hojd * 0.364;
       return { namn: 'blanken', lage: [kx, y + hojd, kz], mal: [kx, y, kz - hojd * 0.781], f: 1.8, vikt: 1 };
     }

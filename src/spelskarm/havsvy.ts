@@ -167,7 +167,9 @@ export const havsvy: Kapitelvy = {
     const vid = bat && !bat.fri && z < bat.p.z + 8 ? 1 : 0;
     // Kameran följer marken under hundarna rakt av, och det de simmar ovanför den till en del. Över en mur är den alltid högre än krönet.
     const bas = Math.min(...v.hundar.map((h) => { const m = Math.max(botten(h.x, h.z), botten(h.x, h.z - 2.2) * mjuk((h.y - 4) / 2.6)); return m + (Math.max(h.y, m) - m) * 0.6; }));
-    return { titt: 1.1 + 1.3 * vid, y: bas - 0.9 - 1.5 * vid };
+    // Framme vid ubåten glider kameran mot den, så att båda platserna syns även på en skärm i 4:3.
+    const sub = fas === 'vantar' ? hav!.ubat!.plan.ombord : null, dit = sub ? mjuk((sub[0][1] + 12 - z) / 6) * 0.6 : 0, mitt = (a.x + b.x) / 2;
+    return { ...(dit > 0 && { x: mitt + ((sub![0][0] + sub![1][0]) / 2 - mitt) * dit }), titt: 1.1 + 1.3 * vid, y: bas - 0.9 - 1.5 * vid };
   },
   // Under vattnet är musiken lite mjukare, men lika stark. När ubåten bryter ytan slår den ut helt.
   musik: (v) => { const haj = havet(v)?.hajen; return haj ? hajmusik(v, haj) : 1; },

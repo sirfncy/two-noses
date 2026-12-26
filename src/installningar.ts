@@ -95,7 +95,7 @@ export const INST = {
     /** Glaskulornas lock går upp så här många sekunder innan hunden hoppar ut. */
     lock: 0.32,
     /** Pressen: hur många formar i sekunden bordet snurrar förbi, och hur lång tid figuren är i luften. */
-    press: { varv: 1.45, stannar: 0.42, flyger: 0.8, /** Så länge går pressen inte att trycka ner igen efter fel form. */ vilar: 1.9, /** Så mycket längre stannar rätt form efter varje fel form. */ latt: 0.3 },
+    press: { varv: 1.45, stannar: 0.42, flyger: 0.8, /** Efter fel form går pressen inte att trycka ner igen på så länge, om inte rätt form ligger där. */ vilar: 3.6, /** Så mycket längre stannar rätt form efter varje fel form. */ latt: 0.3 },
     /**
      * Spritsen: sekunder för att fylla en klick, munstyckets fart till nästa och sekunder för hissen upp. En färdig klick står i `star` sekunder
      * och sjunker sedan ihop på `sjunker` sekunder, ner till resten `kvar` av höjden. `latt` är hur mycket längre den står för varje gång den lilla inte hann.
