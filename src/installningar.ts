@@ -546,14 +546,14 @@ export const INST = {
       sten: 0.46, nara: 2.4, // ankarstenens radie, och så nära den når svansen
       kort: 2.9, langt: 5.3, nar: 0.5, loper: 3.2, hem: 3.4, hojd: 1.2, // slangen när den är hållen och när den har löpt ut, hur mycket längre bort den lilla ändå fångas upp, och hur fort det går
       styr: 1.5, mitten: 0.4, kast: 0.3, vidd: 0.78, vajTakt: 1.5, // draken: hur fort den svänger, hur mycket den dras mot mitten och kastas, och hur långt ut den kommer
-      oppnasMer: 4, oppnasMest: 2, // i den sista strömmen orkar luckorna hålla emot så mycket längre för varje gång de har tryckts upp, och efter så många gånger ligger de kvar
+      oppnasMer: 4, oppnasMest: 2, oppnasMiss: 0.3, // i den sista strömmen orkar luckorna hålla emot så mycket längre för varje gång de har tryckts upp, efter så många gånger ligger de kvar, och så mycket långsammare trycks de upp för varje miss
       lange: 4, langeMer: 0.04, // och efter så här många sekunder i slangen räcker det att ligga lite sämre för varje sekund
-      sikt: 0.2, siktMer: 0.07, fonster: [0.8, 0.6, 0.45], fonsterMer: 0.3, fonsterMest: 3, // så rätt ska den ligga och så tätt ihop ska skallet och släppet komma, i varje ström, och hur mycket lättare det blir för varje miss
+      sikt: 0.2, siktMer: 0.07, fonster: [0.8, 0.6, 0.45], fonsterMer: 0.4, fonsterMest: 3, // så rätt ska den ligga och så tätt ihop ska skallet och släppet komma, i varje ström, och hur mycket lättare det blir för varje miss
       fram: 0.3, ryck: 0.5, biter: 0.95, lucka: 0.35, lugnar: 1.1, // vägen till ruskan, rycket i den, luckan som faller och strömmen som stannar
       missTid: 0.5, vantar: 1.6, svar: 0.12, // hur länge den är ute efter en miss, hur länge den hänger kvar innan den stora tar tag igen, och hur snabbt datorn svarar
     },
     /** Pärlljuset som väcker porten: sekunder för varje steg uppåt när det är en, två och tre pärlor kvar, hur länge den översta flammar, hur mycket längre för varje miss (och högst hur många), hur tidigt skallet får komma i pärlor räknat, pausen efter ett skall, hur fort det slocknar, pärlans väg in i porten, hur snabbt datorn svarar och hur långt ut den stora når kulan. */
-    portljus: { steg: [0.4, 0.46, 0.52], fonster: 0.6, mer: 0.2, mest: 12, tidigt: 0.2, tidigtMer: 0.25, vila: 0.5, slocknar: 0.15, flyger: 0.8, svar: 0.14, grepp: 0.95 },
+    portljus: { steg: [0.4, 0.46, 0.52], fonster: 0.6, mer: 0.3, mest: 12, tidigt: 0.2, tidigtMer: 0.25, vila: 0.5, slocknar: 0.15, flyger: 0.8, svar: 0.14, grepp: 0.95 },
     /** Jättekrabban i öppningen till strömmen. Meter, sekunder och radianer. */
     krabba: {
       vaknar: 7.4, reser: 0.9, kropp: 1.6, nar: [3.7, 5.2, 3.2], // hur nära de är när den vaknar, hur länge den reser sig första gången, kroppens radie, och hur nära, långt fram och långt ut åt sidan klon når

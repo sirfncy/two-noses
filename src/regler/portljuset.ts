@@ -74,7 +74,8 @@ export class Portljuset {
     this.inne[this.kvar] = 0;
     this.ljus = this.topp = this.sedan = 0;
     this.vila = P.vila;
-    this.missar >>= 1;
+    // Nästan all lättnad är kvar till nästa pärla, så att den som alltid är sen inte får börja om från början.
+    this.missar = Math.max(0, this.missar - 1);
     this.bygg.hand('hav:parlskott', h.x, h.y + 1.5, h.z, this.v.med('skall') as H2, this.kvar);
     this.bygg.framsteg();
   }
