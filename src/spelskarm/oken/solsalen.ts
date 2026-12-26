@@ -242,7 +242,11 @@ export function solsalen(s: Scen): Del {
       for (let i = 0; i < 16; i++) { const l = 1.7 + i * 0.62 + ((t * 1.6) % 0.62); sikt.satt(i, sx - cos(q.sikte) * l, sy + sin(q.sikte) * l, sz + 0.25, halls ? 0.12 * (1 - i / 24) : 0, '#ffb52e', halls ? 0.95 * (1 - i / 19) : 0); }
       sikt.klart();
       // ---------- Lamporna ----------
+      // De hissas upp i taket innan kameran åker förbi, annars flyger den rakt in i dem.
+      const upp = 11 * mjuk((vy.kamera?.position.z ?? 0) - D.lampor[0][2], 15, 6);
       lampor.forEach((l, i) => {
+        l.g.position.y = D.lampor[i][1] + upp;
+        l.sken.position.y = D.lampor[i][1] + upp;
         const tand = q.tanda[i], traffar = halls && Math.abs(q.vinklar[i] - q.sikte) < N.traff * q.lugnet.marginal;
         l.tand = mot(l.tand, tand ? 1 : 0, 6, dt);
         l.av.visible = !tand;

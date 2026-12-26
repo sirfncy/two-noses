@@ -148,8 +148,8 @@ export const fjallvy: Kapitelvy = {
     kameran.ljuset(bild.sol, bild.luft, bild.scen);
     const { vand } = kameran;
     doljMarken(kam.position.z + vand * 50);
-    // Fram till blåsten är det trångt med saker: det som dimman redan har svalt ritas inte.
-    const trangt = a.z > -186 && !vy.film, grans = kam.position.z - dimma.langt.value + 4;
+    // Fram till blåsten är det trångt med saker: det som dimman redan har svalt ritas inte. Nerifrån isväggen syns inte heller det som ligger bakom kanten på tunneln.
+    const trangt = a.z > -186 && !vy.film, skymt = kam.position.y < 14 && kam.position.z > -75, grans = Math.max(kam.position.z - dimma.langt.value + 4, skymt ? -97 : -9999);
     if (trangt) for (const b of vy.bitar) if ((b.d ?? 0) < 12 && b.z + (b.d ?? 0) / 2 < grans) b.g.visible = false;
     // Nerifrån dalen syns bara molnväggen, inte havets kant.
     if (kam.position.y < 12.5) molnhavet.visible = false;

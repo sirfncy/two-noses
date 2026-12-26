@@ -15,6 +15,8 @@ export interface Solport {
   /** Den blå snäckan som lyssnar, och repet till den gula halvan. */
   snacka: [x: number, z: number];
   rep: [x: number, z: number];
+  /** Trissan i tornet, dit repet går. Den stora tar änden i munnen och backar med nosen mot den. */
+  trissa: [x: number, z: number];
   /** Det heta fältet bakom porten tar slut här. */
   slut: number;
 }
@@ -94,7 +96,7 @@ export class Formorkelsen {
     this.sol.mork = klam(this.sol.mork + (this.kvar > 0 ? DT / 0.4 : -DT / 0.6), 0, 1);
   }
   grepp() {
-    return this.over ? [] : [{ id: 'halvmanen', x: this.d.rep[0], z: this.d.rep[1], r: -3.7 }];
+    return this.over ? [] : [{ id: 'halvmanen', x: this.d.rep[0], z: this.d.rep[1], r: -4, mun: this.d.trissa }];
   }
   losta() {
     return this.oppen ? ['solporten'] : [];

@@ -310,6 +310,7 @@ export class Norrskensvy {
     });
     const ben = v.bana.ben[this.guld], sr = ben && !v.ben.has(this.guld) && ben.z < Narflock.fram + 4 && ben.z > Narflock.bak ? 2.5 + Math.sin(t * 1.6) * 0.2 : 1e-4;
     if (ben) this.sken.setMatrixAt(this.stjarnor.length, o.makeScale(sr, sr, sr).setPosition(ben.x, ben.y + 0.3, ben.z + 0.4));
+    this.sken.visible = this.stjarnor.some((s) => s.g.visible) || sr > 1;
     this.sken.instanceMatrix.needsUpdate = true;
   }
 }

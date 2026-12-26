@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { INST } from '../src/installningar';
 import { Kompis } from '../src/regler/kompis';
+import { iSkogen } from '../src/regler/skogen';
 import type { Varld } from '../src/regler/varld';
 import { Mellanlagen } from '../src/spelskarm/mellanlagen';
 import { bokskogen } from '../src/varldar/bokskogen';
@@ -66,6 +67,11 @@ test('porten i lianen, trädet som böjer sig och roten glider mellan stegen', a
   expect(broarna.rorde).toBeGreaterThan(100);
   expect(broarna.still).toEqual([]);
 }, 240_000);
+test('korgen och ugglan glider mellan stegen hela färden', async () => {
+  const v = await skapa(vidSkal(3)), { uggla } = iSkogen(v), fard = await hackar(v, 90, () => ['vaknar', 'flyger'].includes(uggla.lage) && v.stegNr % 40 < 10);
+  expect(fard.rorde).toBeGreaterThan(100);
+  expect(fard.still).toEqual([]);
+});
 test('inget av det som glider hoppar från en plats till en annan', async () => {
   const v = await skapa(vidSkal(0)), k = [new Kompis(true), new Kompis(true)], hopp = new Set<string>();
   v.auto[0] = v.auto[1] = true;
