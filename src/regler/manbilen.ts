@@ -423,12 +423,16 @@ export class Manbilen {
     this.ljus = t < fore ? 4 : t < 0.55 ? 3 : t < 0.95 ? 2 : t < 1.4 ? 1 : 0;
     if (this.ljus > forr) this.r.bygg.hand('rymd:billjus', this.x, this.y + 1, q.lapp(this.x), undefined, this.ljus);
   }
+  /** Var den är när virveln har burit den så här många sekunder. Kameran tittar en stund i förväg. */
+  iVirveln(t: number, [x0, y0, z0]: P3): P3 {
+    const { ramp, dal } = this.d, f = Math.min(1, t / I.virvel), till = ramp.z + I.om, golv = this.mark(0, till) ?? dal.golv, over = dal.golv + ramp.hojd + 2.2, s = mjuk((f - 0.18) / 0.82);
+    return [x0 * (1 - s), f < 0.45 ? y0 + (over - y0) * mjuk(f / 0.45) : over + (golv - over) * mjuk((f - 0.45) / 0.55), z0 + (till - z0) * s];
+  }
   /** En virvel av stoft bär upp bilen ur den djupa kratern, högt över rampen, och ställer den en bit före den. */
   private upp() {
-    const q = this.virvel!, { ramp, dal } = this.d, forr = this.y;
+    const q = this.virvel!, forr = this.y;
     q.t += DT;
-    const f = q.t / I.virvel, till = ramp.z + I.om, golv = this.mark(0, till) ?? dal.golv, over = dal.golv + ramp.hojd + 2.2, s = mjuk((f - 0.18) / 0.82), [x0, y0, z0] = q.fran;
-    const x = x0 * (1 - s), z = z0 + (till - z0) * s, y = f < 0.45 ? y0 + (over - y0) * mjuk(f / 0.45) : over + (golv - over) * mjuk((f - 0.45) / 0.55);
+    const [x, y, z] = this.iVirveln(q.t, q.fran);
     Object.assign(this, { x, y, z, vx: 0, vlut: 0, lut: this.lut * 0.95, nick: this.nick * 0.95, vinkel: this.vinkel * 0.95, luft: true });
     this.vy = (y - forr) / DT;
     if (q.t < I.virvel) return;

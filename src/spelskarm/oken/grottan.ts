@@ -208,7 +208,7 @@ vec3 fv=normalize(normalize(cameraPosition-vQ)+normalize(fackla.xyz-vQ));bv+=vec
   for (const r of [...grav, bett, lyfter]) vy.rot.add(r.g);
   const ta = knappover(vy, 'klibb', fat[0][0], 2.75, fat[0][1]), hallknapp = knappover(vy, 'klibb', 0, 0, 0, 0.6), har = new Tassplats(vy, 'klibb', GA.x + 1.35, 0, GA.z0 - 0.4);
 
-  let agde = false, laga = 0, lyser = 0, vaknat = q.tagen ? 1 : 0, syntes = q.over, blixt = q.over ? 9 : -1, bytt = false, mork = 0, fallit = q.bron > 0 ? 9 : 0, ruckel = 9, glimt = 0;
+  let agde = false, laga = 0, lyser = 0, vaknat = q.tagen ? 1 : 0, syntes = q.over, blixt = q.over ? 9 : -1, bytt = false, mork = 0, ute = q.over ? 1 : 0, fallit = q.bron > 0 ? 9 : 0, ruckel = 9, glimt = 0;
   const langt = new THREE.Vector3(), ljusa = new THREE.Vector3();
 
   return {
@@ -225,7 +225,10 @@ vec3 fv=normalize(normalize(cameraPosition-vQ)+normalize(fackla.xyz-vQ));bv+=vec
       else if (h.typ === 'oken:buffas') vy.puff(x, y + 0.3, z, '#b79ad6', 4, 2.2);
     },
     rita(bild, t, dt) {
-      const L = H[liten], S = H[stor], mz = (L.z + S.z) / 2, bak = Math.max(L.z, S.z), forst = Math.min(L.z, S.z);
+      const L = H[liten], S = H[stor], mz = (L.z + S.z) / 2, sist = Math.max(L.z, S.z), forst = Math.min(L.z, S.z);
+      // När solen har tagit över är väggarna borta, även om någon vänder i öppningen och går in en bit igen.
+      ute = mot(ute, bytt || q.over ? 1 : 0, 2.5, dt);
+      const bak = Math.min(sist, sist + (Z1 - 3.6 - sist) * ute * (1 - mjuk(sist, Z1 + 2, Z1 + UTSOL)));
       berg.bak.value = bak;
       const har_ = rum.findIndex((r) => bak <= r[0] && bak > r[1]);
       berg.dar.value = har_ < 0 ? (bak < Z1 ? Z1 - 9 : 1e5) : rum[har_][0];
@@ -335,7 +338,7 @@ vec3 fv=normalize(normalize(cameraPosition-vQ)+normalize(fackla.xyz-vQ));bv+=vec
       (svart.material as THREE.MeshBasicMaterial).color.copy((bild.scen.fog as THREE.Fog).color);
       dag.g.visible = forst > Z1 - 1.2 && mz < Z1 + 44;
       dag.u.styrka.value = (0.5 + 0.5 * dagen) * mjuk(forst, Z1 - 0.9, Z1 + 0.6);
-      if (!syntes && q.klar && forst < Z1 + 0.7 && bak < Z1 + UTSOL) { syntes = true; blixt = 0; bytt = false; }
+      if (!syntes && q.klar && forst < Z1 + 0.7 && sist < Z1 + UTSOL) { syntes = true; blixt = 0; bytt = false; }
       if (blixt >= 0 && blixt < 4) {
         blixt += dt;
         if (!bytt && blixt > 0.34) { bytt = true; bytljus(); }

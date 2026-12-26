@@ -145,8 +145,31 @@ function glasrutan(v: Varld, r: number) {
 }
 /** Hur långt bilden har kommit i sina långsamma åkningar. De följer reglernas steg, så att farten är densamma på alla skärmar. */
 let langsamt = 0, iGlaset = 0, runt = 0, vidGallret = 0, vidVakten = 0, uppfor = 0, sist = 0;
+type Plats = readonly [x: number, y: number, z: number];
+/** Så långt isär två platser är, räknat som i vy.ts. */
+const glapp = (a: Plats, b: Plats) => Math.max(0, Math.hypot(a[0] - b[0], (a[2] - b[2]) * 1.5) - 6) * 0.75;
+/**
+ * Två gånger flyttar sig en hund fortare än kameran hinner med, och då siktar den dit hunden är på väg:
+ * när den som har bränt tassarna skuttar hela vägen tillbaka över den heta sanden, och i mörkret när facklan har slocknat. Där står de vid eldfatet igen när det blir ljust.
+ */
+function iForvag(v: Varld): [Plats, Plats] | null {
+  const { skutt, grotta } = iOknen(v), [x, z] = grotta.d.fat[grotta.del], fat: Plats = [x, 0, z];
+  if (grotta.slocknat > 0.5) return [fat, fat];
+  const till = v.hundar.map((h, i) => { const s = skutt.nu[i]; return s && h.z > GROTTA.z0 && s.till[2] - s.fran[2] > 5 ? s.till : null; });
+  if (!till.some(Boolean)) return null;
+  const [a, b] = v.hundar.map((h, i): Plats => till[i] ?? [h.x, h.y, h.z]);
+  return [a, b];
+}
+/** Så mycket av bildens halva höjd får tassarna stå under mitten. */
+const KANT = 0.88;
+/** Mitten mellan hundarna. Går den ena långt i förväg backar kameran så mycket att den som är kvar har tassarna i bilden. Från ormen och framåt har kameran sina egna lägen. */
+function medTassar(platser: [Plats, Plats], { hojd, titt, bort }: { hojd: number; titt: number; bort: number }) {
+  const [p, q] = platser, y = Math.max(0, Math.min(p[1], q[1])), z = (p[2] + q[2]) / 2, a = 12.5 + bort + glapp(p, q), upp = a * hojd;
+  const nedre = Math.tan(Math.max(0.1, Math.atan2(upp - 0.9 - titt, a + 3.2) + Math.atan(KANT * HALV)));
+  return z + klam(Math.max(...platser.map((h) => h[2] + (upp + y - h[1]) / nedre - z - a)), 0, 6) * mjuk(z, -300, -285);
+}
 export function kameran(v: Varld) {
-  const [p, q] = v.hundar, m = laget((p.z + q.z) / 2);
+  const [p, q] = v.hundar, nu: [Plats, Plats] = [[p.x, p.y, p.z], [q.x, q.y, q.z]], fore = iForvag(v), dit = fore ?? nu, m = laget((dit[0][2] + dit[1][2]) / 2);
   // Ormen reser sig högre för varje vers, och då backar kameran så att hela visan får plats.
   const orm = iOknen(v).orm, hog = orm.uppe ? 1 - klam(orm.tid / 2) : orm.lage === 'sover' ? 0 : 0.25 + Math.min(1, orm.rest), k = p.z < -305 && q.z < -305 ? hog : 0;
   const dt = klam((v.stegNr - sist) * INST.steg, 0, 0.1), mot = (nu: number, mal: number, fart: number) => nu + (mal - nu) * Math.min(1, dt * fart);
@@ -178,9 +201,11 @@ export function kameran(v: Varld) {
   const { maskin } = iOknen(v), klart = v.klar && p.y > PYRAMID.tak - 2 ? mjuk(maskin.tid, 0.4, 2.6) : 0;
   if (klart > 0) { const w = (a: number, b: number) => a + (b - a) * klart; return { x: w(((p.x + q.x) / 2) * 0.8, 0), z: w((p.z + q.z) / 2, maskin.d.z + 4.6), hojd: w(ut.hojd, 0.27), titt: w(ut.titt, 2.7), bort: w(ut.bort, 2.4), mer: ut.mer }; }
   if (iGlaset < 0.01) {
-    if (vidGallret < 0.01) return ut;
+    const z = medTassar(dit, ut);
+    if (fore) return { ...ut, z, bort: ut.bort + glapp(...fore) - glapp(...nu) };
+    if (vidGallret < 0.01) return { ...ut, z };
     const w = mjuk(vidGallret, 0.02, 0.98), x = ((p.x + q.x) / 2) * 0.8;
-    return { ...ut, x: x + (GROTTA.galler.x - 0.7 - x) * w, bort: ut.bort + 1.2 * w };
+    return { ...ut, z, x: x + (GROTTA.galler.x - 0.7 - x) * w, bort: ut.bort + 1.2 * w };
   }
   const g = mjuk(iGlaset, 0.02, 0.98), r = mjuk(runt, 0.02, 0.98), till = (a: number, b: number) => a + (b - a) * g;
   const f = glasrutan(v, r);

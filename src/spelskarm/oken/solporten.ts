@@ -96,11 +96,12 @@ export function solporten({ vy, o, liten, stor, fast }: Scen): Del {
   ora.rotation.set(0, 0.25, 0);
   fast.sten.lagg(svarv([[0.01, 0], [0.62, 0], [0.58, 0.16], [0.36, 0.3], [0.28, 0.62], [0.4, 0.74], [0.01, 0.74]], tona('#e6b27c', STEN.ljus, 0, 0.7), 20), NX - 0.35, 0, NZ - 1.75);
   const LJUS: V3[] = [0, 1, 2, 3].map((i) => [-TORN.x + 0.2, 3.1 + i * 1.75, MUR - 0.25 + (TORN.d / 2) * (1 - 0.017 * (3.1 + i * 1.75)) + 0.1]);
-  fast.sten.lagg(ihop([kantad(ror([[NX - 0.35, 0.95, NZ - 2.1], [NX - 0.3, 0.9, NZ - 2.8], [-TORN.x + 0.2, 1.1, MUR + 1.05], [-TORN.x + 0.2, 2.2, MUR + 0.98], [-TORN.x + 0.2, 5.5, MUR + 0.82], [-TORN.x + 0.2, 8.6, MUR + 0.72]], 0.09, '#4f9cf2', 40, 8)), ...LJUS.map(([x, y, z]) => kantad(pa(cyl(0.44, 0.48, 0.16, '#2b5aa8', 20), x, y, z, [P / 2, 0, 0])))]), 0, 0, 0);
+  // Röret och lamporna sitter på tornet och försvinner tillsammans med det, annars hänger de kvar i luften framför kameran.
+  bygg(ihop([kantad(ror([[NX - 0.35, 0.95, NZ - 2.1], [NX - 0.3, 0.9, NZ - 2.8], [-TORN.x + 0.2, 1.1, MUR + 1.05], [-TORN.x + 0.2, 2.2, MUR + 0.98], [-TORN.x + 0.2, 5.5, MUR + 0.82], [-TORN.x + 0.2, 8.6, MUR + 0.72]], 0.09, '#4f9cf2', 40, 8)), ...LJUS.map(([x, y, z]) => kantad(pa(cyl(0.44, 0.48, 0.16, '#2b5aa8', 20), x, y, z, [P / 2, 0, 0])))]), 0, 0, 0);
   const lampor = new Stel(vy, LJUS.map(() => kantad(farga(new THREE.SphereGeometry(0.32, 16, 10).scale(1, 1, 0.5), '#8cc6ff'))), MUR, 6, 0.05, PORT);
   // Repet: från den lösa änden på marken, som hon tar i munnen, över en trissa och in till halvan av guld.
   const [TX, TZ] = OKEN.port.trissa, trissa = rorligt.lagg(vy, [kantad(ring(0.42, 0.1, F.guld, P * 2, [8, 24])), kantad(pa(cyl(0.12, 0.12, 0.3, F.guldmork, 12), 0, 0, 0, [P / 2, 0, 0])), ...[0, 1, 2].map((i) => kantad(pa(brada(0.09, 0.78, 0.08, F.guldmork), 0, 0, 0, [0, 0, (i / 3) * P]), 0.6))], TX, SY + 0.3, TZ);
-  const tamp = new Tamp(vy, 'klibb', [RX, 0, RZ], 0.065, ['#ffd76a', '#e0a336']), trissans = new THREE.Vector3(TX + 0.42, SY + 0.3, TZ);
+  const tamp = new Tamp(vy, 'klibb', [RX, 0, RZ], 0.065, ['#ffd76a', '#e0a336']), trissans = new THREE.Vector3(TX + 0.42, SY + 0.3, TZ), slappt = new THREE.Vector3(RX + 1.1, 0.07, TZ - 0.2), repfaste = new THREE.Vector3();
   const repbit = [0].map(() => rorligt.lagg(vy, kantad(farga(new THREE.CylinderGeometry(0.065, 0.065, 1, 8, 12).translate(0, 0.5, 0), (_x, y) => (Math.round(y * 12) % 2 ? '#ffd76a' : '#e0a336'))), 0, 0, 0));
   rorligt.bygg(vy, MUR, 12, PORT);
   skarm(vy, MUR, 12, mur, 0.05, PORT);
@@ -141,7 +142,8 @@ export function solporten({ vy, o, liten, stor, fast }: Scen): Del {
       ora.scale.setScalar(1 + darr(slog, 24, 6) * 0.18 + (lyssnar ? Math.max(0, sin(t * 4.4)) * 0.03 : 0));
       blaring.rita(t, dt, stangd && !!nara(vy, NZ + 2, NZ - 6, 14, 4), Math.hypot(L.x - NX, L.z - NZ) < 2.4, false, q.bla);
       gulring.rita(t, dt, stangd && !!nara(vy, NZ + 2, NZ - 6, 14, 4), Math.hypot(S.x - RX, S.z - RZ) < 2.3, S.fast === 'halvmanen');
-      tamp.rita(t, dt, trissans, S.fast === 'halvmanen' ? stor : null);
+      // När de har gått igenom ramlar repet ner från trissan och blir liggande.
+      tamp.rita(t, dt, repfaste.lerpVectors(trissans, slappt, mjuk((L.z + S.z) / 2, MUR - 0.5, MUR - 5) ** 2), S.fast === 'halvmanen' ? stor : null);
       mellan(repbit[0], [TX - 0.35, SY + 0.12, TZ], [gulhalva.position.x + 0.2, SY + 0.1, MUR - 0.15]);
       trissa.rotation.z = gulx * 9;
       // Kameran följer med igenom: hålet växer när hundarna har gått under ringen.

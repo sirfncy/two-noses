@@ -325,6 +325,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Varje händelse `oken:…` har en rad i `LJUD` i `okenljud.ts`, det testas. Alla ben syns från början och går att ta, det testas i `tester/oknenbenen.test.ts`.
 - Scenen dit är `oken/stjarnfallet.ts` (månen, bron och soluppgången) och `oken/dynlandning.ts` (dynen bakom starten, i kapitlets egen värld). Bergen vid horisonten är kapitel 7:s egna (`manberg.ts`), så ändras de där ändras de också här. `gryning` i `stamning.ts` är natten där. `tester/stjarnfallet.test.ts` mäter att inget skär.
 - `Lugnet` i `src/regler/samspel.ts` räknar missar för båda kapitlen: efter tre (`hjalper`) sparas trycket eller börjar det om där det gick fel. En träff tar bara bort en del av en miss, annars nollar datorns hund dem åt spelaren. Ett tryck i fel ögonblick måste räknas som en miss.
+- Kameran i `stamning.ts` siktar i förväg när en hund flyttas fortare än den hinner med (`iForvag`), och backar när hundarna är långt isär så att den som är kvar har tassarna i bilden (`medTassar`). I grottan når ljuset inte upp till väggarnas överkant, annars syns det att de tar slut.
 - Kör `tester/oknen*.test.ts` när banan eller reglerna ändras. `oknenordning.test.ts` är det som bara människor gör: sena tryck, fel hund först och en som är långt före.
 - `sena.test.ts` spelar varje moment i kapitel 8 och 9 som kräver tajming med en hund som alltid är 0,8 s sen. Efter tre missar ska spelet vänta på den: visan stannar på tonen, bollen i salen svävar kvar och trycket sparas till rätt ögonblick.
 

@@ -68,6 +68,8 @@ export function dalen(m: Man, bitar: Markbit[]) {
   const stjarnor: { n: number; a: number; s: number }[] = [];
   d.ringar.forEach(([, , , R], n) => { const antal = R > 2 ? 20 : 14; for (let i = 0; i < antal; i++) stjarnor.push({ n, a: (i / antal) * 2 * PI, s: (R > 2 ? 0.34 : 0.27) * (i % 2 ? 0.72 : 1) }); });
   const st = manga(vy, stjarnform(1), stjarnor.length, 0.16);
+  // De lyser själva. Skuggan av en ring blev bara en rad svarta fläckar på väggen bakom den.
+  st.m.castShadow = false;
   st.m.material = malatMaterial('ringstjarna', `diffuseColor.rgb=mix(${glsl('#ffc233')},${glsl('#fff3a0')},smoothstep(-.7,.7,vQ.y+vQ.z));totalEmissiveRadiance+=diffuseColor.rgb*.42;`);
   for (const q of [st.m, st.k]) (q.frustumCulled = false), vy.rot.add(q);
   const bort: number[] = d.ringar.map((_, n) => (b.tagna.has(n) || b.lage === 'klar' ? 9 : -1));

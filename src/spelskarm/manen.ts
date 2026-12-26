@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Bana, Block } from '../regler/bana';
-import type { Rymd } from '../regler/rymd';
+import { virveltal, type Rymd } from '../regler/rymd';
 import type { Varld } from '../regler/varld';
 import { INST } from '../installningar';
 import { BERGET, DALEN, KLIPPAN, KRATERN, MELLAN, RAKET, RAVINEN, RINGEN, START } from '../varldar/manen';
@@ -205,11 +205,13 @@ function utsikten(v: Varld): [vad: string, lage: Lage] {
   if (c.lage === 'vantar' && l.lage === 'klar' && nar) return ['vid bilen', { x: c.x + mx * 0.3, y: 0, z: c.z + 1.6, bort: 1.4, hojd: 0.4, titt: 2 }];
   if (c.lage === 'kor') {
     // Faller den ner i den djupa kratern tittar kameran efter den, och följer med när virveln bär upp den.
-    const nere = (D.golv - c.y) / 5;
-    if (c.virvel || (!c.bage && c.mark(c.x, c.z) === null)) return ['bilen nere', { x: c.x * 0.8, y: c.y * 0.85, z: c.z + 0.6, bort: 4.4, hojd: mellan(0.5, 0.85, klam(nere)), titt: mellan(1.8, 0.7, klam(nere)) }];
+    // Virveln bär den bakåt fortare än kameran hinner med, så den siktar dit bilen är om en liten stund.
+    const mark = c.mark(c.x, c.z), [, by, bz] = c.virvel ? c.iVirveln(c.virvel.t + 0.34, c.virvel.fran) : [0, c.y, c.z], nere = (D.golv - by) / 5;
+    if (c.virvel || (!c.bage && mark === null)) return ['bilen nere', { x: c.x * 0.8, y: by * 0.85, z: bz + 0.6, bort: 4.4, hojd: mellan(0.5, 0.85, klam(nere)), titt: mellan(1.8, 0.7, klam(nere)) }];
     // Kameran släpar efter i farten, så den siktar en bit framför.
-    const golv = max(D.golv, c.mark(c.x, c.z) ?? D.golv), stort = c.bage?.stor ? sin(klam(c.bage.f * 1.15) * Math.PI) : 0, regn = mjuk((D.bak + 172 - c.z) / 26) * mjuk((c.z - D.bak) / 20);
-    return ['bilen', { x: c.x * 0.8, y: golv + (c.y - golv) * mellan(0.42, 0.74, stort), z: c.z - c.u * 0.25 + 0.4 - 2.6 * stort, bort: 2.4 + 4.6 * stort, hojd: mellan(0.47, 0.4, max(regn * 0.6, stort)), titt: 2.5 + 0.7 * regn - 0.6 * stort }];
+    // Dunsar den ner i en liten krater tittar den ner efter den, annars hamnar hjulen under bildens kant.
+    const golv = max(D.golv, mark ?? D.golv), grop = c.bage || mark === null ? 0 : klam((D.golv - mark) / 1.6), stort = c.bage?.stor ? sin(klam(c.bage.f * 1.15) * Math.PI) : 0, regn = mjuk((D.bak + 172 - c.z) / 26) * mjuk((c.z - D.bak) / 20);
+    return ['bilen', { x: c.x * 0.8, y: golv + (c.y - golv) * mellan(mellan(0.42, 1, grop), 0.74, stort), z: c.z - c.u * 0.25 + 0.4 - 2.6 * stort, bort: 2.4 + 4.6 * stort, hojd: mellan(0.47, 0.4, max(regn * 0.6, stort)), titt: 2.5 + 0.7 * regn - 0.6 * stort - 1.5 * grop }];
   }
   if (c.lage === 'stannar' || (c.lage === 'klar' && c.t < 0.9)) return ['bilen stannar', { x: c.d.slut.x * 0.45, y: 0, z: c.d.slut.z + 2.4, bort: 2.6, hojd: 0.42, titt: 2 }];
   // Stenregnet till fots: himlen syns högt över taket, och sist både jättestenen och sprickan i berget. Efteråt går kameran med in genom öppningen.
@@ -217,11 +219,11 @@ function utsikten(v: Varld): [vad: string, lage: Lage] {
   if (w.lage === 'final' || w.lage === 'klyvs' || (w.lage === 'klar' && w.t < 1.4)) return ['jättestenen', { x: mellan(mx, w.slaget[0], 0.4) * 0.7, y: 0, z: max(w.slaget[1] + 2.4, mz + 0.6), bort: 6.4, hojd: 0.34, titt: 3.5 }];
   if (w.lage === 'lyfter' || w.lage === 'bar') return ['stenregnet', { x: mx * 0.85, bort: 4.2, hojd: 0.47, titt: 2.1 }];
   if (w.lage === 'klar' && mz < B.fram + 3 && mz > B.bak - 15) return ['öppningen', { x: mx * 0.4, bort: -1.4, hojd: 0.6, titt: 0.9 }];
-  // Hoppbanan: kameran ligger högre, så att det syns var stenarna är, och följer Echo och vagnen. Bärs någon upp ur djupet lutar den sig fram, men den följer inte med ner.
+  // Hoppbanan: kameran ligger högre, så att det syns var stenarna är, och följer Echo och vagnen. Faller någon ner i djupet lutar den sig fram och sjunker en bit, och när virveln bär upp hunden stiger den igen.
   const { hopp: o } = r, { d: { kant }, vagn } = o;
   if (!o.klar && a.z < kant[0] + 9 && b.z < kant[0] + 9 && min(a.z, b.z) > kant[1] - 6) {
-    const e = v.hundar[r.echo], natt = o.natt >= 0 && o.natt < o.antal ? o.stenar[o.natt] : null, ez = r.virvel[r.echo] && natt && o.over(e) ? natt.z : e.z, f = mjuk((kant[0] + 9 - max(a.z, b.z)) / 8), djup = mjuk((-0.8 - min(a.y, b.y)) / 4.2);
-    return [r.virvel[r.echo] ? 'hoppbanan, bärs' : 'hoppbanan', { x: mellan(mx, 0.9, 0.55), y: 0.2 * f, z: mellan(mz, min(ez, vagn.z + 2.4) * 0.5 + max(ez - 3, vagn.z) * 0.5, f), bort: 2.3 + 0.6 * djup, hojd: mellan(0.56, 0.72, djup), titt: mellan(1.35, 0, djup) }];
+    const e = v.hundar[r.echo], natt = o.natt >= 0 && o.natt < o.antal ? o.stenar[o.natt] : null, ez = r.virvel[r.echo] && natt && o.over(e) ? natt.z : e.z, f = mjuk((kant[0] + 9 - max(a.z, b.z)) / 8), bars = !!r.virvel[r.echo], djup = bars ? 1 : mjuk((-0.8 - min(a.y, b.y)) / 4.2), foll = bars && virveltal(r.virvel[r.echo]!).upp < 0.2 ? 3 : 0;
+    return [bars ? 'hoppbanan, bärs' : 'hoppbanan', { x: mellan(mx, 0.9, 0.55), y: 0.2 * f - foll, z: mellan(mz, min(ez, vagn.z + 2.4) * 0.5 + max(ez - 3, vagn.z) * 0.5, f), bort: 2.3 + 0.6 * djup, hojd: mellan(0.56, 0.72, djup), titt: mellan(1.35, bars ? -1.2 : 0, djup) }];
   }
   // Trillar någon ner i en krater lutar sig kameran fram och tittar efter den.
   const [nere, bada] = v.hundar.filter((h) => !h.ombord && h.y < -0.6);
