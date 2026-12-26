@@ -23,6 +23,8 @@ export class Mumien {
   lage: 'gar' | 'tittar' | 'nickar' | 'dit' | 'oppnar' | 'nojd' = 'gar';
   tid = 0;
   private sett = false;
+  /** Datorns hund står för nära sin vän för att komma upp, och backar för att ta sats. */
+  private backar = false;
   private kropp: Kroppen;
 
   constructor(private v: Varld, private bygg: Byggare, readonly d: Mumieplan) {
@@ -69,7 +71,9 @@ export class Mumien {
     if (h.y - van.y > 0.6) return ga(s, h, van.x, van.z, 0.12);
     const dx = van.x - h.x, dz = van.z - h.z, d = Math.hypot(dx, dz);
     if (Math.hypot(van.x - x, van.z - z) > r) return ga(s, h, x - 1.6, z + 1.2);
-    // Tar sats en bit ifrån och hoppar upp.
+    // Tar sats en bit ifrån och hoppar upp. Hamnar den tätt intill backar den först.
+    if (h.paMarken) this.backar = this.backar ? d < 1.7 : d < 1.1;
+    if (this.backar) return ga(s, h, van.x - (dx / d) * 2.2, van.z - (dz / d) * 2.2, 0.1);
     return { ...s, x: (dx / d) * (d > 1.3 || !h.paMarken ? 1 : 0.7), z: (dz / d) * (d > 1.3 || !h.paMarken ? 1 : 0.7), hopp: +(h.paMarken && d < 1.75 && d > 1.15) };
   }
   runt(): [number, number, number][] {
