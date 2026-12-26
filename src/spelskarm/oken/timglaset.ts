@@ -65,12 +65,14 @@ gl_FragColor=vec4(.86,.97,1.,a);
 });
 /** Väggen bakom sanden: blågrön kväll med stjärnor av guld, som hör till hjulet och snurrar med det. */
 const baku = { oppen: { value: 0 } };
+// Bakom den lillas avsatser är väggen ljus som gryningen, så att den syns tydligt där.
 const BAK = varmt('okenglasbak', `
 float ho=length(vQ.xy-vec2(0.,7.3));if(ho<oppen)discard;
 vec2 b=vQ.xy;float r=length(b),br=n3(vec3(b*.45,1.))*.65+n3(vec3(b*1.7,4.))*.35;vec3 g=mix(vec3(.05,.2,.28),vec3(.16,.44,.47),br*.7+.35*(1.-r/11.));
 vec2 ce=floor(b/1.45),fr=fract(b/1.45)-.5-(vec2(h3(vec3(ce,1.)),h3(vec3(ce,2.)))-.5)*.62;float va=atan(fr.y,fr.x),sr=length(fr)*(1.+.42*cos(va*5.+h3(vec3(ce,3.))*6.));
 if(h3(vec3(ce,5.))>.5)g=mix(g,vec3(1.,.74,.25),(1.-smoothstep(.055,.075,sr))*.85);
 float ri=abs(r-10.05);g=mix(g,vec3(.95,.62,.16),(1.-smoothstep(.05,.08,ri))*.9);g=mix(g,vec3(.12,.18,.45),smoothstep(10.15,10.2,r));
+g=mix(g,vec3(.5,.74,.74)*(.88+.2*br),smoothstep(-6.2,-7.6,b.x+(br-.5)*1.1-.012*b.y*b.y)*.92);
 g=mix(g,vec3(1.,.72,.2),(1.-smoothstep(oppen+.22,oppen+.26,ho))*step(.05,oppen));
 diffuseColor.rgb=g;glod=g*.42;`, { huvud: 'uniform float oppen;', uniformer: baku });
 
