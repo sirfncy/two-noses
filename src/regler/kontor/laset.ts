@@ -135,6 +135,8 @@ export class Laset implements Del {
   }
 
   // ---------- Hundarna ----------
+  /** Inne i låset springer den lilla på kugghjulen eller trycker mot en kolv och väntar på den stora. */
+  trampar(i: I) { return i === this.r.liten && this.inne; }
   styr(h: HundLage, i: I, s: Styrning): boolean {
     const { bygg, bagar, liten } = this.r;
     if (i !== liten) return this.rycker(h);

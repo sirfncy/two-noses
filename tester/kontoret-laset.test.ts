@@ -170,3 +170,12 @@ test('ramlar någon ner från boken hämtar en bubbla den, så att vännen inte 
   vidLinan(u, 0), stall(u, 0, -4.4, -936, 0), kor(u, 5);
   expect(u.hundar[0].y).toBeLessThan(1);
 });
+test('datorns Echo väntar på kugghjulet utan att be om en bubbla när Kåda har stannat', async () => {
+  const { v } = await inne(), q = laget(v).las, k = HUND.map((i) => new Kompis(i === 1)), ensam = v as unknown as { ensam: number };
+  ensam.ensam = 1;
+  for (let t = 0; t < 60 && q.del < 2; t += DT) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+  expect(q.del).toBe(2);
+  let bad = 0;
+  for (let t = 0; t < 12; t += DT) { const s = k[0].las(v, 0); if (s.hamtas) bad++; v.steg([s, STILLA]); }
+  expect({ bad, inne: q.inne }).toEqual({ bad: 0, inne: true });
+});

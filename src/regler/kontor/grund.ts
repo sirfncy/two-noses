@@ -144,6 +144,7 @@ export function samman(delar: Del[]): Tillagg {
     grepp: () => delar.flatMap((d) => d.grepp?.() ?? []),
     runt: () => delar.flatMap((d) => d.runt?.() ?? []),
     losta: () => delar.flatMap((d) => d.losta?.() ?? []),
+    trampar: (i) => delar.some((d) => d.trampar?.(i)),
     kompis: (i, s, ledare, extra) => forst((d) => d.kompis?.(i, s, ledare, extra)),
     kraft: (i) => forst((d) => d.kraft?.(i)),
     finns: (vad, nr) => delar.every((d) => d.finns?.(vad, nr) ?? true),
