@@ -137,6 +137,8 @@ const godis: Godis[] = [
 
 // ---------- Momenten: det som ska göras, i ordning ----------
 type Ut = Mal | null;
+/** Den som har ramlat ner från boken framför låset hämtas av en bubbla. */
+const fallit = (v: Varld, i: 0 | 1) => laget(v).las.fallit(i);
 const m = (id: string, scen: number, z: number, klar: (v: Varld) => boolean, mal: (v: Varld, i: 0 | 1) => Ut, o: Partial<Moment> = {}): Moment => ({ id, scen, z, klar, skall: mal, klibb: mal, ...o });
 /** Krukorna i dammen, som i Trädgården. Den som står för långt åt sidan på stranden, även ute på kanten som buktar, når ingen blomma, så den går fram till den första. */
 const blommorna = blomvag('blommorna', 1, DAMM.z0, DAMM.z1, ['krukan1', 'krukan2', 'krukan3'], 7);
@@ -187,8 +189,8 @@ const moment: Moment[] = [
   m('parmarna', 3, -925, (v) => laget(v).final.parmar > 1.2, (v, i) => laget(v).final.mal('parmarna', i), { nara: 14 }),
   m('bockerna', 3, -932, (v) => laget(v).final.bocker > 1.1, (v, i) => laget(v).final.mal('bockerna', i), { nara: 14 }),
   m('overst', 3, -934, (v) => laget(v).final.overst > 1.5, (v, i) => laget(v).final.mal('overst', i), { nara: 14 }),
-  m('laset', 3, -941.8, (v) => laget(v).las.klart, (v, i) => laget(v).las.mal(i), { nara: 14 }),
-  m('handtaget', 3, -942, (v) => laget(v).final.inne, (v, i) => laget(v).final.mal('handtaget', i)),
+  m('laset', 3, -941.8, (v) => laget(v).las.klart, (v, i) => laget(v).las.mal(i), { nara: 14, fel: fallit }),
+  m('handtaget', 3, -942, (v) => laget(v).final.inne, (v, i) => laget(v).final.mal('handtaget', i), { fel: fallit }),
   m('katten', 3, GOLVET[1], (v) => v.klar, (v, i) => laget(v).katt.mal(i), { nara: 40, direkt: true }),
 ];
 

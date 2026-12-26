@@ -74,7 +74,7 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
 
 /** Kameran: lägre hos papegojan, så att den syns från båda sidor om glaset, och nära golvet när de går in under skrivbordet, som annars skulle skymma dem. */
 type Lage = [z: number, hojd: number, titt: number, bort: number, mer?: number];
-const BORD: Lage[] = [[-43, 0.68, 0, 0], [-49, 0.55, 1.1, -0.6], [-57, 0.55, 1.1, -0.6], [-63, 0.58, 0.9, -1.2], [-69, 0.6, 0.7, -1.2], [-75, 0.56, 0.8, 0.6], [-83, 0.58, 0.6, 1], [-90, 0.68, 0, 0], [-101, 0.68, 0, 0], [-109, 0.62, 0.7, 0], [-118, 0.5, 1.9, 0], [-124, 0.44, 1.6, 0], [-137, 0.44, 0.9, 0], [-144, 0.62, 0.3, 0], [-158, 0.68, 0.1, -0.4], [-169, 0.66, 0.2, 0], [-174, 0.68, 0, 0], [-344, 0.68, 0, 0], [-349, 0.92, -0.1, -1.4], [-357, 0.92, -0.1, -1.4], [-362, 0.68, 0, 0]];
+const BORD: Lage[] = [[-43, 0.68, 0, 0], [-49, 0.55, 1.1, -0.6], [-57, 0.55, 1.1, -0.6], [-63, 0.58, 0.9, -1.2], [-69, 0.6, 0.7, -1.2], [-75, 0.56, 0.8, 0.6], [-83, 0.58, 0.6, 1], [-90, 0.68, 0, 0], [-101, 0.68, 0, 0], [-109, 0.62, 0.7, 0], [-118, 0.5, 1.9, 0], [-124, 0.44, 1.6, 0], [-137, 0.44, 0.9, 0], [-144, 0.62, 0.3, 0], [-158, 0.68, 0.1, -0.4], [-169, 0.66, 0.2, 0], [-174, 0.68, 0, 0], [-322, 0.68, 0, 0], [-328, 0.5, 0.5, -1], [-335, 0.5, 0.5, -1], [-341, 0.68, 0, 0], [-344, 0.68, 0, 0], [-349, 0.92, -0.1, -1.4], [-357, 0.92, -0.1, -1.4], [-362, 0.68, 0, 0]];
 /** Den sista korridoren: tätt bakom dem när de tittar in i mörkret, och sedan längre bort och högre upp för varje trappsteg. */
 const KORRIDOR: Lage[] = [[-396, 0.68, 0, 0, 0], [-407.5, 0.66, 0.2, 0, 8], [-412, 0.5, 1, -2.2, 26], [-416, 0.37, 1.25, -3.2, 38], [-418, 0.38, 1.3, -2.8, 38], [-422, 0.6, 0.5, 0.4, 24], [-427, 0.72, 0, 1.6, 14], [-435, 0.76, -0.1, 2.2, 12], [-445, 0.74, -0.1, 2, 12], [-452, 0.76, 0, 3, 12], [-459, 0.7, 0.2, 1.6, 16], [-467, 0.6, 0.8, 0.4, 24], [-474, 0.66, 0.5, 0.6, 20], [-480, 0.5, 1.3, -1.2, 20], [-492, 0.5, 1.3, -1.2, 20], [-498, 0.62, 0.5, 0.4, 20], [-504, 0.62, 0.6, 2, 20], [-512, 0.62, 0.6, 1, 20], [-518, 0.62, 0.9, 0.5, 18], [-522, 0.72, 0.4, -3.2, 18], [-532, 0.6, 0.9, -1, 18], [-917, 0.6, 1.3, 2.4, 16], [-925, 0.62, 1.5, 3.4, 12], [-933, 0.58, 2, 4.4, 10], [-941, 0.5, 2.7, 4.8, 8], [-946, 0.48, 2.8, 4.8, 8]];
 /** Läget där hundarna är nu, mellan två rader. Null: som vanligt. */
@@ -100,8 +100,8 @@ function flygkameran(f: Flygturen) {
 type Punkt = readonly [x: number, y: number, z: number];
 /** Var kameran står, och hur brant den tittar ner (radianer). */
 interface Pose { x: number; y: number; z: number; lut: number }
-const HALV = Math.tan(Math.PI / 10);
-/** Kameran så nära det går, med alla punkterna i bild. `narmast` är hur nära den närmaste punkten får komma, och `kant` hur stor del av bilden som är fri runt om. */
+const HALV = Math.tan(Math.PI / 10), I_SIDLED = 6.5;
+/** Kameran så nära det går, med alla punkterna i bild. `narmast` är hur nära den närmaste punkten får komma, och `kant` hur stor del av bilden som är fri runt om. Den går aldrig längre åt sidan än `I_SIDLED`, så att den är kvar mellan väggarna, utan backar i stället. */
 function rama(punkter: readonly Punkt[], lut: number, narmast: number, kant: number): Pose {
   const s = Math.sin(lut), c = Math.cos(lut);
   const spann = (p: readonly { hur: number; djup: number }[], k: number, kam: number) => {
@@ -111,10 +111,20 @@ function rama(punkter: readonly Punkt[], lut: number, narmast: number, kant: num
   };
   const upp = punkter.map(([, y, z]) => ({ hur: y * c - z * s, djup: -y * s - z * c })), sida = punkter.map(([x], i) => ({ hur: x, djup: upp[i].djup })), ku = HALV * (1 - 2 * kant), ks = (HALV * (1 - 2 * kant) * innerWidth) / innerHeight;
   // Hur långt fram längs blicken kameran får stå, och sedan mitt emellan det som ska synas.
-  const djup = spann(sida, ks, spann(upp, ku, Math.min(...upp.map((q) => q.djup)) - narmast));
+  let djup = spann(sida, ks, spann(upp, ku, Math.min(...upp.map((q) => q.djup)) - narmast));
   const mitt = (p: readonly { hur: number; djup: number }[], k: number) => (Math.max(...p.map((q) => q.hur - k * (q.djup - djup))) + Math.min(...p.map((q) => q.hur + k * (q.djup - djup)))) / 2;
+  const x = klam(mitt(sida, ks), -I_SIDLED, I_SIDLED);
+  djup = Math.min(djup, ...sida.map((q) => q.djup - Math.abs(q.hur - x) / ks));
   const hojd = mitt(upp, ku);
-  return { x: mitt(sida, ks), y: hojd * c - djup * s, z: -hojd * s - djup * c, lut };
+  return { x, y: hojd * c - djup * s, z: -hojd * s - djup * c, lut };
+}
+/** Som `rama`, men aldrig högre upp än `HOGST`. Går någon långt bort tittar den mindre brant i stället, annars blir hundarna pyttesmå. */
+const HOGST = 16.5;
+function inunder(punkter: readonly Punkt[], lut: number, narmast: number, kant: number): Pose {
+  let bast = rama(punkter, lut, narmast, kant);
+  if (bast.y <= HOGST) return bast;
+  for (let a = 0, b = lut, n = 0; n < 9; n++) { const m = (a + b) / 2, r = rama(punkter, m, narmast, kant); if (r.y > HOGST) b = m; else (a = m), (bast = r); }
+  return bast;
 }
 /** Hundarnas fart, lite utjämnad. Kameran glider efter, så bilden ger plats även där hundarna är om ett ögonblick. */
 const farten = [0, 1].map(() => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }));
@@ -128,8 +138,8 @@ function mat(v: Varld, dt: number) {
 const hela = (v: Varld, i: 0 | 1): Punkt[] => { const { x, y, z } = v.hundar[i], q = v.typer[i].kropp, r = q.radie * 1.6, f = farten[i], s = 0.24; return [[x - r, y, z], [x + r, y, z], [x, y + q.hojd * 1.15, z], [x + f.vx * s, Math.max(0, y + f.vy * s * 0.5), z + f.vz * s]]; };
 /** Bilderna i kampen mot katten: vad som ska synas utom hundarna, hur brant, hur nära och hur mycket luft runt om. */
 const SKOTT = {
-  // Han sover längst in. Kameran står i dörröppningen strax över hundarna och tittar uppåt, så att han tornar upp sig.
-  in: () => [[[-3, 12.2, CHEFEN.z0 - 31], [3, 12.2, CHEFEN.z0 - 31]], -0.08, 8, 0.08],
+  // Han sover längst in. Kameran står i dörröppningen strax över hundarna, så att han tornar upp sig bakom dem.
+  in: () => [[[-3, 12.2, CHEFEN.z0 - 31], [3, 12.2, CHEFEN.z0 - 31]], 0.08, 8, 0.09],
   // Tassarna smäller: lågt framifrån, med båda tejpbitarna.
   tassar: () => [[[-3, 12.4, CHEFEN.z0 - 31], [3, 12.4, CHEFEN.z0 - 31], [TEJPEN.x[0] - 2.4, 0, TEJPEN.z + 1.4], [TEJPEN.x[1] + 2.4, 0, TEJPEN.z + 1.4]], 0.17, 12, 0.11],
   // Han står på golvet.
@@ -170,7 +180,7 @@ function kattkameran(v: Varld) {
   const bada = [...hela(v, 0), ...hela(v, 1)], p: Pose = { x: 0, y: 0, z: 0, lut: 0 };
   byten.forEach((s, i) => {
     s.f = Math.min(1, s.f + Math.max(0, dt) / BYTET);
-    const [punkter, ...hur] = SKOTT[s.skott](q.kropp, q), r = rama([...bada, ...punkter], ...hur), f = i ? s.f * s.f * (3 - 2 * s.f) : 1;
+    const [punkter, ...hur] = SKOTT[s.skott](q.kropp, q), r = inunder([...bada, ...punkter], ...hur), f = i ? s.f * s.f * (3 - 2 * s.f) : 1;
     for (const n of ['x', 'y', 'z', 'lut'] as const) p[n] += (r[n] - p[n]) * f;
   });
   while (byten.length > 1 && byten[1].f >= 1) byten.shift();
@@ -190,8 +200,8 @@ export function kameran(v: Varld) {
   if (vikning.ligger || (vikning.klar && !flyg.klar && v.hundar.every((h) => h.z < -216))) return { hojd: 0.86, titt: 0, bort: 0.4 };
   // I hissen: lågt bakom hundarna, med blicken ut genom glaset. När våningen kommer ner går den tillbaka.
   if (H.aker) return H.tid < INST.kontor.hiss.tid - 2.4 ? { x: Math.sin(H.tid * 0.24) * 0.9, y: 0, z: HISS.z, hojd: 0.27, titt: 1.2, bort: -1.5 } : { x: 0, y: 0, z: HISS.z };
-  // Vid låset: lågt och rakt framifrån, så att hela urverket syns ovanför den stora.
-  if (las.inne || (las.del === 0 && v.hundar.every((h) => h.y > 6))) return { x: 0.1, y: 6.3, z: -943.4, hojd: 0.26, titt: 2.45, bort: -1.25 };
+  // Vid låset: lågt och rakt framifrån, så att hela urverket syns ovanför den stora. Ramlar hon ner följer den med henne.
+  if ((las.inne || las.del === 0) && v.hundar.every((h) => h.y > 5.5)) return { x: 0.1, y: 6.3, z: -943.4, hojd: 0.26, titt: 2.45, bort: -1.25 };
   // I racet ligger den lågt bakom stolen och tittar framåt, lägre under skrivborden och högre i backarna.
   if (race.fas !== 'star' && race.fas !== 'klar') {
     const under = PORTAR.reduce((b, q) => (q.typ === 'bord' ? Math.max(b, klam((q.z + 7 - race.z) / 5, 0, 1) * klam((race.z - q.z + q.d + 5) / 5, 0, 1)) : b), 0), mal = race.fas === 'mal';
