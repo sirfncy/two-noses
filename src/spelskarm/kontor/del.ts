@@ -15,6 +15,8 @@ export interface Scen { vy: Varldsvy; pensel: Pensel; k: Kontorsregler; liten: 0
 /** Det en del kan göra varje bild, när hundarna står på plats, och när något händer. */
 export interface Del {
   rita?(bild: Bilden, t: number, dt: number): void;
+  /** Körs sist, när hundarna står precis där de ritas. Här läggs det som sitter fast i dem. */
+  efter?(bild: Bilden, t: number, dt: number): void;
   handelse?(vy: Vy, h: Handelse): void;
 }
 export const klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -24,6 +26,10 @@ export const blanda = (a: number, b: number, t: number) => a + (b - a) * t;
 export const mot = (nu: number, mal: number, fart: number, dt: number) => nu + (mal - nu) * Math.min(1, dt * fart);
 /** Skjuter över lite och kommer tillbaka, som något som fjädrar. */
 export const fjader = (t: number, studs = 1.7) => { const q = klam(t) - 1; return 1 + (studs + 1) * q * q * q + studs * q * q; };
+/** Något som växer fram ur ingenting: mjukt i början och lite för stort på slutet. För `raknar`, så att det aldrig står framme i en enda bild. */
+export const vaxer = (t: number) => mjuk(t) * (1 + 0.16 * Math.sin(klam(t) * Math.PI));
+/** Räknar jämnt mot 1 medan `pa`, och mot 0 annars. `upp` och `ner` är hur många sekunder hela vägen tar. */
+export const raknar = (nu: number, pa: boolean, dt: number, upp: number, ner = upp) => klam(nu + (pa ? dt / upp : -dt / ner));
 /** En liten studs efter ett slag: 1 direkt och sedan svängande ner till 0. */
 export const darr = (sedan: number, fart = 22, ut = 5) => (sedan < 0 ? 0 : Math.exp(-sedan * ut) * Math.cos(sedan * fart));
 

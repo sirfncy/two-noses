@@ -110,9 +110,10 @@ export function lianerna(s: Scen): Del {
         q.punkter.forEach((u, i) => { const k = i / 11, v = l.v + vaj * k - q.slap * 0.34 * Math.sin(k * P) * (tom ? 0.4 : 1), r = (p.l + 0.5) * k * (1 - q.bort); u.set(p.x + Math.sin(k * 9 + n) * 0.05, p.y + lyft + 0.3 - Math.cos(v) * r, p.z + Math.sin(v) * r); });
         q.sl.satt(q.punkter, (i) => q.tjock * (1.25 - 0.35 * (i / 11)) + (i % 3 === 0 ? 0.016 : 0));
         const vinkel = l.v + vaj;
-        q.grepp.forEach((g, k) => { const [x, y, z] = L.ande(n, q.grepp.length > 1 && !k ? 1.7 : 0.12, vinkel); g.g.position.set(x, y + lyft + q.bort * p.l, z); g.g.visible = q.bort < 0.5; g.g.rotation.x = -vinkel; const vill = !L.klar && knappar[n]?.[g.vem === 'skall' ? 0 : 1] && !l.pa.includes(g.vem === 'skall' ? liten : stor); g.g.scale.setScalar(1 + (vill ? 0.07 + 0.07 * Math.sin(t * 4 + n) : 0)); });
+        q.grepp.forEach((g, k) => { const [x, y, z] = L.ande(n, q.grepp.length > 1 && !k ? 1.7 : 0.12, vinkel); g.g.position.set(x, y + lyft + q.bort * p.l, z); g.g.visible = q.bort < 0.5; const kvar = Math.max(0.01, 1 - mjuk(q.bort, 0.22, 0.5)); g.g.rotation.x = -vinkel; const vill = !L.klar && knappar[n]?.[g.vem === 'skall' ? 0 : 1] && !l.pa.includes(g.vem === 'skall' ? liten : stor); g.g.scale.setScalar(kvar * (1 + (vill ? 0.07 + 0.07 * Math.sin(t * 4 + n) : 0))); });
         q.topp.position.copy(q.punkter[11]);
         q.topp.visible = q.bort < 0.5;
+        q.topp.scale.setScalar(Math.max(0.01, 1 - mjuk(q.bort, 0.22, 0.5)));
         q.topp.rotation.x = -vinkel;
         knappar[n]?.forEach((k, e) => {
           if (!k) return;

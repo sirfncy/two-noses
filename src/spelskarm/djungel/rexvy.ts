@@ -45,7 +45,9 @@ export function rex(s: Scen): Del {
   const spets = new THREE.Vector3(D.tagg[0], 1, D.tagg[1]);
   vy.grepp.set('tagg', () => ({ p: [spets.x, spets.y, spets.z], r: 0.2, ut: 0.35 }));
   const huvud = { sida: 0, upp: 0, fram: 0, gap: 0, blund: 0.2, vrid: 0 }, sedan = { stamp: 9, drag: 9, los: 9, fot: 9 };
-  let hopp = 0, ut = 0, ligg = 0;
+  let hopp = 0, ut = 0, ligg = 0, snart = 0;
+  /** Vilken ring varje klump far med, och hur stor den är. En klump byter aldrig ring medan den syns. */
+  const med = klump.map(() => ({ r: null as (typeof R.ringar)[number] | null, s: 0 }));
   const v = new THREE.Vector3();
   /** Tungan på väg till en av hundarna. `f` är hur långt den har kommit i sitt drag, 0–1. */
   function slicka(slick: number, i: 0 | 1, f: number) {
@@ -79,7 +81,10 @@ export function rex(s: Scen): Del {
       for (const k of Object.keys(sedan) as (keyof typeof sedan)[]) sedan[k] += dt;
       const arg = R.lage === 'arg', fri = R.lage === 'fri', glad = R.lage === 'glad', T = R.tid, narm = H[0].z > H[1].z ? H[1] : H[0];
       // Den lyfter foten innan den stampar, och sätter ner den så att hela kroppen skumpar.
-      const snart = arg && R.lyft <= 0 && R.yr <= 0 && H.some((h) => h.z < D.tagg[1] + 11) ? mjuk(0.62 - R.vila, 0, 0.42) : 0, slag = Math.max(0, darr(sedan.stamp, 16, 6));
+      // Den far ner på fyra bilder, så att den är nere precis när det smäller.
+      const lyfts = arg && R.lyft <= 0 && R.yr <= 0 && R.vila > 0.06 && H.some((h) => h.z < D.tagg[1] + 11) ? mjuk(0.62 - R.vila, 0, 0.42) : 0;
+      snart = klam(lyfts, snart - dt / 0.066, snart + dt / 0.2);
+      const slag = Math.max(0, darr(sedan.stamp, 16, 6));
       hopp = R.yr > 0 ? Math.abs(Math.sin((R.yr / N.yr) * P * 3)) : 0;
       const skaka = R.fot * Math.sin(t * 23) * 0.03 * (H[stor].fast === 'tagg' ? 2.2 : 1);
       // När de går vidare lägger den sig ner med hakan mellan fötterna, så att den inte skymmer dem.
@@ -125,7 +130,7 @@ export function rex(s: Scen): Del {
       grinden(t, vral);
       // Ringarna i marken.
       vall.forEach((m, k) => { const r = R.ringar[k]; m.visible = !!r; if (r) m.scale.set(r.r, 1, r.r), ((m.material as THREE.MeshBasicMaterial).opacity = 0.85 * (1 - mjuk(r.r, 8, 10.5))); });
-      klump.forEach((g, n) => { const r = R.ringar[n % 2 ? 0 : R.ringar.length - 1], a2 = (n / 26) * P * 2; g.visible = !!r; if (r) g.position.set(r.x + Math.cos(a2) * r.r, 0.05 + Math.max(0, Math.sin(n * 3 + r.r * 2)) * 0.3 * (1 - mjuk(r.r, 7, 10.5)) - mjuk(r.r, 9, 10.5) * 0.5, r.z + Math.sin(a2) * r.r), g.rotation.set(r.r, n, r.r * 1.3); });
+      klump.forEach((g, n) => { const q2 = med[n], vill = R.ringar[n % 2 ? 0 : R.ringar.length - 1] ?? null; if (q2.r === vill) q2.s = Math.min(1, q2.s + dt / 0.12); else if ((q2.s -= dt / 0.1) <= 0) (q2.s = 0), (q2.r = vill); const r = q2.r, a2 = (n / 26) * P * 2; g.visible = !!r && q2.s > 0.02; g.scale.setScalar(Math.max(0.01, q2.s)); if (r) g.position.set(r.x + Math.cos(a2) * r.r, 0.05 + Math.max(0, Math.sin(n * 3 + r.r * 2)) * 0.3 * (1 - mjuk(r.r, 7, 10.5)) - mjuk(r.r, 9, 10.5) * 0.5, r.z + Math.sin(a2) * r.r), g.rotation.set(r.r, n, r.r * 1.3); });
       const iRatt = R.lyft <= 0 && R.stampat && R.fot === 0;
       skallknapp.g.position.set(D.tagg[0] - 0.5, 2.9, D.tagg[1] + 0.6);
       skallknapp.rita(t, dt, arg && R.yr <= 0 && (iRatt || (R.sista && H[stor].fast === 'tagg')) && H[liten].z < -813, Math.hypot(H[liten].x - D.tagg[0], H[liten].z - D.tagg[1]) < 4.4 && (iRatt || R.ifran < 0.3));

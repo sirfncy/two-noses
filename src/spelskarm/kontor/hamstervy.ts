@@ -5,7 +5,7 @@ import { boll, cyl, ihop, lada, pa, piller, ring, slump, svarv } from '../former
 import { Uppstig } from '../pilar';
 import { VEMFARG } from '../ringar';
 import { Rep } from '../slang';
-import { mot, nara, Tassplats, type Del, type Scen } from './del';
+import { mjuk, mot, nara, raknar, Tassplats, type Del, type Scen } from './del';
 import { K, P, stall, type G, type V3 } from './form';
 import { Hamsterfigur } from './hamsterfigur';
 import { Samling } from './samling';
@@ -46,7 +46,7 @@ export function hamstern({ vy, pensel, k, liten, stor }: Scen): Del {
   for (const r of [...snore, ...snodd]) vy.rot.add(r.g), vy.bitar.push({ g: r.g, z: -110, d: 12 });
   vy.grepp.set('froet', () => ({ p: handtag.position.toArray(), r: 0.22, ut: 0.3 }));
   const hall = new Tassplats(vy, 'klibb', DRAPLATS[0], 0, DRAPLATS[1], 'hall'), in_ = new Uppstig(vy.rot, 'skall'), a = new THREE.Vector3(), b = new THREE.Vector3();
-  let imun = 0, stracker = 0, tugg = 0, radd = 0, spring = 0, svans = 0;
+  let imun = 0, stracker = 0, tugg = 0, radd = 0, spring = 0, svans = 0, avslagen = +h.av;
   return { rita(_, t, dt) {
     if (!nara(vy, -103, -124)) return void ((hall.g.visible = false), in_.rita(t, dt, null, false));
     const H = vy.v.hundar, haller = H[stor].fast === 'froet', v = h.vinkeln(false);
@@ -77,10 +77,12 @@ export function hamstern({ vy, pensel, k, liten, stor }: Scen): Del {
     skivor[1].rotation.y = 0;
     fot.position.set(mx, 0.98, mz);
     stang.position.set(mx + 0.02, 1.2 + q.dragen * 0.78, mz - 0.18);
+    // Går den av smäller den tillbaka till hjulet.
+    avslagen = raknar(avslagen, h.av, dt, 0.2);
     snodd.forEach((r, i) => {
-      r.g.visible = !h.av;
+      r.g.visible = avslagen < 1;
       const o = i ? -0.33 : 0.33, darr = h.fart * sin(t * 30 + i * 2) * 0.02;
-      if (!h.av) r.satt(a.set(NAV[0], NAV[1] + o, NAV[2]), b.set(mx - 0.38, my + o + darr, mz), 0.12 * (1 - h.fart));
+      if (avslagen < 1) r.satt(a.set(NAV[0], NAV[1] + o, NAV[2]), b.set(mx - 0.38, my + o + darr, mz).lerp(a, 0.96 * mjuk(avslagen)), 0.12 * (1 - h.fart) + 0.5 * avslagen * (1 - avslagen));
     });
     const E = H[liten], S = H[stor];
     hall.g.visible = true;

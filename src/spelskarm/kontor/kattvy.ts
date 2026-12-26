@@ -9,7 +9,7 @@ import { Visare } from '../pilar';
 import { Ring, VEMFARG } from '../ringar';
 import { Slang } from '../slang';
 import { chefsrummet, garnboll, pekarkulan, pekarroret, stolsfjadern, stolsfoten, stolssitsen, stolsspaken, utgangsdorren } from './chefsrum';
-import { blanda, darr, fjader, klam, knappover, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
+import { blanda, darr, fjader, klam, knappover, mjuk, mot, nara, raknar, Tassplats, vaxer, type Del, type Scen } from './del';
 import { dorrbild, forstaVaggen, gavelsnitt, golvljuset } from './dorrvy';
 import { P, type V3 } from './form';
 import { film } from './film';
@@ -143,6 +143,10 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
   const G_ = kattglans(rum);
 
   const tass = [new V(-3, 4, -976), new V(3, 4, -976)], tvinkel = [new V(), new V()], gang = { fas: 0, x: B.x, z: B.z }, min_: Min = { blund: 1, arg: 0, gap: 0, glad: 0, yr: 0, pupill: 0.5 };
+  const drag_ = [0, 0], bollsyn = bollar.map(() => 0);
+  const forr = tradp.map(() => new V());
+  const bandbyte = bandp.map((p) => ({ form: -1, tid: 1, forr: p.map(() => new V()) }));
+  let pekare = 1, ruskfas = 0, ruskar_ = 0, nystansyn = 0, nyststor = 1, omlagd = 1;
   const svansen: V3[] = Array.from({ length: 6 }, () => [0, 0, 0]);
   let inne = 0, dorrslag = 0, vaggoppen = 0, slag = 9, senast: 0 | 1 = 0, kronlut = 0, krontilt = 0, ryck = 9, spand = 0, ute = 0, forst = true, traff = 9, stral = 0, glad = 0;
   const ettan = (i: 0 | 1, x: number, y: number, z: number, fart: number, dt: number) => tass[i].lerp(a.set(x, y, z), fart > 50 ? 1 : min(1, fart * dt));
@@ -177,7 +181,7 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
       // ---------- Rummet: ljuset blir varmt, och den första dörren fälls helt åt sidan ----------
       inne = mot(inne, +(D > 0 || HH[0].z < CHEFEN.z0 - 1 || HH[1].z < CHEFEN.z0 - 1), 1.8, dt);
       dorrslag = forst ? +(D > 0 || bada) : mot(dorrslag, +(D > 0 || bada), 3, dt);
-      if (dorrslag > 0.01) (forsta.rotation.y = 1.5 + dorrslag * 1.5), (forsta.visible = dorrslag < 0.9);
+      if (dorrslag > 0.01) (forsta.rotation.y += dorrslag * (3 - forsta.rotation.y)), (forsta.visible = dorrslag < 0.9);
       // Kameran står i dörröppningen eller strax utanför, och där skulle karmen och väggen skymma. När båda är på väg in tunnas de ut från mitten, tills hela väggen är borta.
       vaggoppen = forst ? +(D > 0 || bada) : mot(vaggoppen, +(D > 0 || HH.every((h) => h.z < CHEFEN.z0 + 0.6)), 1.7, dt);
       for (const q of [gavelsnitt.tapet, gavelsnitt.karm]) q.iris.value.set((HH[0].x + HH[1].x) / 2, 2, CHEFEN.z0 - 3, vaggoppen * vaggoppen * 24);
@@ -222,7 +226,11 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
       const s = D === 2 && G.lage === 'trad' ? STALLNING.hukar : LAGET[lage], tid = B.tid, mage = lage === 'rygg', pust = 0.5 - 0.5 * cos(G.andas * 2 * P), yr = lage === 'yr' || lage === 'snurrar' || lage === 'glider';
       figur.g.position.set(B.x, B.y, B.z);
       figur.g.rotation.y = B.vinkel;
-      const vickar = lage === 'siktar' ? sin(t * 17) * 0.34 : 0, rusk = lage === 'ruskar' ? sin(t * 26) * 0.5 * exp(-tid * 1.2) : T.lage === 'biten' && D === 1 ? sin(t * 24) * 0.4 : 0;
+      const vickar = lage === 'siktar' ? sin(t * 17) * 0.34 : 0, ruskar = lage === 'ruskar' ? 0.5 * exp(-tid * 1.2) : T.lage === 'biten' && D === 1 ? 0.4 : 0;
+      // Skakningen är en enda lång våg, så att huvudet aldrig hoppar när den börjar, slutar eller byter styrka.
+      ruskfas += dt * 23;
+      ruskar_ = mot(ruskar_, ruskar, 16, dt);
+      const rusk = sin(ruskfas) * ruskar_;
       const gunga = yr && lage !== 'snurrar' ? sin(t * 2.2) * 0.05 : lage === 'valter' ? sin(min(1, tid / 1.05) * P) * 0.5 : T.lage === 'fast' && D === 1 ? sin(t * 19) * 0.02 : 0;
       figur.stall(s, dt, lage === 'hoppar' || lage === 'sprang' ? 11 : lage === 'valter' ? 5 : lage === 'suckar' ? 3 : 6.5, {
         titta: lage === 'sover' || yr || mage ? null : B.blick, nick: lage === 'sover' ? 0.42 + sin(t * 1.3) * 0.05 : yr ? 0.1 : mage ? 0.42 : lage === 'suckar' ? -0.35 * exp(-tid) : 0,
@@ -365,6 +373,7 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
       sken.visible = D === 4;
       // Strålarna står bakom kronan: ett ögonblick för varje spänne, hela vägen genom luften, och en stund till på den storas huvud. Sedan lyser de i springan när dörren går upp.
       stral = mot(stral, 0, 1.5, dt);
+      const fore = G_.u.styrka.value;
       const pahuvudet = D === 4 && B.krona >= 3 && q.sedan >= INST.kontor.katten.slut.landar, vid = lucka > 0 || D === 5, i_luften = D === 4 && B.krona >= 3 && !pahuvudet;
       if (vid) G_.stralar.position.set(UTGANG.b / 2 - 0.5, 4.6, UTGANG.z + 0.5), (G_.u.bak.value = -3.5), (G_.u.r.value = 11), (G_.u.styrka.value = 0.8 * mjuk(lucka, 0, GLANT) * +(D === 4) + 0.8 * +(D === 5) * (1 - mjuk(sl, 0.4, 1.6)));
       else {
@@ -375,26 +384,35 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
         G_.u.r.value = pahuvudet ? 4.5 : blanda(D === 4 ? 12 : 9, 4.5, fram);
         G_.u.styrka.value = i_luften ? 0.9 * (1 - 0.8 * sin(fram * P)) : pahuvudet ? 0.9 * (1 - mjuk(q.sedan, INST.kontor.katten.slut.landar + 0.3, INST.kontor.katten.slut.landar + 1.7)) : 0.9 * stral;
       }
+      // De flammar upp på några bilder, aldrig på en enda.
+      G_.u.styrka.value = min(G_.u.styrka.value, fore + dt * 7);
       G_.rita(t, dt);
       spannen.forEach((g, i) => (g.rotation.x = B.krona > i ? 1.1 : 0));
       banden.forEach((band, i) => {
         const s_ = i ? 1 : -1, p = bandp[i], los = B.krona > i, H = figur.huvud;
         band.g.visible = B.krona < 3;
-        if (!band.g.visible) return;
+        if (!band.g.visible) return void (bandbyte[i].form = -1);
         krona.localToWorld(a.set(s_ * 1.5, 0.15, 0.9));
         const vid = L.lage === 'yr' || L.lage === 'glider';
         let pts: V3[];
+        const form = vid && D === 3 ? 2 : +los;
+        if (form !== 2) drag_[i] = 0;
         if (vid && D === 3) {
           const hi = i ? stor : liten, h = HH[hi], drar = L.lage === 'yr' && L.vidBandet(h, hi), [bx, bz] = YR.band[i], m = vy.munnar[hi], g = mjuk(tid, 0, 0.4);
           c.set(blanda(a.x, bx, g), blanda(a.y, 0.12, g), blanda(a.z, bz, g));
-          if (drar) c.copy(m);
+          drag_[i] = raknar(drag_[i], drar, dt, 0.14);
+          c.lerp(m, mjuk(drag_[i]));
           pts = [a.toArray() as V3, [blanda(a.x, c.x, 0.25) + s_ * 0.3, blanda(a.y, c.y, 0.3) + 0.2, blanda(a.z, c.z, 0.3)], [blanda(a.x, c.x, 0.6) + s_ * 0.35, blanda(a.y, c.y, drar ? 0.6 : 0.85), blanda(a.z, c.z, 0.62)], c.toArray() as V3];
         } else if (los) {
           const sv = sin(t * 2.1 + i) * 0.16 + gung(ryck, 11, 2.5) * 0.7 * s_;
           pts = [a.toArray() as V3, [a.x + s_ * 1.05, a.y - 0.5, a.z + 0.25], [a.x + s_ * 1.6 + sv * 0.4, a.y - 1.8, a.z + 0.5], [a.x + s_ * 1.5 + sv, a.y - 3.4, a.z + 0.7]];
         } else pts = [a.toArray() as V3, ...([[s_ * 2.72, 1.15, 1.0], [s_ * 3.18, -0.75, 1.05], [s_ * 2.15, -2.2, 1.55], [0, -2.62, 1.85]] as V3[]).map((r): V3 => lokalt(H, ...r, b).toArray() as V3)];
         const kurva = new THREE.CatmullRomCurve3(pts.map((r) => new V(...r)));
-        p.forEach((r, n) => kurva.getPoint(n / 11, r));
+        // Byter bandet läge, som när det går upp eller när katten reser sig, glider det dit från där det hängde.
+        const by = bandbyte[i];
+        if (by.form !== form) (by.tid = by.form < 0 ? 1 : 0), p.forEach((r, n) => by.forr[n].copy(r)), (by.form = form);
+        by.tid = min(1, by.tid + dt / 0.28);
+        p.forEach((r, n) => { kurva.getPoint(n / 11, r); if (by.tid < 1) r.lerpVectors(by.forr[n], a.copy(r), mjuk(by.tid)); });
         band.satt(p, () => 0.17);
       });
 
@@ -409,25 +427,35 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
       spakar.forEach((g, i) => { g.visible = D === 3 && (st.x >= 0) === !i; const [x, z] = L.spaken; g.position.set(x - st.x, 1.4 - (drag ? 0.12 : 0), z - st.z); g.rotation.x = (drag ? 0.2 : 0) + (st.spand > 0.95 && lage === 'istolen' ? sin(t * 30) * 0.06 : 0); });
 
       // ---------- Garnet ----------
-      bollar.forEach((m) => (m.visible = false));
+      const inuti = new Set<THREE.Object3D>();
       let ns = 0, nb = 0;
       const upptagna = new Set(G.bollar.map((o) => vilken.get(o)));
       for (const o of G.bollar) {
         let m = vilken.get(o);
         while (!m) { const kand = o.r > 1 ? bollar[SMA + (nb++ % 4)] : bollar[ns++ % SMA]; if (!upptagna.has(kand) || ns + nb > 12) (m = kand), vilken.set(o, kand), upptagna.add(kand); }
-        m.visible = true;
+        inuti.add(m);
         m.position.set(o.x, o.r, o.z);
         m.rotation.set(o.rullat, Math.atan2(o.vx, o.vz), 0);
       }
+      // De växer fram ur hans tass och krymper bort där de stannar.
+      bollar.forEach((m, i) => { bollsyn[i] = raknar(bollsyn[i], inuti.has(m), dt, 0.25, 0.16); m.visible = bollsyn[i] > 0.02; m.scale.setScalar(max(0.01, vaxer(bollsyn[i]))); });
       const tradar = D === 2 && G.framme && (G.lage === 'trad' || G.lage === 'valter' || G.lage === 'mage' || G.lage === 'biten');
-      nystan.visible = tradar && G.lage === 'trad';
+      const nyss = !nystan.visible;
+      nystansyn = raknar(nystansyn, tradar && G.lage === 'trad', dt, 0.2, 0.18);
+      nystan.visible = nystansyn > 0.02;
       traden.g.visible = tradar;
+      if (!tradar) nystan.scale.setScalar(max(0.01, mjuk(nystansyn)));
       if (tradar) {
         const M = vy.munnar[liten], Ms = vy.munnar[stor], spring = G.lage === 'trad';
         // Han har den lösa tråden i munnen, och nystanet studsar efter honom. Då syns det att det är en hund som springer.
         const lh = HH[liten], bakom = G.bar && spring;
-        if (bakom) nystan.position.lerp(a.set(lh.x - sin(lh.vinkel) * 1.5, 0.46 + abs(sin(t * 11)) * 0.22 * klam(hypot(lh.vx, lh.vz) / 4), lh.z - cos(lh.vinkel) * 1.5), min(1, dt * 13)); else nystan.position.set(G.nystan.x, 0.6, G.nystan.z);
-        nystan.scale.setScalar(mot(nystan.scale.x, bakom ? 0.74 : 1, 8, dt));
+        if (bakom) nystan.position.lerp(a.set(lh.x - sin(lh.vinkel) * 1.5, 0.46 + abs(sin(t * 11)) * 0.22 * klam(hypot(lh.vx, lh.vz) / 4), lh.z - cos(lh.vinkel) * 1.5), min(1, dt * 13)); else nystan.position.lerp(a.set(G.nystan.x, 0.6, G.nystan.z), nyss ? 1 : min(1, dt * 13));
+        nyststor = mot(nyststor, bakom ? 0.74 : 1, 8, dt);
+        nystan.scale.setScalar(max(0.01, nyststor * mjuk(nystansyn)));
+        // När han välter läggs tråden om på en tredjedels sekund, från där den var.
+        if (spring) omlagd = 0;
+        else if (omlagd === 0 && !nyss) tradp.forEach((r, n) => forr[n].copy(r)), (omlagd = min(1, dt / 0.35));
+        else omlagd = omlagd === 0 ? 1 : min(1, omlagd + dt / 0.35);
         nystan.rotation.set(-G.summa * 6, 0, G.summa * 3);
         const A = spring ? a.set(G.haller ? Ms.x : G.ande.x, G.haller ? Ms.y : 0.12, G.haller ? Ms.z : G.ande.z) : a.set(3, 0.2, B.z + 6), E = spring ? b.copy(nystan.position) : b.set(-3, 0.2, B.z + 6);
         const va = Math.atan2(A.x - B.x, A.z - B.z), vb = Math.atan2(E.x - B.x, E.z - B.z), kort = Math.atan2(sin(vb - va), cos(vb - va)), hel = kort + 2 * P * Math.round((G.summa - kort) / (2 * P)), ra = hypot(A.x - B.x, A.z - B.z), re = hypot(E.x - B.x, E.z - B.z);
@@ -443,13 +471,17 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
           r.set(B.x + sin(v) * rad, blanda(blanda(A.y, E.y, f), 2 + f * 2 + sin(v * 2) * 0.12, u * lind), B.z + cos(v) * rad);
           if (lind < 1 && u > 0) { const rak = c.lerpVectors(A, E, f); r.lerp(rak, 1 - lind); }
         });
+        if (!spring && omlagd < 1) tradp.forEach((r, n) => r.lerpVectors(forr[n], a.copy(r), mjuk(omlagd)));
         traden.satt(tradp, () => 0.095);
       }
 
       // ---------- Laserpekaren ----------
       const pr = L.prick, pay = L.paStolen ? STOLEN.sits + 0.12 : 0.1, lyser = D === 3 && pr.pa;
       ljus.skiva.visible = ljus.strale.visible = lyser;
-      ror.visible = kula.visible = D < 5;
+      pekare = raknar(pekare, D < 5, dt, 0.2, 0.35);
+      ror.visible = kula.visible = pekare > 0.02;
+      ror.scale.setScalar(max(0.01, mjuk(pekare)));
+      kula.scale.setScalar(max(0.01, mjuk(pekare)));
       if (lyser) {
         (ljus.skiva.material as THREE.ShaderMaterial).uniforms.t.value = t;
         ljus.skiva.position.set(pr.x, pay, pr.z);

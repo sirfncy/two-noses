@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { boll, brada, ihop, pa, piller, sak } from '../former';
-import type { Del, Scen } from './del';
+import { mot, type Del, type Scen } from './del';
 import { K, P, type G } from './form';
 import { Stel } from './stel';
 
@@ -15,7 +15,7 @@ export function krafterna({ vy, k }: Scen): Del {
   const strimma = sak(piller(0.09, 1, '#e8b566'), 0), form = (strimma.children[0] as THREE.Mesh).geometry, m = new THREE.InstancedMesh(form, new THREE.MeshBasicMaterial({ color: '#f0c27a', transparent: true, opacity: 0.75, depthWrite: false }), STRIMMOR * 2);
   m.frustumCulled = false;
   vy.rot.add(smatt.g, m);
-  const o = new THREE.Object3D(), syns = new Float32Array(12);
+  const o = new THREE.Object3D(), syns = new Float32Array(12), drag = [0, 1].map(() => new THREE.Vector2());
   return { rita(bild, t, dt) {
     let nagot = false;
     vy.v.hundar.forEach((h, i) => {
@@ -27,8 +27,12 @@ export function krafterna({ vy, k }: Scen): Del {
         nagot ||= syns[j] > 0.02;
         smatt.stall(j, [g.x + sin(a) * r, g.y + hojd * (slag ? 0.95 : 0.62) + sin(t * 3 + n * 2) * 0.08, g.z + cos(a) * r], [0.2, a, sin(t * 2 + n) * 0.4], [syns[j], syns[j], syns[j]].map((q) => Math.max(0.001, q)) as [number, number, number]);
       }
+      // Strimmorna växer fram med farten, annars blinkar de till när hunden flyttas av något annat.
+      const kraft = steg[0] / 3 / Math.max(8, fart), d = drag[i];
+      d.set(mot(d.x, h.vx * kraft, 8, dt), mot(d.y, h.vz * kraft, 8, dt));
+      const styrka = d.length(), vx = d.x / (styrka || 1), vz = d.y / (styrka || 1);
       for (let n = 0; n < STRIMMOR; n++) {
-        const styrka = (steg[0] / 3) * Math.min(1, fart / 8), f = (t * 3.2 + n / STRIMMOR) % 1, sida = ((n * 0.62) % 1) - 0.5, vx = h.vx / (fart || 1), vz = h.vz / (fart || 1);
+        const f = (t * 3.2 + n / STRIMMOR) % 1, sida = ((n * 0.62) % 1) - 0.5;
         o.position.set(g.x - vx * (0.5 + f * 2) - vz * sida * r * 1.7, g.y + 0.16 + ((n * 0.37) % 1) * hojd * 0.85 + h.vy * -0.03 * f, g.z - vz * (0.5 + f * 2) + vx * sida * r * 1.7);
         o.rotation.set(0, Math.atan2(vx, vz), 0);
         o.rotateX(P / 2);
@@ -36,7 +40,7 @@ export function krafterna({ vy, k }: Scen): Del {
         o.updateMatrix();
         m.setMatrixAt(i * STRIMMOR + n, o.matrix);
       }
-      nagot ||= steg[0] > 0;
+      nagot ||= steg[0] > 0 || styrka > 0.02;
     });
     smatt.g.visible = m.visible = nagot;
     if (!nagot) return;

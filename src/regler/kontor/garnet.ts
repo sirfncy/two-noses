@@ -57,7 +57,7 @@ export class Garnet implements Omgang {
   /** Så många gånger har han missat spännet där uppe. */
   private sena = 0;
   andas = 0;
-  readonly studs = { flyger: 0, tid: 1, sidor: [-1.4, 1.4] as [number, number], ratt: [99, 99] as [number, number], skutt: [0, 0] as [number, number], bitit: false, dallrar: 0 };
+  readonly studs = { flyger: 0, tid: 1, sidor: [-1.4, 1.4] as [number, number], ratt: [99, 99] as [number, number], skutt: [0, 0] as [number, number], bitit: false, dallrar: 0, fran: 0.5 };
   constructor(private k: Kattkropp) {}
   private byt(lage: Garnet['lage']) { (this.lage = lage), (this.t = 0); }
   get varv() { return Math.min(VARV, Math.abs(this.summa) / (2 * PI)); }
@@ -240,6 +240,8 @@ export class Garnet implements Omgang {
     k.blick = [v.hundar[liten].x, v.hundar[liten].y, v.hundar[liten].z];
     if (q.flyger > 0) {
       q.flyger = Math.max(0, q.flyger - DT / q.tid);
+      // Han andas ut medan de är i luften, så att magen är nere när de landar och aldrig faller undan i ett enda steg.
+      this.andas = blanda(q.fran, 1.05, 1 - q.flyger);
       if (q.flyger > 0) return;
       q.dallrar = 0;
       this.andas = 0.05;
@@ -258,7 +260,7 @@ export class Garnet implements Omgang {
     const F = INST.kontor.ihop.fonster * Math.max(1, k.lugn * 0.8), [a, b] = q.ratt;
     if (a < F && b < F) {
       this.niva++;
-      Object.assign(q, { flyger: 1, tid: M.luft[this.niva - 1] * (this.niva === 3 ? 1 + M.langre * this.sena : 1), bitit: false });
+      Object.assign(q, { flyger: 1, tid: M.luft[this.niva - 1] * (this.niva === 3 ? 1 + M.langre * this.sena : 1), bitit: false, fran: this.andas });
       q.ratt.fill(99);
       q.skutt.fill(0);
       k.bra();

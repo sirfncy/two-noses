@@ -6,7 +6,7 @@ import { Visare } from '../pilar';
 import { VEMFARG } from '../ringar';
 import { Handlingsknapp } from '../symbol';
 import type { Varldsvy } from '../varldsvy';
-import { blanda, darr, klam, knappover, mot, nara, Tassplats, type Del, type Scen } from './del';
+import { blanda, darr, klam, knappover, mot, nara, raknar, Tassplats, vaxer, type Del, type Scen } from './del';
 import { hurts, K, kartong, kloss, P, pappershog, PARMFARG, stall, vaxt, type G } from './form';
 import { golvfarg } from './rum';
 import { Samling } from './samling';
@@ -301,11 +301,12 @@ class Marke {
     this.g.position.set(x, y, z);
     this.knapp.rita(t, dt, visa && q.knapp !== 'hopp', visa && q.nu);
     this.pil.rita(t, dt, visa && q.knapp === 'hopp', 0);
-    this.syns = mot(this.syns, +visa, 16, dt);
-    this.ring.visible = this.syns > 0.05;
+    this.syns = raknar(this.syns, visa, dt, 0.22, 0.12);
+    this.ring.visible = this.syns > 0.03;
     if (q) this.r = q.nu ? 1.08 + sin(t * 16) * 0.05 : 1.08 + q.kvar * 1.1;
-    this.ring.scale.setScalar(this.r * this.syns);
+    this.ring.scale.setScalar(this.r * vaxer(this.syns));
   }
+  get borta() { return this.syns < 0.03; }
   stang() { this.g.visible = false; }
   oppna() { this.g.visible = true; }
 }
@@ -317,6 +318,7 @@ export function stolsracet(s: Scen): Del {
   banan(s);
   const delar = [dorrarna(s), andarna(s), robotarna(s), ladorna(s), stolen(s)] as ((t: number, dt: number) => void)[];
   const blatt = new Marke(vy, 'skall'), gult = new Marke(vy, 'klibb');
+  let isar = 0;
   const tassar = ([['skall', UPP.liten], ['klibb', UPP.stor]] as const).map(([vem, [x, z]]) => ({ tass: new Tassplats(vy, vem, x, 0, z, 'klick'), knapp: knappover(vy, vem, x, 2.3, z, 0.6) }));
   // Märkena efter klorna på golvet. De ligger kvar en stund.
   const RIV = 48, riv = new THREE.InstancedMesh(farga(new THREE.PlaneGeometry(0.09, 0.62).rotateX(-P / 2), '#6b4326'), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false }), RIV), o = new THREE.Object3D();
@@ -352,9 +354,11 @@ export function stolsracet(s: Scen): Del {
     });
     // Märkena följer med stolen, så att ögonen aldrig behöver leta.
     const alla = vy.film ? [] : q.tecken(), for_ = (vem: 'skall' | 'klibb') => alla.find((e) => e.vem === vem || e.vem === 'bada') ?? null, a = for_('skall'), b = for_('klibb'), ihopp = +(!!a && !!b) * 1.9;
+    // Märkena glider isär när det andra kommer, och ihop igen när det har försvunnit.
+    isar = blatt.borta && gult.borta ? ihopp : mot(isar, ihopp, 14, dt);
     const hopp = (e: Tecken | null, i: 0 | 1) => !!e && e.vem === 'bada' && q.har(i);
-    blatt.rita(t, dt, a, q.x - ihopp, q.y + 4.3, q.z - 0.6, hopp(a, liten));
-    gult.rita(t, dt, b, q.x + ihopp, q.y + 4.3, q.z - 0.6, hopp(b, stor));
+    blatt.rita(t, dt, a, q.x - isar, q.y + 4.3, q.z - 0.6, hopp(a, liten));
+    gult.rita(t, dt, b, q.x + isar, q.y + 4.3, q.z - 0.6, hopp(b, stor));
     // Hundarna: den lilla håller balansen, och den stora springer, bromsar eller hukar sig på trampan.
     if (!star && q.fas !== 'klar') {
       const E = bild.hundar[liten], S = bild.hundar[stor], f = min(1, abs(q.fart) / 6.4), flyger = q.fas === 'flyger';

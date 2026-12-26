@@ -122,3 +122,17 @@ test('en sparning från förr öppnar kapitlet vid rätt skål, och matchen bör
   expect(v.hundar.every((h) => h.z < CHEFEN.z0 && h.z > CHEFEN.z0 - 14)).toBe(true);
   expect(v.klar).toBe(false);
 });
+test('magen faller aldrig undan i ett enda steg, och ingen reser sig på en gång på armen', async () => {
+  const v = await start(), q = laget(v).katt, forr = [0, 0];
+  let topp = NaN, fall = 0, res = 0, mage = 0;
+  spela(v, 'två', exakt, 240, () => {
+    const nu = q.garn.lage === 'mage' && q.del === 2 ? q.garn.magtopp(0) : NaN;
+    if (!Number.isNaN(nu)) mage++;
+    if (!Number.isNaN(nu) && !Number.isNaN(topp)) fall = Math.max(fall, Math.abs(nu - topp));
+    topp = nu;
+    v.hundar.forEach((h, i) => { const k = h.klattrar ?? 0; if (h.ombord === 'katten') res = Math.max(res, Math.abs(k - forr[i])); forr[i] = k; });
+  });
+  expect(mage).toBeGreaterThan(60);
+  expect(fall).toBeLessThan(0.12);
+  expect(res).toBeLessThan(0.15);
+});

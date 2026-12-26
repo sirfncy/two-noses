@@ -95,3 +95,14 @@ test('allt som händer i djungeln låter, och varje inspelning finns', () => {
   const direkt = [...ljudkod.matchAll(/(?:spela|runt)\('([a-z-]+)'/g)].map((m) => m[1]);
   expect([...new Set([...ur, ...direkt])].filter((q) => !finns.has(q))).toEqual([]);
 });
+test('hunden reser sig mot väggen och rätar upp sig överst mjukt, aldrig i ett enda steg', async () => {
+  const v = await skapa(), ko = [new Kompis(true), new Kompis(true)], mest = [0, 0], forr = [0, 0];
+  let steg = 0;
+  const klar = () => v.hundar.every((h) => h.z < -30);
+  kor(v, 60, () => {
+    v.hundar.forEach((h, i) => { const nu = h.klattrar ?? 0; steg = Math.max(steg, Math.abs(nu - forr[i])); mest[i] = Math.max(mest[i], nu); forr[i] = nu; });
+    return [ko[0].las(v, 0), ko[1].las(v, 1)];
+  }, klar);
+  expect(Math.max(...mest)).toBe(1);
+  expect(steg).toBeLessThan(0.15);
+});

@@ -55,7 +55,9 @@ export function klubban(s: Scen): Del {
   skarm(vy, pz + 0.5, 6, mur, 0.05);
   const skallknapp = knappover(vy, 'skall', 0, 0, 0, 0.76), takt = [new Taktring(0.85, 'skall'), new Taktring(1.05, 'klibb')];
   takt.forEach((r) => vy.rot.add(r.g));
-  const huvud = { sida: 0, upp: 0, gap: 0, blund: 0.35 }, axel = new THREE.Vector3(0, 0, 1), vrid = new THREE.Quaternion(), forra = { x: D.start, z: cz }, sedan = { slag: 9, svept: 9 };
+  const hogen = vantar.map((g) => g.position.clone()), fran = new THREE.Vector3(), fran2 = new THREE.Vector3();
+  let kom = false, framme = 1;
+  const vriden = new THREE.Quaternion(), iporten = new THREE.Vector3(), huvud = { sida: 0, upp: 0, gap: 0, blund: 0.35 }, axel = new THREE.Vector3(0, 0, 1), vrid = new THREE.Quaternion(), forra = { x: D.start, z: cz }, sedan = { slag: 9, svept: 9 };
   let glad = 0, snurr = 0;
   return {
     rita(_bild, t, dt) {
@@ -90,9 +92,20 @@ export function klubban(s: Scen): Del {
       const st = K.sten, dx = st.x - forra.x, dz = st.z - forra.z, lz = Math.hypot(dx, dz);
       if (lz > 1e-4 && lz < 3) kula.quaternion.premultiply(vrid.setFromAxisAngle(axel.set(dz / lz, 0, -dx / lz), lz / N.r));
       (forra.x = st.x), (forra.z = st.z);
-      kula.position.set(st.x, st.y + (K.f > 0.9 && !K.haller && !K.flyger ? Math.sin(t * 24) * 0.015 : 0), st.z);
-      kula.visible = !K.oppen;
-      vantar.forEach((g, n) => (g.visible = K.traffar + n < 2 && !(K.kommer > 0 && n === 2 - K.traffar)));
+      // Nästa rullar fram från platsen där den låg i högen.
+      if (K.kommer > 0 && !kom) fran.copy(hogen[2 - K.traffar] ?? st).sub(fran2.set(st.x, st.y, st.z)), (framme = 0);
+      kom = K.kommer > 0;
+      framme = Math.min(1, framme + dt / 0.5);
+      kula.position.set(st.x, st.y + (K.f > 0.9 && !K.haller && !K.flyger ? Math.sin(t * 24) * 0.015 : 0), st.z).addScaledVector(fran, 1 - mjuk(framme));
+      kula.visible = !K.oppen || K.small < 0.22;
+      kula.scale.setScalar(K.oppen ? Math.max(0.01, 1 - mjuk(K.small, 0, 0.22)) : 1);
+      if (K.flyger) iporten.set(st.x, st.y, st.z), vriden.copy(kula.quaternion);
+      // Den som slog i porten går sönder där. Nästa ligger redan i högen, och den som nyss låg där får vara den trasiga så länge.
+      vantar.forEach((g, n) => {
+        const kvar = K.traffar + n < 2 && !(K.kommer > 0 && n === 2 - K.traffar), trasig = !kvar && !K.oppen && n === 2 - K.traffar && K.small < 0.22;
+        g.visible = kvar || trasig;
+        if (trasig) g.position.copy(iporten), g.quaternion.copy(vriden), g.scale.setScalar(Math.max(0.01, 1 - mjuk(K.small, 0, 0.22)));
+      });
       // Porten rycker till och spricker upp lite mer för varje slag, och sist flyger bitarna in i djungeln.
       const sm = darr(K.small, 26, 5), e = K.oppen ? K.small : -1;
       bitar.forEach(({ g, x, y }, n) => {

@@ -5,7 +5,7 @@ import type { Stilla } from '../oken/stilla';
 import type { Pensel, Varldsvy } from '../varldsvy';
 import type { Vy } from '../vy';
 
-export { blanda, darr, fjader, klam, knappover, mjuk, mot, nara, Tassplats } from '../kontor/del';
+export { blanda, darr, fjader, klam, knappover, mjuk, mot, nara, raknar, Tassplats, vaxer } from '../kontor/del';
 /** Allt som står stilla i hela kapitlet: det som kastar skugga, och det som bara är till för ögat. */
 export interface Fast { stort: Stilla; pynt: Stilla; bort: Stilla }
 /** Det som varje del av djungelns bild får: vyn, penseln, reglernas läge, vem som är liten och stor, och det som står stilla. */

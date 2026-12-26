@@ -76,6 +76,7 @@ export const kontorvy: Kapitelvy = {
     for (const h of bild.hundar) h.hallning = {};
     delar.forEach((d) => tryggt(d, () => d.rita?.(bild, t, dt)));
     if (!film.nu) mjukhopp.rita(bild.hundar, dt);
+    delar.forEach((d) => tryggt(d, () => d.efter?.(bild, t, dt)));
     film.nu?.efter(vy, bild, t, dt);
   },
 };

@@ -5,7 +5,7 @@ import { boll, cyl, farga, ihop, lada, malatMaterial, pa, piller, prick, ring, s
 import { manga } from '../gardsdjur';
 import { VEMFARG } from '../ringar';
 import { hangd } from './dammen';
-import { klam, knappover, mot, nara, Tassplats, type Del, type Scen } from './del';
+import { klam, knappover, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { kloss, bulle, K, knappform, mugg, P, skiva, stall, type G, type V3 } from './form';
 import { Samling } from './samling';
 import { TECKNING, teckningsbild } from './teckningar';
@@ -138,7 +138,8 @@ export function pappret({ vy, pensel, k, liten, stor }: Scen): Del {
     band.u.krull.value = Math.min(krull, L / 1.7);
     // Klämman sitter i änden, där pappret rullar sig.
     const kr = band.u.krull.value, R = 0.46 / Math.max(kr, 0.001), a = (1.7 * kr) / R, s0 = L - 1.7 * kr;
-    klamma.visible = q.ut > 0.05;
+    klamma.visible = q.ut > 0.02;
+    klamma.scale.setScalar(Math.max(0.01, mjuk(q.ut, 0.02, 0.1)));
     klamma.position.set(0, band.m.position.y + R * (1 - cos(a)) + 0.04, FRAN - (s0 + R * sin(a)) + 0.12);
     klamma.rotation.x = a + (q.halls ? sin(t * 9) * 0.05 : 0);
     skrivs = mot(skrivs, +matar, 6, dt);
@@ -159,7 +160,7 @@ export function pappret({ vy, pensel, k, liten, stor }: Scen): Del {
     // Häftstiften.
     if (q.klar && fast < 9) fast += dt;
     if (!q.klar) fast = -1;
-    stift.forEach((g, i) => { const f = klam((fast - i * 0.16) / 0.42); g.visible = fast >= 0; g.position.y = 6 * (1 - f) ** 1.6 * (f < 1 ? 1 : 0); g.rotation.z = f < 1 ? (i ? -1 : 1) * (1 - f) * 0.7 : sin((fast - i * 0.16 - 0.42) * 30) * Math.exp(-(fast - i * 0.16 - 0.42) * 6) * 0.35; });
+    stift.forEach((g, i) => { const f = klam((fast - i * 0.16) / 0.42); g.visible = fast >= 0; g.scale.setScalar(Math.max(0.01, mjuk(fast - i * 0.16, 0, 0.14))); g.position.y = 6 * (1 - f) ** 1.6 * (f < 1 ? 1 : 0); g.rotation.z = f < 1 ? (i ? -1 : 1) * (1 - f) * 0.7 : sin((fast - i * 0.16 - 0.42) * 30) * Math.exp(-(fast - i * 0.16 - 0.42) * 6) * 0.35; });
 
     // Bollarna: de guppar, trycks ner under pappret och svallar när någon ramlar i.
     v.hundar.forEach((h, i) => { const i0 = h.z < HAVET.z0 && h.z > HAVET.z1 && h.y < -0.35; if (i0 && !forr[i]) ringar.push({ x: h.x, z: h.z, t: 0, s: 1 }); forr[i] = i0; });

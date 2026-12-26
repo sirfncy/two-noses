@@ -1,5 +1,5 @@
 import { INST } from '../../installningar';
-import { vand } from '../fjallvagar';
+import { klam, mjuk, vand } from '../fjallvagar';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
 import { Del, type H } from './del';
@@ -12,6 +12,12 @@ export interface Vagg { x: number; z: number; b: number; y0: number; y1: number;
 export class Klattervaggar extends Del {
   readonly vaggar: Vagg[] = [];
   readonly pa: [Vagg | null, Vagg | null] = [null, null];
+  private readonly lut: [number, number] = [0, 0];
+  /** Hunden reser sig mot väggen och rätar upp sig i språnget över kanten på en femtedels sekund, aldrig i ett enda steg. */
+  luta(h: HundLage, i: H) {
+    this.lut[i] = h.bubbla > 0 ? 0 : klam(this.lut[i] + (this.pa[i] ? DT : -DT) / 0.2, 0, 1);
+    if (this.lut[i] > 0) h.klattrar = mjuk(this.lut[i]);
+  }
   override styr(h: HundLage, i: H, s: Styrning): boolean {
     const halv = this.v.typer[i].kropp.hojd / 2;
     let q = this.pa[i];
@@ -29,7 +35,7 @@ export class Klattervaggar extends Del {
     h.y = Math.max(q.y0, h.y + upp * UPPFOR * DT);
     h.x += (Math.max(q.x - q.b + 0.3, Math.min(q.x + q.b - 0.3, h.x + s.x * 1.2 * DT)) - h.x);
     h.z += (q.z + halv - h.z) * Math.min(1, 12 * DT);
-    Object.assign(h, { vx: 0, vy: 0, vz: 0, snurr: 0, paMarken: false, klattrar: 1, famn: undefined, fast: '' });
+    Object.assign(h, { vx: 0, vy: 0, vz: 0, snurr: 0, paMarken: false, famn: undefined, fast: '' });
     vand(h, Math.PI, 12);
     if (h.y < q.y1 - 0.25) return true;
     this.pa[i] = null;

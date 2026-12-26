@@ -41,6 +41,9 @@ export function helikoptern(s: Scen): Del {
   vy.rot.add(takt.g);
   D.lianer.forEach((_, n) => vy.grepp.set('helilian' + n, () => { const p = band[n].position; return { p: [p.x, p.y, p.z] as const, r: 0.2, ut: 0.3 }; }));
   vy.grepp.set('startsnoret', () => ({ p: [handtag.position.x, handtag.position.y, handtag.position.z], r: 0.11, ut: 0.3 }));
+  /** Hur spänd varje lian är i bild, och åt vilket håll den dras. Den släpper på en kvarts sekund, aldrig på en enda bild. */
+  let visas = 'börjar', byter = 9;
+  const spant = D.lianer.map(() => [0, 0, 0]);
   const brast = D.lianer.map(() => 9), saten = [new THREE.Vector3(), new THREE.Vector3()];
   let hosta = 9, lut = 0, luts = 0, forra = D.plats[0], yl = 99, rok = 0, over = false;
   return {
@@ -69,16 +72,20 @@ export function helikoptern(s: Scen): Del {
         q.g.visible = !(av && e > 1.6);
         band[n].visible = q.g.visible;
         if (!q.g.visible) return;
-        const nu = drar && n === R.loss, sp = nu ? R.spand : 0;
+        const nu = drar && n === R.loss, w3 = spant[n];
+        w3[0] = nu ? Math.max(R.spand, w3[0] - dt * 4) : Math.max(0, w3[0] - dt * 4);
+        if (nu) (w3[1] = H2.x - ax), (w3[2] = H2.z - az);
+        const sp = w3[0];
         h1.g.localToWorld(v.set(sida * 0.95, 1.25, fram * 0.7 - 0.1));
         // Den som drar spänner lianen rak. Annars hänger den i en mjuk båge. Den som brast far upp i luften och faller ihop.
+        const bort = av ? Math.max(0.01, 1 - mjuk(e, 1.25, 1.6)) : 1;
         const fall = av ? mjuk(e, 0, 1.3) : 0, topp: V3 = [blanda(v.x, ax + sida * 1.4, fall), blanda(v.y, TOPPEN + 0.2, fall) + (av ? Math.sin(klam(e / 0.6) * P) * 2 : 0), blanda(v.z, az + fram, fall)];
-        const dx = (H2.x - ax) * sp * 0.24, dz = (H2.z - az) * sp * 0.24, hang = (1 - sp) * 0.9;
-        bage(q, [ax, TOPPEN + 0.6, az], [sida * 0.5 * (1 - sp) + dx * 2, 0.9 - hang * 0.2, fram * 0.4 * (1 - sp) + dz * 2], topp, [sida * (0.9 - sp * 0.4), 0.7 - hang, fram * 0.6], () => 0.12 * (1 - sp * 0.22) + (nu ? Math.sin(t * 40) * 0.008 * sp : 0));
+        const dx = w3[1] * sp * 0.24, dz = w3[2] * sp * 0.24, hang = (1 - sp) * 0.9;
+        bage(q, [ax, TOPPEN + 0.6, az], [sida * 0.5 * (1 - sp) + dx * 2, 0.9 - hang * 0.2, fram * 0.4 * (1 - sp) + dz * 2], topp, [sida * (0.9 - sp * 0.4), 0.7 - hang, fram * 0.6], () => 0.12 * bort * (1 - sp * 0.22) + (nu ? Math.sin(t * 40) * 0.008 * sp : 0));
         const u = 0.34, k = 1 - u;
         band[n].position.set(k * ax + u * topp[0] + sida * 0.25 * (1 - sp) + dx * 0.9, blanda(TOPPEN + 0.6, topp[1], u) + 0.12, k * az + u * topp[2] + fram * 0.2 * (1 - sp) + dz * 0.9);
         band[n].quaternion.setFromUnitVectors(UPP, w.set(topp[0] - ax, topp[1] - TOPPEN - 0.6, topp[2] - az).normalize());
-        band[n].scale.setScalar(1 + (n === R.loss && !drar && R.lage === 'fast' ? 0.07 + 0.07 * Math.sin(t * 4) : 0));
+        band[n].scale.setScalar(bort + (n === R.loss && !drar && R.lage === 'fast' ? 0.07 + 0.07 * Math.sin(t * 4) : 0));
       });
       // Startsnöret ligger på marken med handtaget i den storas färg, och åker ut när hon drar.
       const start = R.lage === 'startar', [sx, sz] = D.snore;
@@ -91,18 +98,22 @@ export function helikoptern(s: Scen): Del {
       }
       // Knapparna och ringen som visar när den lilla ska skälla.
       const nu = R.lage === 'fast' ? band[R.loss]?.position : start ? handtag.position : null;
-      if (nu) dragknapp.g.position.set(nu.x, nu.y + 1.5, nu.z), dragplats.g.position.set(R.lage === 'fast' ? lx + Math.sign(lx) * 0.6 : sx, TOPPEN + 0.03, (R.lage === 'fast' ? lz : sz) + 1.2);
+      // Ringarna och knapparna tonar ut där de är innan de visas vid nästa sak.
+      const vidare = `${R.lage === 'fast' ? R.loss : R.lage}`;
+      if (visas !== vidare && (byter += dt) > 0.35) (visas = vidare), (byter = 0);
+      const lugn = visas === vidare;
+      if (nu && lugn) dragknapp.g.position.set(nu.x, nu.y + 1.5, nu.z), dragplats.g.position.set(R.lage === 'fast' ? lx + Math.sign(lx) * 0.6 : sx, TOPPEN + 0.03, (R.lage === 'fast' ? lz : sz) + 1.2);
       const vid2 = H2.y > TOPPEN - 1, haller = drar || H2.fast === 'startsnoret';
-      dragknapp.rita(t, dt, !!nu && vid2 && !haller && R.hostar <= 0, !!nu && Math.hypot(H2.x - nu.x, H2.z - nu.z) < 2.6);
-      dragplats.rita(t, dt, !!nu && vid2 && R.hostar <= 0, haller, haller);
+      dragknapp.rita(t, dt, lugn && !!nu && vid2 && !haller && R.hostar <= 0, !!nu && Math.hypot(H2.x - nu.x, H2.z - nu.z) < 2.6);
+      dragplats.rita(t, dt, lugn && !!nu && vid2 && R.hostar <= 0, haller, haller);
       const mal = R.lage === 'fast' ? band[R.loss]?.position : h1.g.localToWorld(v.copy(h1.gnista));
-      if (mal) takt.g.position.set(mal.x, mal.y + (R.lage === 'fast' ? 0.2 : 0), mal.z + 0.4);
+      if (mal && lugn) takt.g.position.set(mal.x, mal.y + (R.lage === 'fast' ? 0.2 : 0), mal.z + 0.4);
       motkameran(takt.g, 0.95);
       const mitt = (N.gnista[0] + N.gnista[1]) / 2, fas = R.lage === 'fast' ? R.spand : klam(R.ut / mitt) * (R.ut > N.gnista[1] ? 0 : 1);
-      takt.rita(dt, haller, fas, Math.min(brast[Math.max(0, R.loss - 1)] ?? 9, hosta));
+      takt.rita(dt, haller && lugn, fas, Math.min(brast[Math.max(0, R.loss - 1)] ?? 9, hosta));
       const L1 = H[liten];
       skallknapp.g.position.set(takt.g.position.x, takt.g.position.y + 1.5, takt.g.position.z);
-      skallknapp.rita(t, dt, haller, fas > 0.82 && Math.hypot(L1.x - x, L1.z - z) < 7);
+      skallknapp.rita(t, dt, haller && lugn, fas > 0.82 && Math.hypot(L1.x - x, L1.z - z) < 7);
       plats.forEach((q, n) => q.rita(t, dt, R.lage === 'redo' && R.tid > 0.6, R.vidKanten(H[n ? stor : liten])));
       // Långhalsen reser sig ur dimman när de lyfter.
       const upp = R.lage === 'flyger' ? mjuk(R.tid, 0.6, 3) : R.lage === 'hatten' || R.lage === 'framme' ? 1 : 0, mx = blanda(-7.5, MAMMA[0], upp) + Math.sin(t * 0.9) * 0.06, my = blanda(TOPPEN + 9.5, MAMMA[1], upp) + Math.sin(t * 1.3) * 0.07, mz = blanda(-981, MAMMA[2], upp);

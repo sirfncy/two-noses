@@ -4,7 +4,7 @@ import { MOBLER } from '../../varldar/kontoret';
 import { boll, brada, cyl, farga, ihop, lada, pa, ring, ror, sak, slump, storblad, svarv, utanSkugga } from '../former';
 import { Visare } from '../pilar';
 import { VEMFARG } from '../ringar';
-import { blanda, fjader, klam, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
+import { blanda, klam, mjuk, mot, nara, raknar, Tassplats, vaxer, type Del, type Scen } from './del';
 import { GLAS, K, P, type G, type V3 } from './form';
 import { Matta, type Bula } from './mattan';
 import { Musfigur, runtHuvudet } from './musfigur';
@@ -92,7 +92,9 @@ export function musen({ vy, pensel, k, liten, stor }: Scen): Del {
   const pil = new Visare('skall');
   vy.rot.add(pil.g);
   const lage = { spring: 0, bar: 0, skratt: 0, yr: 0, radd: 0, nojd: 0, sida: 0, upp: 0 }, bula: Bula[] = [{ x: 0, z: 0, h: 0, r: 0.98, vinkel: 0 }, { x: 0, z: 0, h: 0, r: 1.3, vinkel: 0 }], p = new V();
-  let fas = 0, retas = 9, tanker = 0, sist = [q.x, q.z], rystat = 0;
+  // `syn` är hur mycket av musen som är framme ur mattan, `hem` hur långt ut den har kommit när den är hemma med osten, `tagen` hur långt kortet har kommit från golvet till dess tassar.
+  let forrl = '', fas = 0, retas = 9, tanker = 0, sist = [q.x, q.z], rystat = 0, syn = 1, tipp = 0, hem = q.lage === 'hemma' ? 1 : -0.4, tagen = +q.bar, yr_ = 0;
+  const golv = new V();
   return { rita(bild, t, dt) {
     if (!nara(vy, -14, LADAN.z)) return;
     const E = H[liten], B = H[stor], hund = bild.hundar[liten], { lage: l, del } = q;
@@ -119,12 +121,23 @@ export function musen({ vy, pensel, k, liten, stor }: Scen): Del {
     const fart = dt > 0 ? hypot(q.x - sist[0], q.z - sist[1]) / dt : 0, bar = q.bar && !under;
     sist = [q.x, q.z];
     fas += min(fart, 9) * dt * 4.6;
-    const g = mus.g, ilada = l === 'inne' || (l === 'hemma' && del === 5), ut = ilada ? q.tittar : 1;
-    g.visible = !(ilada && ut < 0.02) && (!under || inne < 0.25) && !(l === 'springer' && del === 2 && inne > 0.45);
-    g.position.set(q.x, q.y + (l === 'flyger' ? 0 : 0), blanda(LADAN.z + 0.35, LADAN.fram + (l === 'hemma' ? 0.42 : 0.3), ut));
+    const g = mus.g, hemma = l === 'hemma', ilada = l === 'inne' || hemma;
+    hem = hemma ? min(1, hem + dt / 0.35) : -0.4;
+    const ut = hemma ? max(0, hem) : ilada ? q.tittar : 1;
+    // Under tyget krymper den ihop medan bulan växer, och på vägen ut tvärtom.
+    const smyger = under || (l === 'springer' && del === 2), mal = smyger ? klam(1.1 - max(0, inne) * 2.2) : 1;
+    // Far den upp ur lådan växer den fram mellan bladen.
+    if (l === 'flyger' && forrl !== 'flyger') syn = 0.05;
+    forrl = l as string;
+    syn = ilada ? 1 : syn < mal ? min(mal, syn + dt / 0.14) : max(mal, syn - dt / 0.14);
+    g.visible = !(ilada && ut < 0.02) && syn > 0.03;
+    g.scale.setScalar(STOR * max(0.03, syn));
+    g.position.set(q.x, q.y, blanda(LADAN.z + 0.35, LADAN.fram + (hemma ? 0.42 : 0.3), ut));
     if (!ilada) g.position.z = q.z;
     g.rotation.y = q.vinkel;
-    g.rotation.x = l === 'flyger' ? klam(q.t / 0.85) * 2.2 - 0.6 : 0;
+    // Den dyker in under kanten med nosen före, och reser sig först när den är framme igen.
+    tipp = mot(tipp, l === 'flyger' ? klam(q.t / 0.85) * 2.2 - 0.6 : l === 'under' && syn > 0.03 && tipp > 0.6 ? 1.5 : 0, 16, dt);
+    g.rotation.x = tipp;
     const nar = [E, B].sort((a, b) => hypot(a.x - q.x, a.z - q.z) - hypot(b.x - q.x, b.z - q.z))[0], blick = klam(atan2(sin(atan2(nar.x - q.x, nar.z - q.z) - q.vinkel), cos(atan2(nar.x - q.x, nar.z - q.z) - q.vinkel)), -1, 1);
     const skrattar = +(retas < 1.4 || l === 'retas' || (ilada && del === 1 && q.tittar > 0.7));
     lage.spring = mot(lage.spring, l === 'springer' && fart > 1 ? 1 : 0, 14, dt);
@@ -137,8 +150,9 @@ export function musen({ vy, pensel, k, liten, stor }: Scen): Del {
     lage.upp = mot(lage.upp, l === 'springer' ? 0 : 0.14, 8, dt);
     mus.rita(lage, fas, t);
     stjarnor.forEach((s, i) => {
-      const [dx, dy, dz] = runtHuvudet(i, 3, t, l === 'yr' ? 0.62 : 0.42), syns = lage.yr > 0.3 || l === 'yr';
-      s.visible = syns;
+      const [dx, dy, dz] = runtHuvudet(i, 3, t, l === 'yr' ? 0.62 : 0.42), k_ = (yr_ = i ? yr_ : raknar(yr_, lage.yr > 0.3 || l === 'yr', dt, 0.16));
+      s.visible = k_ > 0.02;
+      s.scale.setScalar(max(0.01, vaxer(k_)));
       s.position.set(q.x + dx, (l === 'yr' ? 0.95 : 0.98) + dy, q.z + dz);
       s.rotation.set(t * 3 + i, t * 4, 0);
     });
@@ -146,22 +160,31 @@ export function musen({ vy, pensel, k, liten, stor }: Scen): Del {
     g.updateMatrixWorld(true);
     mus.grepp.getWorldPosition(p);
     const byt = l === 'byter' ? mjuk(q.t, 0.05, 0.45) : del >= 4 ? 1 : 0;
-    if (del === 0 && !q.bar) (muskort.p.set(KORT.x, 0.12 + 0.05 * max(0, sin(t * 4)), KORT.z), muskort.v.set(-1.12, 0.3, 0), (muskort.s = 1.05));
+    tagen = raknar(tagen, del > 0 || q.bar, dt, 0.16);
+    if (del === 0 && !tagen) (muskort.p.set(KORT.x, 0.12 + 0.05 * max(0, sin(t * 4)), KORT.z), muskort.v.set(-1.12, 0.3, 0), (muskort.s = 1.05));
     else if (byt < 1) {
-      // Över huvudet, och när den ger upp det läggs det ner på golvet.
-      muskort.p.copy(p).lerp(new V(KORTPLATS[0], 0.12, KORTPLATS[1]), byt);
-      muskort.v.set(blanda(-0.35 + 0.1 * sin(fas), -1.12, byt), blanda(q.vinkel, 0.2, byt), 0.08 * sin(fas * 0.5) * (1 - byt));
-      muskort.s = g.visible && !(ilada && ut < 0.5) ? blanda(ilada ? 0.62 : 0.86, 1.05, byt) : 0;
-      if (ilada) muskort.p.set(q.x + 0.42, 0.62, LADAN.fram + 0.55), muskort.v.set(-0.2, 0.2 * sin(t * 6), 0.25 * sin(t * 6));
+      // Upp från golvet, över huvudet, och när den ger upp det läggs det ner på golvet.
+      const lagt = max(byt, 1 - mjuk(tagen)), syns = g.visible && !(ilada && ut < 0.5), stor_ = syns ? blanda(ilada ? 0.62 : 0.86, 1.05, lagt) : 0;
+      if (byt) golv.set(KORTPLATS[0], 0.12, KORTPLATS[1]);
+      else golv.set(KORT.x, 0.12, KORT.z);
+      // Växer fram och krymper bort. Medan det krymper följer det med ner i hålet, det byter aldrig plats så länge det syns.
+      const sma = muskort.s < 0.05;
+      muskort.s = muskort.s < stor_ ? min(stor_, muskort.s + dt * 5) : max(stor_, muskort.s - dt * 7);
+      if (ilada && (syns || sma)) muskort.p.set(q.x + 0.42, 0.62, LADAN.fram + 0.55), muskort.v.set(-0.2, 0.2 * sin(t * 6), 0.25 * sin(t * 6));
+      else if (ilada) muskort.p.y = mot(muskort.p.y, 0.45, 9, dt);
+      else {
+        muskort.p.copy(p).lerp(golv, lagt);
+        muskort.v.set(blanda(-0.35 + 0.1 * sin(fas), -1.12, lagt), blanda(q.vinkel, 0.2, lagt), 0.08 * sin(fas * 0.5) * (1 - lagt));
+      }
     } else (muskort.p.set(KORTPLATS[0], 0.13 + 0.05 * max(0, sin(t * 4)), KORTPLATS[1]), muskort.v.set(-1.12, 0.2, 0), (muskort.s = 1.05));
     kupa.position.y = 0.54 + mjuk(q.lyft) * 0.95 + (q.lyft > 0 && q.lyft < 1 ? 0.02 * sin(t * 40) : 0);
     kupa.rotation.z = -0.22 * mjuk(q.lyft);
     if (del < 4 && byt === 0) (ost.position.set(ox, 0.55, oz), ost.rotation.set(0, 0.5, 0), ost.scale.setScalar(1));
-    else if (l === 'hemma') (ost.position.set(q.x - 0.36, 0.36, LADAN.fram + 0.62), ost.rotation.set(0.2, 0.6, 0), ost.scale.setScalar(0.62));
+    else if (hemma) (ost.position.set(q.x - 0.36, 0.36, LADAN.fram + blanda(-0.4, 0.62, ut)), ost.rotation.set(0.2, 0.6, 0), ost.scale.setScalar(0.62 * max(0.01, ut)));
     else (ost.position.set(ox, 0.55, oz).lerp(p, byt), ost.rotation.set(0, q.vinkel + P / 2, 0.06 * sin(fas)), ost.scale.setScalar(1));
-    tanker = mot(tanker, +(l === 'hungrig' || (l === 'fast' && q.t > 0.35)), 8, dt);
+    tanker = raknar(tanker, l === 'hungrig' || (l === 'fast' && q.t > 0.35), dt, 0.3, 0.18);
     drom.visible = tanker > 0.02;
-    drom.scale.setScalar(max(0.001, fjader(tanker)) * (1 + 0.03 * sin(t * 5)));
+    drom.scale.setScalar(max(0.001, vaxer(tanker)) * (1 + 0.03 * sin(t * 5)));
     drom.position.set(q.x + 0.95, 1.95, q.z);
 
     // ---------- Bladen i lådan ----------

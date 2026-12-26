@@ -103,6 +103,7 @@ export function stadroboten({ vy, k, liten, stor }: Scen): Del {
 
   // ---------- Stjärnorna, skummet och bubblorna ----------
   const star = manga(vy, stjarnan(), T.stjarnor, 0.028), stod = Array.from({ length: T.stjarnor }, () => 0);
+  let stjarnvarv = 0;
   const SK = 18, skum = manga(vy, boll(1, '#fbfdff', 12), SK, 0.05), SB = 26, bubblor = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 12), bubbelyta, SB);
   for (const m of [star.m, star.k, skum.m, skum.k, bubblor]) m.frustumCulled = false;
   star.m.castShadow = skum.m.castShadow = false;
@@ -179,9 +180,10 @@ export function stadroboten({ vy, k, liten, stor }: Scen): Del {
 
       // Stjärnorna kretsar runt den, en för varje gång den har bytt hund.
       const antal = q.lage === 'aker' ? 0 : q.stjarnor, fart = yr ? 2.1 : 1.2;
+      stjarnvarv += dt * fart;
       for (let i = 0; i < T.stjarnor; i++) {
         stod[i] = mot(stod[i], +(i < antal), 7, dt);
-        const a = t * fart + (i / T.stjarnor) * P * 2;
+        const a = stjarnvarv + (i / T.stjarnor) * P * 2;
         o.position.set(q.x + sin(a) * 1.32, 2.05 + sin(t * 2.7 + i * 1.9) * 0.13, q.z + cos(a) * 1.32);
         o.rotation.set(0, sin(a) * 0.5, sin(t * 3 + i) * 0.3);
         o.scale.setScalar(stod[i] * (1.25 + 0.4 * sin(klam(stod[i]) * P)));

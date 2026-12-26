@@ -5,7 +5,7 @@ import { Samling } from '../kontor/samling';
 import { Kraftglans } from '../oken/krafter';
 import { Lagor } from '../oken/lagor';
 import { VEMFARG } from '../ringar';
-import { blanda, darr, klam, knappover, mjuk, nara, Tassplats, type Del, type Scen } from './del';
+import { blanda, darr, klam, knappover, mjuk, nara, raknar, Tassplats, vaxer, type Del, type Scen } from './del';
 import { skarm, titthal } from '../kontor/snitt';
 import { snar } from './aggvy';
 import { F, GRON } from './farg';
@@ -88,6 +88,7 @@ export function chilin(s: Scen): Del {
   C.buskar.forEach((b, n) => vy.grepp.set('chili' + n, () => ({ p: [b.x, 0.86, b.z], r: 0.21, ut: 0.4 })));
   const v = new THREE.Vector3();
   let bubb = 0;
+  const mogen = C.buskar.map((_b, n) => +(chili.tom[n] <= 0));
   return {
     rita(bild, t, dt) {
       const L = H[liten], G = H[stor], f = bild.hundar[liten].f;
@@ -113,7 +114,9 @@ export function chilin(s: Scen): Del {
       C.buskar.forEach((b, n) => {
         const q = buskar[n], e = mjuk(chili.bojd[n]), aktiv = !chili.klar && (n === 0 ? chili.nasta < 2 : chili.nasta === 2);
         q.g.rotation.z = blanda(0.12 + Math.sin(t * 1.5 + n) * 0.03, 1.36, e);
-        q.f.visible = chili.tom[n] <= 0;
+        mogen[n] = raknar(mogen[n], chili.tom[n] <= 0, dt, 0.5, 0.12);
+        q.f.visible = mogen[n] > 0.02;
+        q.f.scale.setScalar(Math.max(0.01, vaxer(mogen[n])));
         hallknapp[n].rita(t, dt, aktiv && chili.bojd[n] < 0.1 && chili.kvar <= 0 && Math.hypot(G.x - b.x, G.z - b.z) < 9, Math.hypot(G.x - b.x, G.z - b.z) < 3);
         fruktknapp[n].rita(t, dt, chili.bojd[n] > 0.85 && chili.tom[n] <= 0 && chili.kvar < N.mer, Math.hypot(L.x - b.frukt[0], L.z - b.frukt[1]) < 1.6);
       });
@@ -144,7 +147,9 @@ export function chilin(s: Scen): Del {
         q.g.visible = k > 0.03;
         // När båda har kommit förbi sjunker strålen, annars står den mellan kameran och dem.
         const h = (3.3 + Math.sin(t * 7 + n) * 0.25 + Math.sin(t * 3.1) * 0.2) * k * (1 - 0.86 * mjuk(z - Math.max(L.z, G.z), -0.2, 1));
-        q.m.scale.set(1 + 0.1 * Math.sin(t * 9), Math.max(0.05, h), 1 + 0.1 * Math.cos(t * 8));
+        // Smalnar av när den tar slut, annars ligger en rund skiva kvar och försvinner på en gång.
+        const smal = Math.max(0.01, mjuk(k, 0.02, 0.3));
+        q.m.scale.set(smal * (1 + 0.1 * Math.sin(t * 9)), Math.max(0.05, h), smal * (1 + 0.1 * Math.cos(t * 8)));
         // Kronan i toppen.
         const topp2 = hal[n];
         topp2.position.set(x, 0.05 + h * 0.97, z);

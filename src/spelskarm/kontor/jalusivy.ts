@@ -4,7 +4,7 @@ import { BAND, HANDTAGET, HYLLAN, JALUSI, KOPPEN, SPARREN } from '../../regler/k
 import { boll, cyl, glsl, ihop, lada, malatMaterial, pa, piller, ring, slump } from '../former';
 import { VEMFARG } from '../ringar';
 import { Rep } from '../slang';
-import { darr, knappover, mot, nara, Tassplats, type Del, type Scen } from './del';
+import { darr, knappover, mot, nara, Tassplats, vaxer, type Del, type Scen } from './del';
 import { K, kartong, P, pappershog, penna, stall, vaxt, type G } from './form';
 import { koppen } from './kaffevy';
 import { Samling } from './samling';
@@ -69,7 +69,7 @@ float v=fract((z+abs(p.x)*.8)/3.);f=mix(f,${glsl('#ffd35c')},smoothstep(.0,.02,v
     oppen += Math.max(-7 * dt, Math.min(7 * dt, q.oppen - oppen));
     const skak = q.duns < 0.6 ? darr(q.duns, 40, 7) * 0.12 : 0, hojd = JALUSI.h / LAMELL, upp = oppen * (JALUSI.h - 0.1);
     lameller.forEach((m, i) => { const y = hojd * (i + 0.5) + upp; m.position.set(0, Math.min(y, JALUSI.h + 0.4), zv + skak * sin((y / JALUSI.h) * P)); });
-    pennor.forEach((m, i) => { const p = q.pennor[i]; m.visible = p.pa; m.position.set(0, p.y, p.z); m.rotation.set(p.ny < 0.5 ? (0.5 - p.ny) * 5 : 0, 0, p.ny < 0.75 ? sin(p.ny * 26) * 0.05 * (0.75 - p.ny) : 0); });
+    pennor.forEach((m, i) => { const p = q.pennor[i]; m.visible = p.pa; m.scale.setScalar(Math.max(0.01, vaxer(p.ny / 0.22))); m.position.set(0, p.y, p.z); m.rotation.set(p.ny < 0.5 ? (0.5 - p.ny) * 5 : 0, 0, p.ny < 0.75 ? sin(p.ny * 26) * 0.05 * (0.75 - p.ny) : 0); });
     rep[0].satt(a.copy(handtag.position).setY(handtag.position.y + 0.55), b.set(...T1), 0);
     rep[1].satt(a.set(...T1), b.set(...T2), 0.5 * (1 - ner));
     rep[2].satt(a.set(...T2), b.set(...T3), 0.12 * (1 - ner));

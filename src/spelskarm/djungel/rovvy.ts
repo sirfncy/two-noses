@@ -130,7 +130,8 @@ export function rovodlorna(s: Scen): Del {
         if (!r) return;
         const { fran: [x, z], till: [tx] } = D.stammar[r.stam], s0 = Math.sign(tx - x), f = klam(r.f), xx = blanda(x, tx, f), upp = mjuk(1 - Math.abs(xx - x) / 1.4) * 0.6;
         m.position.set(xx, 0.05 + upp, z);
-        m.scale.set(s0, 1, 1).multiplyScalar(1 + Math.sin(t * 40) * 0.05);
+        // Ropet växer ur munnen och tonar ut i andra änden.
+        m.scale.set(s0, 1, 1).multiplyScalar(Math.max(0.01, (1 + Math.sin(t * 40) * 0.05) * mjuk(f, -0.02, 0.14) * (1 - mjuk(f, 0.84, 1))));
         (m.material as THREE.MeshBasicMaterial).color.set(VEMFARG[r.vem]);
         bild.hundar[r.vem === 'skall' ? liten : stor].hallning.titta = { sida: 0, upp: -0.05 };
       });

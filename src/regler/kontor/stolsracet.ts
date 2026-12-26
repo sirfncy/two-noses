@@ -116,6 +116,8 @@ export class Stolsracet implements Del {
   /** Hur högt den lilla skuttar på sitsen, och sekunder sedan den stora bytte plats. */
   readonly skutt: [number, number] = [9, 9];
   sedanByte = 9;
+  /** Hur snett stolen stod när den krockade. */
+  private snett = 0;
   /** Vad de krockade med senast. */
   krock: { id: string; typ: Miss } | null = null;
   /** Sekunder sedan lådmuren gick i bitar, eller −1. */
@@ -402,6 +404,7 @@ export class Stolsracet implements Del {
     this.krockar++;
     this.krock = { id, typ };
     this.fran = [this.x, this.y, this.z];
+    this.snett = this.vinkel;
     this.bromsar = false;
     this.byt('krock');
     this.r.bygg.hand(typ === 'kron' ? 'kontor:racrymde' : 'kontor:rackrock', this.x, this.y + 0.8, this.z - 0.8, 0, ['port', 'rund', 'dorr', 'kron', 'ramp', 'sopare'].indexOf(typ));
@@ -410,7 +413,8 @@ export class Stolsracet implements Del {
   private snurra() {
     // Stolen studsar tillbaka en bit och snurrar två varv.
     const t = klam(this.tid / R.snurrar, 0, 1), ut = 1 - (1 - t) ** 3;
-    this.vinkel = ut * 4 * PI;
+    // Snurren tar fart mjukt, annars far ryggstödet en dryg meter i det första steget.
+    this.vinkel = blanda(this.snett, 4 * PI, mjuk(t));
     this.z = this.fran[2] + ut * 1.6;
     this.y = banhojden(this.z);
     this.fart = 0;

@@ -205,7 +205,9 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
   const tassar = ([['skall', -1], ['klibb', 1]] as const).map(([vem, s]) => new Tassplats(vy, vem, s * YLPLATS.x, 0, YLPLATS.z, 'klick', 0.92));
 
   const tand = LAMPOR.map(() => 0);
-  let forst = true, sken = 0, ylen: number[] = [];
+  let forst = true, sken = 0;
+  /** Hur länge sedan var och en ylade ensam: den lilla blått, den stora gult. */
+  const ylen = [9, 9];
   return {
     rita(bild, t, dt) {
       const HH = vy.v.hundar;
@@ -273,7 +275,7 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
       for (const m2 of marken) m2.visible = k.las.klart;
 
       // Vågorna: tre från varje hund bort mot dörren, och tre varma tillbaka.
-      ylen = ylen.map((v) => v + dt).filter((v) => v < 1.6);
+      ylen.forEach((v, i) => { ylen[i] = v + dt; });
       const S = q.ylat && q.sedanYl < 6 ? q.sedanYl : -1, vag = (nr: number, f: number, z0: number, z1: number, r0: number, r1: number, y0: number, y1: number, x0: number, farg: string, styrka: number) => {
         const p = klam(f), e = 1 - (1 - p) ** 1.6;
         o.rotation.set(0, 0, 0);
@@ -283,9 +285,9 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
         vagor.setMatrixAt(nr, o.matrix);
         vagor.setColorAt(nr, c.set(farg).multiplyScalar(styrka * Math.min(1, p * 8) * (1 - p) ** 0.7));
       };
-      for (let i = 0; i < 6; i++) vag(i, S < 0 ? (ylen.length > (i > 2 ? 1 : 0) ? (ylen[i > 2 ? 1 : 0] - (i % 3) * 0.16) * 1.3 : 0) : (S - (i % 3) * 0.17) / 1.15, YLPLATS.z - 0.8, S < 0 ? YLPLATS.z - 9 : D.z + 1, 0.4, S < 0 ? 2.6 : i < 3 ? 6.8 : 5.7, 1.5, S < 0 ? 3 : 6.5, S < 0 ? 0 : (i < 3 ? -1 : 1) * YLPLATS.x, i < 3 ? '#6fb2ff' : '#ffcb6a', S < 0 ? 0.6 : 0.8);
+      for (let i = 0; i < 6; i++) vag(i, S < 0 ? (ylen[i > 2 ? 1 : 0] - (i % 3) * 0.16) * 1.3 : (S - (i % 3) * 0.17) / 1.15, YLPLATS.z - 0.8, S < 0 ? YLPLATS.z - 9 : D.z + 1, 0.4, S < 0 ? 2.6 : i < 3 ? 6.8 : 5.7, 1.5, S < 0 ? 3 : 6.5, S < 0 ? 0 : (i < 3 ? -1 : 1) * YLPLATS.x, i < 3 ? '#6fb2ff' : '#ffcb6a', S < 0 ? 0.6 : 0.8);
       for (let i = 6; i < 9; i++) vag(i, S < 0 ? 0 : (S - 1.35 - (i - 6) * 0.2) / 1.3, D.z + 1.5, YLPLATS.z + 1, 5.5, 1.4, 5.5, 1.6, 0, '#ffc266', 0.9);
-      vagor.visible = S >= 0 || ylen.length > 0;
+      vagor.visible = S >= 0 || Math.min(...ylen) < 1.6;
       vagor.instanceMatrix.needsUpdate = true;
       vagor.instanceColor!.needsUpdate = true;
       const vid = !q.ylat && HH.some((h) => h.z < YLPLATS.z + 9);
@@ -293,7 +295,7 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
       forst = false;
     },
     handelse(sc, h) {
-      if (h.typ === 'kontor:ensamyl') (ylen = [0, ...ylen].slice(0, 2)), h.hund !== undefined && sc.yla(h.hund);
+      if (h.typ === 'kontor:ensamyl') (ylen[h.hund === stor ? 1 : 0] = 0), h.hund !== undefined && sc.yla(h.hund);
       if (h.typ === 'kontor:yl') sc.yla();
       if (h.typ === 'kontor:tag') { sc.stot(0.4 + (h.nr ?? 0) * 0.15); sc.varld?.puff(H.x, 0.4, D.z + 1, '#ffe9c4', 9, 2.6); sc.varld?.puff(H.x, H.y - 0.4, H.z, '#fff3c0', 7, 2); }
       if (h.typ === 'kontor:handtag') sc.varld?.puff(h.x, h.y - 0.2, h.z, '#ffe9a0', 4, 1.6);

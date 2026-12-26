@@ -171,12 +171,23 @@ export class Kattfigur {
   }
   get slangar() { return [...this.armar, this.svans].map((s) => s.g); }
   set synlig(v: boolean) { this.g.visible = this.svans.g.visible = v; this.tassar.forEach((t) => (t.visible = v)); this.armar.forEach((a) => (a.g.visible = v)); }
+  private hgf = 0;
+  private hnf = 0;
+  private mal: Stallning | null = null;
+  private bytt = 0;
+  /** Varje ny ställning börjar mjukt, annars far fötterna flera meter i den första bilden. */
+  private tagit(s: Stallning, dt: number) {
+    if (s !== this.mal) (this.mal = s), (this.bytt = 0);
+    this.bytt += dt;
+    const f = min(1, this.bytt / 0.16);
+    return 0.12 + 0.88 * f * f;
+  }
   /** En knuff i magen, så att den dallrar. */
   dallra(hur: number) { this.dallfart += hur; }
 
   /** Kroppen och huvudet. `fart` är hur snabbt han byter ställning, och `andas` hur mycket magen höjs när han ligger på rygg. */
   stall(s: Stallning, dt: number, fart: number, o: { titta: V3 | null; nick?: number; skak?: number; luta?: number; gunga?: number; vicka?: number; hojd?: number }) {
-    const { nu, kropp: K, huvud: H } = this, m = this.forst ? 1 : min(1, dt * fart), ny = <T extends number[]>(a: T, b: T) => { for (let i = 0; i < a.length; i++) a[i] += (b[i] - a[i]) * m; };
+    const { nu, kropp: K, huvud: H } = this, m = this.forst ? 1 : min(1, dt * fart) * this.tagit(s, dt), ny = <T extends number[]>(a: T, b: T) => { for (let i = 0; i < a.length; i++) a[i] += (b[i] - a[i]) * m; };
     ny(nu.kropp, s.kropp), ny(nu.skala, s.skala), ny(nu.huvud, s.huvud), ny(nu.fot, s.fot), ny(nu.tass, s.tass);
     nu.lut += (s.lut - nu.lut) * m;
     nu.roll += (s.roll - nu.roll) * m;
@@ -200,8 +211,12 @@ export class Kattfigur {
       gir = klam(Math.atan2(dx, max(0.5, dz)), -1, 1);
       nick = klam(Math.atan2(-dy, hypot(dx, dz)), -0.7, 0.85) * 0.75;
     }
-    this.hg = mot(this.hg, gir, 7, dt);
-    this.hn = mot(this.hn, nick + (o.nick ?? 0), 7, dt);
+    // Huvudet tar fart och bromsar som en fjäder, i stället för att rycka till när han får syn på något nytt.
+    const f = min(dt, 0.03);
+    this.hgf += ((gir - this.hg) * 144 - this.hgf * 24) * f;
+    this.hnf += ((nick + (o.nick ?? 0) - this.hn) * 144 - this.hnf * 24) * f;
+    this.hg += this.hgf * f;
+    this.hn += this.hnf * f;
     H.position.set(hx + (o.gunga ?? 0) * -2.2, hy - d * 1.6 + (pa_ ? h * 1.2 : 0), hz);
     H.rotation.set(this.hn, this.hg + (o.skak ?? 0), (o.luta ?? 0) + (o.gunga ?? 0) * 0.6);
     for (const { s: sida, f } of this.fotter) { f.position.set(sida * nu.fot[0], nu.fot[1] + (pa_ ? h * 0.8 : 0), nu.fot[2]); f.rotation.set(nu.fotlut, sida * 0.22, 0); }

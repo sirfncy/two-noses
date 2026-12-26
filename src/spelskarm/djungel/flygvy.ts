@@ -6,7 +6,7 @@ import { Samling } from '../kontor/samling';
 import { Taktring } from '../oken/taktring';
 import { Repen } from '../slang';
 import { VEMFARG } from '../ringar';
-import { blanda, klam, knappover, mjuk, mot, nara, type Del, type Scen } from './del';
+import { blanda, klam, knappover, mjuk, mot, nara, raknar, type Del, type Scen } from './del';
 import { blink, blunda, oga, ogonlock, SKINN, type Skinn } from './dinos';
 import { mjukdjur } from '../oken/form';
 import { Stilla } from '../oken/stilla';
@@ -108,7 +108,9 @@ export function flygodlorna(s: Scen): Del {
   vy.bitar.push({ g: rep.g, z: (z0 + z1) / 2, d: langd + 20 });
   const knappar = (['skall', 'klibb'] as const).map((v) => knappover(vy, v, 0, 0, 0, 0.72)), ringar = (['skall', 'klibb'] as const).map((v) => { const q = new Taktring(0.62, v); q.g.rotation.x = P / 2; q.g.renderOrder = 8; vy.rot.add(q.g); return q; }), sitt = (['skall', 'klibb'] as const).map((v, n) => knappover(vy, v, D.sitt[n][0], 2.9, D.sitt[n][2], 0.72));
   const mun = [new THREE.Vector3(), new THREE.Vector3()], p = Array.from({ length: 13 }, () => new THREE.Vector3()), hang = new THREE.Vector3(), v = new THREE.Vector3(), lut = [0, 0], vinge = [0, 0], fel = [0, 0];
-  let traff = 0, mums = 0, ungenMed = false;
+  let jubel = +(R.lage === 'klar'), traff = 0, mums = 0, ungenMed = false, slut = R.lage === 'klar' ? 9 : 0;
+  /** Hur långt var och en har vänt sig mot boet, och var lianen var när de landade. */
+  const vant = [+(R.lage === 'klar'), +(R.lage === 'klar')], sista = p.map(() => new THREE.Vector3());
   /** Hur långt runt stenen lianen ligger, och var stenen är. Far stenen iväg rätar den ut sig, i stället för att byta plats på en gång. */
   let runt = 0, stenz = 0, slappt = 9;
   const sist = frukter.map(() => new THREE.Vector3(D.bo[0], 1.9, D.bo[1]));
@@ -149,7 +151,8 @@ export function flygodlorna(s: Scen): Del {
         vinge[n] += dt * (flyger ? 7.5 + (R.fart < 2 ? 4 : 0) + (R.rycker > 0 ? 7 : 0) + (o.y < 3.5 ? 4 : 0) : 1.6);
         const slag = Math.sin(vinge[n] + n * 0.9), hem = 1 - luft;
         q.g.position.set(o.x, o.y, o.z);
-        q.g.rotation.set(-0.06 * luft + (R.rycker > 0 ? -0.35 * Math.sin((R.rycker / N.rycker) * P) : 0), R.lage === 'klar' ? P + (n ? 0.7 : -0.7) * mjuk(luft < 0.02 ? 1 : 0) : P, lut[n] * 0.42 * luft, 'YXZ');
+        vant[n] = raknar(vant[n], R.lage === 'klar' && luft < 0.02, dt, 0.6);
+        q.g.rotation.set(-0.06 * luft + (R.rycker > 0 ? -0.35 * Math.sin((R.rycker / N.rycker) * P) : 0), R.lage === 'klar' ? P + (n ? 0.7 : -0.7) * mjuk(vant[n]) : P, lut[n] * 0.42 * luft, 'YXZ');
         q.kropp.position.y = -slag * 0.05 * luft;
         q.huvud.rotation.set(-0.1 + Math.sin(t * 1.3 + n) * 0.05 + slag * 0.04 * luft, Math.sin(t * 0.6 + n * 2) * 0.22 * (1 - luft * 0.5), 0);
         q.kake.rotation.x = 0.06 + (R.rycker > 0 ? 0.35 : 0) + Math.max(0, Math.sin(t * 0.9 + n * 3) - 0.9) * 2;
@@ -172,9 +175,14 @@ export function flygodlorna(s: Scen): Del {
       // Ungen hoppar upp bakom den stora och åker med.
       const med = flyger || (R.lage === 'vantar' && R.pa[1]);
       if (ungen && med !== ungenMed) (ungenMed = med), ungen.hoppa(), (ungen.plats = med ? (ut) => (odlor[1].g.localToWorld(ut.set(0, 0.02, -1.2)), P + lut[1] * 0.2) : null);
-      lianen(t, dt);
+      // Framme följer lianen med frukterna ner i boet.
+      if (R.lage === 'klar') {
+        if (!slut) p.forEach((u, i) => sista[i].copy(u));
+        slut += dt;
+        p.forEach((u, i) => u.lerpVectors(sista[i], v.set(D.bo[0], 0.4, D.bo[1]), mjuk(slut, 0, 0.6)));
+      } else lianen(t, dt);
       rep.borja();
-      if (R.lage !== 'klar') for (let i = 0; i < 12; i++) rep.lagg(p[i], p[i + 1], 0);
+      if (slut < 0.6) for (let i = 0; i < 12; i++) rep.lagg(p[i], p[i + 1], 0);
       rep.klar();
       let hanger = 0;
       frukter.forEach((q, n) => {
@@ -202,7 +210,8 @@ export function flygodlorna(s: Scen): Del {
         q.m.rotation.set(n * 0.05 + ryck * 0.12 + f * 1.1, 0, Math.sin(t * 24) * 0.02 * ryck);
       });
       ungar.syns(true);
-      for (let n = 0; n < 3; n++) { const a = n * 2.1 + 0.5, glad = R.lage === 'klar' ? Math.abs(Math.sin(t * 6 + n * 2)) : Math.max(0, Math.sin(t * 2 + n * 2)) * 0.4; ungar.stall(n, D.bo[0] + Math.cos(a) * 0.62, 0.72 + glad * 0.18, D.bo[1] + Math.sin(a) * 0.62, R.lage === 'klar' ? a + P : 0.9 + Math.sin(t + n) * 0.3, glad * 0.5, t, 1.15); }
+      jubel = raknar(jubel, R.lage === 'klar', dt, 0.4);
+      for (let n = 0; n < 3; n++) { const a = n * 2.1 + 0.5, glad = blanda(Math.max(0, Math.sin(t * 2 + n * 2)) * 0.4, Math.abs(Math.sin(t * 6 + n * 2)), mjuk(jubel)); ungar.stall(n, D.bo[0] + Math.cos(a) * 0.62, 0.72 + glad * 0.18, D.bo[1] + Math.sin(a) * 0.62, blanda(0.9 + Math.sin(t + n) * 0.3, a + P, mjuk(jubel)), glad * 0.5, t, 1.15); }
     },
     handelse(_v, h) {
       if (h.typ === 'dino:frukt') vy.puff(h.x, h.y, h.z, '#ffb347', 9, 4);

@@ -93,7 +93,7 @@ export function aningar(s: Scen): Del {
     if (Math.abs(spar[1] - z) < 20) iSpar.g.position.set(spar[0] + Math.sin(spar[2]) * 0.3 * SPARSKALA, yta(spar[0], spar[1]) + 0.08 * SPARSKALA, spar[1] + 0.3 * SPARSKALA), iSpar.nytt(0.45 + 0.55 * nara);
   }
   return {
-    rita(bild, _t, dt) {
+    rita(bild, t, dt) {
       const z = mitt(), v = vantar, aktiv = z < 20 && z > -815 && d.rex.lage === 'arg';
       iSkal.tick(dt);
       iSpar.tick(dt);
@@ -126,8 +126,9 @@ export function aningar(s: Scen): Del {
       // Fåglarna lyfter ur träden och flyger lågt tvärs över vägen, mitt i bild, bort från det som kommer.
       flock.djur.forEach((_q, n) => {
         const { g, h } = trad[v.trad][n % 2], sida = ANINGAR[v.trad].sida, e = Math.max(0, v.lyft - n * 0.09), x = g.position.x + (slump(n, 2) - 0.5) * 2.6, y = g.position.y + h + 1.3 + slump(n, 4) * 0.3, gz = g.position.z + 0.6 + slump(n, 6) * 1.2;
-        if (v.lyft < 0 || !e) flock.stall(n, x, y, gz, slump(n, 7) * 6, 0, v.tid, 1.5);
-        else flock.stall(n, x - sida * e * (7.5 + n * 0.5), y + Math.sin(e * 2.4 + n) * 0.5 - mjuk(e, 0, 0.6) * (h - 3.4) + Math.max(0, e - 1.9) ** 2 * 1.5, gz + e * (1.2 - n * 0.5), sida * -P * 0.5, 1, v.tid + n, 1.5);
+        // Först breder den ut vingarna och vänder sig, sedan bär det iväg.
+        const upp = v.lyft < 0 ? 0 : mjuk(e, 0, 0.28), sitter = slump(n, 7) * 6, dv = sida * -P * 0.5 - sitter;
+        flock.stall(n, x - sida * e * upp * (7.5 + n * 0.5), y + Math.sin(e * 2.4 + n) * 0.5 * upp - mjuk(e, 0, 0.6) * (h - 3.4) + Math.max(0, e - 1.9) ** 2 * 1.5, gz + e * upp * (1.2 - n * 0.5), sitter + Math.atan2(Math.sin(dv), Math.cos(dv)) * upp, upp, t + n, 1.5 * Math.max(0.01, 1 - mjuk(v.lyft, 4.2, 5)));
       });
       // Hundarna stannar upp, spetsar öronen och tittar dit.
       const oro = mjuk(klam(v.oro));

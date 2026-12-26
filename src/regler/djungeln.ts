@@ -116,7 +116,9 @@ export class Djungeln implements Tillagg {
   }
   styr(h: HundLage, i: H, s: Styrning): boolean {
     this.vila[i] -= DT;
-    return this.skutt.steg(h, i) || this.delar.some((d) => d.styr(h, i, s));
+    const styrd = this.skutt.steg(h, i) || this.delar.some((d) => d.styr(h, i, s));
+    this.klatter.luta(h, i);
+    return styrd;
   }
   spaken(h: HundLage, i: H, s: Styrning) {
     for (const d of this.delar) { const q = d.spaken(h, i, s); if (q) return q; }

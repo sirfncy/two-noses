@@ -4,7 +4,7 @@ import { ARKIV, KASSAN, KOPIERING, LUCKAN } from '../../regler/kontor/kopian';
 import { boll, brada, cyl, farga, ihop, lada, pa, piller, prick, ring, slump, svarv } from '../former';
 import { VEMFARG } from '../ringar';
 import { Rep } from '../slang';
-import { darr, lagg, mot, nara, Tassplats, type Del, type Scen } from './del';
+import { darr, lagg, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { GLAS, K, kartong, lapp, P, pappershog, stall, vaxt, type G, type V3 } from './form';
 import { Samling } from './samling';
 
@@ -101,7 +101,7 @@ export function kopian({ vy, pensel, k, liten, stor }: Scen): Del {
     knuff.rita(t, dt, till && arstor && q.rullat < 0.4, Math.hypot(H[liten].x - KASSAN.x, H[liten].z - zv - 1.9) < 1.4);
     sken += dt;
     blixt.visible = sken < 0.5;
-    blixt.scale.setScalar(0.4 + sken * 4.5);
+    blixt.scale.setScalar(Math.max(0.01, (0.4 + sken * 4.5) * (1 - mjuk(sken, 0.3, 0.5))));
     blixt.position.y = KOPIATOR.glas[1] + 0.1 + sken * 1.4;
   }, handelse(vy_, h_) {
     const w = vy_.varld;

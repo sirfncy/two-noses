@@ -51,7 +51,7 @@ export function hissen({ vy, k, liten, stor }: Scen): Del {
   const VAGGSNITT = snitt();
   fast.add(sak(ihop(golv), 0.04), snittsak(ihop(stolpar), 0.04, VAGGSNITT));
   // Glaset: allt som sitter fast är en form, och de fyra dörrarna är likadana.
-  const ruta = glas(0.34, '#ffe9d6'), rutor: THREE.BufferGeometry[] = [];
+  const ruta = glas(0.34, '#ffe9d6'), klart = ruta.opacity, rutor: THREE.BufferGeometry[] = [];
   for (const s of [-1, 1]) {
     rutor.push(new THREE.PlaneGeometry(HISS.d * 2, HOJD).rotateY(P / 2).translate(s * X, HOJD / 2, HISS.z));
     for (const z of [FRAM, BAK]) rutor.push(new THREE.PlaneGeometry(X - DORR, HOJD).translate((s * (X + DORR)) / 2, HOJD / 2, z));
@@ -94,12 +94,12 @@ export function hissen({ vy, k, liten, stor }: Scen): Del {
   const sol: G[] = Array.from({ length: N }, (_, i) => { const a = P - (i + 0.5) * (P / N), f = new THREE.Shape(); f.absarc(0, 0, 1.95, a - 0.148, a + 0.148, false); f.absarc(0, 0, 0.7, a + 0.12, a - 0.12, true); f.closePath(); return pa(farga(new THREE.ExtrudeGeometry(f, { depth: 0.08, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 1, curveSegments: 8 }), PARLOR[i]), 0, 6.9, zv + 0.3); });
   vaning.add(utanSkugga(snittsak(ihop([...sol, pa(boll(0.42, GULD, 16), 0, 6.95, zv + 0.32, [0, 0, 0], [1, 1, 0.5])]), 0.035, VAGGSNITT)));
   // Det som lyser: lampetterna, och ljuset i dörrarnas runda fönster.
-  const lampor: THREE.Mesh[] = [], lyser = (g: G) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })); lampor.push(m); return m; };
+  const lampor: THREE.Mesh[] = [], lyser = (g: G) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true })); lampor.push(m); return m; };
   vaning.add(lyser(ihop([-1, 1].flatMap((s) => [pa(boll(0.42, '#ffeeb4', 18), s * 5.4, 4.6, zv + 0.62)]))));
   // Skenet runt dem tonar ut mjukt över väggen, som runt lamporna i korridoren.
   const sken = new THREE.Mesh(mergeGeometries([-1, 1].map((s) => new THREE.PlaneGeometry(5, 5).translate(s * 5.4, 4.6, zv + 0.5))), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 vP;void main(){vP=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'varying vec2 vP;void main(){float a=max(0.,1.-length(vP));gl_FragColor=vec4(1.,.8,.46,a*a*.85);}',
+    uniforms: { kvar: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 vP;void main(){vP=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'uniform float kvar;varying vec2 vP;void main(){float a=max(0.,1.-length(vP));gl_FragColor=vec4(1.,.8,.46,a*a*.85*kvar);}',
   }));
   lampor.push(sken);
   vaning.add(sken);
@@ -142,7 +142,11 @@ export function hissen({ vy, k, liten, stor }: Scen): Del {
     if (!nara) return;
     const forbi = mjuk(-mitt, -zv + 0.4, -zv + 5.4);
     VAGGSNITT.iris.value.set((H[0].x + H[1].x) / 2, 1.5, mitt - 1.5, forbi * 15);
-    for (const m of [...lampor, glaset, dorrglas, list.m, list.k, parlor, parlkant]) m.visible = forbi < 0.25;
+    // Det som inte får något hål bleknar eller krymper i stället, innan kameran far igenom det.
+    const kvar = 1 - mjuk(forbi, 0.08, 0.3);
+    for (const m of [...lampor, glaset, dorrglas, list.m, list.k, parlor, parlkant]) m.visible = kvar > 0.01;
+    for (const m of lampor) if (m.material instanceof THREE.ShaderMaterial) m.material.uniforms.kvar.value = kvar; else (m.material as THREE.MeshBasicMaterial).opacity = kvar;
+    ruta.opacity = klart * kvar;
     korg.position.y = lyft;
     vaning.position.y = uppe ? 0 : HELA;
     for (const a of vy.bitar) if (!egna.has(a.g) && (uppe ? a.z > BAK && a.z < -214 : a.z < BAK - 0.2)) a.g.visible = false;
@@ -162,7 +166,7 @@ export function hissen({ vy, k, liten, stor }: Scen): Del {
     const ut = 1 - mjuk(q.ut), glipa = [1 - (uppe ? 1 : mjuk(q.in)), uppe ? ut : 0];
     for (let i = 0; i < 4; i++) {
       o.position.set((i % 2 ? 1 : -1) * (DORR / 2 + DORR * 0.98 * glipa[i >> 1]), 0.02, i < 2 ? FRAM - 0.12 : BAK + 0.14);
-      o.scale.setScalar(1);
+      o.scale.set(1, kvar, 1);
       o.updateMatrix();
       dorrglas.setMatrixAt(i, o.matrix);
       list.m.setMatrixAt(i, o.matrix);
@@ -194,7 +198,7 @@ export function hissen({ vy, k, liten, stor }: Scen): Del {
       // Den som står på tur har färgen på hunden som ska trycka. Månen och vulkanen är bådas och får sin egen färg redan då.
       const tur = i === q.tanda ? (q.tur(liten) ? 1 : 0) + (q.tur(stor) ? 2 : 0) : 0, s = s0 * (tur ? 1.12 + 0.1 * sin(t * 5) : 1);
       o.position.set(X - 0.1, 1.75 + i * 0.36, BAK + 0.32);
-      o.scale.setScalar(s);
+      o.scale.setScalar(s * kvar);
       o.updateMatrix();
       parlor.setMatrixAt(i, o.matrix);
       parlkant.setMatrixAt(i, o.matrix);

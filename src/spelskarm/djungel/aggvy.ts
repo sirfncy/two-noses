@@ -78,12 +78,15 @@ export function agget(s: Scen): Del {
   const paddor = A.stenar.flatMap((z, n) => [-1, 1].map((q) => { const p = skoldpadda(sak, n * 2 + q); p.g.position.set(q * A.stockar.ut, -1.4, z); vy.rot.add(p.g); return p; }));
   sak.bygg(vy, -412, 90);
   // Tjuvarna: små och nyfikna, tre åt gången som mest.
-  /** Hur långt ut åt sidan varje tjuv var när den blev skrämd. */
-  const skramd = new WeakMap<object, { ut: number; z: number }>();
+  /** Varje tjuv har sin egen figur hela vägen. `ut` och `z` är var den var när den blev skrämd, och `t` hur länge den har flytt. Den springer klart även när reglerna har glömt den. */
+  type Tjuven = (typeof agg.tjuvar)[number];
+  const roller: ({ j: Tjuven; flyr: number; ut: number; z: number; x: number; vinkel: number } | null)[] = [null, null, null, null];
   const tj = new Samling(0.032), tjuvar = [0, 1, 2, 3].map((n) => { const q = new Springare(smadino(tj, [SKINN.sma2, SKINN.sma3, SKINN.sma][n % 3]), n); vy.rot.add(q.q.g); return q; });
   tj.bygg(vy, -434, 40);
   const knapp = [knappover(vy, 'skall', 0, 0, 0, 0.72), knappover(vy, 'klibb', 0, 0, 0, 0.72)], skallknapp = knappover(vy, 'skall', 0, 0, 0, 0.62);
-  let rull = 0, sprack = 0;
+  // `iboet` är hur länge ägget har varit i boet. Det rullar ner dit från bladet, som krymper ihop.
+  let rull = 0, sprack = 0, iboet = 9, bladet = 1;
+  const sist = new THREE.Vector3(), bladmatt = new THREE.Vector3(1, 1, 1);
   const a = new THREE.Vector3(), b = new THREE.Vector3(), mun = new THREE.Vector3();
   return {
     rita(bild, t, dt) {
@@ -97,12 +100,16 @@ export function agget(s: Scen): Del {
         knapp[n].rita(t, dt, agg.lage === 'ligger' && !agg.haller[n] && H[i].z < -365, Math.hypot(H[i].x - x, H[i].z - z) < 1.9);
       });
       const kvar = agg.lage === 'boet' || agg.lage === 'klackt', dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dz), klackt = agg.lage === 'klackt';
-      blad.position.set((a.x + b.x) / 2, (a.y + b.y) / 2 + (kvar ? 0.1 : 0), (a.z + b.z) / 2);
-      blad.rotation.set(0, Math.atan2(-dz, dx), 0);
-      blad.rotation.order = 'YXZ';
-      blad.rotation.z = Math.atan2(dy, L);
-      blad.scale.set(Math.max(0.5, L), kvar ? 0.4 : 1 - Math.max(0, Math.sin(agg.y * 3)) * 0.2, 1.15);
-      blad.visible = !kvar;
+      bladet = kvar ? Math.max(0, bladet - dt / 0.3) : 1;
+      if (!kvar) {
+        blad.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+        blad.rotation.set(0, Math.atan2(-dz, dx), 0);
+        blad.rotation.order = 'YXZ';
+        blad.rotation.z = Math.atan2(dy, L);
+        bladmatt.set(Math.max(0.5, L), 1 - Math.max(0, Math.sin(agg.y * 3)) * 0.2, 1.15);
+      } else blad.position.y = Math.max(0.25, blad.position.y - dt * 1.6);
+      blad.scale.copy(bladmatt).multiplyScalar(Math.max(0.01, mjuk(bladet)));
+      blad.visible = bladet > 0.01;
       // Ägget ligger i svackan och rullar dit bladet lutar.
       const [ex, , ez] = agg.plats, f = 0.5 + agg.u * 0.42, svacka = -0.34 * (1 - (2 * f - 1) ** 2) + 0.42;
       rull = agg.u;
@@ -127,7 +134,10 @@ export function agget(s: Scen): Del {
       under.visible = over.visible = !hel.visible;
       hel.position.set(ex + ox, ey, ez + oz);
       hel.rotation.set(0, 0, vr + skak);
-      if (kvar) hel.position.set(bx, ey, bz);
+      iboet = kvar ? iboet + dt : 0;
+      if (!kvar) sist.copy(hel.position);
+      else if (iboet < 0.4) { const u = mjuk(iboet, 0, 0.4); hel.position.set(blanda(sist.x, bx, u), blanda(sist.y, ey, u) + Math.sin(u * P) * 0.35, blanda(sist.z, bz, u)); hel.rotation.z += (1 - u) * 0.9; }
+      else hel.position.set(bx, ey, bz);
       under.position.set(bx, 0.74, bz);
       under.rotation.set(0, 0, skak * 0.6);
       // Den övre halvan flyger av och blir liggande bredvid boet.
@@ -141,16 +151,21 @@ export function agget(s: Scen): Del {
         p.huvud.rotation.set(-0.35 + Math.sin(t * 1.1 + n) * 0.1, Math.sin(t * 0.8 + n * 1.7) * 0.4, 0);
         p.g.visible = upp > 0.01;
       });
+      for (const j of agg.tjuvar) if (!roller.some((m) => m?.j === j)) { const n = roller.indexOf(null); if (n >= 0) roller[n] = { j, flyr: 0, ut: 10.2, z: ez + 0.3, x: ex, vinkel: -j.sida * (P / 2) }; }
       tjuvar.forEach((q, n) => {
-        const j = agg.tjuvar[n];
-        q.q.g.visible = !!j;
-        if (!j) return;
+        const m = roller[n];
+        q.q.g.visible = !!m;
+        if (!m) return;
         // Den som blir skrämd springer därifrån den är, också om den bara hade hunnit halvvägs. Hundarna bär vid sidan av ägget, därför står tjuvarna utanför dem, där de syns.
-        const drar = j.lage === 'drar', flyr = j.lage === 'flyr', m = skramd.get(j) ?? { ut: 10.2, z: ez + 0.3 };
-        const ut = flyr ? blanda(m.ut, 10.2, mjuk(j.t, 0, 1.1)) : j.lage === 'kommer' ? 2.05 + 8.15 * (1 - mjuk(j.t / N.tjuvtid)) : 2.05, sx = ex + j.sida * ut, sz = flyr ? m.z + 0.6 * mjuk(j.t, 0, 1.1) : ez + 0.3;
-        if (!flyr) skramd.set(j, { ut, z: sz });
-        q.rita(sx, 0, sz, flyr ? j.sida * (P / 2) : Math.atan2(-j.sida * ut, -0.3), t, dt, flyr && j.t < 0.3 ? 0.5 : drar ? Math.abs(Math.sin(t * 13)) * 0.06 : 0);
+        const { j } = m, drar = j.lage === 'drar' && agg.tjuvar.includes(j), flyr = !drar && (j.lage === 'flyr' || !agg.tjuvar.includes(j));
+        if (flyr) m.flyr += dt;
+        else (m.ut = j.lage === 'kommer' ? 2.05 + 8.15 * (1 - mjuk(j.t / N.tjuvtid)) : 2.05), (m.z = ez + 0.3), (m.x = ex);
+        const ut = flyr ? blanda(m.ut, 10.2, mjuk(m.flyr, 0, 1.1)) : m.ut, sx = m.x + j.sida * ut, sz = m.z + (flyr ? 0.6 * mjuk(m.flyr, 0, 1.1) : 0), dit = flyr ? j.sida * (P / 2) : Math.atan2(-j.sida * ut, -0.3), dv = dit - m.vinkel;
+        m.vinkel += Math.atan2(Math.sin(dv), Math.cos(dv)) * Math.min(1, dt * 14);
+        q.rita(sx, 0, sz, m.vinkel, t, dt, flyr && m.flyr < 0.3 ? 0.5 : drar ? Math.abs(Math.sin(t * 13)) * 0.06 : 0);
+        q.q.g.scale.setScalar(Math.max(0.01, flyr ? 1 - mjuk(m.flyr, 0.85, 1.15) : j.lage === 'kommer' ? mjuk(j.t, 0, 0.2) : 1));
         if (drar) { q.q.kropp.rotation.x = -0.3 + Math.sin(t * 13) * 0.08; q.q.huvud.rotation.x = 0.5; stallben(q.q.ben[0], q.q.kropp, -0.16, 0, 0.2); stallben(q.q.ben[1], q.q.kropp, 0.16, 0, 0.12); }
+        if (m.flyr > 1.15) roller[n] = null;
       });
       const tjuv = agg.tjuvar.find((q) => q.lage !== 'flyr');
       skallknapp.g.position.set(ex + (tjuv?.sida ?? 1) * 2.3, 2, ez + 0.3);

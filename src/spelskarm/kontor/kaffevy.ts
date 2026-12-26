@@ -4,7 +4,7 @@ import { boll, cyl, glsl, ihop, lada, malatMaterial, pa, piller, ring, ror, slum
 import { Visare } from '../pilar';
 import { VEMFARG } from '../ringar';
 import { Rep } from '../slang';
-import { knappover, lagg, mot, nara, Tassplats, type Del, type Scen } from './del';
+import { knappover, lagg, mot, nara, raknar, Tassplats, vaxer, type Del, type Scen } from './del';
 import { K, mugg, P, stall, type G, type V3 } from './form';
 import { Samling } from './samling';
 
@@ -69,6 +69,7 @@ diffuseColor.rgb=f;}`, { huvud: 'uniform float tomd,oro;\n', uniformer: u }));
   const ringen = s.lagg(vy, [pa(ring(0.3, 0.085, VEMFARG.klibb), 0, 0, 0)], KRANEN.x, 1.1, KRANEN.z + 0.2);
   // Sockerbitarna, kexet och de små bitarna som bara guppar.
   const socker = (b: number) => ihop([lada(b, b * 0.5, b, '#fffdf6', b * 0.12), ...Array.from({ length: 12 }, (_, i) => pa(boll(b * 0.035, i % 3 ? '#e9e2d6' : '#ffffff', 6), (slump(i, 1) - 0.5) * b * 0.86, b * 0.25, (slump(i, 2) - 0.5) * b * 0.86))]);
+  const bitsyn = q.bitar.map((d) => +(d.upp > 0.15));
   const bitar = BITAR.map((b) => s.lagg(vy, socker(1.6), b.x, 0, b.z)), sma = Array.from({ length: 7 }, (_, i) => s.lagg(vy, socker(0.42 + slump(i, 3) * 0.3), (i % 2 ? 1 : -1) * (4.4 + slump(i, 4) * 8), 0, SJON.z0 - 2 - slump(i, 5) * (LANGD - 4), 0.03));
   const kex = s.lagg(vy, [svarv([[0, -0.2], [KEXET.r - 0.1, -0.2], [KEXET.r, -0.1], [KEXET.r, 0.04], [KEXET.r - 0.1, 0.12], [0, 0.12]], (x, y, z) => (y > 0.1 ? '#e0a862' : Math.hypot(x, z) > KEXET.r - 0.05 ? '#c98a45' : '#d79b55'), 40), pa(ring(KEXET.r * 0.78, 0.05, '#c98a45', P * 2, [5, 36]), 0, 0.12, 0, [P / 2, 0, 0]),
     ...Array.from({ length: 13 }, (_, i) => { const a = i * 2.4, r = Math.sqrt((i + 0.5) / 13) * KEXET.r * 0.7; return pa(cyl(0.055, 0.055, 0.03, '#9c6530', 8), sin(a) * r, 0.125, cos(a) * r); }), stall(koppen(K.himmel), KOPPAR[1].x - KEXET.x, 0.12, KOPPAR[1].z - KEXET.z)], KEXET.x, 0, KEXET.z);
@@ -114,10 +115,12 @@ diffuseColor.rgb=f;}`, { huvud: 'uniform float tomd,oro;\n', uniformer: u }));
     // Det som flyter.
     q.bitar.forEach((d, i) => {
       const under = i ? 0 : rinn * 0.34, gung = 0.03 + rinn * 0.06;
-      bitar[i].visible = d.upp > 0.02 && q.tomd < 0.6;
+      // En ny bit växer fram ur kaffet, och det sista av den gamla smälter bort.
+      bitsyn[i] = raknar(bitsyn[i], d.upp > 0.15 && q.tomd < 0.6, dt, 0.3, 0.16);
+      bitar[i].visible = bitsyn[i] > 0.02;
       bitar[i].position.set(d.x, BIT.topp - 0.4 - under - (1 - d.upp) * 0.45 - q.tomd * 0.4 + sin(t * 2.3 + i) * gung * (1 - ner), BITAR[i].z);
       bitar[i].rotation.set(sin(t * 1.9 + i) * gung, 0.2 + i * 0.5, cos(t * 1.6 + i) * gung);
-      bitar[i].scale.set(0.55 + 0.45 * d.upp, 0.3 + 0.7 * d.upp, 0.55 + 0.45 * d.upp);
+      bitar[i].scale.set(0.55 + 0.45 * d.upp, 0.3 + 0.7 * d.upp, 0.55 + 0.45 * d.upp).multiplyScalar(Math.max(0.01, vaxer(bitsyn[i])));
     });
     sma.forEach((m, i) => { m.visible = q.tomd < 0.7; m.position.y = q.yta + 0.02 + sin(t * 1.5 + i * 2) * 0.05; m.rotation.set(sin(t + i) * 0.14, i + t * 0.1, cos(t * 1.2 + i) * 0.14); });
     kex.position.y = KEXET.topp - 0.12 - q.tomd * 0.4;

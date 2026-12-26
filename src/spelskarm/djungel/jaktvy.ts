@@ -6,7 +6,7 @@ import { boll, cyl, ihop, kantad, pa, ring, ror, slump } from '../former';
 import { Samling } from '../kontor/samling';
 import { VEMFARG } from '../ringar';
 import { Slang } from '../slang';
-import { blanda, darr, klam, knappover, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
+import { blanda, darr, klam, knappover, mjuk, mot, nara, raknar, Tassplats, type Del, type Scen } from './del';
 import { bage, blink, blunda, stallben, type Dino } from './dinos';
 import { rexsteg } from './djungelljud';
 import { F, GRON } from './farg';
@@ -55,7 +55,7 @@ export function jakt(s: Scen): Del {
     const ljus = new THREE.Color(GRON.ljus), mork = new THREE.Color(GRON.mork), sl = new Slang(18, 7, (i, j) => ((i + j) % 3 ? ljus : mork), 0.035);
     vy.rot.add(sl.g);
     vy.bitar.push({ g: sl.g, z: z - 4, d: 14 });
-    return [{ k, x, z, sl, p: Array.from({ length: 18 }, () => new THREE.Vector3()), i: 0, knapp: knappover(vy, 'klibb', 1.5, 2.7, z, 0.8) }];
+    return [{ k, x, z, sl, p: Array.from({ length: 18 }, () => new THREE.Vector3()), i: 0, tag: 0, knapp: knappover(vy, 'klibb', 1.5, 2.7, z, 0.8) }];
   });
   const knoppar = new Samling(0.045), knoppen = lianer.map((q) => knoppar.lagg(vy, [kantad(boll(0.34, VEMFARG.klibb, 12)), kantad(pa(ring(0.36, 0.07, '#fff3d6', P * 2, [6, 16]), 0, 0, 0, [P / 2, 0, 0]), 0.6), ...[0, 1, 2].map((i) => kantad(pa(boll(0.2, GRON.gras, 7), Math.sin(i * 2.1) * 0.2, 0.32, Math.cos(i * 2.1) * 0.2, [0.4, i * 2.1, 0], [0.6, 0.35, 1.3]), 0.6))], q.x - 0.8, 1.2, q.z));
   knoppar.bygg(vy, (D.start + D.ut) / 2, D.start - D.ut);
@@ -156,7 +156,8 @@ export function jakt(s: Scen): Del {
       }
       lianer.forEach((q, i) => {
         const b = trad[q.k], halls = J.nu === q.k && J.haller, uppe = J.upp[q.k], klart = J.klart[q.k], S = H[stor];
-        q.i = mot(q.i, +halls, 14, dt);
+        q.tag = raknar(q.tag, halls, dt, 0.18, 0.4);
+        q.i = mjuk(q.tag);
         const kx = q.x - 0.9 + Math.sin(t * 2 + i) * 0.12, ky = 1.25 + Math.sin(t * 2.6 + i) * 0.05, kn = knoppen[i];
         // Knoppen följer svansen när hon har den, och åker upp till klykan när hon släpper.
         kn.position.set(blanda(kx, S.x + 0.1, q.i), blanda(klart && !halls ? 3.6 : ky, S.y + 0.75, q.i), blanda(q.z, S.z + 1.1, q.i));
@@ -179,7 +180,9 @@ export function jakt(s: Scen): Del {
         const k = fagelk[sist], b = trad[k], q = D.trad[k], vinkel = b.rot.rotation.z, l = 6.4 + n * 1.35, sx = ROT + Math.cos(vinkel) * l, sy = b.hog + Math.sin(vinkel) * l + b.r + 0.16, in_ = mjuk(J.fall[k], 0, 0.42 + n * 0.03), e = skramd[sist];
         if (J.upp[k] > 0) {
           const a2 = n * 1.1 + 0.4;
-          fagel.stall(n, sx + Math.sin(a2) * e * 5, sy + e * 6 + e * e * 2, q.z - e * (7 + n) , P, 1, t);
+          // Först breder den ut vingarna och vänder sig, inte allt i en enda bild.
+          const ut = mjuk(e, 0, 0.2);
+          fagel.stall(n, sx + Math.sin(a2) * e * 5, sy + e * 6 + e * e * 2, q.z - e * (7 + n), blanda(P * 0.5 + slump(n, 3) * 1.5, P, ut), ut, t);
           fagel.djur[n].kropp.visible = e < 2.6;
         } else {
           // De kommer flygande före tyrannosaurien och slår sig ner.

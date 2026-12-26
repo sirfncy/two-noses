@@ -14,7 +14,7 @@ import { pilform } from '../pilar';
 import { VEMFARG } from '../ringar';
 import { bilen } from './bil';
 import { film } from './film';
-import { blanda, darr, fjader, klam, knappover, lagg, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
+import { blanda, darr, fjader, klam, knappover, lagg, mjuk, mot, nara, raknar, Tassplats, vaxer, type Del, type Scen } from './del';
 import { kloss, bok, GLAS, glasram, K, knappform, P, pappersboll, prickband, rakband, rundmatta, skiva, stall, tejprulle, vaxt, type G, type V3 } from './form';
 import { HALV } from './rum';
 import { skarm, snittsak } from './snitt';
@@ -149,6 +149,7 @@ function svangdorren({ vy, k, liten, stor }: Scen): Del {
   lagg(vy, ihop([rundmatta(6.2, 1.9, 0.065, '#5b6488'), rundmatta(5.75, 1.45, 0.075, '#7b86ae')]), 0, 0, z + r + 1.25, { kant: 0.04, skugga: false });
   const tass = [new Tassplats(vy, 'skall', -1.5, 0.07, z + r + 1.2), new Tassplats(vy, 'klibb', 1.5, 0.07, z + r + 1.2)];
   const pilar = (['skall', 'klibb'] as const).map((f) => { const p = new THREE.Mesh(pilform(f, 0.9), malat); p.visible = false; g.add(p); return p; });
+  const framme = [0, 0];
   let skalv = 0;
   return { rita(_b, t, dt) {
     if (!g.visible) return;
@@ -161,7 +162,9 @@ function svangdorren({ vy, k, liten, stor }: Scen): Del {
       tass[n].rita(t, dt, !k.dorr.klar && !inne && !vy.film, Math.hypot(vy.v.hundar[i].x - (n ? 1.5 : -1.5), vy.v.hundar[i].z - z - r - 1.2) < 1.2);
       // Pilen ligger ett steg framför hunden, åt det håll dörren går.
       const h = vy.v.hundar[i], a = Math.atan2(h.x - x, h.z - z) + 0.62 + 0.07 * sin(t * 5);
-      pilar[n].visible = inne && !k.dorr.klar;
+      framme[n] = raknar(framme[n], inne && !k.dorr.klar, dt, 0.25, 0.16);
+      pilar[n].visible = framme[n] > 0.02;
+      pilar[n].scale.setScalar(Math.max(0.01, vaxer(framme[n])));
       pilar[n].position.set(sin(a) * 1.9, 0.09, cos(a) * 1.9);
       pilar[n].rotation.y = a - P / 2;
     });
@@ -297,8 +300,31 @@ float pil=step(.5,fract(vU.x*16.-t*1.6-k*.35));vec3 c=mix(mork,mix(ljus,vec3(1.)
 
   const v = new THREE.Vector3(), hals = new THREE.Vector3(), ljusK = new THREE.Color(), O = new THREE.Vector3(1, 1, 1);
   let tagen = k.kort.bar < 0 ? -1 : 9, uppe = 0, tryck = 0, glad = 0;
-  return { rita(bild, t, dt) {
-    const { kort: q } = k, hund = bild.hundar[liten], f = hund.f;
+  return { efter(bild, t) {
+    if (k.kort.bar < 0 || tagen < 0) return;
+    const f = bild.hundar[liten].f;
+    // Först i munnen, sedan på plats runt halsen. När hunden håller upp det sitter det i munnen igen.
+    const munnen = Math.max(1 - mjuk(tagen, 0.5, 1), uppe), s = f.g.scale.y * f.kropp.parent!.scale.y;
+    f.g.updateWorldMatrix(true, true);
+    hals.set(0, -0.02, 0.2).applyMatrix4(f.huvud.matrixWorld).lerp(f.kropp.getWorldPosition(v), 0.34);
+    const vinkel = f.g.rotation.y, ut = (l: number, y: number) => v.set(hals.x + sin(vinkel) * l, hals.y + y, hals.z + cos(vinkel) * l);
+    const nos = new THREE.Vector3(0, -0.12, 0.56).applyMatrix4(f.huvud.matrixWorld);
+    ut(0.2 * s + 0.05, -0.16);
+    kort.position.copy(v).lerp(nos.setY(nos.y - 0.12 + uppe * 0.16), munnen);
+    kort.rotation.set(blanda(-0.2, -0.35, munnen), vinkel, sin(t * 9) * 0.06 * Math.min(1, Math.hypot(vy.v.hundar[liten].vx, vy.v.hundar[liten].vz)), 'YXZ');
+    kort.scale.copy(O).multiplyScalar(blanda(0.34, 0.62, munnen) * (1 + darr(tagen, 18, 5) * 0.3));
+    rem.position.copy(hals);
+    rem.rotation.set(1.1, vinkel, 0, 'YXZ');
+    rem.scale.set(0.95, 0.95, 1).multiplyScalar(mjuk(tagen, 0.4, 0.8));
+    // Från golvet upp till munnen, inte dit på en gång.
+    const upp = mjuk(tagen, 0, 0.2);
+    if (upp < 1) {
+      kort.position.lerp(muskort.p, 1 - upp);
+      kort.scale.multiplyScalar(blanda(1.05 / 0.62, 1, upp));
+      rem.position.lerp(v.set(0, 0.62, 0).applyEuler(muskort.v).add(muskort.p), 1 - upp);
+    }
+  }, rita(bild, t, dt) {
+    const { kort: q } = k, hund = bild.hundar[liten];
     // Musen har kortet tills den lilla tar det i munnen. Bandet hänger i kortets överkant.
     if (q.bar < 0) {
       kort.visible = rem.visible = muskort.s > 0.01;
@@ -313,19 +339,6 @@ float pil=step(.5,fract(vU.x*16.-t*1.6-k*.35));vec3 c=mix(mork,mix(ljus,vec3(1.)
       tagen = tagen < 0 ? 0 : tagen + dt;
       kort.visible = rem.visible = true;
       uppe = mot(uppe, +q.uppe, 9, dt);
-      // Först i munnen, sedan på plats runt halsen. När hunden håller upp det sitter det i munnen igen.
-      const munnen = Math.max(1 - mjuk(tagen, 0.5, 1), uppe), s = f.g.scale.y * f.kropp.parent!.scale.y;
-      f.g.updateWorldMatrix(true, true);
-      hals.set(0, -0.02, 0.2).applyMatrix4(f.huvud.matrixWorld).lerp(f.kropp.getWorldPosition(v), 0.34);
-      const vinkel = f.g.rotation.y, ut = (l: number, y: number) => v.set(hals.x + sin(vinkel) * l, hals.y + y, hals.z + cos(vinkel) * l);
-      const nos = new THREE.Vector3(0, -0.12, 0.56).applyMatrix4(f.huvud.matrixWorld);
-      ut(0.2 * s + 0.05, -0.16);
-      kort.position.copy(v).lerp(nos.setY(nos.y - 0.12 + uppe * 0.16), munnen);
-      kort.rotation.set(blanda(-0.2, -0.35, munnen), vinkel, sin(t * 9) * 0.06 * Math.min(1, Math.hypot(vy.v.hundar[liten].vx, vy.v.hundar[liten].vz)), 'YXZ');
-      kort.scale.copy(O).multiplyScalar(blanda(0.34, 0.62, munnen) * (1 + darr(tagen, 18, 5) * 0.3));
-      rem.position.copy(hals);
-      rem.rotation.set(1.1, vinkel, 0, 'YXZ');
-      rem.scale.set(0.95, 0.95, 1).multiplyScalar(mjuk(tagen, 0.4, 0.8));
       hund.hallning = uppe > 0.05 ? { ...hund.hallning, titta: { sida: 0, upp: 0.55 * uppe } } : hund.hallning;
     }
     if (!nara(vy, -14, z)) return;

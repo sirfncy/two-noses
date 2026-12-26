@@ -4,7 +4,7 @@ import { MOBLER } from '../../varldar/kontoret';
 import { boll, cyl, farga, ihop, lada, malatMaterial, pa, piller, prick, ring, ror, slump, svarv } from '../former';
 import { VEMFARG } from '../ringar';
 import { hangd } from './dammen';
-import { darr, klam, knappover, mot, nara, Tassplats, type Del, type Scen } from './del';
+import { darr, klam, knappover, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { K, knappform, P, pappersboll, penna, stall, type G, type V3 } from './form';
 import { INST } from '../../installningar';
 import { Slang } from '../slang';
@@ -137,7 +137,7 @@ export function flakten({ vy, pensel, k, liten, stor }: Scen): Del {
     const q = k.flakt, v = vy.v, F = k.flyg, i_gang = q.vackt >= 0 && (F.fas === 'andas' || F.fas === 'flyger' && F.tid < 2.2);
     vaken = mot(vaken, +i_gang, i_gang ? 5 : 1.6, dt);
     sug = F.fas === 'andas' ? klam((F.tid - PL.rullar) / PL.andas) : mot(sug, 0, 14, dt);
-    nys = F.fas === 'flyger' && q.vackt >= 0 ? Math.exp(-F.tid * 1.5) : 0;
+    nys = F.fas === 'flyger' && q.vackt >= 0 ? Math.exp(-F.tid * 1.5) * mjuk(F.tid, 0, 0.14) : 0;
     vand = mot(vand, +(q.vackt >= 0), 4.2, dt);
     const fart = Math.max(q.fart, vaken * (0.45 + sug * 0.4), nys * 1.6);
     kv.copy(b.kam.position);

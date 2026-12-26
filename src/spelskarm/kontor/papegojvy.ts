@@ -5,7 +5,7 @@ import { boll, brada, cyl, glsl, ihop, lada, malatMaterial, pa, ring, ror, sak, 
 import { Visare } from '../pilar';
 import { VEMFARG } from '../ringar';
 import { Repen } from '../slang';
-import { blanda, darr, fjader, klam, lagg, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
+import { blanda, darr, klam, lagg, mjuk, mot, nara, raknar, Tassplats, vaxer, type Del, type Scen } from './del';
 import { GLAS, glasram, K, P, type G, type V3 } from './form';
 import { Papegojfigur } from './papegojfigur';
 import { HALV } from './rum';
@@ -325,9 +325,9 @@ diffuseColor.rgb=mix(diffuseColor.rgb,${glsl('#ff8a72')}*1.35,1.-smoothstep(.5,1
     zz.g.visible = sov > 0.03;
     if (zz.g.visible) for (const i of [0, 1, 2]) { const f = (t * 0.42 + i / 3) % 1, s = sov * (0.5 + 0.7 * f) * min(1, f * 6, (1 - f) * 4) + 0.0001; zz.stall(i, [BX + 0.5 + f * 1.2 + sin(f * 7 + i) * 0.2, BUREN.y + BUREN.h + 0.3 + f * 2.1, BZ + 0.6], [0, 0, sin(f * 6 + i) * 0.25], [s, s, s]); }
     zz.klart();
-    bubbla = mot(bubbla, +(q.sover && q.minns), 9, dt);
+    bubbla = raknar(bubbla, !!(q.sover && q.minns), dt, 0.3, 0.2);
     drom.visible = bubbla > 0.02;
-    drom.scale.setScalar(max(0.001, fjader(bubbla)) * (1 + 0.03 * sin(t * 5)));
+    drom.scale.setScalar(max(0.001, vaxer(bubbla)) * (1 + 0.03 * sin(t * 5)));
     rep.borja();
     DUKEN.forEach((d, n) => {
       const spand = q.drar === n ? q.duk : 0, a = atan2(B.x - d.x, B.z - d.z), nu = mot(knoppar[n].userData.ut ?? 0, spand * 1.15, 14, dt), led = knoppar[n];

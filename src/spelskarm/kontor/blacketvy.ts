@@ -73,7 +73,11 @@ diffuseColor.rgb=f;}`, { huvud: 'uniform vec4 plask;\n', uniformer: u }));
   const hake = STAMPLAR.z.map((z) => s.lagg(vy, [pa(lada(1.5, 0.26, 0.26, BLA, 0.09), 0.7, 0, 0), pa(cyl(0.24, 0.24, 0.34, K.mork, 16), 0, 0, 0, [P / 2, 0, 0]), pa(boll(0.2, '#fff6e2', 12), 1.55, 0, 0)], -B / 2 - 0.3, 4.4, z + 0.55));
   const ringar = STAMPLAR.z.map((z) => s.lagg(vy, [pa(ring(0.3, 0.09, GUL), 0, 0, 0), pa(boll(0.13, K.metall, 10), 0, 0.36, 0)], 2.5, 2.4, z + 1.15));
   // Vågen som rullar ut när en stämpel slår ner: en lång mjuk rygg med en ljus kam.
-  const vag = s.lagg(vy, [pa(cyl(1, 1, B - 0.1, '#4a60c4', 20), 0, 0, 0, [0, 0, P / 2], [0.5, 1, 0.62]), pa(cyl(1, 1, B - 0.3, '#aebcf5', 14), 0, 0.42, 0.12, [0, 0, P / 2], [0.16, 1, 0.2])], 0, -9, MITT, 0.03);
+  const vagform = (): G[] => [pa(cyl(1, 1, B - 0.1, '#4a60c4', 20), 0, 0, 0, [0, 0, P / 2], [0.5, 1, 0.62]), pa(cyl(1, 1, B - 0.3, '#aebcf5', 14), 0, 0.42, 0.12, [0, 0, P / 2], [0.16, 1, 0.2])];
+  // Kommer nästa våg innan den förra har runnit ut sjunker den förra där den är.
+  const [vag, forra] = [0, 1].map(() => s.lagg(vy, vagform(), 0, -9, MITT, 0.03));
+  let vagsist = 0, vaghog = 0, kvar = 0;
+  const drar = [0, 0, 0];
   s.bygg(vy, MITT, LANGD + 24);
   STAMPLAR.z.forEach((z) => pensel.stort(z, ...[-1, 1].map((v) => pa(lada(0.5, 4.9, 0.6, '#5d6884', 0.12), v * (B / 2 + 0.36), 2.85, z))));
   const rep = STAMPLAR.z.map((z) => { const r = new Rep(0.055, 10); utanSkugga(r.g); vy.rot.add(r.g); vy.bitar.push({ g: r.g, z, d: 4 }); return r; });
@@ -106,13 +110,19 @@ diffuseColor.rgb=f;}`, { huvud: 'uniform vec4 plask;\n', uniformer: u }));
       // Där uppe är den borta, så att kameran får plats.
       stampel[n].visible = lyft[n] < 1;
       const drag = sedan[n] < 0.8 ? sin(min(1, sedan[n] / 0.8) * P) : 0;
-      ringar[n].position.set(2.5, 2.5 - drag * 1.1 + sin(t * 2 + n) * 0.03 + lyft[n] * lyft[n] * 14, z + 1.15);
+      drar[n] = mot(drar[n], drag, 22, dt);
+      ringar[n].position.set(2.5, 2.5 - drar[n] * 1.1 + sin(t * 2 + n) * 0.03 + lyft[n] * lyft[n] * 14, z + 1.15);
       hakar[n] = mot(hakar[n], q.fast[n] ? 1.1 - slinter * 0.6 : dar ? 0.5 : -0.12, 24, dt);
       hake[n].rotation.z = lyft[n] * 1.5 + (1 - lyft[n]) * hakar[n] + (sedan[n] < 0.4 ? sin(sedan[n] * 40) * 0.12 : 0);
       rep[n].satt(a.copy(ringar[n].position).setY(ringar[n].position.y + 0.42), b.set(2.5, 19, z + 1.15), 0);
     });
     // Vågen reser sig ur bläcket och lägger sig igen när den har kommit en bit.
     const w = q.vagen, bort = w.z - STAMPLAR.z[min(2, q.nasta)] - STAMPLAR.d / 2, hog = w.pa ? w.hog * min(1, max(0, bort) / 0.7) * min(1, max(0, 6.5 - bort) / 2) : 0;
+    if (w.z < vagsist - 1 && vaghog > 0.05) (kvar = vaghog), forra.position.set(0, 0, vagsist);
+    (vagsist = w.z), (vaghog = hog), (kvar = max(0, kvar - dt * 3.5));
+    forra.visible = kvar > 0.02;
+    forra.position.y = -0.62 + kvar * 0.5;
+    forra.scale.set(1, 0.4 + kvar * 0.6, 1);
     vag.visible = hog > 0.02;
     vag.position.set(0, -0.62 + hog * 0.5, w.z);
     vag.scale.set(1, 0.4 + hog * 0.6, 1);

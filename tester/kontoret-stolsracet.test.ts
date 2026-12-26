@@ -150,3 +150,15 @@ test('efter racet står stolen parkerad, och ingen kommer tillbaka in på banan'
   for (let t = 0; t < 6; t += DT) v.steg([{ ...STILLA, z: 1, x: -0.3 }, { ...STILLA, z: 1, hopp: 1 }]);
   for (const h of v.hundar) expect(h.z).toBeLessThan(RACET.mal + 0.6);
 });
+test('stolen tar fart mjukt när den snurrar efter en krock', async () => {
+  const v = await vidStart(), race = laget(v).race, a = medel(3), b = medel(4), steg: number[] = [];
+  let forr = 0;
+  for (let n = 0; n < 200 / DT && !(race.krockar > 0 && race.fas === 'tillbaka') && !race.klar; n++) {
+    v.steg([a(v, 0), b(v, 1)]);
+    if (race.fas === 'krock') steg.push(Math.abs(race.vinkel - forr));
+    forr = race.vinkel;
+  }
+  expect(race.krockar).toBeGreaterThan(0);
+  expect(steg[0]).toBeLessThan(0.05);
+  expect(Math.max(...steg)).toBeLessThan(0.36);
+});

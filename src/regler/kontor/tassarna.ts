@@ -48,7 +48,7 @@ export class Tassarna implements Omgang {
   kvar = 0;
   hallen = false;
   /** Den lilla på armen: hur långt upp, hur högt över pälsen, och rysningen som rullar ner emot honom (−1 är ingen). */
-  readonly arm = { pa: false, s: 0, y: 0, vy: 0, rysning: -1, rysta: 0 };
+  readonly arm = { pa: false, s: 0, y: 0, vy: 0, rysning: -1, rysta: 0, brant: 0 };
   vag: P3[] = armvag({ x: TEJPEN.x[0], z: TEJPEN.z }, 0);
   langd = langden(this.vag);
   constructor(private k: Kattkropp) { this.mot = k.r.liten; }
@@ -129,7 +129,7 @@ export class Tassarna implements Omgang {
     this.hallen = false;
     this.vag = armvag(g, this.sida);
     this.langd = langden(this.vag);
-    Object.assign(this.arm, { pa: false, s: 0, y: 0, vy: 0, rysning: -1, rysta: 0 });
+    Object.assign(this.arm, { pa: false, s: 0, y: 0, vy: 0, rysning: -1, rysta: 0, brant: 0 });
   }
   /** Tassen sitter fast. Han sliter sig efter en stund, men håller den stora i den dröjer det mycket längre. */
   private fast() {
@@ -205,7 +205,8 @@ export class Tassarna implements Omgang {
     if (a.y <= 0) a.vy = 0;
     const p = langs(this.vag, a.s), forr = [h.x, h.y, h.z];
     const mal = [p.x, p.y + a.y, p.z], d = Math.hypot(mal[0] - h.x, mal[1] - h.y, mal[2] - h.z), f = d > 0.5 ? Math.min(1, (11 * DT) / d) : 1;
-    Object.assign(h, { x: blanda(h.x, mal[0], f), y: blanda(h.y, mal[1], f), z: blanda(h.z, mal[2], f), ombord: 'katten', paMarken: a.y <= 0, vy: 0, fast: '', knuffar: false, snurr: 0, klattrar: p.brant > 0.75 && a.y <= 0 ? 1 : 0 });
+    a.brant = klam(a.brant + (p.brant > 0.75 && a.y <= 0 ? DT : -DT) / 0.16, 0, 1);
+    Object.assign(h, { x: blanda(h.x, mal[0], f), y: blanda(h.y, mal[1], f), z: blanda(h.z, mal[2], f), ombord: 'katten', paMarken: a.y <= 0, vy: 0, fast: '', knuffar: false, snurr: 0, klattrar: a.brant });
     h.vx = (h.x - forr[0]) / DT;
     h.vz = (h.z - forr[2]) / DT;
     h.vinkel += vrid(h.vinkel, p.vinkel + (upp < -0.2 ? Math.PI : 0)) * Math.min(1, DT * 12);

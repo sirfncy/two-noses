@@ -77,6 +77,10 @@ export function ritten(s: Scen): Del {
   const flock = new Samling(0.032), sma = [0, 1, 2, 3, 4, 5].map((n) => new Springare(smadino(flock, [SKINN.sma, SKINN.sma2, SKINN.sma3][n % 3]), n));
   sma.forEach((q) => vy.rot.add(q.q.g));
   flock.bygg(vy, (R.galopp.fran + R.galopp.till) / 2, Math.abs(R.galopp.till - R.galopp.fran) + 40);
+  /** Var de små var i galoppens sista bild, räknat från platsen de ska till. */
+  const skarv = sma.map(() => [0, 0]), hog = R.hinder.map(() => [9, 9, 9, 9]);
+  const kastat = R.galopp.hinder.map(() => [0, 0, 0, 0]);
+  let sprungit = false;
   const fas = [0, 0.3], gammal = [R.start, R.start], rygg = [0, 0], snapp = [9, 9], roj = R.galopp.hinder.map(() => 9);
   const kast0 = (k: number, n: number, ut: THREE.Object3D, f: number) => {
     // Stockarna ligger i en hög bredvid vägen, och flyger ut över ravinen när långhalsen kastar dem.
@@ -147,6 +151,8 @@ export function ritten(s: Scen): Del {
       if (st) (fangring.g.position.set(XL + 1.2, 6.1, (R.hinder[st.n] as { fanga: number }).fanga - 1.4)), motkameran(fangring.g);
       fangring.rita(dt, !!st, st ? st.t / st.rattTid : 0, ritt.stockar.some((a) => a.lage === 'laggs') ? ritt.gjorde[0] : 9);
       // Flocken kommer bakifrån och skuttar bredvid.
+      const nyss = klar && sprungit;
+      sprungit = galopp;
       sma.forEach((q, n) => {
         const syns = galopp || (klar && ritt.tid < 9);
         q.q.g.visible = syns;
@@ -154,7 +160,10 @@ export function ritten(s: Scen): Del {
         const s2 = n % 2 ? 1 : -1, ut = 8.3 + (n % 3) * 1.25, fram = klar ? 0 : (n - 2.5) * 1.7 + Math.sin(t * 0.8 + n * 2) * 1.6, in2 = mjuk(ritt.s, 2 + n * 1.5, 16 + n * 1.5);
         const z = klar ? R.galopp.till - 1.5 - n * 0.9 - Math.max(0, ritt.tid - 1.4 - n * 0.2) * 6 : ritt.djur[0].z + 14 - (14 - fram) * in2, rav = R.galopp.hinder.some((h) => h.typ === 'ravin' && Math.abs(h.z - 0.4 - z) < 2.4);
         const x = s2 * (n < 2 && galopp ? 1.2 + n * 0.3 : ut) + (klar ? s2 * Math.max(0, ritt.tid - 1.4 - n * 0.2) * 2.5 : 0);
-        q.rita(x, 0, z, P, t, dt, rav ? 1.2 : Math.max(0, Math.sin(t * 5 + n * 1.7)) * 0.22, s2 * -0.4);
+        // De springer isär från där de var när färden tog slut.
+        if (nyss) (skarv[n][0] = q.q.g.position.x - x), (skarv[n][1] = q.q.g.position.z - z);
+        const kvar = klar ? 1 - mjuk(ritt.tid, 0, 1.2) : 0;
+        q.rita(x + skarv[n][0] * kvar, 0, z + skarv[n][1] * kvar, P, t, dt, rav ? 1.2 : Math.max(0, Math.sin(t * 5 + n * 1.7)) * 0.22, s2 * -0.4);
       });
     },
     handelse(_v, h) {
@@ -162,7 +171,6 @@ export function ritten(s: Scen): Del {
       if (h.typ === 'dino:duns' || h.typ === 'dino:krossar' || h.typ === 'dino:snubblar') vy.puff(XS, 1.1, z, '#d8c3a4', 14, 5);
       if (h.typ === 'dino:igropen') vy.puff(XL, 0.1, z, '#c7a782', 14, 4);
       if (h.typ === 'dino:plaskar') for (const x of [XL, XS]) vy.puff(x, -0.4, z, '#d8f4ee', 14, 5);
-      if (h.typ === 'dino:krossar') { const k = R.galopp.hinder.findIndex((q) => Math.abs(q.z - z) < 0.5); if (k >= 0) roj[k] = 0; }
       if (h.typ === 'dino:kastar' || h.typ === 'dino:snapp' || h.typ === 'dino:fangad') snapp[0] = 0;
       if (h.typ === 'dino:stangar' || h.typ === 'dino:krossar') snapp[1] = 0;
       // Hoppar man på ryggen sprutar långhalsen vatten, och trehorningen skakar ner frukt ur träden.
@@ -202,14 +210,17 @@ export function ritten(s: Scen): Del {
           const fore = ritt.lagda[k] + ritt.stockar.filter((a) => a.n === k && a.lage !== 'plums').length, plats = n - fore;
           // Har den förra plumsat i glider en ny in från buskarna vid sidan och slår emot klackarna.
           const inne = (vantat[k][n] += dt), e = mjuk(inne, 0, 0.6);
-          q.position.set(XS + (1 - e) * 11, 0.66 + Math.max(0, plats) * 1.16 + Math.sin(e * P) * 0.25, h.z - 0.1);
+          // När den understa slås i väg faller den ovanpå ner i hållaren.
+          hog[k][n] = Math.max(Math.max(0, plats), hog[k][n] - dt * 5);
+          q.position.set(XS + (1 - e) * 11, 0.66 + Math.min(hog[k][n], 3) * 1.16 + Math.sin(e * P) * 0.25, h.z - 0.1);
           q.rotation.set(0, P / 2, Math.sin(t * 1.1 + n) * 0.03 + Math.max(0, darr(inne - 0.55, 20, 6)) * 0.12);
         }
       });
     });
     R.galopp.hinder.forEach((h, k) => {
       const rojd = ritt.rojt[k];
-      roj[k] += dt;
+      // Räknas från den bild då den går sönder, annars är bitarna borta en bild.
+      roj[k] = rojd ? roj[k] + dt : 0;
       stenar[k].forEach((q, n) => {
         const e = rojd ? roj[k] : 0, [x0, y0, z0] = [[0, 1, 0], [-1.05, 0.5, 0.5], [1.05, 0.5, 0.3], [0.2, 0.5, 1.2]][n];
         if (!rojd) { q.visible = true; q.position.set(XS + x0, y0, h.z + z0); q.rotation.set(0, n * 2, 0); return; }
@@ -219,7 +230,8 @@ export function ritten(s: Scen): Del {
         q.position.set(XS + x0 + s2 * e * (5 + n), y0 + e * (7 - n) - e * e * 9, h.z + z0 - e * (3 + n * 2));
         q.rotation.set(-e * 7, n * 2, e * 5 * s2);
       });
-      kast[k].forEach((q, n) => kast0(k, n, q, rojd === 1 ? klam((ritt.lage === 'klar' ? 1 : (ritt.djur[0].z - h.z < 0 ? 1 : ritt.gjorde[0] / 0.42 - n * 0.12))) : 0));
+      // En stock som är på väg ligger aldrig i högen igen, även om någon trycker en gång till.
+      kast[k].forEach((q, n) => { const f = rojd === 1 ? klam((ritt.lage === 'klar' ? 1 : (ritt.djur[0].z - h.z < 0 ? 1 : ritt.gjorde[0] / 0.42 - n * 0.12))) : 0; kastat[k][n] = rojd === 1 ? Math.max(f, Math.min(1, kastat[k][n] > 0 ? kastat[k][n] + dt / 0.42 : 0)) : 0; kast0(k, n, q, kastat[k][n]); });
     });
   }
   function rulla(q: THREE.Object3D, h: Extract<Rithinder, { typ: 'sten' }>, f: number) {
