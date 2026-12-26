@@ -258,7 +258,7 @@ function spritsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   kapsel.g.add(kolv);
   pelare.add(hiss);
   pensel.stort(kula.z, svarv([[0, 0], [1.5, 0], [1.54, 0.05], [1.2, 0.1], [0, 0.1]], TON.rod, 32).translate(kula.x, 0, kula.z));
-  hoppain(vy, 'klibb', 0, kula.z, 'spritsen', () => (sprits.inne || sprits.klar || !f.press.klar ? null : sprits.dorr), 6);
+  hoppain(vy, 'klibb', 0, kula.z, 'spritsen', () => (sprits.oppen && f.press.klar ? sprits.dorr : null), 6);
   // Påsen med randigt tyg och ett räfflat munstycke. Origo är munstyckets spets.
   const pase = grupp(vy, 0, 0, kula.z, 14), tyg = sak(farga(hud(([[0.2, 0.42], [0.42, 0.7], [0.8, 1.35], [0.88, 1.85], [0.6, 2.3], [0.26, 2.5], [0.34, 2.68], [0.44, 2.84], [0.1, 2.8]] as const).map(([r, y], k) => Array.from({ length: 28 }, (_, i): P3 => { const a = (i / 28) * 2 * P, v = r * (1 + (k > 4 ? 0.09 : 0.025) * Math.cos(a * 7)); return [Math.cos(a) * v, y, Math.sin(a) * v]; })), true, false), (a, _y, c) => (Math.floor((Math.atan2(c, a) / P + 1) * 7) % 2 ? '#ff9bb0' : '#fff8ec')), 0.045), spets = sak(ihop([
     farga(new THREE.CylinderGeometry(0.3, 0.13, 0.62, 14).translate(0, 0.31, 0), (a, _y, c) => (Math.floor((Math.atan2(c, a) / P + 1) * 7) % 2 ? '#c9c3d6' : '#aaa3bd')), pa(ring(0.3, 0.06, TON.gradde), 0, 0.6, 0, [P / 2, 0, 0]),

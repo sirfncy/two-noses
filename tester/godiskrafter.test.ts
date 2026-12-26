@@ -120,3 +120,16 @@ test('var och en äter bara sitt eget godis, och det är borta när muren är ö
   kor(v, 0.1, () => [STILLA, STILLA]);
   expect(GODISNR[0].map((n) => v.frukt.mogen[n])).toEqual([0, 0]);
 });
+
+test('den som har krupit genom hålet och går förbi spaken kan inte sätta sig i spritsens kula medan vännen är kvar bakom muren', async () => {
+  const { v, k } = await framfor(0), q = fabrik(v).sprits, tryck: Styrning = { ...STILLA, formaga: 1 }, haller: Styrning = { ...STILLA, hallerFormaga: true };
+  stall(v, K, ...q.dorr);
+  kor(v, 2, (n) => [STILLA, n % 30 ? haller : tryck]);
+  expect({ ombord: v.hundar[K].ombord, klar: k.klar[0] }).toEqual({ ombord: '', klar: false });
+  // Är muren öppen går det som förut.
+  const tid = kor(v, 40, tva(v), () => k.klar[0]);
+  expect(tid).toBeLessThan(39);
+  stall(v, K, ...q.dorr);
+  kor(v, 2, (n) => [STILLA, n % 30 ? haller : tryck]);
+  expect(v.hundar[K].ombord).toBe('spritsen');
+});

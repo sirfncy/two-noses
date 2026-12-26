@@ -463,9 +463,13 @@ export class Spritsen implements Tillagg {
     const { x, z, r } = this.d.kula;
     return [x + (r + 0.9) * 0.62, z + (r + 0.9) * 0.78];
   }
+  /** Går det att hoppa in? Inte förrän grinden i muren bakom är öppen, för den som sitter i kulan kan inte dra i spaken och släppa igenom vännen. */
+  get oppen() {
+    return !this.inne && !this.klar && this.rum.klart('bytet');
+  }
   handling(h: HundLage, i: 0 | 1) {
     const { x, z, r } = this.d.kula;
-    return !this.inne && !this.klar && this.rum.v.typer[i].storlek === 'stor' && Math.abs(h.y) < 1 && h.z > z - r * 0.4 && Math.hypot(h.x - x, h.z - z) < r + 1.7 ? ({ typ: 'egen', id: 'spritsen' } as const) : null;
+    return this.oppen && this.rum.v.typer[i].storlek === 'stor' && Math.abs(h.y) < 1 && h.z > z - r * 0.4 && Math.hypot(h.x - x, h.z - z) < r + 1.7 ? ({ typ: 'egen', id: 'spritsen' } as const) : null;
   }
   gor(_h: HundLage, i: 0 | 1, id: string) {
     if (id !== 'spritsen') return;
