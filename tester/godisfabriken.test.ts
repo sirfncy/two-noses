@@ -592,6 +592,19 @@ test.each<[vad: string, n: number, losta: string[], liten: Plats, stor: Plats, k
   const tid = kor(v, 40, dator(v), () => (klart === 'nere' ? v.hundar.every((h) => h.z < -256.3) : f.losta().includes(klart)));
   expect({ klart, tid: tid < 40, lage: tid < 40 ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map(Math.round).join()) }).toEqual({ klart, tid: true, lage: 0 });
 });
+test('den som hoppar ner i skeden medan vännen redan drar glider dit och hoppar aldrig till', async () => {
+  const { v } = await vid(2, 'kexet0', 'flotten'), e = v.hundar[E];
+  stall(v, E, 1.2, -375);
+  stall(v, K, 0, -374.2);
+  let forr = [e.x, e.y, e.z], mest = 0, satt = false;
+  kor(v, 1.4, (n) => {
+    mest = Math.max(mest, Math.hypot(e.x - forr[0], e.y - forr[1], e.z - forr[2]));
+    forr = [e.x, e.y, e.z];
+    satt ||= e.ombord === 'skeden';
+    return [n === 6 ? SKALL : STILLA, HALL];
+  });
+  expect({ satt, mjukt: mest < 0.2, mest }).toEqual({ satt: true, mjukt: true, mest });
+});
 test('datorns hund håller inte i snodden när vännen ska sätta sig i skeden', async () => {
   // Den härmar vännens skall och får tag i snodden. Då ska den släppa igen, inte dra om och om igen.
   const { v, f } = await vid(2, 'kexet0', 'flotten'), ai = new Kompis();

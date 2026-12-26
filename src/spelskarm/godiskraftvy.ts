@@ -92,6 +92,8 @@ export function godiskraftvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
   pil.g.position.set(brada.hog, 2.7, brada.z);
   vy.rot.add(pil.g);
   const boj = [0, 0], blas = [0, 0];
+  /** Godiset som just har ätits: hur mycket som är kvar av det, 0–1, och hur moget det var i förra bilden. */
+  const atet = frukt.lista.map(() => 0), forr = [...frukt.mogen], storst = frukt.lista.map(() => 1);
   let tryck = 0;
 
   return (hundar: readonly Hund[], t: number, dt: number) => {
@@ -101,6 +103,17 @@ export function godiskraftvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
     slang.borja();
     frukt.lista.forEach((q, n) => {
       const m = frukt.mogen[n], nr = Math.min(1, (28 - (z - q.z)) / 6), s = m >= 1 ? 1 : fjader(klam((m - 0.6) / 0.4)), form = godis[q.sort];
+      // Den som äter tar det i munnen: det krymper på vägen dit.
+      atet[n] = m < forr[n] ? +(forr[n] >= 0.62) : Math.max(0, atet[n] - dt / 0.2);
+      if (m >= forr[n]) storst[n] = m >= 0.62 ? s : storst[n];
+      forr[n] = m;
+      if (form && atet[n] > 0) {
+        const i = Math.hypot(v.hundar[0].x - q.x, v.hundar[0].z - q.z) < Math.hypot(v.hundar[1].x - q.x, v.hundar[1].z - q.z) ? 0 : 1, e = 1 - atet[n];
+        hundar[i].f.gap.getWorldPosition(mun);
+        // Åt ingen upp det, för att det inte behövs längre, krymper det där det är.
+        if (Math.hypot(v.hundar[i].x - q.x, v.hundar[i].z - q.z) > 2.5) mun.set(q.x, 0.4, q.z);
+        return form.satt(q.x + (mun.x - q.x) * e, 0.72 + (mun.y - 0.72) * e, q.z + (mun.z - q.z) * e, q.sort === 'tuggummi' ? [0.25, t * 0.8, 0.3] : [0, t * 0.7 + n, 0.16], nr * storst[n] * (1 - e ** 2), q.sort === 'tuggummi' ? rosa.set(q.vem === 'liten' ? '#ffffff' : '#fff3e2') : undefined);
+      }
       if (!form || m < 0.62 || nr <= 0.02 || q.z > z + 11) return;
       const y = 0.72 + Math.sin(t * 2.1 + n) * 0.07;
       // De slår ihop sig och sväller, så att man ser vad de gör.

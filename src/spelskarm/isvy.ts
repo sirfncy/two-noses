@@ -49,7 +49,7 @@ const PLATSER: Record<string, { tryck: [number, number, Vem]; stopp?: [number, n
   stora: { tryck: [-9.1, -180.2, 'klibb'], mal: [-1.1, -180.2], hall: -P / 2 },
   lilla: { tryck: [8.8, -180.2, 'skall'], mal: [0.95, -180.2], hall: P / 2 },
 };
-interface Blockvy { q: IsbitLage; g: THREE.Group; is: THREE.Object3D; ben: THREE.Object3D | null; pol: THREE.Mesh | null; tass: Golvtass; tass2: Golvtass | null; tass3: Golvtass | null; ram: Golvram; pil: Visare; vagt: number }
+interface Blockvy { q: IsbitLage; g: THREE.Group; is: THREE.Object3D; ben: THREE.Object3D | null; pol: THREE.Mesh | null; tass: Golvtass; tass2: Golvtass | null; tass3: Golvtass | null; ram: Golvram; pil: Visare; /** Ligger pilen på blockets kant, som i hörnet? */ kant: boolean; vagt: number }
 
 /** Lågan: tre lager som fladdrar, alltid vända mot kameran. */
 function lagan() {
@@ -149,7 +149,7 @@ export class Isvy {
     vy.rot.add(g);
     const [tx, tz, tv] = plats.tryck, pil = vem === 'alla' ? tvapil() : new Visare(vem);
     vy.rot.add(pil.g);
-    return { q, g, is, ben, pol, tass: new Golvtass(vy, tv, tx, y, tz), tass2: plats.stopp ? new Golvtass(vy, plats.stopp[2], plats.stopp[0], y, plats.stopp[1]) : null, tass3: id === 'kroken' ? new Golvtass(vy, 'klibb', 0, y, KROKEN + 2) : null, ram: new Golvram(vy, b, plats.mal[0], y, plats.mal[1]), pil, vagt: 0 };
+    return { q, g, is, ben, pol, tass: new Golvtass(vy, tv, tx, y, tz), tass2: plats.stopp ? new Golvtass(vy, plats.stopp[2], plats.stopp[0], y, plats.stopp[1]) : null, tass3: id === 'kroken' ? new Golvtass(vy, 'klibb', 0, y, KROKEN + 2) : null, ram: new Golvram(vy, b, plats.mal[0], y, plats.mal[1]), pil, kant: false, vagt: 0 };
   }
 
   private byggProppen() {
@@ -242,8 +242,11 @@ export class Isvy {
     if (b.tass3) b.tass3.m.position.z = q.z + 2;
     b.tass3?.rita(t, dt, har && horn);
     // I hörnet ligger pilen på blockets närmaste kant, så att den lilla syns framför det.
-    b.pil.g.position.set(x, d.y + d.h + (horn ? 0.3 : 0.95), z + (horn ? 0.75 : 0.1));
-    b.pil.rita(t, dt, har && (horn ? pa_([0, q.z + 2], 1.4) && hundar.some((h) => h.z < q.z - 1.4 && Math.abs(h.x) < 2.4) : hemma && pa_(plats.tryck, 1.4) && fritt), horn ? 0 : plats.hall);
+    const visa = har && (horn ? pa_([0, q.z + 2], 1.4) && hundar.some((h) => h.z < q.z - 1.4 && Math.abs(h.x) < 2.4) : hemma && pa_(plats.tryck, 1.4) && fritt);
+    // Den som bleknar bort ligger kvar där den var. Blocket kan ha börjat glida.
+    if (visa) b.kant = horn;
+    b.pil.g.position.set(x, d.y + d.h + (b.kant ? 0.3 : 0.95), z + (b.kant ? 0.75 : 0.1));
+    b.pil.rita(t, dt, visa, b.kant ? 0 : plats.hall);
     if (!g.visible) return;
     // Det skakar till när det stannar, och buktar när det trycks mot vallen.
     const s = q.skak, dar = Math.sin(t * 46) * 0.03 * s, ner = d.blir === 'kil' ? mjukt(f) * (d.h - 0.06) : 0;

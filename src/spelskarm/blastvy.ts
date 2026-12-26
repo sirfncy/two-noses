@@ -141,7 +141,8 @@ export class Blastvy {
 
     // Vallen växer medan den stora går, och får en knuff när den fastnar.
     this.lyft = Math.max(0, this.lyft - dt * 3.2);
-    this.hade = B.mojnar ? 0 : B.sno;
+    // Efter ett skall rasar den av. Den försvinner aldrig i ett enda steg.
+    this.hade = Math.max(B.mojnar ? 0 : B.sno, this.hade - dt / 0.18);
     const s = mjukt(this.hade * 1.05), g = this.vall;
     g.visible = s > 0.02 && !film;
     g.position.copy(p);

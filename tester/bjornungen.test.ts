@@ -64,6 +64,20 @@ test.each([L, S] as const)('en långsam spelare klarar ungen med datorn som hund
     expect({ s, klar: r.q.klar, lang: r.tid > 90 }).toEqual({ s, klar: true, lang: false });
   }
 });
+test('mamman går hela vägen hem, även när ungen är där först', async () => {
+  const v = await borja(), { bjornen: m, ungen: q } = f(v), spel = dator();
+  const D = [spel(), spel()];
+  let langst = 0, forr: [number, number] | null = null, fore = false;
+  for (let n = 0; n < 60 / INST.steg && !q.klar; n++) {
+    v.steg([D[0](v, 0), D[1](v, 1)]);
+    // Hundarna är snabba: ungen är hemma medan mamman har långt kvar.
+    if (!fore && q.unge.lage === 'mun' && m.egen) (q.unge.x = d.hem[0]), (q.unge.z = d.hem[1]), (q as unknown as { kommerHem(): void }).kommerHem(), (fore = true);
+    if (forr) langst = Math.max(langst, Math.hypot(m.x - forr[0], m.z - forr[1]));
+    forr = m.egen ? [m.x, m.z] : null;
+  }
+  expect({ fore, klar: q.klar }).toEqual({ fore: true, klar: true });
+  expect(langst).toBeLessThan(0.3);
+});
 test('två långsamma spelare klarar den också', async () => {
   const r = await hem(sen(0.45));
   expect({ klar: r.q.klar, lang: r.tid > 110 }).toEqual({ klar: true, lang: false });

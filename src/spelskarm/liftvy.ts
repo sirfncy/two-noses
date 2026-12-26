@@ -113,6 +113,8 @@ export class Liftvy {
   /** Vinden: långa smala stråk av snö som far tvärs över spåret. Var och en har sin plats i leden, och hur stark byn är nu. */
   private strak: Narflock;
   private blast = 0;
+  /** Hur långt bygeln har svingat upp till linan sedan hundarna släppte den, 0–1. */
+  private slappt = -1;
   private hall = 1;
   private vagen = 0;
   constructor(private vy: Varldsvy, private yta: (x: number, z: number) => number, pensel: Kallpensel, private rok: Snorok) {
@@ -220,12 +222,15 @@ export class Liftvy {
         this.strak.lagg(zz, new THREE.Matrix4().makeScale((0.55 + slump(i, 9) * 0.6) * ut * this.blast, 0.055 * this.blast, 0.055 * this.blast).setPosition(d.x + x, q.hojd(zz) + 0.25 + slump(i, 11) * 2.3 + Math.sin(u * 0.9 + i) * 0.12, zz));
       }
       const lut = mot(q.forrLut, q.lut, andel), x = d.x + mot(q.forrX, q.x, andel), pa_ = q.lage !== 'framme';
-      if (pa_) this.bygel(0, z - FORE, new V3(x, q.hojd(z) + 0.52 + (q.lage === 'vantar' ? Math.sin(t * 1.7) * 0.02 : 0), z + 0.55), lut);
       // De tomma byglarna hänger högt, på väg upp till vänster och ner till höger.
-      const gung = (k: number) => Math.sin(t * 1.4 + k * 1.9) * 0.09;
+      const gung = (k: number) => Math.sin(t * 1.4 + k * 1.9) * 0.09, tom = (k: number, zg: number) => new V3(d.x + gung(k), linan(d, zg) - 1.75, zg + 0.25 + gung(k + 3));
+      // Den som hundarna släpper svingar upp dit. Den hoppar aldrig.
+      this.slappt = pa_ ? 0 : this.slappt < 0 ? 1 : Math.min(1, this.slappt + dt / 0.7);
+      const upp_ = this.slappt * this.slappt * (3 - 2 * this.slappt), hallen = new V3(x, q.hojd(z) + 0.52 + (q.lage === 'vantar' ? Math.sin(t * 1.7) * 0.02 : 0), z + 0.55);
+      if (this.slappt < 1) this.bygel(0, z - FORE, hallen.lerp(tom(0, z - FORE), upp_), mot(lut, gung(0) * 0.4, upp_));
       for (let k = -8; k <= 8; k++) {
         const upp = z - FORE + k * EMELLAN, ner = d.topp + d.bas - z + k * EMELLAN + 5;
-        if (k !== 0 || !pa_) if (upp < d.bas + M.nere - 1 && upp > d.topp + M.uppe + 1) this.bygel(0, upp, new V3(d.x + gung(k), linan(d, upp) - 1.75, upp + 0.25 + gung(k + 3)), gung(k) * 0.4);
+        if (k !== 0 || this.slappt >= 1) if (upp < d.bas + M.nere - 1 && upp > d.topp + M.uppe + 1) this.bygel(0, upp, tom(k, upp), gung(k) * 0.4);
         if (ner < d.bas + M.nere - 1 && ner > d.topp + M.uppe + 1) this.bygel(M.retur, ner, new V3(d.x + M.retur + gung(k), linan(d, ner) - 1.75, ner - 0.2 + gung(k + 5)), gung(k) * 0.4);
       }
       // Hjulen snurrar precis så fort som linan går.

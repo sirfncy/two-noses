@@ -80,8 +80,9 @@ function skumbitar(vy: Varldsvy, f: Fabriken) {
         return form.satt(ax + (bx - ax) * u, y, az + (bz - az) * u, [-u * P * 2, nr * 2.1, u * P * (nr % 2 ? 2 : -2)], [s, 2 - s, s], ton);
       }
       // Den landar mjukt: trycks ihop och sväller upp igen.
-      const sedan = q.t - q.tid, kl = sedan < 0.9 ? Math.cos(sedan * 17) * Math.exp(-sedan * 5) * 0.4 : 0;
-      if (q.i) return form.satt(bx + Math.sin(t * 0.3 + nr) * 0.25, by - 0.32 + Math.sin(t * 1.4 + nr * 2) * 0.05 - kl * 0.3, bz, [0.16 * Math.sin(t * 0.9 + nr), nr * 2.1, 0.3 * (slump(nr, 3) - 0.5) + 0.12 * Math.sin(t * 0.8 + nr * 2)], [1 + kl * 0.5, 1 - kl, 1 + kl * 0.5], ton);
+      const sedan = q.t - q.tid, ner = klam(sedan / 0.2), kl = sedan < 0.9 ? Math.cos(sedan * 17) * Math.exp(-sedan * 5) * 0.4 * klam(sedan / 0.06) : 0;
+      // I chokladen sjunker den ner en bit och börjar sedan gunga.
+      if (q.i) return form.satt(bx + Math.sin(t * 0.3 + nr) * 0.25 * ner, by - 0.32 * ner * (2 - ner) + Math.sin(t * 1.4 + nr * 2) * 0.05 * ner - kl * 0.3, bz, [0.16 * Math.sin(t * 0.9 + nr) * ner, nr * 2.1, (0.3 * (slump(nr, 3) - 0.5) + 0.12 * Math.sin(t * 0.8 + nr * 2)) * ner], [1 + kl * 0.5, 1 - kl, 1 + kl * 0.5], ton);
       vy.v.hundar.forEach((h, i) => {
         const dx = bx + p.x - h.x, dz = bz + p.z - h.z, d = Math.hypot(dx, dz) || 1, r = SKUMBIT.r + vy.v.typer[i].kropp.radie + 0.05;
         if (d >= r || h.y > 0.7) return;

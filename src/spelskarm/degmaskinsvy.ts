@@ -252,6 +252,8 @@ export function degmaskinsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   pensel.stort(MZ, ...[-1, 1].map((s) => kragror([[s * 10.2, -1.4, MZ - 1.2], [s * 10.2, 1.8, MZ - 1.2], [s * 9.9, 2.7, MZ - 0.8], [s * 9.1, 2.95, MZ - 0.2]], 0.42, s < 0 ? '#ffb52e' : '#7fd257', s < 0 ? '#e08a10' : '#5aa83c', { var_: 1.5 })));
 
   const kurva = new THREE.CubicBezierCurve3(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), NED = new THREE.Vector3(0, -1, 0), V = new THREE.Vector3(), O = new THREE.Vector3(), munplats = new THREE.Vector3(), degfarg = new THREE.Color(), blot = new THREE.Color('#fff0cf'), bakad = new THREE.Color('#e2a853');
+  /** Händerna: hur mycket de syns, 0–1, och hur länge var och en har kletat fast. */
+  const syns = armar.map(() => -1), kletat = armar.map(() => -1);
   let hopp = 0, hoppV = 0, puff = 0, blink = 2, tryckt = 0, lucka = 0;
   vy.uppdatera.push((t, dt) => {
     const skaror = [nitar, pipor, lampor, hander, ...flator, klumpar, axlar, tassar, deg, flackar, skuggor, ben, kulform];
@@ -383,10 +385,14 @@ export function degmaskinsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
         const hs = blanda(1.05, 0.68, mage.krympt * (slapper || 0)) * (L.lage === 'dyker' ? 1.18 : 1);
         const oppen = kan > 0.5 ? fjader(klam((kan - 0.5) * 2.4)) : 0;
         if (oppen > 0) flator[n].satt(p3.x, p3.y, p3.z - 1.7, [0, 0, 0], oppen);
-        else if (!sitter || slapper > 0.12) hander.matris(M4.compose(sist, Q, O.set(hs, hs, hs)));
+        // Handen kletar fast och blir en klump, och när degen släpper kommer den fram igen. Då är armen aldrig utan hand.
+        const fri_ = oppen <= 0 && (!sitter || slapper > 0) ? 1 : 0;
+        syns[n] = syns[n] < 0 ? fri_ : klam(syns[n] + (fri_ ? dt : -dt) / 0.14);
+        kletat[n] = !sitter ? 0 : kletat[n] < 0 ? 9 : kletat[n] + dt;
+        if (oppen <= 0 && syns[n] > 0) hander.matris(M4.compose(sist, Q, O.set(hs, hs, hs).multiplyScalar(0.25 + 0.75 * mjuk(syns[n]))));
         // Degen runt stolpen: blek och kladdig först, gyllene när den har stelnat.
         if (sitter && synsVid(vy, a.z)) {
-          const s = L.lage === 'kladdar' ? fjader(klam(L.t * 2.6)) : 1, darr = L.lage === 'kladdar' ? 1 + Math.sin(t * 15) * 0.03 : 1;
+          const s = fjader(klam(kletat[n] * 2.6)), darr = L.lage === 'kladdar' ? 1 + Math.sin(t * 15) * 0.03 : 1;
           klumpar.satt(a.x, STOLPE + 0.02, a.z, [0, n * 1.3 + (L.lage === 'kladdar' ? Math.sin(t * 9) * 0.08 : 0), 0], [s * darr, s * (2 - darr), s * darr], degfarg.copy(blot).lerp(bakad, L.stelnar));
         }
         // Ringarna: blått när den ska lockas, gult när den ska hållas fast.
@@ -411,7 +417,10 @@ export function degmaskinsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
           deg.satt(ax + (bx - ax) * u, y, az + (bz - az) * u, [q.t * 5, bx, q.t * 3.4], [s, q.r * 2.1 - s, s]);
           skuggor.satt(bx, 0.045, bz, [0, 0, 0], q.r * (0.35 + 0.95 * u));
         } else {
-          const s = q.t - q.tid, ned = Math.floor(klam((s - (FLACK - 1.8)) / 1.8) * 3.001) / 3, in_ = fjader(klam(s * 4.5));
+          const s = q.t - q.tid, platt = s / 0.13;
+          // Klumpen plattas till mot golvet medan fläcken flyter ut under den.
+          if (platt < 1) deg.satt(bx, 0.3 * (1 - platt), bz, [0, bx, 0], [q.r * (1.05 + 0.6 * platt), q.r * 1.05 * (1 - 0.94 * platt), q.r * (1.05 + 0.6 * platt)]), skuggor.satt(bx, 0.045, bz, [0, 0, 0], q.r * 1.3);
+          const ned = Math.floor(klam((s - (FLACK - 1.8)) / 1.8) * 3.001) / 3, in_ = fjader(klam(s * 4.5));
           flackar.satt(bx, 0.02 - ned * 0.14, bz, [0, bx * 3, 0], [q.r * 1.75 * in_ * (1 - ned * 0.25), 1 - ned * 0.6, q.r * 1.75 * in_ * (1 - ned * 0.25)]);
         }
       }

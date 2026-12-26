@@ -54,7 +54,7 @@ export function lakritsvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
   });
 
   // ---------- Det som rör sig ----------
-  const antal = steg.reduce((s, q) => s + (q.aker ? 0 : q.luckor.length), 0);
+  const antal = steg.reduce((s, q) => s + (q.aker ? 0 : q.luckor.length), 0), visad = steg.map((q, n) => q.luckor.map((_, k) => (L.ute[n] >= 1 ? 1 : L.luckor[n][k])));
   const halva = new Skara(vy, ihop([pa(lada(HAL.b + 0.06, HAL.upp - HAL.ner, 0.16, '#ff9bb6', 0.05), 0, 0, 0), ...[-0.5, 0, 0.5].map((y) => pa(lada(HAL.b - 0.08, 0.2, 0.06, '#fff0f4', 0.03), 0, y, 0.08)), pa(cyl(0.09, 0.09, 0.12, TON.gradde, 12), 0, 0, 0.12, [P / 2, 0, 0])]), antal * 2);
   const lampor = new Skara(vy, ihop([pa(boll(0.19, '#ffffff', 14), 0, 0, 0)]), antal * 3, { farger: true, skugga: false });
   const grind = new Skara(vy, polkagrind(steg[0].b), 2);
@@ -74,7 +74,7 @@ export function lakritsvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
     // Snöret till grinden: från grindens överkant upp över den ena stolpen och ner till knuten vid kilen.
     const bakom = vitt(vy, g.mur - 1, 8), lina = new Slang(M, 7, (i) => (i % 3 ? new THREE.Color('#fff3dc') : new THREE.Color(BLA)), 0.026), knut = sak(knutform(), 0.03);
     bakom.add(lina.g, knut);
-    return { band, tamp, krets, lina, knut, slapp: 0, bit: vy.ring(0.8, 'skall', 'klick', g.kil[0], T + 0.05, g.kil[1]), p: Array.from({ length: N }, () => new V3()), q: Array.from({ length: M }, () => new V3()) };
+    return { band, tamp, krets, lina, knut, slapp: 0, sikt: 0, vid: 0, bit: vy.ring(0.8, 'skall', 'klick', g.kil[0], T + 0.05, g.kil[1]), p: Array.from({ length: N }, () => new V3()), q: Array.from({ length: M }, () => new V3()) };
   });
   const B = new THREE.Color(), V = new V3();
 
@@ -112,8 +112,12 @@ export function lakritsvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
       if (q.vem !== null && !vy.film) {
         // Vid hålet som åker blir de gröna, och siktet på remmen med dem, när ett släpp leder rakt igenom.
         const nu = !!g.aker && spand > F.racker && L.gar(n), mx = g.x + q.sikt, antalet = Math.round(2 + 5 * klam(spand / F.racker)), fram = L.andel(n);
-        if (g.aker) sikte.satt(mx, T + (HAL.upp + HAL.ner) / 2, g.mur + 0.62, [0, 0, 0], nu ? 1.16 : 1, nu ? GRON : PRICK);
+        if (g.aker) (S.sikt = Math.min(1, S.sikt + dt / 0.14)), (S.vid = mx), sikte.satt(mx, T + (HAL.upp + HAL.ner) / 2, g.mur + 0.62, [0, 0, 0], (nu ? 1.16 : 1) * mjuk(S.sikt), nu ? GRON : PRICK);
         for (let i = 1; i <= antalet; i++) { const w = i / 7, u = w * fram; prickar.satt(ox + (mx - ox) * w, oy + 0.35 - 0.35 * u + 4 * F.flyg.hojd * u * (1 - u), oz + (g.mur + 0.5 - oz) * w, [0, 0, 0], 1 - i * 0.055 + Math.sin(t * 6 - i) * 0.1, nu ? GRON : PRICK); }
+      } else if (S.sikt > 0) {
+        // Siktet krymper bort när hon har släppt.
+        S.sikt = Math.max(0, S.sikt - dt / 0.16);
+        if (S.sikt > 0) sikte.satt(S.vid, T + (HAL.upp + HAL.ner) / 2, g.mur + 0.62, [0, 0, 0], 1.16 * mjuk(S.sikt), GRON);
       }
       if (g.aker) {
         const mitt = g.x + L.halet(n), w = HAL.b + g.aker, my = T + (HAL.upp + HAL.ner) / 2, skak = L.sedan.duns < 0.35 ? Math.sin(t * 60) * 0.03 : 0;
@@ -122,13 +126,13 @@ export function lakritsvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
         for (const s of [-1, 1]) hjul.satt(g.x + s * (w - 0.5), T + HAL.upp + 0.3, g.mur + 0.66, [0, 0, (s * 0.2) - (mitt - g.x) / KUGG], KUGG);
       } else g.luckor.forEach((x, k) => {
         // Luckorna glider isär, och lamporna fylls en i taget strax innan.
-        const oppen = L.ute[n] >= 1 ? 1 : L.luckor[n][k], skak = L.sedan.duns < 0.35 ? Math.sin(t * 60) * 0.03 : 0, tand = L.ute[n] >= 1 ? 0 : L.lampa(n, k) * 3;
+        const mal = L.ute[n] >= 1 ? 1 : L.luckor[n][k], oppen = (visad[n][k] += klam(mal - visad[n][k], -dt / 0.09, dt / 0.09)), skak = L.sedan.duns < 0.35 ? Math.sin(t * 60) * 0.03 : 0, tand = L.ute[n] >= 1 ? 0 : L.lampa(n, k) * 3;
         for (const s of [-1, 1]) halva.satt(x + s * (HAL.b * 0.5 + 0.02 + oppen * (HAL.b + 0.06)) + skak, T + (HAL.upp + HAL.ner) / 2, g.mur + 0.62);
         for (let i = 0; i < 3; i++) lampor.satt(x + (i - 1) * 0.55, T + HAL.upp + 0.42, g.mur + 0.66, [0, 0, 0], 1 + (tand >= 3 ? 0.18 : 0), tand >= 3 ? GRON : B.copy(SLACKT).lerp(ANG, klam((tand - i) * 3)));
       });
       // Den faller fortare och fortare.
       const h = 1.9 * (1 - L.ute[n] ** 2) + 0.04;
-      if (L.ute[n] < 1) grind.satt(g.grind, T, g.mur, [0, 0, 0], [1, h, 1]);
+      if (L.ute[n] < 1) grind.satt(g.grind, T - 0.12 * mjuk(L.ute[n], 0.85, 1), g.mur, [0, 0, 0], [1, h, 1]);
     });
     for (const s of alla) s.klar();
   });

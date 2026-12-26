@@ -247,16 +247,18 @@ export class Lavinvy {
   private bommen(x: number, y: number, z: number, sida: number, upp: number, lang: number, t: number) {
     const o = new THREE.Matrix4(), gung = upp <= 0 ? Math.sin(t * 2.4) * 0.012 : 0, e = new THREE.Euler(0, sida < 0 ? P : 0, mjukt(upp) * 1.3 + gung, 'YXZ');
     this.bommar.lagg(z, o.compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(e), new V3(lang, 1, 1)));
-    if (upp < 0.12) this.last.lagg(z, o);
+    // Snön på bommen rasar av när den slår upp.
+    const kvar = 1 - klam((upp - 0.04) / 0.45);
+    if (kvar > 0.02) this.last.lagg(z, o.scale(new V3(1, kvar, 0.4 + 0.6 * kvar)));
   }
   private hindret(h: Lavinhinder, k: number, t: number) {
     const { q } = this, y = this.d(h.z), borta = q.tagna[k] ? this.borta[k] : -1, o = new THREE.Matrix4(), Q = new THREE.Quaternion(), e = new THREE.Euler();
     if (h.typ === 'bom') return this.bommen(this.sidan(k) * (HALV + 0.25), y + 1.02, h.z, -this.sidan(k), q.upp[k], 1, t);
     if (h.typ === 'vagg') for (let rad = 0; rad < 2; rad++) for (let i = 0; i < 8; i++) {
-      // Blocken flyger iväg framåt och åt sidorna, och sjunker sedan ner i snön.
-      const n = rad * 8 + i + k * 20, x0 = (i - 3.5) * 1.32 + (rad ? 0.35 : 0) + (slump(n, 1) - 0.5) * 0.2, y0 = y + 0.42 + rad * 0.84, f = Math.max(0, borta), ut = (x0 / 5 + (slump(n, 2) - 0.5)) * 5;
-      if (borta > 1.5) continue;
-      const x = x0 + ut * f, z = h.z - f * (4 + slump(n, 3) * 5), mark = this.yta(x, z) + 0.1, yy = Math.max(mark, y0 + f * (2.4 + slump(n, 4) * 2.6) - 8.5 * f * f), s = 1 - mjukt((f - 0.9) / 0.6);
+      // Blocken flyger iväg åt sidorna, och sjunker sedan ner i snön. Rakt fram hamnar de mellan kameran och hundarna.
+      const n = rad * 8 + i + k * 20, x0 = (i - 3.5) * 1.32 + (rad ? 0.35 : 0) + (slump(n, 1) - 0.5) * 0.2, y0 = y + 0.42 + rad * 0.84, f = Math.max(0, borta), ut = (x0 < 0 ? -1 : 1) * (3.4 + slump(n, 2) * 3.4) + x0 * 0.5;
+      if (borta > 1.3) continue;
+      const x = x0 + ut * f, z = h.z - f * (3 + slump(n, 3) * 4), mark = this.yta(x, z) + 0.1, yy = Math.max(mark, y0 + f * (2.4 + slump(n, 4) * 2.6) - 8.5 * f * f), s = 1 - mjukt((f - 0.75) / 0.55);
       this.bitar.lagg(z, o.compose(new V3(x, yy, z), Q.setFromEuler(e.set(f * (5 + slump(n, 5) * 5), slump(n, 6) * 6, f * 4 * (slump(n, 7) - 0.5))), new V3(s, s, s)));
     }
     if (h.typ === 'tappar') for (let i = 0; i < 9; i++) {

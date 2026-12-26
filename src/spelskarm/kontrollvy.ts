@@ -271,7 +271,8 @@ function spritsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   const lager = klickar.map((q) => Math.max(2, Math.round(q.topp / LAGER))), klick = new Skara(vy, varvet(1.18, 0.5), lager.reduce((a, b) => a + b, 0), { kant: 0.045 }), stross = new Skara(vy, pa(cyl(0.045, 0.045, 0.2, '#fff', 6), 0, 0, 0, [0, 0, P / 2]), 40, { kant: 0, skugga: false, farger: true });
   const krets = klickar.map((q) => vy.ring(q.r + 0.12, 'klibb', 'hall', q.x, 0.06, q.z)), punkter = Array.from({ length: 26 }, () => new THREE.Vector3()), kurva = new THREE.CubicBezierCurve3(), STROSSEL = ['#ff5f8d', '#6fc7dd', '#ffd257', '#7fd257', '#b48cf2'];
   const nu = { ...sprits.munstycke }, klar: number[] = klickar.map((_, k) => +(sprits.fyllt[k] >= 1));
-  let tryck = 0, darr = 0;
+  const sist = { ...nu };
+  let tryck = 0, darr = 0, undan = +sprits.klar;
   vy.uppdatera.push((t, dt) => {
     if (!synsVid(vy, kula.z, 46, 24)) return void (klick.g.visible = stross.g.visible = false);
     const { munstycke: m, fyllt, hiss: upp } = sprits, y = upp * topp, over = upp > 0 || sprits.klar, sitter = sprits.inne && vy.v.hundar[vy.v.med('klibb')].ombord === 'spritsen';
@@ -282,13 +283,20 @@ function spritsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
     tryck += (sprits.tryck - tryck) * Math.min(1, dt * 16);
     kolv.position.y = 1.02 - tryck * 0.3;
     // När allt är sprutat viker sig påsen undan, ut mot kulan.
-    const mal = over ? { x: kula.x - 2.6, y: y + 2.1, z: kula.z - 1.4 } : m, k = Math.min(1, dt * (over ? 3 : 30));
-    nu.x += (mal.x - nu.x) * k;
-    nu.y += (mal.y - nu.y) * k;
-    nu.z += (mal.z - nu.z) * k;
+    const mal = over ? { x: kula.x - 2.6, y: y + 2.1, z: kula.z - 1.4 } : m, k = Math.min(1, dt * 30);
+    if (!over) (undan = 0), (nu.x += (mal.x - nu.x) * k), (nu.y += (mal.y - nu.y) * k), (nu.z += (mal.z - nu.z) * k), Object.assign(sist, nu);
+    else {
+      // Den tar fart och bromsar in, så att den aldrig rycker till.
+      undan = Math.min(1, undan + dt / 1.1);
+      const e = mjuk(undan);
+      nu.x = sist.x + (mal.x - sist.x) * e;
+      nu.y = sist.y + (mal.y - sist.y) * e;
+      nu.z = sist.z + (mal.z - sist.z) * e;
+    }
+    const lutar = over ? mjuk(undan, 0, 0.3) : 1, vinkel = (d: number) => klam(d * 0.16, -0.75, 0.75) * lutar;
     darr = sprits.sprutar ? Math.sin(t * 46) * 0.018 : 0;
     pase.position.set(nu.x + darr, nu.y, nu.z);
-    pase.rotation.set((mal.z - nu.z) * 0.16, 0, -(mal.x - nu.x) * 0.16);
+    pase.rotation.set(vinkel(mal.z - nu.z), 0, -vinkel(mal.x - nu.x));
     // Den kläms ihop när den stora trycker, och sväller igen när den släpper.
     const kl = tryck * 0.24 + (sprits.sprutar ? Math.sin(t * 19) * 0.02 : 0);
     tyg.scale.set(1 - kl, 1 - kl * 0.35, 1 - kl);

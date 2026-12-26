@@ -41,6 +41,8 @@ export class Stoppvy {
   private f: Fjallet;
   private tapp;
   private hogar: Narflock;
+  /** Hur hög varje hög är i bild. */
+  private hoghojd = new WeakMap<HogLage, number>();
   private pil = new Visare('skall');
   private drev = 0;
   constructor(private vy: Varldsvy, kall: Kallpensel, private klumpar: Klumpar, private rok: Snorok) {
@@ -104,7 +106,9 @@ export class Stoppvy {
       // Åt vilket håll blocket ska härnäst: tvärs över isen eller in mot väggen.
       const b = is.block[n], tvars = Math.abs(b.x - b.d.mal.x) > 0.3 ? Math.sign(b.d.mal.x - b.x) : 0, langt = (h: HogLage) => (tvars ? (h.d.x - b.x) * tvars : b.z - h.d.z);
       hogar.forEach((h, k) => {
-        const { x, z, r } = h.d, f = h.f, s = r * (0.5 + 0.5 * Math.min(1, f * 1.6)) * (1.32 - 0.14 * f);
+        // Den som blir bortgrävd rasar ihop, den försvinner inte i ett enda steg.
+        const { x, z, r } = h.d, f = Math.max(h.f, (this.hoghojd.get(h) ?? 0) - dt / 0.16), s = r * (0.5 + 0.5 * Math.min(1, f * 1.6)) * (1.32 - 0.14 * f);
+        this.hoghojd.set(h, f);
         if (f > 0.03) this.hogar.lagg(z, o.compose(new V3(x, h.y, z), q.setFromAxisAngle(upp, k * 2.1 + 0.4), new V3(s * (1 + h.skak * 0.12), 0.78 * f * (1 - 0.22 * Math.sin(h.skak * 9) * h.skak), s * (1 + h.skak * 0.12))));
         const mot = b.klar || b.ror || !h.stoppar || (tvars ? Math.abs(z - b.z) > 1.5 : Math.abs(x - b.x) > 1.5) ? 0 : langt(h);
         if (mot > 0.3 && (!nasta || mot < narmast)) (nasta = h), (narmast = mot);

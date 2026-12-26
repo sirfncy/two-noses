@@ -82,9 +82,10 @@ export class Snorullevy {
     this.syns = med ? Math.min(1, this.syns + dt * 5) : 0;
     this.boll.visible = this.syns > 0;
     if (med) {
-      const r = mot(f.r, q.r, andel) * (0.55 + 0.45 * this.syns), x = mot(f.x, q.x, andel);
+      // Snön växer ut runt kroppen, i höjd med den från början.
+      const R = mot(f.r, q.r, andel), r = R * (1 - 0.85 * (1 - this.syns) ** 2), x = mot(f.x, q.x, andel);
       this.sida += (q.x - f.x) / q.r * (dt * 60);
-      this.boll.position.set(x, mot(f.y, q.y, andel) + r * 0.96, mot(f.z, q.z, andel));
+      this.boll.position.set(x, mot(f.y, q.y, andel) + R * 0.96, mot(f.z, q.z, andel));
       this.boll.scale.setScalar(r);
       this.boll.rotation.set(-mot(f.rullat, q.rullat, andel), 0, -this.sida);
       if (q.lage === 'rullar' && Math.random() < dt * 40) this.rok.puff([x + (Math.random() - 0.5) * r, q.y + 0.15, q.z + r * 0.7], [(Math.random() - 0.5) * 2, 0.9, 1.6], 0.24 + r * 0.1, 0.6, 0.6, 2);

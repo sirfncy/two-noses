@@ -83,7 +83,7 @@ export function ballongvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
       tryckt += (+B.knapp - tryckt) * Math.min(1, dt * 14);
       knapp.satt(hylla.x, H + 0.13 - tryckt * 0.1, z);
       const h = 1.9 * (1 - mjuk(B.ute, 0, 1)) + 0.04;
-      if (B.ute < 1) grind.satt(0, 0, g.z, [0, 0, 0], [1, h, 1]);
+      if (B.ute < 1) grind.satt(0, -0.12 * mjuk(B.ute, 0.85, 1), g.z, [0, 0, 0], [1, h, 1]);
     }
     for (const s of alla) s.klar();
   });

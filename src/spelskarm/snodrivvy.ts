@@ -35,6 +35,7 @@ export class Snodrivvy {
   private efter: Float32Array;
   private tuml: Float32Array;
   private hel = 0;
+  private sprack = 1;
   private sprickor: { g: THREE.BufferGeometry; m: THREE.Mesh; mitt: P3[]; tjock: number }[];
   private tappar: THREE.Group;
   private nere: THREE.Group;
@@ -178,7 +179,7 @@ export class Snodrivvy {
     // Konturen följer samma normaler.
     g.setAttribute('kontur', g.attributes.normal);
     for (const { g: s, mitt, tjock } of this.sprickor) {
-      const q = s.attributes.position as THREE.BufferAttribute, oppen = tjock * mjukt((sjunk - 0.08) * 1.4);
+      const q = s.attributes.position as THREE.BufferAttribute, oppen = tjock * mjukt((sjunk - 0.08) * 1.4) * this.sprack;
       mitt.forEach(([x, y, z], i) => {
         const smal = Math.sin(((i + 0.35) / 12.7) * P) ** 0.6 * oppen, k = this.lutning(z, sjunk), c = Math.cos(k), n = Math.sin(k);
         [-1, 0, 1].forEach((j) => { const zz_ = z + j * smal; q.setXYZ(i * 3 + j + 1, x, y * c - zz_ * n + (j ? 0 : -0.01), zz_ * c + y * n); });
@@ -222,6 +223,8 @@ export class Snodrivvy {
     const { r, vy } = this, { d } = r, v = vy.v, film = vy.film, L = v.med('skall'), S = v.med('klibb'), liten = v.hundar[L], stor = v.hundar[S], klart = r.f >= 1;
     this.darr = Math.max(0, this.darr - dt * 1.8);
     this.fjadrar += dt;
+    // Sprickorna går ihop när snön börjar rasa.
+    this.sprack = r.f ? Math.max(0, this.sprack - dt / 0.14) : 1;
     if (this.sno >= 0 && (this.sno -= dt) < 0) this.hundarna.snoa(S, 1.6);
     if (r.f > 0) this.sedan += dt;
     // Snön ritas om bara när den rör sig.
@@ -229,7 +232,7 @@ export class Snodrivvy {
     if (r.f !== this.hel || (r.f < 1 && lage !== this.forra) || (r.f > 0 && this.sedan < 1.1)) this.lagg(r.f, sj, skak);
     this.hel = r.f;
     this.forra = lage;
-    for (const { m } of this.sprickor) m.visible = !r.f && r.sjunk > 0.08;
+    for (const { m } of this.sprickor) m.visible = this.sprack > 0 && r.sjunk > 0.08;
     this.tappar.visible = !r.f;
     // Läppen sänker sig, och istapparna med den.
     this.tappar.rotation.x = LUTAR * sj + skak;

@@ -4,7 +4,7 @@ import { HUNDAR } from '../karaktarer';
 import type { Fabriken } from '../regler/fabriken';
 import type { Klibbdata } from '../regler/klibbet';
 import { kring, oron } from './chokladhund';
-import { fjader, klam, P, Skara, synsVid, TON, vitt, type G, type P3 } from './fabriksform';
+import { fjader, klam, mjuk, P, Skara, synsVid, TON, vitt, type G, type P3 } from './fabriksform';
 import { boll, farga, glsl, hud, ihop, malat, malatMaterial, pa, ring, ror, svarv } from './former';
 import type { Hund } from './hund';
 import { Ring, tassmarke } from './ringar';
@@ -149,12 +149,17 @@ export function klibbvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
     const l = C.subVectors(b, a).length() || 1e-3;
     trad.matris(M.compose(C.addVectors(a, b).multiplyScalar(0.5), Q.setFromUnitVectors(UPP, N.subVectors(b, a).divideScalar(l)), S.set(tjock, l, tjock)), farg);
   };
-  const boj = new V3();
+  const boj = new V3(), alder = new WeakMap<object, number>();
 
   vy.uppdatera.push((t, dt) => {
     if (!K.klar) u.rinn.value += dt * 0.11;
     klickar.borja();
-    for (const q of K.flackar) { const s = klam((valsen - q.z) / q.r, 0.05); klickar.satt(q.x, 0.02, q.z - (1 - s) * 0.3, [0, q.x > 0 ? 0 : P, 0], [1 + (1 - s) * 0.2, 1, s]); }
+    for (const q of K.flackar) {
+      // Droppen flyter ut när den landar.
+      const a = Math.min(1, (alder.get(q) ?? 0) + dt / 0.22), ut = 0.3 + 0.7 * mjuk(a), s = klam((valsen - q.z) / q.r, 0.05);
+      alder.set(q, a);
+      klickar.satt(q.x, 0.02, q.z - (1 - s) * 0.3, [0, q.x > 0 ? 0 : P, 0], [(1 + (1 - s) * 0.2) * ut * mjuk((valsen - q.z) / q.r, 0, 0.6), ut, s * ut]);
+    }
     klickar.klar();
     u.stelt.value.z = K.klar ? K.stelnad * 11 - 0.4 : -9;
     for (const { i, q } of ringar) {

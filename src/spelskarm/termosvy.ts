@@ -54,6 +54,8 @@ export class Termosvy {
   private remtag = new V3();
   private reptag = new V3();
   private anga = 0;
+  /** Strålen: hur långt den har runnit fram, och hur långt slutet av den har hunnit. */
+  private rann = [0, 0];
   constructor(private vy: Varldsvy, kall: Kallpensel, private klumpar: Klumpar, private hundarna: Fjallhundar) {
     const { d } = this.q, [tx, ty, tz] = d.termos, [mx, my, mz] = d.mugg, [px, py, pz] = d.pale;
     // Ställningen: två stolpar av björk med en slå mellan, och en låg stock som muggen står på.
@@ -159,8 +161,12 @@ export class Termosvy {
     this.rem.satt(Array.from({ length: 14 }, (_, k) => { const f = k / 13, p = new V3().lerpVectors(ogla, this.remtag, f); p.y = Math.max(ty + 0.06, p.y - (haller ? 0.05 : 0.5) * 4 * f * (1 - f)); return p; }), (k) => (k > 11 ? 0.075 : 0.045));
     // Chokladen rinner i en båge från pipen ner i muggen.
     const rinner = q.tippad >= 1 && q.mugg < 1, pip = new V3(tx - Math.sin(a) * PIP, ty + AXEL + Math.cos(a) * PIP, tz);
-    this.strale.g.visible = rinner;
-    if (rinner) this.strale.satt(Array.from({ length: 8 }, (_, k) => { const f = k / 7; return new V3(pip.x + (mx - pip.x) * f, pip.y + (my + 0.12 - pip.y) * f * f, tz + (mz - tz) * f); }), (k) => 0.05 - k * 0.002 + Math.sin(t * 30 + k) * 0.004);
+    // Den rinner ut ur pipen och ner i muggen, och det sista rinner efter.
+    const R = this.rann;
+    if (rinner) (R[0] = Math.min(1, R[0] + dt / 0.16)), (R[1] = 0);
+    else if ((R[1] = Math.min(1, R[1] + dt / 0.16)) >= R[0]) R[0] = R[1] = 0;
+    this.strale.g.visible = R[0] - R[1] > 0.02;
+    if (this.strale.g.visible) this.strale.satt(Array.from({ length: 8 }, (_, k) => { const f = R[1] + ((R[0] - R[1]) * k) / 7; return new V3(pip.x + (mx - pip.x) * f, pip.y + (my + 0.12 - pip.y) * f * f, tz + (mz - tz) * f); }), (k) => 0.05 - k * 0.002 + Math.sin(t * 30 + k) * 0.004);
     this.yta.visible = q.mugg > 0.03;
     this.yta.position.set(mx, my + 0.12 + 0.24 * q.mugg, mz);
 

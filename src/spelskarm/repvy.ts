@@ -115,7 +115,7 @@ class Ande {
   }
   get framme() { return this.t >= 1; }
 }
-interface Lage { p: Repplats; slang: Slang; hjul: THREE.Group; a: Ande; b: Ande; /** Där öglan hänger och väntar på den lilla. */ lost: THREE.Vector3; langd: number; rullat: number; spand: number; knutA: THREE.Object3D; knutB: THREE.Object3D; hall: ReturnType<Varldsvy['ring']>; tass: THREE.Object3D; tass2: THREE.Object3D | null; pil: Visare }
+interface Lage { p: Repplats; slang: Slang; hjul: THREE.Group; a: Ande; b: Ande; /** Där öglan hänger och väntar på den lilla. */ lost: THREE.Vector3; langd: number; rullat: number; spand: number; knutA: THREE.Object3D; knutB: THREE.Object3D; hall: ReturnType<Varldsvy['ring']>; tass: THREE.Object3D; tass2: THREE.Object3D | null; /** Hur mycket tassarna syns, 0–1. De växer fram och krymper. */ syns: [number, number]; pil: Visare }
 
 export class Repvy {
   private lagen: Lage[];
@@ -128,6 +128,7 @@ export class Repvy {
   private runtknut: THREE.Object3D;
   private runtpil = new Visare('skall');
   private runttass: THREE.Mesh;
+  private runtsyns = 0;
   /** Repet vid isplätten, med en ände i munnen på var och en. Det håller ihop dem tills båda är över. */
   private mellan = new Slang(26, 7, repfarg, 0.024);
   private andar = [new Ande(), new Ande()] as const;
@@ -159,7 +160,7 @@ export class Repvy {
       if (p.id !== this.f.vinsch.d.rep) vy.grepp.set(p.id, () => ({ p: [x, y + 0.42, z], r: 0.16, ut: 0.5 }));
       else vy.grepp.set(p.id, () => (this.f.vinsch.lage !== 'mark' ? { p: [this.grepp.x, this.grepp.y, this.grepp.z], r: 0.05, ut: 0.3 } : { p: [x, y + 0.42, z], r: 0.16, ut: 0.5 }));
       kall.lagg(z, ...stolpe().map((q) => pa(q, x, y, z)));
-      return { p, slang, hjul, a: new Ande(), b: new Ande(), lost, langd: 0, rullat: 0, spand: 0, knutA, knutB, hall, tass, tass2, pil };
+      return { p, slang, hjul, a: new Ande(), b: new Ande(), lost, langd: 0, rullat: 0, spand: 0, knutA, knutB, hall, tass, tass2, syns: [0, 0], pil };
     });
     this.fasten(kall);
     const [mx, my, mz] = this.f.slunga.d.mitt;
@@ -265,9 +266,12 @@ export class Repvy {
       q.hall.rita(t, dt, { visa: !film && nara && !iRepet && Math.abs(stor.y - p.stolpe[1]) < 1.6, nara: Math.hypot(stor.x - p.stolpe[0], stor.z - p.stolpe[2]) < 1.9, haller });
       const sving = p.sving!, borta = r.gor === 'sving' || r.gor === 'ryck' || liten.ombord === 'repet', hojden = Math.abs(liten.y - sving.fran[1]) < 1.2, d = Math.sign(sving.till[0] - sving.fran[0]);
       const puls = 1 + Math.sin(t * 3.1) * 0.05, visa1 = !film && nara && !borta && hojden && (liten.x - sving.fran[0]) * d < 1.6;
-      q.tass.visible = visa1;
-      q.tass.scale.setScalar(puls);
-      if (q.tass2) (q.tass2.visible = !film && nara && !borta && w.klar() && w.paHyllan(liten)), q.tass2.scale.setScalar(puls);
+      [q.tass, q.tass2].forEach((m, k) => {
+        if (!m) return;
+        q.syns[k] = Math.max(0, Math.min(1, q.syns[k] + ((k ? !film && nara && !borta && w.klar() && w.paHyllan(liten) : visa1) ? dt : -dt) / 0.16));
+        m.visible = q.syns[k] > 0;
+        m.scale.setScalar(Math.max(0.01, puls * q.syns[k]));
+      });
       let pil: [number, number, number, number] | null = null;
       if (r.nu === p && r.gor === 'redo' && r.spant > 0.5) pil = [liten.x + 0.2, liten.y + 1.75, liten.z, -d * (P / 2)];
       if (r.nu === p && r.gor === 'sving') pil = [liten.x, liten.y + 2.35, liten.z + 0.3, -Math.sign(r.fart || 1) * d * (P / 2)];
@@ -322,8 +326,9 @@ export class Repvy {
       return p;
     }), (i) => R_REP * (0.94 + 0.1 * Math.abs(Math.sin(i * 1.7))));
     const visa = !this.vy.film && behovs && !q.snurrar && Math.abs(liten.z - mz) < 11 && Math.abs(liten.y - my) < 1;
-    this.runttass.visible &&= visa;
-    this.runttass.scale.setScalar(1 + Math.sin(t * 3.1) * 0.05);
+    this.runtsyns = Math.max(0, Math.min(1, this.runtsyns + (visa ? dt : -dt) / 0.16));
+    this.runttass.visible &&= this.runtsyns > 0;
+    this.runttass.scale.setScalar(Math.max(0.01, this.runtsyns * (1 + Math.sin(t * 3.1) * 0.05)));
     // När allt är klart att börja: spring åt sidan.
     this.runtpil.g.position.set(liten.x + 0.2, liten.y + 1.7, liten.z);
     this.runtpil.rita(t, dt, visa && q.haller && kan, -P / 2);

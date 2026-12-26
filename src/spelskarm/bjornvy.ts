@@ -41,6 +41,8 @@ export class Bjornvy {
   private flock: Bjornflock;
   private hon: Bjornstallning = vila();
   private ungen: Bjornstallning = vila();
+  /** När ungen byter mellan munnen och marken: hur långt den har kvar, och hur länge sedan den började. */
+  private byte = { mun: false, x: 0, z: 0, t: 1 };
   private ljus: THREE.Mesh;
   private u;
   private hogar: { g: THREE.Group; nu: number; sedan: number }[];
@@ -331,7 +333,14 @@ void main(){
     s.huvud = 1.42;
     // Hon hänger i den storas mun, precis där tänderna håller i nackskinnet.
     const mun = this.vy.munnar[this.vy.v.med('klibb')], i_mun = bars && mun.lengthSq() > 1, fram = i_mun ? 0.1 : 0;
-    Object.assign(s, i_mun ? { x: mun.x + Math.sin(u.vinkel) * fram, z: mun.z + Math.cos(u.vinkel) * fram } : { x: u.x, z: u.z });
+    const mx = i_mun ? mun.x + Math.sin(u.vinkel) * fram : u.x, mz = i_mun ? mun.z + Math.cos(u.vinkel) * fram : u.z, B = this.byte;
+    // När den tas i munnen eller ställs ner byter den plats. Då glider den dit från där den var, den hoppar aldrig.
+    if (s.x && i_mun !== B.mun) (B.x = s.x - mx), (B.z = s.z - mz), (B.t = 0);
+    B.mun = i_mun;
+    B.t = Math.min(1, B.t + dt / 0.24);
+    const kvar = 1 - mjukt(B.t);
+    s.x = mx + B.x * kvar;
+    s.z = mz + B.z * kvar;
     // I munnen hänger den i nackskinnet, med magen ner och tassarna dinglande. Är den ledsen sprattlar den.
     s.y = mjuk(s.y || u.y, (i_mun ? mun.y - 0.62 : u.y) + (bars ? (ledsen ? 0.05 * Math.abs(Math.sin(t * 13)) : 0) : skrattar ? 0.1 * Math.abs(Math.sin(u.skratt * 11)) : 0), bars ? 30 : 14);
     const [a, o] = this.vy.v.hundar, van = Math.hypot(a.x - s.x, a.z - s.z) < Math.hypot(o.x - s.x, o.z - s.z) ? a : o;

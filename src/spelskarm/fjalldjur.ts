@@ -34,7 +34,7 @@ const FLYKT: { sida: number; ut: number; vag: P2[] }[] = [
   { sida: 1, ut: 7.9, vag: [[8, 11], [34, 3], [74, 0.5], [106, -24]] },
   { sida: -1, ut: 8.7, vag: [[10, 11], [40, 4.4], [84, 2], [120, -24]] },
   { sida: 1, ut: 7.1, vag: [[16, 10.5], [44, 5.2], [98, 4.4], [140, -24]] },
-  { sida: 1, ut: 8.3, vag: [[108, 11.5], [128, 3.4], [164, 1.6], [202, -24]] },
+  { sida: 1, ut: 8.3, vag: [[100, 19], [128, 3.4], [164, 1.6], [202, -24]] },
 ];
 interface Ren { s: Hovstallning; fart: number; takt: number; vag: P2[]; vanta: number; vaken: number; bort: number; skutt: number; damm: number }
 type Plats = 'starten' | 'kronet' | 'lavinen' | 'dalen' | 'sjon' | 'toppen' | '';
@@ -267,7 +267,8 @@ export class Fjalldjur {
       const alg = i > KALV, s = alg ? this.bjassen2 : this.renar[i].s, art = alg ? this.alg.art : this.flock.art, n = Math.max(1, vag.findIndex(([m]) => m > sprungit)), [a, b] = [vag[n - 1], vag[n]], f = klam((sprungit - a[0]) / (b[0] - a[0]));
       s.skala = alg ? 1.05 : s.skala;
       if (sprungit < vag[0][0] || sprungit > vag.at(-1)![0]) return;
-      const z = z0 + a[1] + (b[1] - a[1]) * f * f * (3 - 2 * f), fart = klam((s.z - z) / Math.max(dt, 0.004), 0, 14), x = sida * (ut + 0.35 * Math.sin(z * 0.21 + i * 2));
+      // Älgen kommer ut ur snön, så den börjar alltid bakom den.
+      const bak = alg && n === 1 ? Math.max(a[1], q.avst + 6) : a[1], z = z0 + bak + (b[1] - bak) * f * f * (3 - 2 * f), fart = klam((s.z - z) / Math.max(dt, 0.004), 0, 14), x = sida * (ut + 0.35 * Math.sin(z * 0.21 + i * 2));
       s.vinkel = Math.PI + klam((x - s.x) / Math.max(0.02, s.z - z), -0.35, 0.35) * -1;
       Object.assign(s, { x, z });
       s.y = this.yta(x, z);

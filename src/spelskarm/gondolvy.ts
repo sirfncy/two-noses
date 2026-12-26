@@ -280,7 +280,13 @@ export class Gondolvy {
 
     // ---------- Så här gör man ----------
     const n = q.klumpen(), bort = n < 0 ? 99 : d.klumpar[n] - q.gatt, { skall, hjul } = INST.fjall.gondol, drar = q.lage === 'drar' && !film, visa = drar && bort < skall + 1.6, nu = bort < skall;
-    if (n >= 0) this.ring.g.position.set(...q.punkt(d.klumpar[n])), this.skall.g.position.set(...q.punkt(d.klumpar[n])).add(new V3(-0.95, 0.85, 0.2));
+    if (n >= 0) {
+      this.ring.g.position.set(...q.punkt(d.klumpar[n]));
+      // Är nästa klump nära glider knappen dit. Annars bleknar den där den är.
+      const dit = new V3(...q.punkt(d.klumpar[n])).add(new V3(-0.95, 0.85, 0.2));
+      if (!this.skall.g.visible) this.skall.g.position.copy(dit);
+      else if (visa && nu) this.skall.g.position.lerp(dit, Math.min(1, dt * 14));
+    }
     this.ring.g.rotation.x = 1.12;
     this.ring.rita(t, dt, { visa, nara: nu });
     this.skall.rita(t, dt, visa && nu, nu);

@@ -6,6 +6,7 @@ import type { Kallpensel } from './fjall';
 import { kallt } from './fjallfarg';
 import { type Klumpar, Narflock } from './fjallflock';
 import type { Snorok } from './fjallhund';
+import { bagskymd } from './fjallsikt';
 import { Golvtass, paSno } from './fjalltecken';
 import { driva, gran, istapp, klump } from './fjallvaxt';
 import { farga, glsl, ihop, kantad, lada, pa, piller, prick, ror, sak, slump } from './former';
@@ -74,6 +75,8 @@ export class Bjornungvy {
   private murborta = 0;
   private slagen = 9;
   private lossad = 0;
+  /** Snön på valven som den syns. */
+  private snon: number[];
   private gungar = 9;
   private oro = 0;
   private stampringar;
@@ -86,6 +89,7 @@ export class Bjornungvy {
     const { q } = this, { d } = q, { sjo, y, strand: [z0, z1], halv, kant, stock } = d;
     this.vallborta = q.slag.map((s) => (s >= U.slag ? 9 : 0));
     this.murborta = q.klar ? 9 : 0;
+    this.snon = [...q.sno];
     this.lossad = q.stock ? 9 : 0;
 
     // ---------- Isen ----------
@@ -139,6 +143,8 @@ export class Bjornungvy {
       for (const s of [-1, 1]) for (let k = 0; k < 3; k++) pensel.lagg(z, pa(kall(istapp(0.35 + slump(k, n) * 0.3, 0.07, k)), s * (w * (0.35 + k * 0.28)), y + h + 0.32 - k * 0.12, z + 0.36));
       const lass = avsno(snonat([[[-1.2, 0.1, 0], [1.2, 0.1, 0], 0.62, 0.55, 0.3], [[-0.5, 0.35, 0.1], [0.6, 0.4, 0.05], 0.66, 0.5, 0.3], [[-1.5, -0.15, 0.25], [-1.2, 0.1, 0.2], 0.42, 0.4, 0.2], [[1.1, -0.2, 0.3], [1.3, 0.1, 0.2], 0.44, 0.42, 0.2], [[0, -0.12, 0.35], [0.2, 0.1, 0.3], 0.46, 0.42, 0.2]], [[-2.2, -0.75, -0.9], [2.2, 1.1, 1]], 0.13));
       vy.lagg(lass, 0, y + h + 1.15, z);
+      // Den som går under bågen skyms av den och av snön på den, för kameran ser snett uppifrån.
+      vy.skymmare.push(...bagskymd(Array.from({ length: 9 }, (_, i) => { const a = P - (i / 8) * P; return [Math.cos(a) * (w + 0.55), y + h - 0.25 + Math.sin(a) * 0.95, z, 0.42]; })), ...bagskymd([[-1.6, y + h + 1.2, z, 0.6], [1.6, y + h + 1.2, z, 0.6]]), ...[-1, 1].flatMap((s) => [0.8, 2.2].map((ut) => ({ x: s * (w + ut), z, r: 1.15, botten: y - 0.5, topp: y + h + 0.45 }))));
       this.lass.push(lass);
     });
     // Snö som har blåst ihop längs stranden, så att isen slutar mjukt.
@@ -223,11 +229,15 @@ export class Bjornungvy {
     // ---------- Stocken ----------
     const ner = P / 2 + Math.atan2(d.kant.h - 0.1, d.stock.langd), studs = q.stock >= 1 && this.lossad < 9 ? 0.05 * Math.exp(-(this.lossad - 0.9) * 6) * Math.abs(Math.sin((this.lossad - 0.9) * 12)) : 0;
     this.stock.rotation.x = q.stock ? q.stock * ner - studs : Math.sin(t * 1.4) * 0.008;
-    this.tapp.visible = nara && !q.stock;
+    // Isen runt foten smulas sönder när stocken kommer loss.
+    const isen = q.stock ? 1 - klam(this.lossad / 0.16) : 1;
+    this.tapp.visible &&= nara && isen > 0;
+    this.tapp.scale.set(1 + (1 - isen) * 0.35, Math.max(0.05, isen), 1 + (1 - isen) * 0.35);
 
     // ---------- Snön på valven ----------
     d.valv.forEach((z, k) => {
-      const l = q.sno[k], snart = q.vantar[k] > 0 && q.vantar[k] < 0.8, m = this.lass[k];
+      // När snön rasar sjunker den ihop i några steg medan klumparna far ut ur den.
+      const l = (this.snon[k] = Math.max(q.sno[k], this.snon[k] - dt / 0.2)), snart = q.vantar[k] > 0 && q.vantar[k] < 0.8, m = this.lass[k];
       m.visible = nara && l > 0.03;
       m.scale.set(0.6 + 0.4 * l, Math.max(0.03, l), 0.6 + 0.4 * l);
       const L = v.hundar[v.med('skall')], darr = Math.hypot(L.x, L.z - z) < U.nas ? 0.02 : 0.006;

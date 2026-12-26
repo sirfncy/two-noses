@@ -207,8 +207,8 @@ export class Skara {
     if (this.m.instanceColor) this.m.instanceColor.needsUpdate = true;
   }
 }
-/** Är något vid z så nära att det kan synas? */
-export const synsVid = (vy: Varldsvy, z: number, fram = 52, bak = 16) => { const m = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2; return z < m + bak && z > m - fram; };
+/** Är något vid z så nära att det kan synas? `bak` räknas från den som är sist: är de långt isär står kameran högt och ser långt bakom mitten. */
+export const synsVid = (vy: Varldsvy, z: number, fram = 52, bak = 16) => { const [a, b] = vy.v.hundar; return z < Math.max(a.z, b.z) + bak && z > (a.z + b.z) / 2 - fram; };
 /** En grupp som bara ritas när den är i närheten. d är hur lång den är längs banan. */
 export function grupp(vy: Varldsvy, x: number, y: number, z: number, d = 4) {
   const g = vy.lagg(new THREE.Group(), x, y, z);

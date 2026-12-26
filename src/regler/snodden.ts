@@ -37,6 +37,8 @@ export class Snodden implements Tillagg {
   loss = false;
   private fart = 0;
   private halls = false;
+  /** Drar vännen redan när den lilla hoppar i har skeden hunnit flytta sig. Då glider han den sista biten. */
+  private glipa: P3 | null = null;
   private form;
   /** Den hoprullade mattan står i vägen tills den rullar iväg. */
   private rulle;
@@ -81,6 +83,7 @@ export class Snodden implements Tillagg {
     }
     if (id !== 'skeden') return;
     this.vem = i;
+    this.glipa = null;
     this.rum.kasta(i, this.sked, { hojd: 0.8, tid: 0.38 });
     this.rum.bygg.hand('fabrik:sked', ...this.sked, i);
     this.rum.bygg.framsteg();
@@ -94,7 +97,8 @@ export class Snodden implements Tillagg {
         rum.kasta(i, [d.x + LANDAR.ur[0], 0, d.z + LANDAR.ur[1]], { hojd: 0.7, tid: 0.4 });
         return true;
       }
-      Object.assign(h, { x, y, z, vx: 0, vz: 0, vy: 0, ombord: 'skeden', paMarken: false });
+      const g = (this.glipa = this.glipa ? (this.glipa.map((q) => q * Math.max(0, 1 - DT * 14)) as P3) : [h.x - x, h.y - y, h.z - z]);
+      Object.assign(h, { x: x + g[0], y: y + g[1], z: z + g[2], vx: 0, vz: 0, vy: 0, ombord: 'skeden', paMarken: false });
       h.vinkel += Math.atan2(Math.sin(Math.PI - h.vinkel), Math.cos(Math.PI - h.vinkel)) * Math.min(1, DT * 9);
       return true;
     }

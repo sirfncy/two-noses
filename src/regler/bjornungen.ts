@@ -444,19 +444,16 @@ export class Bjornungen {
     if (!this.hemtid) {
       if (u.lage === 'flaket' && !this.mammau) return;
       if (!m.egen) (m.egen = true), (m.pose = 'gar'), this.bygg.hand('fjall:springer', m.x, d.y + 1, m.z);
-      if (this.mammau < 1) {
-        const vag: P3[] = d.mammas.map(([x, z]) => [x, d.y, z]), l = vaglangd(vag);
-        this.mammau = Math.min(1, this.mammau + (U.mamma * Math.min(1, 0.25 + (1 - this.mammau) * 6) * DT) / l);
-        const [x, , z] = kurva(vag, this.mammau);
-        return m.flytta(x, z, this.mammau < 1 ? 'gar' : 'sitter');
-      }
+      if (this.mammau < 1) return this.mammagar();
       return m.vandtill(Math.atan2(u.x - m.x, u.z - m.z));
     }
-    const fore = this.hemtid, t = (this.hemtid += DT), vid = (s: number) => fore < s && t >= s;
+    // Kommer ungen hem först skyndar hon sig den sista biten. Hon hoppar aldrig dit.
+    const kommer = this.mammau < 1, fore = this.hemtid, t = kommer ? fore : (this.hemtid += DT), vid = (s: number) => fore < s && t >= s;
     const [hx] = d.hem, T = U.hem;
     // Ungen springer den sista biten själv.
-    const dx = m.x - 1.5 - u.x, dz = m.z + 0.75 - u.z, l = Math.hypot(dx, dz);
+    const [sx, sz] = d.mammas.at(-1)!, dx = sx - 1.5 - u.x, dz = sz + 0.75 - u.z, l = Math.hypot(dx, dz);
     if (t < T.gar && l > 0.05) (u.x += (dx / l) * Math.min(l, 2.6 * DT)), (u.z += (dz / l) * Math.min(l, 2.6 * DT)), (u.y = d.y), (u.vinkel = Math.atan2(dx, dz));
+    if (kommer) return this.mammagar();
     if (t < T.nosar) m.pose = 'nosar', m.vandtill(Math.atan2(u.x - m.x, u.z - m.z));
     else if (t < T.gar) { const h = this.v.hundar[this.stor]; m.pose = 'star'; m.vandtill(Math.atan2(h.x - m.x, h.z - m.z)); }
     else if (t < T.slag[0] - 0.5) { const f = mjuk(klam((t - T.gar) / (T.slag[0] - 0.5 - T.gar), 0, 1)), [mx, mz] = d.mammas.at(-1)!; m.flytta(mx + (hx - 0.4 - mx) * f, mz + (d.mur.z + 2.1 - mz) * f, 'gar'); }
@@ -472,6 +469,16 @@ export class Bjornungen {
       this.bygg.framsteg();
       this.bygg.hand('fjall:murfaller', 0, d.y + 1, d.mur.z);
     });
+  }
+  /** Ett steg på vägen runt sjön. */
+  private mammagar() {
+    const { d, mamma: m } = this, vag: P3[] = d.mammas.map(([x, z]) => [x, d.y, z]), l = vaglangd(vag), kvar = (1 - this.mammau) * l;
+    const fart = this.hemtid ? Math.max(3, Math.min(U.mamma * 1.5, kvar * 3)) : U.mamma * Math.min(1, 0.25 + (1 - this.mammau) * 6);
+    // Bitarna av vägen är olika långa. Den som skyndar sig springer ändå lika fort hela vägen.
+    const u = (fart * DT) / l, [px, , pz] = kurva(vag, this.mammau + u), bit = this.hemtid ? (fart * DT) / Math.max(0.01, Math.hypot(px - m.x, pz - m.z)) : 1;
+    this.mammau = Math.min(1, this.mammau + u * Math.min(3, bit));
+    const [x, , z] = kurva(vag, this.mammau);
+    m.flytta(x, z, this.mammau < 1 ? 'gar' : 'sitter');
   }
   /** När vägen är öppen går mamman tillbaka och sätter sig hos sin unge. */
   efterat() {
