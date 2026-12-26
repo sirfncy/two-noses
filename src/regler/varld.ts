@@ -297,6 +297,15 @@ export class Varld {
       return { snigel: t.snigel ? new SnigelLage(k) : null, t, x, z, f: k ? 1 : 0, klar: k, knuffas: false, grodTid: null, over: k ? 1 : 0, vx: 0, vz: 0, rullat: 0, borta: false, fallet: null, sparr: k && t.fri ? this.rullmark.hacken(t.x, t.z) : [], fall: k ? FALL.length : 0, fart: 0, last: k && !!t.snigel, bat: { sida: 0, lut: 0, vill: [0, 0] } };
     });
     this.tungForm = this.tunga.map((q) => rund(q.x, this.skaltopp(q), q.z, q.t.r, q.t.h, true));
+    // Den som rullar i vattnet av sig själv ligger redan på botten när man börjar längre fram.
+    this.tunga.forEach((q, n) => {
+      if (!q.klar || !q.t.sluttar) return;
+      const f = (q.fallet = this.rullmark.over(q, q.t)), { form } = this.tungForm[n];
+      while (!f.nere) f.steg(q);
+      q.borta = true;
+      form.setRadius(0.75);
+      form.setTranslation({ x: q.x, y: Fallet.topp - q.t.h / 2, z: q.z });
+    });
     this.huvudForm = this.tunga.map((q) => (q.t.snigel ? rund(q.x + q.t.snigel.huvud[0], 2, q.z + q.t.snigel.huvud[1], HUVUD_R, 2, !q.klar) : null));
     this.broForm = bana.tunga.map((t) => (t.bro ? block(t.bro) : null));
     this.tunga.forEach((q, i) => {
