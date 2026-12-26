@@ -166,6 +166,18 @@ test('gungan: den som alltid hoppar lite för sent kommer över ändå, efter n�
   }
 });
 
+test('gungan: den som står kvar på en udde på andra sidan räknas som över', async () => {
+  for (const jag of [0, 1] as const) {
+    const v = await vid('ritten', 0), ai = new Kompis(), annan = jag ? 0 : 1;
+    v.ensam = jag;
+    stall(v, annan, -1.7, -85);
+    stall(v, jag, 6, -81.4);
+    let plask = 0;
+    kor(v, 20, () => { const a = ai.las(v, annan); return jag ? [a, STILLA] : [STILLA, a]; }, () => { plask += +(v.hundar[annan].y < -1); return false; });
+    expect([jag, v.moment()?.id, plask]).toEqual([jag, 'sten0', 0]);
+  }
+});
+
 test('gungan: datorns hund kommer upp var den än stannar', async () => {
   for (const jag of [0, 1] as const) for (const [x, z] of [[1.07, -64.8], [1.5, -64.3], [0.4, -65.4]]) {
     const v = await vid('gungan', 0), G = iDjungeln(v).gunga, ai = new Kompis();

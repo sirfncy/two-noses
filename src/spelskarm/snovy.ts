@@ -197,10 +197,10 @@ export class Snovy {
     this.hogtid = q.klar ? this.hogtid + dt : 0;
     // När bollen slår i plattas den till, och högen växer ut ur den.
     const platt = 1 - (1 - klam(this.hogtid / 0.18)) ** 2, tryck = 1 - 0.74 * platt;
-    this.boll.visible = platt < 1;
+    this.boll.visible &&= platt < 1;
     this.boll.position.set(q.x, q.y + q.r * 0.95 * tryck, q.z);
     this.boll.scale.set(q.r * (1 + 0.42 * platt), q.r * tryck, q.r * (1 + 0.42 * platt));
-    this.hog.visible = q.klar;
+    this.hog.visible &&= q.klar;
     this.hog.position.x = q.x;
     const till = studs(this.hogtid, 15);
     const vid = (0.4 + 0.6 * platt) * (1.12 - 0.12 * till);

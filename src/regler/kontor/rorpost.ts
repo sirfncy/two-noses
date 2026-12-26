@@ -32,12 +32,18 @@ export function langs(p: readonly P3[], antal: number): P3[] {
   });
 }
 const N = 160, VAGEN = [langs(RORLILLA, N), langs(RORSTORA, N), langs(RORTILL, 40)] as const;
+/**
+ * Luckorna som sitter tvärs över rören: hur långt fram, i vems rör, och vem som öppnar den.
+ * Linan till luckan hänger i vännens rör. Den som åker där tar tag i den i farten.
+ */
+export const VAXLAR = [{ vid: 0.32, stors: true }, { vid: 0.7, stors: false }] as const;
 /** Var i röret man är, från 0 till 1. */
 const iroret = (v: readonly P3[], s: number): P3 => { const q = klam(s, 0, 1) * (v.length - 1), i = Math.min(v.length - 2, Math.floor(q)); return [0, 1, 2].map((k) => blanda(v[i][k], v[i + 1][k], q - i)) as P3; };
 
 /**
  * Rörposten: den stora håller i spaken, och då öppnas luckan så att den lilla sugs upp till fläkten på muren. Den stora är för stor och fastnar med baken utanför.
  * Den lilla springer på ratten så att suget växer, och den stora sprattlar när mätaren är på grönt. Tre gånger, och sedan åker de i var sitt rör runt hela rummet.
+ * På vägen sitter en lucka i vars ett rör, och den går bara att öppna från vännens. Är den stängd studsar båda tillbaka en bit med luften och kommer strax igen.
  */
 export class Rorposten implements Del {
   /** Hur öppen luckan är, hur starkt suget är och hur långt in i röret den stora har kommit, från 0 till 3. */
@@ -56,6 +62,13 @@ export class Rorposten implements Del {
   readonly sprattel: [number, number] = [0, 0];
   readonly plats: ['' | 'upp' | 'ratten' | 'fast' | 'roret', '' | 'upp' | 'ratten' | 'fast' | 'roret'] = ['', ''];
   readonly farden: [number, number] = [-1, -1];
+  /** Nästa lucka på färden, hur öppen var och en är, och sekunder kvar innan den slår igen. */
+  vaxel = 0;
+  readonly oppen: [number, number] = [0, 0];
+  private glugg = 0;
+  /** Luftens fart i rören: 1 är framåt. Sekunder kvar av en studs bakåt. */
+  private vind = 1;
+  private studsar = 0;
   klar: boolean;
   private springer = false;
   private sprattlar = false;
@@ -78,16 +91,50 @@ export class Rorposten implements Del {
     } else if (p === 'fast') lage(STORA.x, 0.72 + this.loss * 0.28 + Math.max(0, Math.sin(this.sprattel[i] * 22)) * 0.1 + this.sug * 0.08, STORA.z);
     else {
       // I röret. Den första biten går fort, sedan är farten jämn, och sist bromsar luften.
-      const kort = p === 'upp', t = (this.farden[i] = Math.min(1, this.farden[i] + DT / (kort ? T.upp : T.fard))), v = kort ? VAGEN[2] : VAGEN[i === liten ? 0 : 1], [x, y, z] = iroret(v, kort ? mjuk(t) : t), gx = h.x, gz = h.z;
+      const kort = p === 'upp', t = (this.farden[i] = klam(this.farden[i] + (kort ? DT / T.upp : (DT * this.vind) / T.fard), 0, 1)), v = kort ? VAGEN[2] : VAGEN[i === liten ? 0 : 1], [x, y, z] = iroret(v, kort ? mjuk(t) : t), gx = h.x, gz = h.z;
       lage(x, y - (i === liten ? 0.4 : 0.6), z, (x - gx) / DT, (z - gz) / DT);
-      if (Math.hypot(h.vx, h.vz) > 1) h.vinkel += vrid(h.vinkel, Math.atan2(h.vx, h.vz)) * Math.min(1, DT * 7);
+      // Studsar de bakåt gör de det med nosen före, som de kom.
+      if ((kort || this.vind > 0.2) && Math.hypot(h.vx, h.vz) > 1) h.vinkel += vrid(h.vinkel, Math.atan2(h.vx, h.vz)) * Math.min(1, DT * 7);
       h.snurr = kort ? 0 : 2 * PI * mjuk(1 - this.sprattel[i] / T.snurr);
       if (t >= 1) this.ut(h, i, kort);
     }
     return true;
   }
-  /** Knappen: den stora sprattlar, och i röret snurrar man ett varv. */
+  /** Hunden som öppnar nästa lucka när linan är inom räckhåll, annars −1. */
+  get oppnar(): -1 | I {
+    const q = VAXLAR[this.vaxel], s = this.farden[0];
+    return this.plats[0] === 'roret' && q && s > q.vid - T.lucka.nar / T.fard && this.studsar <= 0 ? (q.stors ? this.r.liten : this.r.stor) : -1;
+  }
+  /** Var luckan sitter. */
+  static lucka(n: number): P3 { return iroret(VAGEN[VAXLAR[n].stors ? 1 : 0], VAXLAR[n].vid); }
+  /** Luckorna på färden. Den som drar för tidigt får se den slå igen, men hinner en gång till. */
+  private luckorna() {
+    const { bygg } = this.r, n = this.vaxel, q = VAXLAR[n], s = this.farden[0];
+    this.studsar -= DT;
+    this.vind += ((this.studsar > 0 ? -T.lucka.bakat : 1) - this.vind) * Math.min(1, DT * 9);
+    this.glugg -= DT;
+    // Den man har åkt förbi står kvar öppen.
+    for (const j of [0, 1]) this.oppen[j] = klam(this.oppen[j] + (j < n || (j === n && this.glugg > 0) ? DT / 0.12 : -DT / 0.16), 0, 1);
+    if (!q || s < q.vid - 0.02 || this.studsar > 0) return;
+    const [x, y, z] = Rorposten.lucka(n);
+    if (this.glugg > 0 || this.missar >= T.lucka.sjalv) {
+      this.vaxel++;
+      this.glugg = 0;
+      bygg.hand('kontor:luckforbi', x, y, z, q.stors ? this.r.stor : this.r.liten);
+      return bygg.framsteg();
+    }
+    this.studsar = T.lucka.studs;
+    this.vind = -T.lucka.bakat;
+    this.missar++;
+    bygg.hand('kontor:luckduns', x, y, z, q.stors ? this.r.stor : this.r.liten);
+  }
+  /** Knappen: den stora sprattlar, och i röret drar man i linan till vännens lucka eller snurrar ett varv. */
   private tryck(h: HundLage, i: I) {
+    if (this.oppnar === i) {
+      if (this.glugg > 0) return;
+      this.glugg = T.lucka.haller * this.lugn;
+      return this.r.bygg.hand('kontor:luckoppen', ...Rorposten.lucka(this.vaxel), i);
+    }
     if (this.sprattel[i] > 0) return;
     if (this.plats[i] === 'fast') (this.sprattel[i] = 0.3), (this.sprattlar = true);
     else if (this.plats[i] === 'roret' && this.farden[i] < 0.86) (this.sprattel[i] = T.snurr), this.r.bygg.hand('kontor:kapselsnurr', h.x, h.y, h.z, i);
@@ -129,6 +176,7 @@ export class Rorposten implements Del {
     }
     this.varv += this.fart * DT * 6;
     this.springer = this.sprattlar = false;
+    if (this.akt && this.plats[0] === 'roret') this.luckorna();
     if (this.farden[0] < 0 && this.farden[1] < 0 && this.akt) (this.klar = true), bygg.framsteg();
   }
   private akt = false;
@@ -158,7 +206,7 @@ export class Rorposten implements Del {
       bygg.hand('kontor:ventilen', RATT.x - 1.6, MUR.h + 1.4, MUR.z);
     }
   }
-  glider(): Glid[] { return [[this, ['lucka', 'varv', 'loss', 'over']], [this.farden, ['0', '1']]]; }
+  glider(): Glid[] { return [[this, ['lucka', 'varv', 'loss', 'over']], [this.farden, ['0', '1']], [this.oppen, ['0', '1']]]; }
   losta() { return this.klar ? ['bubblorna'] : []; }
   trampar(i: I) { return this.plats[i] === 'ratten'; }
 
@@ -168,6 +216,8 @@ export class Rorposten implements Del {
     if (p === 'ratten' && this.plats[stor] === 'fast' && this.over < 0.6) s.x = 1;
     this.vantar = p === 'fast' ? (this.gron ? this.vantar + DT : 0) : this.vantar;
     if (p === 'fast' && this.vantar > 0.25) (s.formaga = 1), (this.vantar = 0);
+    // Luckan i vännens rör: dra i linan strax innan vännen är framme.
+    if (this.oppnar === i && this.glugg <= 0 && this.farden[0] > VAXLAR[this.vaxel].vid - 0.38 / T.fard) s.formaga = 1;
     return s;
   }
   mal(i: I): Mal | null {

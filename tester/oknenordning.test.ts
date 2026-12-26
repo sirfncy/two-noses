@@ -197,3 +197,19 @@ test('timglaset: den som har begravts far mjukt upp ur sanden', async () => {
   expect(begravd).toBeGreaterThan(0);
   expect(mest).toBeLessThan(0.4);
 });
+
+test('kamelritten: sitter spelaren redan på kamelen kommer datorns hund, även från den andra kamelens rygg', async () => {
+  for (const jag of [0, 1] as const) for (const bubbla of [false, true]) {
+    const v = await skapa(vidSkal(2, lostaFore(oken, 2))), R = iOknen(v).oasritt, annan = jag ? 0 : 1, ai = new Kompis();
+    v.ensam = jag;
+    stall(v, annan, 9.51, -192.6, 1.1);
+    const [x, z] = R.uppstig(jag), styr = (s: Styrning, a: Styrning): [Styrning, Styrning] => (jag ? [a, s] : [s, a]);
+    stall(v, jag, x, z);
+    for (let n = 0; n < steg(4) && !v.hundar[jag].ombord; n++) v.steg(styr({ ...STILLA, formaga: +(n % 30 === 10) }, STILLA));
+    expect(v.hundar[jag].ombord).toBe('oasritt');
+    // Ber den om en bubbla får den den, även om ryggen bär den.
+    let bars = false;
+    for (let n = 0; n < steg(12) && !v.hundar[annan].ombord; n++) (bars ||= v.hundar[annan].bubbla > 0), v.steg(styr(STILLA, bubbla && !bars ? { ...STILLA, hamtas: n > 10 } : ai.las(v, annan)));
+    expect([jag, bubbla, bars, v.hundar[annan].ombord]).toEqual([jag, bubbla, bubbla, 'oasritt']);
+  }
+});

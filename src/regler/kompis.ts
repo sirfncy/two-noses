@@ -4,7 +4,7 @@ import { langsStranden } from './kusten';
 import type { MaskinLage } from './maskiner';
 import { inne } from './strand';
 import type { Styrning } from './styrning';
-import type { TungLage, Varld } from './varld';
+import type { HundLage, TungLage, Varld } from './varld';
 
 const K = INST.kompis;
 const steg = (s: number) => Math.round(s / INST.steg);
@@ -339,6 +339,16 @@ export class Kompis {
     return true;
   }
 
+  /** Finns det mark hela varvet runt vännen? Annars slutar skuttet i vattnet. Den tittar efter en gång, innan den springer. */
+  private plats = false;
+  private platsRunt(v: Varld, i: 0 | 1, van: HundLage, titta: boolean) {
+    if (titta) this.plats = [0, 1, 2, 3, 4, 5, 6, 7].every((n) => {
+      const a = (n * Math.PI) / 4, y = v.golvet(i, van.x + Math.sin(a) * (K.hyssRadie + 0.5), van.z + Math.cos(a) * (K.hyssRadie + 0.5), van.y);
+      return y !== null && Math.abs(y - van.y) < 0.5;
+    });
+    return this.plats;
+  }
+
   private folj(v: Varld, i: 0 | 1, s: Styrning): Styrning {
     const jag = v.hundar[i], van = v.hundar[i ? 0 : 1];
     // Härmar kompisen en liten stund efteråt, som ett syskon.
@@ -350,6 +360,7 @@ export class Kompis {
     this.settHopp = van.antalHopp;
     this.settFormaga = van.antalFormaga;
     this.lugn = nagotHande ? 0 : this.lugn + 1;
+    if (nagotHande) this.plats = false;
 
     const dx = van.x - jag.x, dz = van.z - jag.z, d = Math.hypot(dx, dz) || 1;
     // Hyss när vännen står still: ett varv runt i full fart, med ett skutt på vägen.
@@ -357,7 +368,7 @@ export class Kompis {
     const varv = hyss >= 0 && Math.abs(van.y - jag.y) < 0.5 ? hyss % steg(K.hyssPaus + K.hyssTid) : Infinity;
     const egen = v.egna.folj?.(i);
     if (egen) [s.x, s.z] = egen;
-    else if (varv < steg(K.hyssTid)) {
+    else if (varv < steg(K.hyssTid) && this.platsRunt(v, i, van, varv === 0)) {
       const inat = (d - K.hyssRadie) * 0.8;
       s.x = (-dz + dx * inat) / d;
       s.z = (dx + dz * inat) / d;

@@ -24,7 +24,7 @@ export function bullform(): THREE.BufferGeometry {
     const y = 1 - ((i + 0.5) / 9) * 2, a = i * 2.4, r = Math.sqrt(1 - y * y) * 0.62, s = 0.3 + slump(i, 91) * 0.16, p: P3 = [Math.cos(a) * r, y * 0.6, Math.sin(a) * r];
     return [p, p, s, s, 0.09];
   })]);
-  const g = nat(f, [[-1.2, -1.2, -1.2], [1.2, 1.2, 1.2]], 0.2), p = g.attributes.position, c = new Float32Array(p.count * 3), ljus = new THREE.Color('#ffffff'), mork = new THREE.Color('#a9c6f0');
+  const g = nat(f, [[-1.2, -1.2, -1.2], [1.2, 1.2, 1.2]], 0.22), p = g.attributes.position, c = new Float32Array(p.count * 3), ljus = new THREE.Color('#ffffff'), mork = new THREE.Color('#a9c6f0');
   for (let i = 0; i < p.count; i++) mork.clone().lerp(ljus, klam((Math.hypot(p.getX(i), p.getY(i), p.getZ(i)) - 0.66) * 5)).toArray(c, i * 3);
   return (bullen = g.setAttribute('color', new THREE.BufferAttribute(c, 3)));
 }

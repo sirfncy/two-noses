@@ -182,7 +182,7 @@ const moment: Moment[] = [
     skall: (v, i) => (v.hundar[i].z < KLIPPA.b1 - 0.5 || o(v).skallra.klar ? { x: STOCK.x, z: KLIPPA.c0 - 1.5 } : { x: STOCK.x, z: KLIPPA.b1 + 1.6, nara: 0.4 }),
     klibb: (v) => (o(v).skallra.klar ? { x: 4, z: KLIPPA.c0 - 1.8, nara: 0.5 } : { x: 4, z: KLIPPA.b1 + 1, nara: 0.5, gor: 'skall' }),
   },
-  { id: 'gungan', scen: 0, z: KLIPPA.c1, nara: 16, klar: (v) => o(v).gunga.lage === 'klar' && over(v, KLIPPA.d), skall: () => ({ x: -0.9, z: KLIPPA.c1 + 0.9, nara: 0.4, gor: 'skall' }), klibb: () => ({ x: 0.9, z: KLIPPA.c1 + 0.9, nara: 0.4, gor: 'skall' }), fel: (v, i) => o(v).gunga.fel(i) },
+  { id: 'gungan', scen: 0, z: KLIPPA.c1, nara: 16, klar: (v) => o(v).gunga.lage === 'klar' && over(v, (KLIPPA.c1 + KLIPPA.d) / 2), skall: () => ({ x: -0.9, z: KLIPPA.c1 + 0.9, nara: 0.4, gor: 'skall' }), klibb: () => ({ x: 0.9, z: KLIPPA.c1 + 0.9, nara: 0.4, gor: 'skall' }), fel: (v, i) => o(v).gunga.fel(i) },
   ...RUINEN.map((r, n): Moment => ({ id: `sten${n}`, scen: 6, x: skalen(r, 0)[0], z: r.kant, nara: 15, direkt: true, klar: (v) => o(v).sten.over(n), skall: (v, i) => o(v).sten.dit(n, i), klibb: (v, i) => o(v).sten.dit(n, i), fel: (v, i) => o(v).sten.fel(n, i) })),
   { id: 'klubban', scen: 6, x: 0, z: -169, nara: 24, direkt: true, klar: (v) => o(v).klubba.oppen && v.hundar.every((h) => h.z < -170.6), skall: (v, i) => o(v).klubba.dit(i), klibb: (v, i) => o(v).klubba.dit(i) },
   { id: 'ritten', scen: 1, z: -187, nara: 14, klar: (v) => o(v).ritt.lage === 'klar', skall: (v, i) => o(v).ritt.dit(i), klibb: (v, i) => o(v).ritt.dit(i) },
