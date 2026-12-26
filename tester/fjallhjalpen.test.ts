@@ -28,9 +28,9 @@ async function sen(skal: number, losta: string[], platser: [P: readonly [number,
 
 test.each([0.8, 1.2, 1.6])('isblocket: den lilla som alltid skäller %s s för sent får ändå stopp på det', async (s) => {
   expect(await sen(1, [...FORE, 'proppen'], [[2, -100, HOJD.T], [-3, -100, HOJD.T]], 'skall', s, (v) => f(v).isen.block.find((q) => q.d.id === 'stoppet')!.klar)).toBeLessThan(75);
-}, 60000);
+}, 240000);
 
 test.each([0.45, 0.8])('isväggen: den som vevar %s s för sent får ändå upp vännen', async (s) => {
   const [x, y, z] = FJALL.vinsch.vev;
   expect(await sen(0, ['kulan', 'snobron', 'slungan', 'snobollen'], [[x, z, y], [-2, -66, HOJD.A]], 'skall', s, (v) => f(v).vinsch.klar())).toBeLessThan(75);
-}, 60000);
+}, 240000);

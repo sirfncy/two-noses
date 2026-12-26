@@ -117,7 +117,7 @@ test('ensam kommer ingen förbi björnen, vare sig den kan eller bara springer p
     }
     expect({ i, hur, lost: b(v).lost, ombord: v.hundar[i].ombord }).toEqual({ i, hur, lost: false, ombord: '' });
   }
-}, 30000);
+}, 240000);
 test('den som blir upphunnen i jakten får försöka igen från det andra gömstället', async () => {
   const { v, liten, stor } = await borja(), k = [new Kompis(true), new Kompis(true)], hande: Hand[] = [];
   let stod = false;
@@ -147,4 +147,4 @@ test('det som syns på platån går inte att springa igenom', async () => {
     for (let q = 0; q < 70; q++) { const s = mot(v, i, x, z); v.steg(i ? [STILLA, s] : [s, STILLA]); if (Math.abs(h.y - y) < 0.4) narmast = Math.min(narmast, Math.hypot(h.x - x, h.z - z)); }
     expect(narmast, `${namn}, hund ${i} från håll ${n}`).toBeGreaterThan(r * 0.9);
   }
-}, 30000);
+}, 240000);

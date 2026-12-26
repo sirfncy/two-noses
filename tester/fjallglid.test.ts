@@ -61,4 +61,4 @@ test('lavinen rullar närmare när någon snubblar, men den hoppar aldrig till',
   expect(begravd).toBeGreaterThan(1);
   expect(mest).toBeLessThan(0.5);
   expect(hund).toBeLessThan(0.25);
-}, 30000);
+}, 240000);

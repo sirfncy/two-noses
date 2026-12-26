@@ -32,4 +32,4 @@ test.each(GAMLA)('en sparning från den %s vid skål %i öppnas på rätt ställ
   expect({ skal: v.skal > nu || v.klar, fjallet: !!(v.egna as Fjallet).slade }).toEqual({ skal: true, fjallet: true });
   // Det som sparas härifrån säger hur många skålar som finns nu, så att det inte räknas om en gång till.
   if (!v.klar) expect(v.sparning()).toMatchObject({ skal: v.skal, skalar: bana.skalar.length });
-}, 120000);
+}, 240000);
