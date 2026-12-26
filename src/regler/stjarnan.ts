@@ -347,8 +347,13 @@ export class Stjarnan {
     if (i !== echo || !this.redo || this.lokalt(h.x, h.z)[0] > this.d.krater.r) return null;
     const q = this.stenen!, [x, z] = this.d.echo[this.vaken];
     // Den tar ett par steg när den vänder sig. Då får den inte börja om med att gå till sin plats.
-    this.siktar = q.stilla && Math.hypot(h.x - x, h.z - z) < (this.siktar ? 1.2 : 0.5);
+    this.siktar = (q.stilla || !!q.s.sliter) && Math.hypot(h.x - x, h.z - z) < (this.siktar ? 1.2 : 0.5);
     if (!this.siktar) return null;
+    if (!q.stilla) {
+      // Ballongen går bara att hålla nere en kort stund. Därför vänder den sig åt rätt håll redan innan.
+      const v = Math.atan2(q.x - h.x, q.z - h.z);
+      return Math.abs(vrid(h.vinkel, v)) > 0.3 ? { ...s, x: Math.sin(v) * 0.22, z: Math.cos(v) * 0.22 } : s;
+    }
     const [mal] = this.siktmal(h);
     return mal ? this.r.skallMot(h, s, mal) : s;
   }
