@@ -297,3 +297,16 @@ test('den som står längst ut på den bortre stranden, bredvid bron, är över,
   stall(v, E, 0, bro.till + 0.5);
   expect(s.overBron(v.hundar[E])).toBe(false);
 });
+
+test('är spelaren redan över bron kommer datorns lilla hund efter på en gång', async () => {
+  for (const x of [-4, -1.1, 2, 5]) for (const bort of [2, 5]) {
+    const { v, s, e, bro } = await vidBron([x, 0]), ai = new Kompis();
+    // Toppen är sprucken, och datorns hund hoppar av sig själv.
+    s.hammare[1].hog = true;
+    v.auto[E] = true;
+    stall(v, K, 0, bro.till - bort);
+    const tid = kor(v, 20, () => [ai.las(v, E), STILLA], () => s.overBron(e) && e.paMarken);
+    expect({ x, bort, over: s.overBron(e) }).toEqual({ x, bort, over: true });
+    expect(tid).toBeLessThan(10);
+  }
+});

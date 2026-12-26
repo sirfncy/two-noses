@@ -299,10 +299,10 @@ const fanga = (sida: number) => (v: Varld, i: H): Mal => {
   const h = v.hundar[i], q = iRegnet(v).filter((g) => (g.x < 0 ? -1 : 1) === sida || Math.abs(g.x) < 2).sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z))[0];
   return q ? { x: q.x, z: q.z, nara: 0.3 } : har(v, i);
 };
-/** Till sitt eget fat vid bron och sedan över. När datorns hund äter bestämmer `Sockret.kompis`. */
+/** Till sitt eget fat vid bron och sedan över. Är vännen redan över går den till sidan närmast bron, annars ligger fatet längre bort än de får vara ifrån varandra. När datorns hund äter bestämmer `Sockret.kompis`. */
 const tillFatet = (fore: Mal) => (v: Varld, i: H): Mal => {
   const S = F(v).sockret, h = v.hundar[i], { hog, fat } = S.hammare[1], { d } = fat.find((f) => f.d.vem === v.typer[i].storlek)!;
-  return S.overBron(h) ? har(v, i) : S.rus[i] > 0 ? { x: h.x, z: BRO.till - 2 } : hog ? { x: d.x * 0.72, z: d.z + 0.5, nara: 0.4 } : fore;
+  return S.overBron(h) ? har(v, i) : S.rus[i] > 0 ? { x: h.x, z: BRO.till - 2 } : hog ? { x: d.x * 0.72, z: d.z + (S.overBron(v.hundar[i ? 0 : 1]) ? -0.6 : 0.5), nara: 0.4 } : fore;
 };
 /** Ett ställe med en kraft i godiset. `Godiskrafter.mal` säger vart var och en ska. */
 const kraftmoment = (n: 0 | 1 | 2, scen: number, z: number): Moment => ({ id: STALLEN[n], scen, z: z + 5, nara: 17, direkt: true, klar: (v) => F(v).krafter.klar[n], skall: (v, i) => F(v).krafter.mal(n, i), klibb: (v, i) => F(v).krafter.mal(n, i) });
@@ -401,7 +401,7 @@ const moment: Moment[] = [
   },
   {
     // Den stora toppen spricker bara av slaget, och skallet tar resten. Sedan äter de samtidigt och springer sida vid sida.
-    id: 'ranbron', scen: 2, z: BRO.fran, nara: 17, direkt: true, klar: (v) => F(v).sockret.klar,
+    id: 'ranbron', scen: 2, z: BRO.fran, nara: 26, direkt: true, klar: (v) => F(v).sockret.klar,
     klibb: (v, i) => { const { d, lyft } = F(v).sockret.hammare[1], [x, z] = backar(d, lyft); return tillFatet({ x, z, nara: 0.4, gor: 'hall' })(v, i); },
     skall: (v, i) => tillFatet({ x: 4, z: -290.8, nara: 0.6, gor: F(v).sockret.hammare[1].spricka > 0 ? 'skall' : undefined })(v, i),
   },
