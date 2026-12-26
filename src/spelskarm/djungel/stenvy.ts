@@ -5,7 +5,7 @@ import { HALL } from '../../regler/djungel/stenspar';
 import { boll, cyl, farga, ihop, kantad, lada, pa, prick, ring, slump, svarv } from '../former';
 import { Samling } from '../kontor/samling';
 import { Visare } from '../pilar';
-import { VEMFARG, tassmarke } from '../ringar';
+import { Ring, VEMFARG, tassmarke } from '../ringar';
 import { blanda, darr, klam, knappover, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { BERG, F } from './farg';
 import { P, lian, mossten, ormbunke, skev, stenvagg, type G } from './vaxter';
@@ -13,13 +13,13 @@ import { P, lian, mossten, ormbunke, skev, stenvagg, type G } from './vaxter';
 const N = INST.dino.sten, LJUS = '#e9d7b4', FALT = '#d3bb94', SPAR = '#8d7466', DJUP = '#735c55', BLA = VEMFARG.skall, GUL = VEMFARG.klibb, VIT = '#fff6e2';
 const UPP = new THREE.Vector3(0, 1, 0);
 
-/** En rund, huggen sten med den storas band runt magen. Bandet har prickar, så att man ser att den rullar. */
+/** En rund, huggen sten med ett band för var hund runt magen: den stora lutar sig mot den och den lilla skäller loss den. Banden har prickar, så att man ser att den rullar. */
 export function stenen(nr: number): G {
   const r = N.r, g = skev(farga(new THREE.IcosahedronGeometry(r * 0.97, 4), (x, y, z) => { const v = slump(Math.round(x * 5) + nr * 7, Math.round(y * 5) + Math.round(z * 5) * 3); return v > 0.72 ? BERG.mossa : v > 0.35 ? '#cdb795' : '#b89c80'; }), 0.03, nr);
   const band = (y0: number, y1: number, ut: number, f: string) => svarv([0, 0.5, 1].map((t): [number, number] => { const y = y0 + (y1 - y0) * t; return [Math.sqrt(r * r - y * y) + ut, y]; }), f, 30);
   return ihop([
-    kantad(g), kantad(band(-0.3, 0.3, 0.005, VIT), 0), kantad(band(-0.23, 0.23, 0.018, GUL), 0),
-    ...Array.from({ length: 11 }, (_, i) => { const a = (i / 11) * P * 2, n = new THREE.Vector3(Math.sin(a), 0, Math.cos(a)); return kantad(prick(n.clone().multiplyScalar(r + 0.02), n, 0.09, VIT), 0); }),
+    kantad(g), kantad(band(-0.44, 0.44, 0.005, VIT), 0), kantad(band(-0.38, -0.035, 0.018, GUL), 0), kantad(band(0.035, 0.38, 0.018, BLA), 0),
+    ...[-1, 1].flatMap((s) => Array.from({ length: 11 }, (_, i) => { const a = ((i + s * 0.25) / 11) * P * 2, y = s * 0.207, n = new THREE.Vector3(Math.sin(a) * Math.sqrt(r * r - y * y), y, Math.cos(a) * Math.sqrt(r * r - y * y)).divideScalar(r); return kantad(prick(n.clone().multiplyScalar(r + 0.02), n, 0.07, VIT), 0); })),
     // En spiral på var sida, så att det syns åt vilket håll den snurrar.
     ...[-1, 1].map((s) => kantad(pa(ring(0.34, 0.045, '#8a6a58', P * 1.5, [4, 13]), 0, s * r * 0.95, 0, [P / 2, 0, 0]), 0)),
   ]);
@@ -122,21 +122,33 @@ export function ruinen(s: Scen): Del {
     vy.rot.add(pil.g, nerpil.g);
     return { r, stenar, pelare, skiva, skylt, snore, snoreknapp: knappover(vy, 'skall', r.snore[0], 3.3, r.snore[1] - 0.4, 0.7), drog: 9, pil, nerpil };
   });
+  // Ringen runt stenen som vaggar och knappen över den lilla: skäll nu. En av varje räcker, för bara en sten i taget kan vagga.
+  const skallring = new Ring(1.5, 'skall', 'klick'), skallknapp = knappover(vy, 'skall', 0, 0, 0, 0.72);
+  vy.rot.add(skallring.g);
+  let vagga = 0;
   const forr = S.rum.map((q) => q.stenar.map((st) => ({ x: st.x, z: st.z }))), axel = new THREE.Vector3(), vrid = new THREE.Quaternion(), mork = new THREE.Vector3();
   let rullar = 0;
   return {
     rita(_bild, t, dt) {
+      const vagg = S.vaggar, vst = vagg && S.nu!.stenar[vagg.n], el = vy.hundpa[liten], hors = !!vst && Math.hypot(vst.x - H[liten].x, vst.z - H[liten].z) < INST.forma.radie;
+      vagga = mot(vagga, +!!vagg, vagg ? 9 : 14, dt);
+      if (vst) skallring.g.position.set(vst.x, 0.07, vst.z);
+      skallring.rita(t, dt, { visa: !!vagg, nara: hors });
+      skallknapp.g.position.set(el.x, el.y + 2, el.z);
+      skallknapp.rita(t, dt, hors, true);
       rum.forEach((w, nr) => {
         const q = S.rum[nr], { r } = w;
         if (!nara(vy, r.kant + 12, bortom(r), 40, 20)) return;
         const har = S.nu === q, led = har ? S.ledtrad : null;
         w.stenar.forEach((g, n) => {
-          const st = q.stenar[n], f = forr[nr][n], dx = st.x - f.x, dz = st.z - f.z, l = Math.hypot(dx, dz);
+          // Lutar sig den stora mot den vaggar den fram och tillbaka i sin grop, och rullar lite på samma gång.
+          const st = q.stenar[n], f = forr[nr][n], gung = har && vagg?.n === n ? vagga * (0.07 + 0.08 * Math.sin(vagg.tid * 7)) : 0, [hx, hz] = gung ? HALL[vagg!.hall] : [0, 0], sx = st.x + hx * gung, sz = st.z + hz * gung;
+          const dx = sx - f.x, dz = sz - f.z, l = Math.hypot(dx, dz);
           if (l > 1e-4 && l < 3) g.quaternion.premultiply(vrid.setFromAxisAngle(axel.set(dz / l, 0, -dx / l), l / N.r));
-          (f.x = st.x), (f.z = st.z);
+          (f.x = sx), (f.z = sz);
           // I vattnet guppar den aldrig: den ligger fast i sin skål. Den som ska flyttas härnäst vickar lite.
           const vick = led?.typ === 'sten' && led.n === n ? Math.sin(t * 7) * 0.05 * (Math.sin(t * 1.7) > 0 ? 1 : 0) : 0;
-          g.position.set(st.x + vick, st.y, st.z + vick * 0.4);
+          g.position.set(sx + vick, st.y, sz + vick * 0.4);
           rullar = Math.max(rullar, st.till ? st.fart : 0);
         });
         w.pelare.forEach((p, k) => {
@@ -185,6 +197,7 @@ export function ruinen(s: Scen): Del {
       if (h.typ === 'dino:snoret' && w) w.drog = 0;
       if (h.typ === 'dino:skivan' && w?.skiva) w.skiva.fart = 0;
       if (h.typ === 'dino:stenstopp' || h.typ === 'dino:stenratt') vy.puff(h.x, 0.25, h.z, damm, h.typ === 'dino:stenratt' ? 16 : 9, 4);
+      if (h.typ === 'dino:stenloss') vy.puff(h.x, 0.3, h.z, '#bfe6ff', 12, 4);
       if (h.typ === 'dino:stenrull') vy.puff(h.x, 0.2, h.z, damm, 8, 3);
       if (h.typ === 'dino:pelaren') vy.puff(h.x, 0.2, h.z, '#cfe6f5', 12, 4);
       if (h.typ === 'dino:stenhem') vy.puff(h.x, 0.15, h.z, damm, 10, 4);

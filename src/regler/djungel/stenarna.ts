@@ -101,6 +101,8 @@ export class Stenarna extends Del {
   private pekat: { rum: Stenrummet; n: number; hall: number; tid: number } | null = null;
   private ledare: [boolean, boolean] = [true, true];
   private pa = -1;
+  /** Sekunder sedan den lilla skällde vid stenarna, och varifrån. Skäller den strax innan den stora lutar sig mot stenen räknas det också. */
+  private skallde = { x: 0, z: 0, sedan: 9 };
 
   constructor(v: Varld, bygg: Byggare, skutt: Skuttare, readonly d: Stenplan) {
     super(v, bygg, skutt);
@@ -125,13 +127,31 @@ export class Stenarna extends Del {
     const q = this.nu, d = q?.plan?.[0];
     return q && !q.rullar && q.still > N.ledtrad[1] && d?.typ === 'putta' ? d.pelare : -1;
   }
+  /** Stenen som vaggar i sin grop medan den stora lutar sig mot den, och som väntar på ett skall. `tid` är hur länge den har vaggat. */
+  get vaggar(): { n: number; hall: number; tid: number } | null {
+    const q = this.nu, k = this.tryck;
+    return q && k && !q.rullar && k.tid >= N.trycker && this.sitterFast(q, k.n, k.hall) && rulla(q.r, q.lage, k.n, k.hall).length ? { n: k.n, hall: k.hall, tid: k.tid - N.trycker } : null;
+  }
+  /** Stenen sitter fast i sin grop tills den lilla skäller loss den. Är det pelaren som ska ta emot den står den lilla redan på plattan, och då rullar den på en gång. */
+  private sitterFast(q: Stenrummet, n: number, hall: number) {
+    const fritt = rulla(q.r, q.lage, n, hall).length;
+    return !q.pelare.some((p, k) => p.uppe > 0.35 && rulla(q.r, q.lage, n, hall, k).length < fritt);
+  }
   override skall(h: HundLage, i: H) {
     const q = this.nu;
     if (!q || q.rullar) return;
+    this.skallde = { x: h.x, z: h.z, sedan: 0 };
+    // Vaggar en sten inom räckhåll är skallet till den, och då pekar det inte ut något nytt.
+    const vagg = this.vaggar;
+    if (vagg && this.nar(q.stenar[vagg.n])) return;
     const n = q.stenar.findIndex((s) => s.ruta && Math.hypot(s.x - h.x, s.z - h.z) < N.pekar);
     if (n < 0) return;
     const dx = q.stenar[n].x - h.x, dz = q.stenar[n].z - h.z, hall = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 0 : 1) : dz > 0 ? 2 : 3;
     if (rulla(q.r, q.lage, n, hall).length) (this.pekat = { rum: q, n, hall, tid: 6 }), this.bygg.hand('dino:stenpek', q.stenar[n].x, 1, q.stenar[n].z, i);
+  }
+  /** Hördes det senaste skallet ända till stenen? */
+  private nar(s: Sten) {
+    return Math.hypot(s.x - this.skallde.x, s.z - this.skallde.z) < INST.forma.radie;
   }
   private vid(h: HundLage, p: readonly [number, number] | undefined, r = N.nar) {
     return !!p && this.fri(h) && h.paMarken && Math.hypot(h.x - p[0], h.z - p[1]) < r;
@@ -139,6 +159,9 @@ export class Stenarna extends Del {
   override handling(h: HundLage, i: H): string | null {
     const q = this.nu;
     if (!q || !this.ar(i, 'liten') || q.rullar) return null;
+    // Vaggar en sten inom räckhåll skäller den, även om den står vid veven eller snöret.
+    const vagg = this.vaggar;
+    if (vagg && Math.hypot(q.stenar[vagg.n].x - h.x, q.stenar[vagg.n].z - h.z) < INST.forma.radie) return null;
     return this.vid(h, q.r.vev) ? 'sten:vrid' : this.vid(h, q.r.snore) && !q.orord ? 'sten:snore' : null;
   }
   override bett(id: string): { x: number; z: number; y?: number } | null {
@@ -167,9 +190,17 @@ export class Stenarna extends Del {
     });
     this.bygg.hand('dino:snoret', q.r.snore[0], 1, q.r.snore[1], i);
   }
+  /** Den som lutar sig mot stenen hålls mitt bakom den, annars glider den av den runda formen medan den väntar på skallet. */
+  override spaken(h: HundLage, i: H, s: Styrning): Styrning | null {
+    const k = this.tryck;
+    if (!k || k.rum !== this.nu || !this.ar(i, 'stor')) return null;
+    const st = k.rum.stenar[k.n], [dx, dz] = HALL[k.hall], kraft = s.x * dx + s.z * dz, tvars = klam(((st.x - h.x) * dz - (st.z - h.z) * dx) * 2, -0.6, 0.6);
+    return kraft > 0.55 && kraft > Math.abs(s.x * dz - s.z * dx) ? { ...s, x: dx * kraft + dz * tvars, z: dz * kraft - dx * tvars } : null;
+  }
   steg(styr: readonly [Styrning, Styrning]) {
     const q = this.nu;
     if (this.pekat && (this.pekat.tid -= DT) <= 0) this.pekat = null;
+    this.skallde.sedan += DT;
     if (!q) return void (this.tryck = null);
     q.lugn += DT;
     this.pelarna(q);
@@ -296,6 +327,12 @@ export class Stenarna extends Del {
       if (this.tryck.tid - DT < N.trycker) this.bygg.hand('dino:stenfast', st.x, 0.8, st.z, i);
       return;
     }
+    if (this.sitterFast(q, t.n, t.hall)) {
+      if (this.tryck.tid - DT < N.trycker) this.bygg.hand('dino:stenvagg', st.x, 0.5, st.z, i, t.n);
+      if (this.skallde.sedan > N.minns || !this.nar(st)) return;
+      this.skallde.sedan = 9;
+      this.bygg.hand('dino:stenloss', st.x, 0.8, st.z, this.liten, t.n);
+    }
     Object.assign(st, { till, f: 0, hall: t.hall, fart: N.fart[0] });
     this.tryck = this.pekat = null;
     q.lugn = 0;
@@ -333,8 +370,8 @@ export class Stenarna extends Del {
     if (!leder && p?.rum === q && q.stenar[p.n].ruta) return { ...p, redo: true };
     if (d?.typ !== 'putta') return null;
     const uppe = d.pelare < 0 || q.pelare[d.pelare].uppe > 0.9;
-    // Den stora börjar när den lilla har gjort sin del. Behövs den inte väntar den en stund, så att spelaren hinner tänka själv.
-    return leder || (d.pelare < 0 ? q.lillas || q.lugn > N.vantar : this.pa === d.pelare) ? { n: d.sten, hall: d.hall, redo: uppe } : null;
+    // Den stora börjar när den lilla har gjort sin del. Annars väntar den en liten stund, så att spelaren hinner peka ut en sten själv, och lutar sig sedan mot den och väntar på skallet.
+    return leder || (d.pelare < 0 ? q.lillas || q.lugn > N.lutar : this.pa === d.pelare) ? { n: d.sten, hall: d.hall, redo: uppe } : null;
   }
   /** Bakom stenen, åt det håll den ska. Står stenen emellan går vägen runt hörnet. */
   private bakom(q: Stenrummet, n: number, hall: number, i: H): Mal {
@@ -354,9 +391,19 @@ export class Stenarna extends Del {
     const van = this.v.hundar[this.stor], nara = (n: number, r: number) => Math.hypot(q.stenar[n].x - van.x, q.stenar[n].z - van.z) < r;
     if (!d) return leder || q.lugn > N.vantar * 1.4 ? { x: q.r.snore[0], z: q.r.snore[1], nara: 0.4, gor: 'skall' } : null;
     if (d.typ === 'vrid') return leder || q.lugn > N.vantar ? { x: q.r.vev![0], z: q.r.vev![1], nara: 0.4, gor: 'skall' } : null;
-    if (d.pelare < 0 || !(leder || nara(d.sten, this.pa === d.pelare ? 7 : 3.4))) return null;
+    if (d.pelare < 0) return leder || nara(d.sten, 3.4) ? this.bredvid(q, d.sten, d.hall, h) : null;
+    if (!(leder || nara(d.sten, this.pa === d.pelare ? 7 : 3.4))) return null;
     const [x, z] = q.r.plattor[d.pelare];
     return { x, z, nara: 0.25 };
+  }
+  /** Där skallet når stenen, vid sidan av vägen den ska rulla. Står den lilla redan bra står den kvar. */
+  private bredvid(q: Stenrummet, n: number, hall: number, h: HundLage): Mal | null {
+    const s = q.stenar[n], [dx, dz] = HALL[hall], fram = (h.x - s.x) * dx + (h.z - s.z) * dz, tvars = (h.z - s.z) * dx - (h.x - s.x) * dz, R = N.r + 0.7;
+    if (Math.hypot(fram, tvars) < INST.forma.radie - 1.2 && (Math.abs(tvars) > R || fram < -2.6)) return null;
+    const plats = (k: number): [number, number] => [s.x - dz * k * 2.7, s.z + dx * k * 2.7], sida = tvars >= 0 ? 1 : -1;
+    const ledig = ([x, z]: [number, number]) => Math.abs(x) < 11.5 && z > q.r.kant + 0.9 && !q.stenar.some((o) => o.ruta && Math.hypot(o.x - x, o.z - z) < R);
+    const p = [plats(sida), plats(-sida)].find(ledig);
+    return p ? { x: p[0], z: p[1], nara: 0.5 } : null;
   }
   override kompis(i: H, s: Styrning, ledare: boolean): Styrning | null {
     this.ledare[i] = ledare;
@@ -364,6 +411,8 @@ export class Stenarna extends Del {
     if (!q || !this.fri(h) || h.z > q.r.kant + 13) return null;
     // Medan stenen rullar står de still. Den lilla håller kvar pelaren.
     if (q.rullar) return s;
+    const vagg = this.vaggar;
+    if (this.ar(i, 'liten')) return vagg && vagg.tid > 0.3 && Math.hypot(q.stenar[vagg.n].x - h.x, q.stenar[vagg.n].z - h.z) < INST.forma.radie - 0.5 ? { ...s, formaga: +(this.v.stegNr % 30 === 0) } : null;
     const p = this.ar(i, 'stor') && this.puttar(q);
     if (!p) return null;
     const st = q.stenar[p.n], [dx, dz] = HALL[p.hall], R = N.r + this.v.typer[i].kropp.radie, fram = (st.x - h.x) * dx + (st.z - h.z) * dz, tvars = (st.x - h.x) * dz - (st.z - h.z) * dx;
