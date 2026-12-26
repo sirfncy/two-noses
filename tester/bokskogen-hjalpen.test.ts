@@ -32,7 +32,7 @@ test('den som blir rädd om och om igen får längre ljus av skallet', async () 
   }
   for (let n = 0; n < 3; n++) expect(tal[n + 1]).toBeGreaterThan(tal[n] + 0.2);
   expect(tal[0]).toBeCloseTo(S.mork.skall.kvar + 3 / S.mork.skall.fart, 1);
-}, 60_000);
+});
 
 test('den som blir sedd av ugglan gång på gång får mer tid för varje gång', async () => {
   const v = await vid(3), u = iSkogen(v).uggla, varning: number[] = [];
@@ -40,7 +40,7 @@ test('den som blir sedd av ugglan gång på gång får mer tid för varje gång'
   expect(varning[1]).toBe(varning[0]);
   expect(varning[2]).toBeCloseTo(varning[0] * S.uggla.lugnare);
   for (let n = 2; n < 6; n++) expect(varning[n + 1]).toBeGreaterThan(varning[n]);
-}, 60_000);
+});
 
 test('svamparna över mossen är vakna längre för den som har ramlat i flera gånger', async () => {
   const v = await vid(0), s = iSkogen(v), stig = s.stigar.find((q) => q.s.klocka)!, kvar: number[] = [];
@@ -54,7 +54,7 @@ test('svamparna över mossen är vakna längre för den som har ramlat i flera g
   expect(kvar[1]).toBe(kvar[0]);
   expect(kvar[2]).toBeGreaterThan(kvar[1]);
   expect(kvar[3]).toBeGreaterThan(kvar[2]);
-}, 60_000);
+});
 
 test('den som alltid trycker två och en halv sekund för sent klarar ändå varje pussel', async () => {
   for (const [id, skal] of [['stam1', 1], ['stam2', 1], ['gangarna', 4], ['skilda', 4]] as const) for (const i of [0, 1] as const) {

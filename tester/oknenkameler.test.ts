@@ -95,14 +95,14 @@ test('karavanen: den lilla upp över ryggarna, rollbyte på muren, och guldbenet
   expect([...ryggar[liten]].sort()).toEqual([0, 1, 2, 3]);
   expect(ryggar[stor].has(0)).toBe(true);
   expect(oken.godis.every((g, n) => !g.egen || v.godis.has(n))).toBe(true);
-}, 20000);
+});
 
 for (const vem of ['liten', 'stor'] as const) test(`den som spelar ${vem === 'liten' ? 'den lilla' : 'den stora'} klarar kamelerna med datorn`, async () => {
   const q = await nya(), { v } = q, i = q[vem], jag = new Kompis(true, true), dator = new Kompis();
   oken.godis.forEach((g, n) => { if (!g.egen && g.y < 3.5) v.godis.add(n); });
   q.o.kameler.antal = 1;
   expect(kor(v, 150, (j) => (j === i ? jag.las(v, j) : dator.las(v, j)), () => v.ben.has(1) && !palmen(v) && !hyllan(v))).not.toBeNull();
-}, 30000);
+});
 
 test('ensam når ingen upp på muren, och ingen hamnar någonsin inne i en kamel', async () => {
   for (const vem of ['liten', 'stor'] as const) {
@@ -127,7 +127,7 @@ test('ensam når ingen upp på muren, och ingen hamnar någonsin inne i en kamel
     expect(djupast).toBeLessThan(0.36);
     expect(langst).toBeLessThan(8);
   }
-}, 30000);
+});
 
 test('den som ligger i vägen när kamelen lägger sig knuffas undan, och den som skäller för mycket får en spottloska', async () => {
   const { v, o, liten } = await nya(), q = o.vilar.djur[1], typer: string[] = [];

@@ -363,7 +363,7 @@ export class Rymd implements Tillagg {
   }
   /** Går stenen att ta tag i? De i kratern väntar på sin tur. */
   gar(q: Svavsten) {
-    return !q.fardig && (q.s.nar === undefined || (this.stjarnan.vaken === q.s.nar && this.stjarnan.redo));
+    return !q.fardig && q.loss <= 0 && (q.s.nar === undefined || (this.stjarnan.vaken === q.s.nar && this.stjarnan.redo));
   }
 
   // ---------- Skallet som syns ----------
@@ -448,6 +448,15 @@ export class Rymd implements Tillagg {
     this.bygg.hand('rymd:lykta', ...sov);
     this.bygg.framsteg();
   }
+  /** Ballongen sliter sig ur svansen, och Kåda far upp en bit med den. Är Echo med får de längre tid på sig nästa gång. */
+  private slitsLoss(q: Svavsten) {
+    const h = this.v.hundar[this.kada], echo = this.v.hundar[this.echo];
+    q.loss = I.sten.igen;
+    if (Math.hypot(echo.x - q.x, echo.z - q.z) < 16) q.missar++;
+    Object.assign(h, { fast: '', vy: I.sten.rycker, paMarken: false });
+    this.bygg.lyft(this.kada);
+    this.bygg.hand('rymd:sliter', q.x, q.y, q.z, this.kada);
+  }
   /** Stenen har gjort sitt. Då släpper Kåda den, och den går inte att ta igen. */
   undan(q: Svavsten) {
     q.fardig = true;
@@ -468,7 +477,7 @@ export class Rymd implements Tillagg {
     const { hand, framsteg } = this.bygg;
     this.antal++;
     this.blaset();
-    for (const q of this.stenar) q.steg(this.v, this.kada, q.s.nar === undefined ? null : this.stjarnan.inne);
+    for (const q of this.stenar) q.steg(this.v, this.kada, q.s.nar === undefined ? null : this.stjarnan.inne), q.spand >= 1 && this.slitsLoss(q);
     for (const q of this.svansar) q.steg(this.v, hand, framsteg);
     for (const q of this.ringar) this.flyttaRing(q, true);
     for (const q of this.ringar) if (q.slut) q.t = Math.max(q.t, I.ring.tid);
@@ -551,6 +560,8 @@ export class Rymd implements Tillagg {
     if (q.s.hiss) return kada.y > this.d.blas.topp - 0.4 && !q.under(echo) && !(echo.paMarken && echo.y > 2);
     // Aldrig den som han själv står på.
     if (kada.y > q.y && Math.hypot(kada.x - q.x, kada.z - q.z) < q.s.r + 0.5) return false;
+    // Den som sliter sig drar han ner först när vännen är där och kan skälla.
+    if (q.s.sliter) return q.halls || Math.hypot(echo.x - q.x, echo.z - q.z) < 14;
     // Stenen med guldbenet håller han bara så länge vännen är där och kan ta det.
     if (q.s.id === hangben.sten) return !this.v.ben.has(hangben.nr) && !echo.ombord && (this.datorn.ledare ? this.datorn.extra : Math.hypot(echo.x - q.x, echo.z - q.z) < 5.5);
     return true;

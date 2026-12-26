@@ -95,8 +95,11 @@ export const INST = {
     lock: 0.32,
     /** Pressen: hur många formar i sekunden bordet snurrar förbi, och hur lång tid figuren är i luften. */
     press: { varv: 1.45, stannar: 0.42, flyger: 0.8, /** Så mycket längre stannar rätt form efter varje fel form. */ latt: 0.3 },
-    /** Spritsen: sekunder för att fylla en klick, munstyckets fart till nästa och sekunder för hissen upp. */
-    sprits: { klick: 1.15, flytt: 7, hiss: 1.9 },
+    /**
+     * Spritsen: sekunder för att fylla en klick, munstyckets fart till nästa och sekunder för hissen upp. En färdig klick står i `star` sekunder
+     * och sjunker sedan ihop på `sjunker` sekunder, ner till resten `kvar` av höjden. `latt` är hur mycket längre den står för varje gång den lilla inte hann.
+     */
+    sprits: { klick: 1, flytt: 8, hiss: 1.9, star: 1.8, sjunker: 1.5, kvar: 0.4, latt: 0.6 },
     /** Sockerklibbet: hur många meter den lilla och den stora kommer innan de sitter fast, hur snabbt den stora sjunker i när hon står still, och hur stor del av farten som är kvar till slut. */
     klibb: {
       langd: { liten: 2.6, stor: 0.9 }, sjunker: 0.3, fart: 0.28,
@@ -139,7 +142,8 @@ export const INST = {
     },
     /** Kexet: hoppet när någon bara skäller på det, och farten när vännen håller fast det samtidigt. */
     kex: { skutt: 3.2, skjut: 17 },
-    flotte: { hojd: 1.5, sista: 5 },
+    /** Flotten av två kex: hopphöjden och antalet hopp. `ihop` är hur länge kolan mellan dem håller efter att den stora har tagit tag (kortare för varje hopp, `kortare`), och `nytt` hur länge hon samlar sig för ett nytt tag. `latt` är hur mycket längre det håller för varje miss. `glapp` är springan mellan kexen när ingen kola håller. */
+    flotte: { hojd: 1.5, sista: 5, ihop: 1.05, kortare: 0.07, nytt: 0.5, latt: 0.2, glapp: 0.3 },
     /** Lakritssnodden: halva bredden mellan stolparna, så långt den går att dra och hur många sekunder det tar, hur spänd den måste vara för att räcka över, och hur fort mattan rullas ut. */
     snodd: { bredd: 1.5, drag: 2.7, tid: 1.25, racker: 0.6, matta: 1.5 },
     deg: { skall: 0.26, sjunker: 0.18, stiger: 2.4 },
@@ -433,8 +437,8 @@ export const INST = {
     fall: { fran: -0.7, ner: 0.95, vila: 0.15, upp: 1, djup: 3.6, over: 4 },
     /** Skallet som syns: ringens fart, hur länge den lever, hur stor den är och hur mycket snett man får sikta. */
     ring: { fart: 12, tid: 2.6, bort: 0.45, r: 0.45, sikta: 0.62, hojd: 0.85 },
-    /** Stenarna som svävar: hur långt efter Kåda de hänger, hur fort han drar dem, hur nära sin plats de glider dit själva och hur högt över ett huvud hissen stannar. */
-    sten: { band: 2, fart: 4.6, suger: 2.4, slapper: 5.2, huvud: 0.3 },
+    /** Stenarna som svävar: hur långt efter Kåda de hänger, hur fort han drar dem, hur nära sin plats de glider dit själva och hur högt över ett huvud hissen stannar. `sliter` är hur länge Kåda orkar hålla ner den som drar uppåt (första gången och efter sex missar), `igen` hur länge den är fri sedan och `rycker` hur fort han far upp med den. */
+    sten: { band: 2, fart: 4.6, suger: 2.4, slapper: 5.2, huvud: 0.3, sliter: [2, 9], igen: 0.9, rycker: 6 },
     /** Svansen av stjärnstoff: avståndet mellan hundarna, det lilla hoppet när bara en hoppar, hur fort de flyger ihop hur länge man styr åt ett annat håll innan man släpper och hur långt det som mest får gå mellan hoppen, när de har missat varandra gång på gång. */
     svans: { isar: 1.2, ensam: 0.8, ensamHojd: 0.9, fart: 7.6, minst: 1.5, slapper: 0.4, vantar: 6 },
     /** Planeten: radien, farten på den, hoppen och resan mellan pusslen. `skutt` är hoppet på och av, först Echos tal och sedan Kådas: satsen, tiden i luften, bågens höjd på väg upp och ner, hur långt ut åt sidan Kåda tar i, hur planeten gungar till, och hur långt resan ska ha gått när han springer upp till sidan igen. */

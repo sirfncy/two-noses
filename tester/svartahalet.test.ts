@@ -114,7 +114,7 @@ test('svarta hålet: ingen skär i den andra, i kassen, i rotorn eller i ett hus
   expect(Object.fromEntries(Object.entries(langst).filter(([namn, [fart]]) => fart > MEST[namn]))).toEqual({});
   expect(r.t).toBeGreaterThan(18);
   expect(r.t).toBeLessThan(28);
-}, 60000);
+});
 
 test('helikoptern och kassen syns inte när spelet börjar, för då är de borta', async () => {
   for (const form of [16 / 9, 4 / 3]) {
@@ -133,7 +133,7 @@ test('helikoptern och kassen syns inte när spelet börjar, för då är de bort
     }
     expect(sist).toBeGreaterThan(3);
   }
-}, 60000);
+});
 
 test('scenen slutar med allt på sin plats, även när någon hoppar över den', async () => {
   for (const hoppa of [0, 3.2, TID.klipp + 2, TID.klipp + LAND.nere + 0.2]) for (const helt of hoppa ? [false, true] : [false]) {
@@ -152,4 +152,4 @@ test('scenen slutar med allt på sin plats, även när någon hoppar över den',
     // Den som har bråttom ska inte behöva vänta länge.
     if (hoppa) expect(sekunder - hoppa).toBeLessThan(helt ? 0.1 : 3.6);
   }
-}, 90000);
+});

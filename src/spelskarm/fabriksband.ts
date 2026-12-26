@@ -230,7 +230,7 @@ function lage(f: Fabriken, till: string): { klart: boolean; nu: boolean } {
   if (till.startsWith('kran')) { const n = +till.at(-1)! - 1; return { klart: f.klo.klar || f.klo.kula.nr > n, nu: f.klo.kula.nr === n && f.klo.over }; }
   if (till === 'ballongen') return { klart: f.ballongen.knapp, nu: f.ballongen.vem !== null && f.ballongen.dallrar <= 0 };
   if (till === 'bytet') return { klart: f.krafter.klar[0], nu: true };
-  return { klart: f.sprits.klar, nu: f.sprits.fyllt.every((q) => q >= 1) };
+  return { klart: f.sprits.klar, nu: f.sprits.inne };
 }
 /** Vägen från ett reglage ända in i det som det driver. Sista punkten är kontakten, som sitter fast i kanten på bandet, rälsen, hissen eller mattan. */
 const VAG: Record<string, P3[]> = {

@@ -72,7 +72,7 @@ test('kompisen spelar sin del med en spelare som bara gör sin egen', async () =
     expect({ dator, klar: v.klar, moment: v.moment()?.id, lage: v.klar ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map(Math.round).join()) }).toEqual({ dator, klar: true, moment: undefined, lage: 0 });
     expect(Math.max(...Object.values(langst))).toBeLessThan(60);
   }
-}, 60000);
+});
 test('godiset: åttiofem, jämnt över scenerna, inget gömt, och inget ligger inne i något', () => {
   expect([0, 1, 2, 3].map((n) => bana.godis.filter((g) => g.scen === n).length)).toEqual([21, 21, 21, 22]);
   for (const g of bana.godis) for (const b of bana.block.filter((q) => q.typ === 'mur')) {
@@ -226,17 +226,58 @@ test('grädden växer bara medan vännen trycker, och den som står där flyttas
   expect({ halv: halv > 0.2 && halv < 1, bort: Math.hypot(v.hundar[E].x - k0.x, v.hundar[E].z - k0.z) > k0.r }).toEqual({ halv: true, bort: true });
   kor(v, 1);
   expect(q.fyllt[0]).toBe(halv);
-  kor(v, 14, () => [STILLA, HALL], () => q.fyllt.every((g) => g >= 1));
   // Varje klick är ett trappsteg som den lilla kan hoppa upp på, och ingen kommer upp i ett enda skutt.
   const steg = q.d.klickar.map((g, n) => g.topp - (q.d.klickar[n - 1]?.topp ?? 0));
   for (const h of steg) expect(h > 0.35 && h < 1).toBe(true);
-  // Kulan med den stora blir en hiss när vännen skäller däruppe.
-  kor(v, 4);
+  // Kulan med den stora blir en hiss när vännen skäller däruppe, inte tidigare.
+  kor(v, 4, (n) => [n % 30 ? STILLA : SKALL, STILLA]);
   expect(q.hiss).toBe(0);
   stall(v, E, 2.8, -235.8, 3);
   kor(v, 5, (n) => [n ? STILLA : SKALL, STILLA], () => q.klar);
   kor(v, 1);
   expect(v.hundar[K].y).toBeCloseTo(3, 1);
+  // Trappan står hel kvar för den som ramlar ner.
+  expect(q.d.klickar.map((k, n) => Math.abs(q.hojd(n) - k.topp) < 1e-6)).toEqual([true, true, true, true, true]);
+});
+test('en färdig klick sjunker ihop efter en stund, den som inte hinner får längre tid nästa gång, och på en låg hylla kommer ingen upp', async () => {
+  const { v, f } = await vid(1, 'klon', 'pressen'), q = f.sprits, F = INST.fabrik.sprits;
+  stall(v, K, ...q.dorr);
+  stall(v, E, 2, -222);
+  kor(v, 1.4, (n) => [STILLA, n % 30 ? STILLA : SKALL]);
+  const vanta = () => { kor(v, 4, () => [STILLA, HALL], () => q.fyllt[0] >= 1 && q.platt[0] <= 0 && q.nr > 0); return kor(v, 60, undefined, () => q.platt[0] > 0); };
+  const forst = vanta();
+  expect(forst).toBeGreaterThan(F.star - 0.3);
+  kor(v, F.sjunker + 0.2);
+  expect({ hojd: Math.round(q.hojd(0) / q.d.klickar[0].topp * 10) / 10, missar: q.missar, nr: q.nr, kvar: v.hundar[K].ombord }).toEqual({ hojd: F.kvar, missar: 1, nr: 0, kvar: 'spritsen' });
+  // Den fluffas upp igen när den stora trycker, och nu står den längre.
+  expect(vanta()).toBeGreaterThan(forst + F.latt * 0.8);
+  // Skallet nerifrån startar aldrig hissen, inte ens när hela trappan är full.
+  kor(v, 9, (n) => [n % 40 ? STILLA : SKALL, HALL]);
+  expect(q.hiss).toBe(0);
+});
+test('den som står kvar på en klick som sjunker lyfts upp igen när den stora trycker, och kan hoppa vidare', async () => {
+  const { v, f } = await vid(1, 'klon', 'pressen'), q = f.sprits, h = v.hundar[E], F = INST.fabrik.sprits, k = q.d.klickar[1];
+  stall(v, K, ...q.dorr);
+  stall(v, E, 2, -220);
+  kor(v, 1.4, (n) => [STILLA, n % 30 ? STILLA : SKALL]);
+  kor(v, 14, () => [STILLA, HALL], () => q.fyllt[1] >= 1 && q.nr > 1);
+  stall(v, E, k.x, k.z, k.topp + 0.05);
+  kor(v, F.star + F.latt * 4 + F.sjunker + 1);
+  expect({ y: Math.round(h.y * 10) / 10, nr: q.nr }).toEqual({ y: Math.round(k.topp * F.kvar * 10) / 10, nr: 1 });
+  kor(v, 1.2, () => [STILLA, HALL], () => q.nr > 1);
+  expect(Math.abs(h.y - k.topp)).toBeLessThan(0.12);
+  expect(Math.hypot(h.x - k.x, h.z - k.z)).toBeLessThan(k.r);
+});
+for (const lag of ['tillsammans', 'den stora håller inne hela tiden', 'den stora släpper och trycker'] as const) test(`trappan av grädde går att ta sig uppför: ${lag}`, async () => {
+  const { v, f } = await vid(1, 'lak1', 'lak2', 'klon', 'pressen', 'ballongen', 'bytet'), q = f.sprits, d = [new Kompis(true), new Kompis(true)];
+  stall(v, E, 0, -220);
+  stall(v, K, -3, -220);
+  const tid = kor(v, 60, (n) => {
+    const e = d[0].las(v, 0), k = { ...d[1].las(v, 1) };
+    if (q.inne && lag !== 'tillsammans') k.hallerFormaga = lag === 'den stora håller inne hela tiden' || n % 90 < 50;
+    return [e, k];
+  }, () => q.klar);
+  expect({ klar: q.klar, tid: tid < 30 }).toEqual({ klar: true, tid: true });
 });
 test('supertricket: ett skall får kexet att hoppa till, men hålls det fast far det iväg och välter skumgodiset', async () => {
   const { v, f } = await vid(2), { kex } = f.kex;
@@ -252,7 +293,7 @@ test('supertricket: ett skall får kexet att hoppa till, men hålls det fast far
   // Ingen skumbit blir liggande utanför golvet, och ingen i vägen för flotten.
   for (const b of f.kex.bitar[0]) expect(b.i ? b.till[2] < -338 : b.till[2] > -336.6 && b.till[2] < -334.9 && Math.abs(b.till[0]) > 4).toBe(true);
 });
-test('flotten: utan någon som håller ihop glider kexen isär, och tillsammans kommer den över', async () => {
+test('flotten: skallet måste komma medan kolan håller ihop kexen, och den håller längre för varje miss', async () => {
   const { v, f } = await vid(2, 'kexet0'), q = f.flotte;
   stall(v, E, 1.2, -335.7);
   stall(v, K, -1.2, -335.7);
@@ -268,9 +309,21 @@ test('flotten: utan någon som håller ihop glider kexen isär, och tillsammans 
   kor(v, 0.2, (n) => [n ? STILLA : SKALL, STILLA]);
   expect({ isar: q.isar > 0.1, antal: q.antal }).toEqual({ isar: true, antal: 0 });
   kor(v, 2);
-  expect(q.isar).toBeLessThan(0.05);
-  const tid = kor(v, 16, (n) => [n % 66 ? STILLA : SKALL, HALL], () => q.klar);
-  expect(tid).toBeLessThan(12);
+  // Utan kola mellan sig ligger de en bit isär. Hon trycker ihop dem, kolan håller en liten stund och släpper, och efter en stund tar hon ett nytt tag av sig själv.
+  expect(Math.abs(q.isar - INST.fabrik.flotte.glapp)).toBeLessThan(0.05);
+  kor(v, 0.4, () => [STILLA, HALL]);
+  expect({ ihop: q.ihop, isar: q.isar < 0.05 }).toEqual({ ihop: true, isar: true });
+  kor(v, INST.fabrik.flotte.ihop, () => [STILLA, HALL]);
+  expect({ ihop: q.ihop, antal: q.antal }).toEqual({ ihop: false, antal: 0 });
+  const missar = q.missar, forr = INST.fabrik.flotte.ihop - INST.fabrik.flotte.kortare * q.antal;
+  kor(v, 0.1, (n) => [n ? STILLA : SKALL, HALL]);
+  expect({ antal: q.antal, missar: q.missar }).toEqual({ antal: 0, missar: missar + 1 });
+  let langst = 0;
+  kor(v, 4, () => ((langst = Math.max(langst, q.kvar)), [STILLA, HALL]));
+  expect(langst).toBeGreaterThan(forr + INST.fabrik.flotte.latt * 0.9);
+  // Skallet kommer en kvart sekund efter att hon har tagit tag.
+  const tid = kor(v, 20, () => [q.tag !== null && Math.abs(q.tag - 0.25) < 0.009 ? SKALL : STILLA, HALL], () => q.klar);
+  expect(tid).toBeLessThan(13);
   kor(v, 1.5);
   for (const h of v.hundar) expect({ z: h.z < -369, y: Math.round(h.y) }).toEqual({ z: true, y: 0 });
 });
@@ -484,7 +537,7 @@ test.each([0, 1, 2, 3])('inget låser sig: hur hundarna än har irrat runt efter
   }, () => v.klar);
   kor(v, 290, dator(v), () => v.klar);
   expect({ klar: v.klar, moment: v.moment()?.id, lage: v.klar ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map(Math.round).join()) }).toEqual({ klar: true, moment: undefined, lage: 0 });
-}, 60000);
+});
 
 // ---------- Ingen fastnar ----------
 /** De här pusslen är lösta när hundarna har kommit till golvet framför muggarna. */
@@ -552,10 +605,11 @@ test('ingen kan ta sig vidare så att vännen blir kvar', async () => {
   stall(v, E, 4.4, -231.6);
   kor(v, 3, (n) => [n % 60 ? STILLA : SKALL, n < 80 ? HALL : STILLA]);
   expect({ fyllt: f.sprits.nr, hiss: f.sprits.hiss, ombord: v.hundar[K].ombord }).toEqual({ fyllt: 1, hiss: 0, ombord: 'spritsen' });
+  // Skallet nerifrån har klingat av.
+  kor(v, 7);
   stall(v, E, 0, -242, 3);
   kor(v, 4, () => [FRAM, STILLA]);
   expect({ kvar: v.hundar[E].z > -248, upp: kana.fart < 0 }).toEqual({ kvar: true, upp: true });
-  kor(v, 14, () => [STILLA, HALL], () => f.sprits.nr >= 5);
   stall(v, E, 2.8, -235.8, 3);
   kor(v, 6, (n) => [n ? STILLA : SKALL, STILLA], () => f.sprits.klar);
   kor(v, 4, () => [FRAM, STILLA]);
