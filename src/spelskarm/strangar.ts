@@ -17,8 +17,8 @@ export class Strangar {
   private z: [bortre: number, hitre: number][] = [];
   private klot: [x: number, y: number, z: number, r: number][] = [];
 
-  /** `antal` rör med `ringar` ringar längs och `sidor` hörn runt om. farg ger färgen i rör k, ring i. */
-  constructor(vy: Varldsvy, readonly antal: number, readonly ringar: number, private sidor: number, farg: (k: number, i: number, j: number) => THREE.Color, { kant = 0.03, skugga = true, material = malat as THREE.Material, egna = {} as Record<string, (k: number, i: number) => number> } = {}) {
+  /** `antal` rör med `ringar` ringar längs och `sidor` hörn runt om. farg ger färgen i rör k, ring i. `linjeTill` är hur långt bort konturen och skuggan syns. */
+  constructor(vy: Varldsvy, readonly antal: number, readonly ringar: number, private sidor: number, farg: (k: number, i: number, j: number) => THREE.Color, { kant = 0.03, skugga = true, linjeTill = 62, material = malat as THREE.Material, egna = {} as Record<string, (k: number, i: number) => number> } = {}) {
     const N = antal * ringar * sidor, f = new Float32Array(N * 3), index: number[] = [];
     this.lage = new Float32Array(N * 3);
     this.nr = new Float32Array(N * 3);
@@ -37,8 +37,8 @@ export class Strangar {
     this.g.add(kropp, linje);
     vy.rot.add(this.g);
     ritaBaraISikte(vy, this.g, skugga, (syns) => this.klot.some((q) => syns(...q)));
-    // De som ligger bakom kameran eller långt bort ritas inte. I diset är konturen och skuggan för små för att synas, precis som i `Klunga`.
-    vy.uppdatera.push(() => { const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2; const finns = (langst: number) => this.z.some(([bortre, hitre]) => bortre < z + 22 && hitre > z - langst); kropp.visible = finns(62); linje.visible = finns(40); kropp.castShadow = skugga && linje.visible; });
+    // De som ligger bakom kameran eller långt bort ritas inte.
+    vy.uppdatera.push(() => { const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2; const finns = (langst: number) => this.z.some(([bortre, hitre]) => bortre < z + 22 && hitre > z - langst); kropp.visible = finns(62); linje.visible = finns(linjeTill); kropp.castShadow = skugga && linje.visible; });
   }
 
   /** Lägger rör k längs punkterna. r är tjockleken i varje ring. */
