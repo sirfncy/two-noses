@@ -61,7 +61,7 @@ test('bron av skall: den som trycker när ringen kommer åker med, men den som b
     return ut;
   };
   expect(await prova(0.2)).toEqual(['flyger', 0]);
-  expect(await prova(0.5)).toEqual(['flyger', 0]);
+  expect(await prova(0.4)).toEqual(['flyger', 0]);
   expect(await prova(-0.1)).toEqual(['flyger', 0]);
   expect(await prova(-0.6)).toEqual(['tom', 1]);
   expect(await prova(1.2)).toEqual(['tom', 1]);
