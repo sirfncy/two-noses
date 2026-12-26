@@ -216,10 +216,12 @@ export class Oasritten {
     return ga(s, h, till.x, till.z, 0.2);
   }
   /** Datorns hund hoppar upp efter spelaren, och säger till strax efter. Utan spelare säger den till när linan är nära. */
-  kompis(i: 0 | 1, s: Styrning, ledare: boolean): Styrning | null {
+  kompis(i: 0 | 1, s: Styrning, ledare: boolean, paRygg: boolean): Styrning | null {
     const h = this.v.hundar[i], van = this.v.hundar[i ? 0 : 1];
     if (h.ombord !== 'oasritt') {
       if (this.lage !== 'vilar' || van.ombord !== 'oasritt') return null;
+      // Står den på den andra kamelen hoppar den ner åt sidan först. Framåt slutar ryggen vid halsen.
+      if (paRygg) return { ...s, x: 0, z: 1, hopp: 1 };
       return { ...ga(s, h, this.kropp.x, this.kropp.z, 1), formaga: +(this.vid(h) && this.v.stegNr % 30 === 0) };
     }
     if (this.lage === 'vilar') return { ...s, hopp: +(!ledare && van.ombord !== 'oasritt' && Math.hypot(van.x - h.x, van.z - h.z) > 9) };
