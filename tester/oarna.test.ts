@@ -85,7 +85,8 @@ test('uddarna på fjället sitter på sin avsats, begraver ingenting och gör in
   for (const u of uddar) {
     const namn = `udden vid ${u.x}, ${u.z}`, hemma = b.block.filter((q) => !uddar.includes(q) && q.typ === 'osynlig' && q.slutt === undefined && Math.abs(q.topp - u.topp) < 0.01 && (q.rund ? Math.hypot(u.x - q.x, u.z - q.z) < q.b / 2 : avstand(u, q) <= -u.b / 2));
     if (!hemma.length) fel.push(`${namn} sitter löst`);
-    if (Math.abs(u.x) + u.b / 2 > 14) fel.push(`${namn} når utanför banan`);
+    // Björnens egen väg till höger om sjön når ingen hund, så där får kanten bukta ut hur långt som helst.
+    if (Math.abs(u.x) + u.b / 2 > 14 && u.x - u.b / 2 < 10.8) fel.push(`${namn} når utanför banan`);
     const iAvsatsen = (x: number, z: number) => hemma.some((q) => (q.rund ? Math.hypot(x - q.x, z - q.z) < q.b / 2 : Math.abs(x - q.x) < q.b / 2 && Math.abs(z - q.z) < q.d / 2));
     for (const [vad, lista] of [['ben', b.godis], ['guldben', b.ben]] as const) lista.forEach((g, n) => { if (Math.hypot(g.x - u.x, g.z - u.z) < u.b / 2 + 0.4 && (g.y ?? 0) < u.topp && !iAvsatsen(g.x, g.z)) fel.push(`${vad} ${n} ligger i ${namn}`); });
     // Mark lika högt på andra sidan en klyfta: där får det inte bli trängre än fem meter.

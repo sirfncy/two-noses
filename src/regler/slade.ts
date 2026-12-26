@@ -43,15 +43,17 @@ export interface Sladbana {
 /** Sätena: den stora står på medarna längst bak och styr, den lilla sitter framför och ser ut över fören. I sidled, höjd och längs släden. */
 export const SITS: Record<'skall' | 'klibb', P3> = { skall: [0, 0.78, -0.62], klibb: [0, 0.34, 1.02] };
 
-/** Höjden på banan: en mjuk linje genom punkterna. */
-export function banhojd(b: Sladbana, z: number) {
-  const p = b.hojd, i = klam(p.findIndex((q) => q[0] <= z) - 1, 0, p.length - 2), n = p.length - 1;
+/** En mjuk linje genom punkterna, som ligger i ordning bortåt. */
+export function hojdlinje(p: [z: number, y: number][], z: number) {
+  const i = klam(p.findIndex((q) => q[0] <= z) - 1, 0, p.length - 2), n = p.length - 1;
   if (z >= p[0][0]) return p[0][1];
   if (z <= p[n][0]) return p[n][1];
   const lut = (k: number) => (k <= 0 || k >= n ? 0 : (p[k + 1][1] - p[k - 1][1]) / (p[k + 1][0] - p[k - 1][0]));
   const [z0, y0] = p[i], [z1, y1] = p[i + 1], d = z1 - z0, t = (z - z0) / d, t2 = t * t, t3 = t2 * t, sista = i === n - 1 ? (y1 - y0) / d : lut(i + 1);
   return (2 * t3 - 3 * t2 + 1) * y0 + (t3 - 2 * t2 + t) * d * lut(i) + (3 * t2 - 2 * t3) * y1 + (t3 - t2) * d * sista;
 }
+/** Höjden på banan: en mjuk linje genom punkterna. */
+export const banhojd = (b: { hojd: [z: number, y: number][] }, z: number) => hojdlinje(b.hojd, z);
 
 /** Så långt ner i en spricka det är vid z: 0 på banan och minus nere i den. */
 export function djupet(b: Sladbana, z: number) {

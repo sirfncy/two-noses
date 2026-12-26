@@ -318,6 +318,30 @@ export const INST = {
      * hur länge den är mjuk innan den fryser och hur långsamt det går. Under `mjuk` håller den inte emot. Sist hur länge släden glider fram.
      */
     choklad: { tippar: 0.45, haller: 0.9, dricker: 0.7, varm: 7.5, snall: 3, svalnar: 2.4, fart: 1.35, nara: 1.5, smalter: 0.75, smalttid: 0.65, haller2: 1.1, fryser: 3.4, mjuk: 0.3, glider: 1.1 },
+    /**
+     * Björnens unge. Isen: rutornas storlek, sekunder den håller för den lilla och för den stora, tills den brister bakom den som har gått förbi, och tills den fryser igen.
+     * Flaket: radien, farten när den lilla knuffar, hur fort det driver ut igen, slagen på varje vall och hur nära land det ska vara för att den stora ska nå. Att lyfta tar `lyfter` sekunder.
+     * bar är farten och hoppet med ungen i munnen. Ungen är glad i `glad` sekunder, börjar gny under `ledsen` och hör ett skall på `hors` meter. springer är farten när den smiter.
+     * Valven: hur nära man ska skälla, hur länge det är fritt, hur fort det snöar på nytt och hur länge man är omtumlad. latt är hur mycket lättare allt blir för varje miss.
+     * hemma är hur nära mamman ungen vill ner. mamma är hennes fart. hem är hennes tider: nosar, går till muren och slår.
+     */
+    unge: {
+      ruta: 1.45, haller: 1.7, tung: 0.14, efter: 0.35, fryser: 3.8, flak: 0.95, knuff: 1.75, driver: 0.3, strandat: 5, slag: 2, nar: 0.6, lyfter: 0.55, bar: [0.7, 0.42], glad: 6, ledsen: 0.38, hors: 6, springer: 3.2,
+      nas: 4.2, oppet: 3.4, snoar: 0.7, snodd: 0.7, latt: 0.16, hemma: 2.1, mamma: 7.5, hem: { nosar: 1.3, gar: 2, slag: [3.6, 4.8] },
+    },
+    /**
+     * Lavinen. Sekunder: när snön släpper och hundarna vänder sig om, när allt är vitt, när de skakar av sig, när de bromsar bakom muren, och hur länge den som snubblar är ur spel. fart är från början till slut (m/s), sidled och langs hur fort spaken flyttar dem.
+     * spann är hur långt före eller efter varandra de kan springa. Snön ligger `avst` meter bakom, närmar sig `traff` meter när någon snubblar och tappar `hamtar` m/s igen. Närmare än `narmast` är den framme. hopp är höjd och tid.
+     * stot är den storas stöt: hur långt före väggen den räknas, hur länge den varar, farten framåt och vilan. skall är hur långt skallet når. port: så nära ska de vara, och så tätt ska skallet och stöten komma.
+     * latt är hur mycket lättare det blir för varje miss, lugnt hur mycket långsammare, och efter `sjalv` missar på samma ställe löser det sig ändå. kropp är hur nära hindret man tar i det.
+     */
+    lavin: { rasar: 3.6, vitt: 1.2, skakar: 1.5, stannar: 1.1, snubblar: 0.6, fart: [5.5, 7.2], sidled: 5, langs: 4.4, spann: 2.4, avst: 12, langt: 34, traff: 6.2, hamtar: 0.75, narmast: 3, hopp: [1.15, 0.74], stot: { nar: 6, tid: 0.5, fart: 5, vila: 0.3 }, skall: 7, port: { nar: 9, ihop: 0.35 }, latt: 0.25, lugnt: 0.15, sjalv: 5, oppnas: 0.28, sten: 0.85, djup: 0.72, bom: 5, kropp: { vagg: 0.8, bom: 0.5, tappar: 0.6, spricka: 0.9, sten: 0.5, port: 0.8 } },
+    /**
+     * Ankarliften: farten upp (m/s), hur fort den kommer i gång, hur fort hundarna flyttar sig längs bygeln och hur långt ut de når (minus är över på vännens sida).
+     * Bygeln: hur mycket tyngre den stora är, hur snabbt det väger över, hur mycket det bromsar och reser sig självt, och vid vilken lutning den tippar. isar är hur nära varandra de får stå.
+     * hopp är farten uppåt och tyngdkraften. over är så långt över på vännens sida man ska vara för att klara en stolpe. kanar är farten ner på magen. stot är knuffen bygeln får av en miss. latt är hur mycket lättare allt blir för varje miss, och sent hur många sekunder för sent man då får hoppa och ducka.
+     */
+    lift: { fart: 4.8, drar: 2.2, sidled: 3, ut: [-0.6, 1.9], tung: 1.7, vager: 1.75, broms: 3.2, reser: 5, tippar: 0.52, isar: 0.86, hopp: [4.3, 14], over: -0.05, kanar: 9, stot: 1.9, latt: 0.14, sent: 0.08 },
     /** Isproppen i tunnelns mynning: hur snabbt repet spänns, hur spänt det ska vara för att den lilla ska få plats i glipan, hur nära den ska stå och hur fort den kryper in. */
     propp: { spann: 2.4, glipa: 0.6, nar: 1.3, kryper: 0.28 },
     /** Blåsten i skaret: farten bakåt för den lilla när den står still och när den springer emot, den storas fart framåt, hur brett det är lä bakom den, hur många meter den går innan den är insnöad, hur länge den står så innan den nyser loss sig själv, hur länge den lilla orkar emot innan den rullar iväg, hur länge det tar för blåsten att mojna, och hur länge den blåser på en ensam som är kvar. */

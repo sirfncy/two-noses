@@ -7,7 +7,7 @@ import type { Block } from '../regler/bana';
 type Udde = [x: number, z: number, r: number];
 const uddar = (topp: number, ...lista: Udde[]): Block[] => lista.map(([x, z, r]) => ({ x, z, topp, b: r * 2, d: r * 2, h: topp + 3, typ: 'osynlig', rund: true }));
 
-export const fjalluddar = ({ A, AS, T, R3, I2 }: Record<'A' | 'AS' | 'T' | 'R3' | 'I2', number>): Block[] => [
+export const fjalluddar = ({ A, AS, T, R3, I2, SJO }: Record<'A' | 'AS' | 'T' | 'R3' | 'I2' | 'SJO', number>): Block[] => [
   // Runt den första klyftan: en på varje sida, och en längst bort.
   ...uddar(A, [-3.2, -19.8, 2.2], [5.7, -31.2, 2.2], [0.6, -35.1, 2.5]),
   // Åsen och isväggen, där de möter snön nedanför.
@@ -18,4 +18,8 @@ export const fjalluddar = ({ A, AS, T, R3, I2 }: Record<'A' | 'AS' | 'T' | 'R3' 
   ...uddar(12.4, [-10.2, -174.3, 3.2], [11.2, -174.9, 2.6]),
   // Björnens platå är en sky av snö med rundade sidor. Bakom de låga kanterna är den rak, så att ingen går runt dem.
   ...uddar(I2, [-8.7, -204.7, 4.1], [-3.2, -203.3, 3.3], [9.1, -206.6, 4], [-9.3, -213.2, 3.1], [9.8, -214.8, 3]),
+  // Snön längs sjön, stranden bakom den och platsen där gondolen väntar. Bredvid valven, vallarna och muren är kanten rak. Björnens väg till höger buktar ut där bara hon går.
+  ...uddar(SJO, [-9.9, -238.2, 3.1], [-9.7, -247.2, 2.4]),
+  ...uddar(I2, [-10, -256.5, 1.9], [-9.9, -277, 2.1], [-9.3, -286.5, 3.2], [8.9, -286.9, 3.1], [-5.2, -288.9, 2.7]),
+  ...uddar(I2, [14, -238.6, 3], [13.8, -258.4, 2.6], [14.2, -271.6, 3.2]),
 ];
