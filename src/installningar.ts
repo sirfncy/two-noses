@@ -339,6 +339,11 @@ export const INST = {
      */
     kanon: { nar: [3.5, 16.5], tag: 0.3, pyser: 0.42, vrider: 0.8, vid: 0.6, arm: [2.35, 1.85], pump: 0.85, r: 1.8, traff: 1.55, fyller: 1.9, packar: 1.7, star: 15, smalter: 5, trogt: 9 },
     /**
+     * Den blanka isen för två. ruta är rutornas storlek i meter, fart hur fort hundarna glider (från och till) och drag hur fort farten växer, vila en liten paus när det tar stopp, och faller sekunderna innan en istapp står i isen.
+     * sten är curlingstenen: farten och hur stor den är. ledtrad är sekunderna utan framsteg innan en pil växer fram i isen, först och när den har behövts många gånger. tanker är hur länge datorns hund tänker före varje drag, den lilla och den stora.
+     */
+    blank: { namn: 'blankis', ruta: 2.4, fart: [6.5, 10], drag: 7, vila: 0.12, faller: 0.35, sten: { fart: 3, r: 0.75 }, ledtrad: [14, 4], tanker: [0.4, 0.7] },
+    /**
      * Ankarliften: farten upp (m/s), hur fort den kommer i gång, hur fort hundarna flyttar sig längs bygeln och hur långt ut de når (minus är över på vännens sida).
      * Bygeln: hur mycket tyngre den stora är, hur snabbt det väger över, hur mycket det bromsar och reser sig självt, och vid vilken lutning den tippar. isar är hur nära varandra de får stå.
      * hopp är farten uppåt och tyngdkraften. over är så långt över på vännens sida man ska vara för att klara en stolpe. kanar är farten ner på magen. stot är knuffen bygeln får av en miss. latt är hur mycket lättare allt blir för varje miss, och sent hur många sekunder för sent man då får hoppa och ducka.

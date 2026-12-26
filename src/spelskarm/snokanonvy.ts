@@ -82,7 +82,7 @@ export class Snokanonvy {
     vy.rot.add(vatten);
     vy.bitar.push({ g: vatten, z: (z0 + z1) / 2, d: z0 - z1 + 3 });
     d.hyllor.forEach(([x, z], n) => pensel.lagg(z, ...[klump(1.35, 1.35, 1.25, n + 4), pa(klump(0.7, 0.5, 0.6, n + 9), 1.1, -0.5, 0.5), pa(klump(0.5, 0.4, 0.5, n + 14), -1.1, -0.55, -0.4)].map((g) => pa(kall(g), x, this.sten - 1, z))));
-    for (const [x, z, r] of [[-7.4, -177, 1.3], [6.6, -177.4, 1], [8.8, -183, 1.5], [-6.6, -183.6, 0.9], [-11, -181, 1.6], [12, -178, 1.3]]) pensel.lagg(z, pa(kall(klump(r, r * 0.8, r, Math.round(x * 3))), x, d.vatten, z));
+    for (const [x, z, r] of [[-7.4, -213, 1.3], [6.6, -213.4, 1], [8.8, -219, 1.5], [-6.6, -219.6, 0.9], [-11, -217, 1.6], [12, -214, 1.3]]) pensel.lagg(z, pa(kall(klump(r, r * 0.8, r, Math.round(x * 3))), x, d.vatten, z));
     // ---------- Det som står still: underreden, pumpar, skyltar och slangar ----------
     d.kanoner.forEach((q, k) => {
       const s = STORLEK[k], [px, pz] = q.pump, farg = k ? GUL : BLA;

@@ -155,14 +155,14 @@ test('krocken: snön stoppar båda blocken, den stora trampar bara ihop den, och
   expect(a.x).toBeLessThan(ha.d.x), expect(b.x).toBeGreaterThan(hb.d.x);
   expect(a.klar || b.klar).toBe(false);
   // Den stora kommer inte åt att röja: snön ligger kvar, bara lägre.
-  stall(v, stor, ha.d.x + 2.5, ha.d.z, R2), stall(v, liten, 0, -140, R2);
+  stall(v, stor, ha.d.x + 2.5, ha.d.z, R2), stall(v, liten, 0, -176, R2);
   kor(1, STILLA, VANSTER);
   expect(ha.stoppar).toBe(true);
   // Den lilla springer rakt igenom, och efter en stund har det drivit igen.
-  stall(v, stor, 0, -138, R2), stall(v, liten, ha.d.x + 2, ha.d.z, R2);
+  stall(v, stor, 0, -174, R2), stall(v, liten, ha.d.x + 2, ha.d.z, R2);
   kor(0.5, VANSTER, STILLA);
   expect(ha.f).toBeLessThan(0.1);
-  stall(v, liten, 0, -140, R2);
+  stall(v, liten, 0, -176, R2);
   kor(6, STILLA, STILLA);
   expect(ha.stoppar).toBe(true);
 }, 20000);
@@ -170,7 +170,7 @@ test('krocken: ett block som har studsat och blivit stående, eller åkt för l�
   // Slumpspelarna hittade det: blocket stod kvar mitt i rännan, och datorns hund väntade för evigt på att det skulle åka hem.
   for (const [id, x, hem] of [['stora', -2.4, true], ['stora', 4.8, true], ['stora', 2.5, false], ['lilla', 2.6, true], ['lilla', -2.6, false]] as const) {
     const v = await skapa(vidSkal(1, [...FORE, 'stoppet', 'upp1', 'kroken', 'over2', 'elden'])), q = is(v).hitta(id);
-    stall(v, 0, 0, -138, R2), stall(v, 1, -2, -138, R2);
+    stall(v, 0, 0, -174, R2), stall(v, 1, -2, -174, R2);
     Object.assign(q, { x, hem });
     for (let n = 0; n < 9 / S; n++) v.steg([STILLA, STILLA]);
     expect([id, x, q.x, q.ror]).toEqual([id, x, expect.closeTo(q.d.x, 1), false]);

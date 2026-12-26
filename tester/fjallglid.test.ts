@@ -27,11 +27,15 @@ async function hackar(las: (f: Fjallet) => number, forbered: (v: Varld, f: Fjall
   return { rorde, stod };
 }
 
-test('björnen och snögubbens huvud glider mellan stegen, så att de inte hackar på en snabb skärm', async () => {
+test('björnen, curlingstenen och snögubbens huvud glider mellan stegen, så att de inte hackar på en snabb skärm', async () => {
   const b = await hackar((f) => f.bjornen.x, (v, f) => ([0, 1] as const).forEach((i) => stall(v, i, i ? 5 : -5, f.bjornen.d.hogar[0][1] + 2, f.bjornen.d.y)));
   expect(b.rorde).toBeGreaterThan(100);
   // Precis när hon vänder kan två bilder visa samma plats.
   expect(b.stod).toBeLessThan(3);
+  const c = await hackar((f) => f.blank.rum[1].curling!.x, () => {});
+  expect(c.rorde).toBeGreaterThan(400);
+  // Den vänder i vallen vid var ände.
+  expect(c.stod).toBeLessThan(3);
   const k = await hackar((f) => f.kulan.tid, () => {}, 2);
   expect(k.rorde).toBeGreaterThan(100);
   // I det allra första steget finns inget läge att glida ifrån.

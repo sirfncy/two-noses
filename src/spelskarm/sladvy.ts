@@ -129,7 +129,7 @@ export class Sladvy {
     const traden = d.sprickor.flatMap((q, n) => q.granar.map((g, k) => ({ q, n, k, x: g.gran[0], z: g.gran[1], ramp: g.ramp })));
     this.granar = new Rasgranar(vy, [
       ...traden.map(({ q, n, k, x, z, ramp }, i) => ({ p: [x, yta(x, z) - 0.1, z] as P3, h: 6.2 + slump(i, 3), f: () => S.ras[n][k], mot: [ramp, banhojd(d, z), q.z + q.d / 2 + 1.4] as P3 })),
-      ...d.hopp.alle.map(([x, z], k) => ({ p: [x, yta(x, z) - 0.1, z] as P3, h: 6 + slump(k, 8), f: () => S.alle(k), mot: [x * 0.12, banhojd(d, Math.max(-1033, z - 5)), Math.max(-1034, z - 6)] as P3 })),
+      ...d.hopp.alle.map(([x, z], k) => ({ p: [x, yta(x, z) - 0.1, z] as P3, h: 6 + slump(k, 8), f: () => S.alle(k), mot: [x * 0.12, banhojd(d, Math.max(-1069, z - 5)), Math.max(-1070, z - 6)] as P3 })),
     ], klumpar, hundarna.rok);
     this.ramper = traden.map(({ q, n, k, ramp }) => {
       const fran = rampen(q).fran, kant = q.z + q.d / 2, golv = (z: number) => banhojd(d, z), nat = new Rutnat(17, 14, snoton);
@@ -292,7 +292,7 @@ export class Sladvy {
 
   /** Hoppbacken växer fram bit för bit när snön rasar från allén. */
   private backen() {
-    const { f, backe } = this, S = f.slade, { d } = S, borjar = -1019.5, slut = d.hopp.fran[2] - 0.35, golv = 0.18;
+    const { f, backe } = this, S = f.slade, { d } = S, borjar = -1055.5, slut = d.hopp.fran[2] - 0.35, golv = 0.18;
     backe.m.visible = S.allen > 0 && borjar - 10 < Narflock.fram + 20 && slut > Narflock.bak - 20;
     if (!backe.m.visible || backe.klar) return;
     if (S.allen > 3.2) backe.klar = true;

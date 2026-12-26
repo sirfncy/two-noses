@@ -255,7 +255,7 @@ export class Fjallhundar {
     const { v } = this.vy, { f } = this, X = new V3(1, 0, 0), Z = new V3(0, 0, 1);
     hundar.forEach((hund, i) => {
       const h = v.hundar[i], q = this.lage[i], stor = v.typer[i].formaga === 'klibb', d = hund.f, R = v.typer[i].kropp;
-      const typ: Typ = f.moln[i] ? 'moln' : h.snurr ? '' : h.ombord === 'repet' ? (stor ? 'lyfts' : f.rep.gor === 'sving' ? 'repet' : '') : (['kana', 'liften', 'slungan', 'slade', 'halsduken', 'vinschen'] as const).find((k) => k === h.ombord) ?? (f.flackar.nu[i] ? 'halkar' : f.blast.tar[i] > 0.12 && !f.skutt.nu[i] ? 'blasten' : '');
+      const typ: Typ = f.moln[i] ? 'moln' : h.snurr ? '' : h.ombord === 'repet' ? (stor ? 'lyfts' : f.rep.gor === 'sving' ? 'repet' : '') : (['kana', 'liften', 'slungan', 'slade', 'halsduken', 'vinschen'] as const).find((k) => k === h.ombord) ?? (f.flackar.nu[i] || (f.blank.pa[i]?.hall ?? -1) >= 0 ? 'halkar' : f.blast.tar[i] > 0.12 && !f.skutt.nu[i] ? 'blasten' : '');
       if (typ && typ !== q.typ) (q.typ = typ), (q.w = Math.min(q.w, 0.35));
       q.w = typ ? Math.min(1, q.w + dt * 8) : Math.max(0, q.w - dt * 7);
       // Framben som har sträckt sig efter veven är vanliga igen så fort hunden hoppar därifrån.
@@ -507,7 +507,7 @@ export class Fjallhundar {
     if (l < r * 1.05) return;
     q.fore.set(h.x, h.y, h.z);
     const y = this.yta(h.x, h.z);
-    if (Math.abs(y - h.y) > 0.22 || this.f.hal(h) || this.f.flackar.under(h) || this.f.sken.pa[i]) return;
+    if (Math.abs(y - h.y) > 0.22 || this.f.hal(h) || this.f.flackar.under(h) || h.ombord === INST.fjall.blank.namn || this.f.sken.pa[i]) return;
     const e = 0.3, n = new V3(this.yta(h.x - e, h.z) - this.yta(h.x + e, h.z), 2 * e, this.yta(h.x, h.z - e) - this.yta(h.x, h.z + e)).normalize(), v = Math.atan2(dx, dz);
     q.sida = -q.sida;
     for (const fram of [-0.55, 0.5]) {
