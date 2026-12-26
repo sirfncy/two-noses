@@ -131,7 +131,7 @@ function bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
   dalen(m, bitar);
   manbilen(m);
   locket(m);
-  hogstenarna(m, pensel);
+  hogstenarna(m);
   berget(m);
   ungarna(m, pensel);
   regnet(m);
@@ -183,7 +183,13 @@ function utsikten(v: Varld): [vad: string, lage: Lage] {
   // Redan när de går fram till den ligger kameran rätt, så att hela hoppet syns.
   const vid = v.hundar.every((h) => h.z < p.d.pa[0][1] + 5.5 && h.z > p.z);
   if ((p.nr === 0 && p.kom >= 1 && (vid || p.sprang.some(Boolean) || p.pa.some(Boolean))) || (p.nr === 1 && p.resa < 0.25)) return ['hoppet', { x: 0.6, y: 1.2, z: p.d.z[0] + 0.6, bort: 5.6, hojd: 0.17, titt: 1.15 }];
-  if (p.pa.some(Boolean) || p.sprang.some(Boolean)) return [p.pussel === 0 ? 'planet' : 'planet2', { x: p.x, y: p.pussel === 0 ? 1.5 : 2, z: p.z, bort: 5.4, hojd: 0.13, titt: p.pussel === 0 ? 0.3 : 0.8 }];
+  // Hundarna är små mot planeten, så kameran går så nära som den kan utan att någon hund, tapp eller pil hamnar utanför: det som är högst upp och längst ner bestämmer.
+  if (p.pa.some(Boolean) || p.sprang.some(Boolean)) {
+    const [o, u] = v.hundar, R = INST.rymd.planet.r, tappar = (sida: 0 | 1) => p.d.tappar.map((w, n) => Math.cos(w) * (R + p.tapp[n][sida] + (n === p.pussel && n !== 1 ? 1.75 : 0.35)));
+    const ut = (tecken: 1 | -1) => min(6.6, max(R + 0.75, ...v.hundar.map((h) => (h.y - p.y) * tecken + 1.4), ...tappar(tecken > 0 ? 0 : 1))), upp = ut(1), ner = ut(-1);
+    const a = max(13.4, (upp + ner) / 2 / (HALVA * 0.94)), mitt = p.y + (upp - ner) / 2;
+    return ['planet', { x: p.x, y: mitt - 1.5, z: p.z, bort: a - 12.5 - 0.75 * max(0, hypot(o.x - u.x, (o.z - u.z) * 1.5) - 6), hojd: 0.055 + 1.5 / a, titt: 0.42 }];
+  }
   const { stjarnan: q, landaren: l } = r, k = q.d.krater, [a, b] = v.hundar, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
   // Vid månlandaren syns både den, parabolen och himlen med jorden och satelliten.
   if (l.lage !== 'klar' && max(a.z, b.z) < l.d.z + 9 && min(a.z, b.z) > l.d.z - 9) return ['landaren', { x: 0.4, y: 0, z: l.d.z + max(2.4, max(a.z, b.z) - l.d.z - 4.4), bort: 3, hojd: 0.31, titt: 2.45 }];

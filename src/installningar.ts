@@ -405,7 +405,7 @@ export const INST = {
     bil: {
       g: 5.4, tungt: 2.3, fart: 6.9, max: 11.5, motor: 1.2, rull: 0.13, nedfor: [1, 2.6], uppfor: [0.6, 2.2], sida: 4.8, bred: 5.2, fil: 3.5,
       lut: { kraft: 5.2, trog: 1.5, driv: 7, mest: 0.95 }, rakt: 0.24, snett: 0.52, kast: 1.15,
-      fonster: [0.26, 0.14], sent: [0.08, 0.6], tidigt: [0.12, 0.8], nos: 1.32, efter: 4, hojd: 2.6, fjader: [0.9, 2.5], litet: 2.1, stort: 8.5, storfart: 8, slir: 9,
+      fonster: [0.22, 0.12], sent: [0.08, 0.6], tidigt: [0.12, 0.8], nos: 1.32, efter: 4, hojd: 2.6, fjader: [0.9, 2.5], litet: 2.1, stort: 8.5, storfart: 8, slir: 9,
       vikt: 0.55, platta: 1.3, pall: 1.85, kommer: 1.5, ut: 2.2, falls: 0.82, ramlar: 0.85, lossnar: 1.27, glider: 2.3, stannar: 2.7, ligger: -1.3, djupt: -11, virvel: 2.4, om: 16,
     },
     /**
@@ -432,7 +432,7 @@ export const INST = {
       tung: { tid: [7, 16], kraft: { fart: 0.72, hopp: 0.35 } }, stoft: { tid: [8, 18], nar: 1.7, rullar: 0.8, kraft: { fart: 1.25 } },
       stamp: { upp: 0.45, sitter: 0.4, av: 0.4, hojd: 1.1, nere: 0.75 }, kast: { tid: [1.9, 3.2], hojd: 5.4 }, litet: { tid: 0.75, hojd: 0.7 }, sikte: [1.4, 7],
       komet: { fart: 13, tid: 1.25, hojd: 2.2, sida: 7.5 }, studs: { tid: 1.05, hojd: 1.8 },
-      skal: { takt: 1.15, traff: [1.8, 7], oppen: [1.6, 6] },
+      skal: { takt: 1.15, traff: [1.8, 7], oppen: [1.2, 6] },
       fyr: { fart: 8.6, sida: 6.8, traff: [1, 9], efter: 2.4 },
     },
     /** Bron av skall: `tid` och `hojd` är Kådas flykt. `fore` och `efter` är hur länge innan och efter att ringen kommer som Kåda får trycka, första gången och efter sex missar. Datorns Echo `vantar` så länge mellan skällen, och knappen `syns` när ringen är så nära. */
@@ -465,7 +465,7 @@ export const INST = {
     hopp: {
       djupt: 7, tjock: 0.8, stiger: 0.8, borjar: 0.25, puls: 0.4, rull: 1.15, fore: 2.4,
       ga: 4, dopp: 1.5, hjalp: 0.45, sug: 2.6, mer: 0.25, vidare: 6, lagst: 1.9, ater: 1.1, grans: -1.7,
-      nar: 6.2, nara: 0.32, driv: [2.7, 2.7, 0.5], nad: 0.8, miss: 2.5, snurr: 7, kastar: 2.6, lugn: 2.4, snall: 0.65,
+      nar: 6.2, nara: 0.32, driv: [2.7, 2.7, 0.5], nad: 0.65, miss: 2.5, snurr: 7, kastar: 2.6, lugn: 2.4, snall: 0.65,
       fall: { djup: 6, tid: 0.66 },
       vagn: { golv: 0.5, topp: 1, r: 0.85, nar: 1.9, skutt: 0.55, dopp: 1.6, hopp: 2.2, spak: 0.5 },
       tungt: { djup: 0.75, ner: 0.6, hem: 1.1, skutt: 0.55 },

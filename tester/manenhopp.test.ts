@@ -214,3 +214,32 @@ test('hjälpen i luften växer först efter tre missar, och bara mot nästa sten
   q.natt = 0;
   expect([q.mer(0), q.mer(1)]).toEqual([0, I.mer * 2]);
 });
+
+/** Echo står kvar på den första stenen som sjunker och hoppar aldrig vidare. */
+test('Kåda kan hålla upp en sten som sjunker: den stiger igen, och när han släpper för att ta nästa sjunker den på nytt', async () => {
+  const SJUNKER = HOPP.findIndex((s) => s.sjunker), langst = async (kada: Bot) => {
+    let djup = 0, efter = 0;
+    const stannar: Bot = (s, q) => (q.pa[0] === SJUNKER ? STILLA : s), { q, antal } = await kor({ sek: 26, echo: stannar, kada, varje: (v) => void ((djup = Math.max(djup, hopp(v).stenar[SJUNKER].ner)), (efter += +(hopp(v).pa[0] === SJUNKER) * INST.steg)) });
+    return { djup, efter, faller: antal('rymd:singlar'), q };
+  };
+  // Datorns Kåda tar alltid nästa, som måste hållas. Då sjunker stenen till botten och Echo faller.
+  const utan = await langst(rakt);
+  expect(utan.faller).toBeGreaterThan(0);
+  expect(utan.djup).toBeGreaterThan(I.lagst * 0.95);
+  // En Kåda som håller kvar den som Echo står på räddar honom, hur länge han än dröjer.
+  const med = await langst((s, q) => (q.kada.del === 'sitter' && q.natt === SJUNKER ? { ...STILLA, formaga: q.haller < 0 && q.gar(SJUNKER) && q.stenar[SJUNKER].ner > 0.3 ? 1 : 0, hallerFormaga: true } : s));
+  expect(med.q.haller).toBe(SJUNKER);
+  expect(med.faller).toBe(0);
+  expect(med.djup).toBeLessThan(0.5);
+  expect(med.efter).toBeGreaterThan(8);
+  expect(med.q.stenar[SJUNKER].ner).toBe(0);
+});
+test('en sten som sjunker går bara att hålla i när Echo står på den, och han måste inte', async () => {
+  const SJUNKER = HOPP.findIndex((s) => s.sjunker && !s.snurrar), v = await skapa(vidSkal(2, lostaFore(manen, 2))), q = hopp(v);
+  Object.assign(q.stenar[SJUNKER], { upp: 1 });
+  Object.assign(q.vagn, { x: q.stenar[SJUNKER].x + 3, z: q.stenar[SJUNKER].z });
+  q.natt = SJUNKER - 1;
+  expect({ behover: q.behover(SJUNKER), gar: q.gar(SJUNKER) }).toEqual({ behover: false, gar: false });
+  (q.natt = SJUNKER), (q.pa[0] = SJUNKER);
+  expect(q.gar(SJUNKER)).toBe(true);
+});

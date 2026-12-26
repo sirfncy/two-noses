@@ -137,6 +137,11 @@ export class Planet {
     return [this.x + Math.sin(v) * (P.r + hojd), this.y + Math.cos(v) * (P.r + hojd), this.z];
   }
 
+  /** En bubbla hämtar hunden. Då är den inte på planeten längre. */
+  hamtas(i: H) {
+    this.pa[i] = false;
+    this.sprang[i] = this.loper[i] = null;
+  }
   styr(h: HundLage, i: H, s: Styrning): boolean {
     const hopp = this.sprang[i], q = this.hund[i];
     if (hopp) return this.hoppar(h, i, hopp), true;
