@@ -437,7 +437,7 @@ export class Grottan {
   }
   /** Härnäst för den stora. Hon lyser för vännen, och springer aldrig ifrån. */
   stora(): Mal {
-    const { hogar, galler, z1 } = this.d, h = this.v.hundar[this.stor], van = this.v.hundar[this.liten], n = this.del;
+    const { hogar, galler, z0, z1 } = this.d, h = this.v.hundar[this.stor], van = this.v.hundar[this.liten], n = this.del;
     let mal: Mal;
     if (this.klar) return { x: 0.8, z: z1 - 2.6 };
     if (n === 0) mal = this.hog[0] < N.hog ? { x: hogar[0].x - 2.3, z: hogar[0].z + 2.6, nara: 0.4 } : this.vidFat(1, 1);
@@ -446,8 +446,8 @@ export class Grottan {
     else if (this.iGallret(van) || (this.gnag < N.gnag && Math.hypot(van.x - galler.mitt, van.z - galler.z0) < 3.4)) return { x: galler.x + 1.15, z: klam(van.z - 1, galler.z1 - 0.8, galler.z0 + 0.4), nara: 0.12 };
     else if (this.gnag < N.gnag) mal = { x: galler.x + 1.4, z: galler.z0 + 1.2, nara: 0.4 };
     else mal = this.overBron(h, 1);
-    // Är vännen på väg någon annanstans får den ljus med sig.
-    return Math.hypot(van.x - mal.x, van.z - mal.z) > 7.5 && !van.bubbla ? { x: van.x + 1.5, z: van.z + 0.4, nara: 1 } : mal;
+    // Är vännen på väg någon annanstans får den ljus med sig. Är den kvar ute i solen väntar hon innanför, för där ute ställer hon ner facklan igen.
+    return Math.hypot(van.x - mal.x, van.z - mal.z) > 7.5 && !van.bubbla ? { x: van.x + 1.5, z: Math.min(van.z + 0.4, z0 + 3.6), nara: 1 } : mal;
   }
   /** Ett mål i mörkret flyttas in till kanten av skenet. */
   private iSkenet(mal: Mal): Mal {

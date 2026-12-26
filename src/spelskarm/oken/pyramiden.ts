@@ -39,12 +39,15 @@ const fat = (): G => ihop([
   ...[0, 1, 2].map((i) => kantad(pa(ror([[0, 0.02, 0.44], [0, 0.4, 0.2], [0, 0.72, 0.2], [0, 1.02, 0.4]], 0.05, F.guld, 12, 6), 0, 0, 0, [0, (i / 3) * P * 2 + 0.5, 0]), 0.7)), kantad(pa(ring(0.24, 0.035, F.lapis, P * 2, [6, 20]), 0, 0.56, 0, [P / 2, 0, 0]), 0.5),
 ]);
 
+/** Så långt in når terrassens golv. */
+const TERRASS = AVSATS.z - 9.4;
+
 export function pyramiden({ vy, o, fast }: Scen): Del {
   const H = vy.v.hundar, ute = new Stilla(terrassfarg), inne = new Stilla(tempelfarg, 0.05, false), mur: G[] = [];
   // ---------- Utsidan ----------
   // Sockeln som ormen är trappan upp på, och terrassen ovanpå.
   for (const x of [-34.5, -11.5, 11.5, 34.5]) {
-    ute.lagg(block(23, G0 - 0.2, 4), x, -0.3, AVSATS.z - 2).lagg(block(23, 0.02, 9.4), x, G0 - 0.02, AVSATS.z - 4.7);
+    ute.lagg(block(23, G0 - 0.2, 4), x, -0.3, AVSATS.z - 2).lagg(block(23, 0.02, AVSATS.z - TERRASS), x, G0 - 0.02, (AVSATS.z + TERRASS) / 2);
     fast.sten.lagg(sten(23.02, 0.62, 4.3, x, ['#fff4dc', STEN.mellan], 0.16), x, G0 - 0.67, AVSATS.z - 2.02);
   }
   // En fris med tecken i guld och blått längs sockeln.
@@ -87,7 +90,9 @@ export function pyramiden({ vy, o, fast }: Scen): Del {
     // Den första biten av väggarna är lägre, så att de ryms under taket.
     const l = forst ? 10.9 : Math.min(12, z - Z1), m = z - l / 2;
     // Golvet och väggarna har inga egna linjer, annars syns skarvarna.
-    inne.lagg(kantad(block(VAGGX * 2 + 0.4, 0.02, l), 0), 0, G0 - 0.02, m);
+    // Terrassen når en bit in i porten. Golvet börjar där den slutar, för två golv på samma höjd flimrar.
+    const gl = forst ? l - (Z0 - TERRASS) : l;
+    inne.lagg(kantad(block(VAGGX * 2 + 0.4, 0.02, gl), 0), 0, G0 - 0.02, z - l + gl / 2);
     for (const s of [-1, 1]) inne.lagg(kantad(block(0.6, forst ? 11.9 : 14, l), 0), s * (VAGGX + 0.3), G0, m);
     z -= l;
   }

@@ -48,7 +48,7 @@ export function bron(m: Man) {
   const rep = new Rep(0.05, 10);
   vy.rot.add(rep.g, nu.g);
   const vilar = new THREE.Vector3(x, 0.14, bort - 0.95), kanten = new THREE.Vector3(x, 0.02, bort - 0.45), slut = vilar.clone(), ande = kanten.clone(), a = V(), bak = new THREE.Vector3(0, 0, -1);
-  let tat = b.lage === 'klar' ? 1 : 0, spand = b.spand, tid = 0, hang = 0, vag = 0.25;
+  let tat = b.lage === 'klar' ? 1 : 0, spand = b.spand, tid = 0, hang = 0, vag = 0.25, glod = 0;
   m.efter.push(({ hundar }, t, dt) => {
     const k = r.v.hundar[r.kada], langt = min(abs(k.z - nara), abs(k.z - bort));
     const { lage } = b, flyger = lage === 'flyger';
@@ -83,7 +83,9 @@ export function bron(m: Man) {
     ogla.position.copy(slut);
     ogla.rotation.set(flyger ? 0.2 : biter ? 0.35 + 0.05 * sin(t * 17) : lage === 'slak' ? -1.35 : 0, 0, t * 0.7);
     sken.position.copy(slut);
-    if (flyger) for (let i = 0; i < 3; i++) ringar.lagg(a.copy(slut).addScaledVector(bak, 0.25 - i * 0.4), bak, 0.62 * (1 - i * 0.18), 1 - i * 0.3);
+    // Ringarna växer fram när skallet når bandet, och bleknar när det är framme.
+    glod = mot(glod, flyger ? 1 : 0, dt, flyger ? 16 : 10);
+    if (glod > 0.03) for (let i = 0; i < 3; i++) ringar.lagg(a.copy(slut).addScaledVector(bak, 0.25 - i * 0.4), bak, 0.62 * (1 - i * 0.18) * (0.5 + 0.5 * glod), (1 - i * 0.3) * glod);
     ringar.klart();
     if (flyger && tick(t, dt) && slump(floor(t * 60), 2) > 0.35) gnistor.skicka([slut.x, slut.y, slut.z], [(slump(floor(t * 60), 3) - 0.5) * 2, slump(floor(t * 60), 4) * 1.2, 1.5], 0.26, SKALLJUS, 1.3);
     for (let i = 0; i < 9; i++) { const f = (i / 9 + t * 0.11) % 1, s = i % 2 ? 1 : -1; gnistor.lagg(x + s * b.d.b * 0.47, 0.12 - 4 * f * (1 - f) * u.hang.value + 0.05 * sin(t * 3 + i), nara + (u.b.value.z - nara) * f, 0.24, VITT, tat * (0.4 + 0.4 * sin(t * 4 + i * 2)) * sin(f * PI)); }
@@ -169,7 +171,8 @@ export function ljusstenarna(m: Man) {
       const dopp = -0.16 * exp(-landad * 4) * cos(landad * 11);
       o.position.set(x, y + dopp - 0.01, z);
       o.rotation.set(sin(t * 0.8 + i) * 0.012, i * 1.1, cos(t * 0.7 + i) * 0.012);
-      o.scale.setScalar(max(0.001, 0.72 + 0.28 * mjuk(u)));
+      // Längst ner i mörkret växer den fram.
+      o.scale.setScalar(max(0.001, (0.72 + 0.28 * mjuk(u)) * (tand >= 0 ? 1 : mjuk(u / 0.2))));
       o.updateMatrix();
       const syns = u > 0.02 || tand >= 0;
       if (!syns) o.matrix.makeScale(0, 0, 0);

@@ -55,6 +55,11 @@ export class Fladdermossen {
   private q = new THREE.Vector3();
   /** Sekunder sedan varje svärm for iväg. */
   private borta = [9, 9, 9];
+  /** Vart var och en är vänd, och hur mycket den lutar sig. De vänder sig dit de flyger, men aldrig i ett ryck. */
+  private vand: number[];
+  private lut: number[];
+  /** Mitten som varje svärm flyger runt just nu, och vilken av dem som är på väg mot lågan. */
+  private mitt: { x: number; z: number; ut: number }[];
   constructor(private r: Grottan, private hem: (n: number, k: number) => [number, number, number]) {
     const n = PER * r.svarm.length;
     this.kropp = flock(kroppen(), n);
@@ -64,6 +69,9 @@ export class Fladdermossen {
     this.g.traverse((m) => (m.castShadow = false));
     this.p = Array.from({ length: n }, (_, i) => new THREE.Vector3(...hem(Math.floor(i / PER), i % PER)));
     this.fart = this.p.map(() => new THREE.Vector3());
+    this.vand = this.p.map(() => 0);
+    this.lut = this.p.map(() => 0);
+    this.mitt = r.svarm.map(({ x, z }) => ({ x, z, ut: -1 }));
     this.o.add(this.v);
     for (let k = 0; k < r.svarm.length; k++) { const t = new Taktring(k === 2 ? 0.95 : 1.15, 'skall'); t.g.rotation.x = P / 2 - 0.5; this.ringar.push(t); }
   }
@@ -76,35 +84,43 @@ export class Fladdermossen {
       this.borta[n] = s.lage === 'borta' ? this.borta[n] + dt : 0;
       const syns = har && this.borta[n] < 2.4;
       this.g.visible ||= syns;
+      // Den sista svärmen följer med lågan. När den ger sig iväg dit glider hela virveln efter.
+      const c0 = this.mitt[n], ny = s.lage === 'sover' || !syns, foljer = ny ? 1 : 1 - Math.exp(-dt * 5);
+      c0.x += (s.x - c0.x) * foljer;
+      c0.z += (s.z - c0.z) * foljer;
+      if (!s.dit) c0.ut = -1;
+      else if (c0.ut < 0) c0.ut = Math.floor(s.tid * 0.7) % PER;
       const tat = mjuk(s.samlad), upp = s.lage === 'vaknar' ? mjuk(s.tid, 0, 0.7) : s.lage === 'sover' ? 0 : 1;
       for (let k = 0; k < PER; k++) {
         const i = n * PER + k, p = this.p[i];
         if (!syns) { o.scale.setScalar(0); this.satt(i, 0, 0); continue; }
         const a = slump(k, n) * 6.28, b = slump(k, n + 4), c = slump(k, n + 9), [hx, hy, hz] = this.hem(n, k), w = 2.6 + b * 1.7, v0 = t * w + a, R = (n === 2 ? 1.5 : 1.75) * (0.4 + 0.6 * c) * (1 - 0.68 * tat);
         // Virveln: runt, runt, och upp och ner i sin egen takt.
-        mal.set(s.x + cos(v0) * R, (n === 2 ? 2.25 : 1.75) + (b - 0.5) * 2.9 * (1 - 0.74 * tat) + sin(t * 2.1 + a) * 0.22 * (1 - tat * 0.6), s.z + sin(v0) * R * 0.72);
+        mal.set(c0.x + cos(v0) * R, (n === 2 ? 2.25 : 1.75) + (b - 0.5) * 2.9 * (1 - 0.74 * tat) + sin(t * 2.1 + a) * 0.22 * (1 - tat * 0.6), c0.z + sin(v0) * R * 0.72);
         if (n !== 2) mal.y = Math.max(0.5, mal.y);
         // En av dem ger sig av mot lågan.
-        if (s.dit && k === Math.floor(s.tid * 0.7) % PER) mal.lerp(this.q.copy(laga).setY(laga.y + 0.1), sin(P * klam(s.dit / 0.9)));
-        let vik = 0, vrid = v0 + P / 2, ner = 0, stor = 1.28;
+        if (k === c0.ut) mal.lerp(this.q.copy(laga).setY(laga.y + 0.1), sin(P * klam(s.dit / 0.9)));
+        let vik = 0, ner = 0, stor = 1.28;
         const fore = this.q.copy(p);
         if (s.lage === 'borta') {
           const u = this.borta[n], ut = a * 0.5 - P * 0.75;
           p.x += (cos(ut) * 6.5 + sin(t * 9 + a) * 1.2) * dt; p.y += (2.4 + b * 3.2) * dt; p.z += (sin(ut) * 5 - 2) * dt;
           stor *= 1 - mjuk(u, 1.3, 2.3);
-          vrid = Math.atan2(cos(ut), sin(ut));
         } else if (upp < 1) {
           // De sover upp och ner, med vingarna om sig, och gungar lite.
           mal.lerp(this.q.set(hx, hy, hz), 1 - upp);
           p.copy(mal);
-          ner = 1 - mjuk(upp, 0, 0.45); vik = 1 - mjuk(upp, 0.1, 0.5); vrid = v0 * upp + sin(t * 0.9 + k) * 0.1 * (1 - upp);
+          ner = 1 - mjuk(upp, 0, 0.45); vik = 1 - mjuk(upp, 0.1, 0.5);
         } else p.lerp(mal, 1 - Math.exp(-dt * 11));
         this.fart[i].subVectors(p, fore).divideScalar(Math.max(dt, 1e-3));
         o.position.copy(p);
         o.rotation.set(0, 0, 0);
         o.rotation.order = 'YXZ';
-        o.rotation.y = upp < 1 ? vrid : Math.atan2(this.fart[i].x, this.fart[i].z + 1.6);
-        o.rotation.z = P * ner + (upp >= 1 ? klam(-this.fart[i].x * 0.05, -0.5, 0.5) : sin(t * 1.1 + k * 1.7) * 0.05);
+        const f = this.fart[i], sover = s.lage === 'sover', at = sover ? sin(t * 0.9 + k) * 0.1 : Math.atan2(f.x, f.z + 1.6), svang = ny ? 1 : 1 - Math.exp(-dt * 12);
+        this.vand[i] += Math.atan2(sin(at - this.vand[i]), cos(at - this.vand[i])) * svang;
+        this.lut[i] += ((sover ? sin(t * 1.1 + k * 1.7) * 0.05 : klam(-f.x * 0.05, -0.5, 0.5)) - this.lut[i]) * svang;
+        o.rotation.y = this.vand[i];
+        o.rotation.z = P * ner + this.lut[i];
         o.scale.setScalar(stor * (0.86 + 0.28 * c));
         const slag = sin(t * (15 + b * 5) + a);
         this.satt(i, vik, slag);

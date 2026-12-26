@@ -43,7 +43,7 @@ function lugnet() {
 export function locket(m: Man) {
   const { r, lock, stoft } = m, b = r.bilen, fran = { p: V(), q: new THREE.Quaternion(), finns: false }, q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), p = V(), n = V();
   // Vägen på kanten, från platsen där den slår i marken.
-  const vag: P3[] = [[-3.5, R, 32.2], [-3.9, R, 29.6], [-2.7, R, 27.2], [LOCKET.x, R, LOCKET.z]], strackan = vag.slice(1).reduce((s, q, i) => s + hypot(q[0] - vag[i][0], q[2] - vag[i][2]), 0);
+  const vag: P3[] = [[LOCKET.x - 2, R, LOCKET.z + 5.8], [LOCKET.x - 2.4, R, LOCKET.z + 3.2], [LOCKET.x - 1.2, R, LOCKET.z + 0.8], [LOCKET.x, R, LOCKET.z]], strackan = vag.slice(1).reduce((s, q, i) => s + hypot(q[0] - vag[i][0], q[2] - vag[i][2]), 0);
   const kant = (f: number, ut: THREE.Vector3, vrid: THREE.Quaternion) => {
     const [x, y, z] = langs(vag, f), [x2, , z2] = langs(vag, f + 0.02), [x0, , z0] = langs(vag, f - 0.02), l = hypot(x2 - x0, z2 - z0) || 1;
     ut.set(x, y, z);

@@ -110,9 +110,9 @@ export function solsalen(s: Scen): Del {
   skarm(vy, D.dorr.z, 4, vagg, 0.05, dorrvagg, false);
 
   // ---------- Målningarna ----------
-  const mal = malfarg(), bilder = new Samling(0.032), figurer: { f: Figur; vakna: number; sida: number; x: number; y: number; ga: number; fart: number }[] = [];
+  const mal = malfarg(), bilder = new Samling(0.032), figurer: { f: Figur; vakna: number; sida: number; x: number; y: number; ga: number; fart: number; k: number; vand: number }[] = [];
   mal.iris.value = dorrvagg.iris.value;
-  const lagg = (f: Figur, vakna: number, x: number, y: number, k: number, ga = 0, fart = 5) => { f.g.position.set(x, G0 + y, DZ + 0.1); f.g.scale.setScalar(k); f.g.rotation.y = x > 0 ? P : 0; vy.rot.add(f.g); figurer.push({ f, vakna, sida: x < 0 ? 1 : -1, x, y, ga, fart }); };
+  const lagg = (f: Figur, vakna: number, x: number, y: number, k: number, ga = 0, fart = 5) => { f.g.position.set(x, G0 + y, DZ + 0.1); f.g.scale.setScalar(k); f.g.rotation.y = x > 0 ? P : 0; vy.rot.add(f.g); figurer.push({ f, vakna, sida: x < 0 ? 1 : -1, x, y, ga, fart, k, vand: 1 }); };
   // Nederst går hundarna mot dörren. I mitten är det en flod, och överst flyger fåglarna.
   [[-5, 1], [-8.2, 5], [-11.4, 9]].forEach(([x, n]) => lagg(malhund(bilder, false), n, x, 1.5, 1.2, 0.5));
   [[5.1, 2], [8.5, 6], [11.9, 10]].forEach(([x, n]) => lagg(malhund(bilder, true), n, x, 1.5, 1.2, 0.5, 4.4));
@@ -249,8 +249,11 @@ export function solsalen(s: Scen): Del {
         l.sken.position.y = D.lampor[i][1] + upp;
         const tand = q.tanda[i], traffar = halls && Math.abs(q.vinklar[i] - q.sikte) < N.traff * q.lugnet.marginal;
         l.tand = mot(l.tand, tand ? 1 : 0, 6, dt);
-        l.av.visible = !tand;
-        l.pa_.visible = tand;
+        // Blomman slår ut ur knoppen när strålen träffar.
+        l.av.visible = l.tand < 0.5;
+        l.av.scale.setScalar(1 - 0.8 * mjuk(l.tand, 0, 0.5));
+        l.pa_.visible = l.tand > 0.1;
+        l.pa_.scale.setScalar(0.4 + 0.6 * mjuk(l.tand, 0.1, 0.6));
         l.g.rotation.z = sin(t * 1.1 + i * 2) * 0.03 + (l.tand > 0 && l.tand < 1 ? sin(l.tand * P * 2) * 0.16 : 0);
         l.sken.visible = l.tand > 0.02;
         l.sken.scale.setScalar(l.tand * (0.95 + 0.06 * sin(t * 6 + i)));
@@ -266,14 +269,20 @@ export function solsalen(s: Scen): Del {
       figurer.forEach((f, i) => {
         const v = fram >= f.vakna;
         vaken[i] = v ? vaken[i] + dt : 0;
-        f.f.sover.visible = !v;
+        f.f.sover.visible = !v || vaken[i] < 0.24;
         f.f.vaken.visible = v;
         if (!v) return;
         const w = klam(vaken[i] * 1.4), hopp = Math.exp(-vaken[i] * 5) * sin(vaken[i] * 16) * 0.12, a = t * 0.55 + i * 1.7;
         f.f.g.position.set(f.x + sin(a) * f.ga * w, G0 + f.y, DZ + 0.12);
-        f.f.g.rotation.y = f.ga && Math.cos(a) * f.sida < 0 && vaken[i] > 2 ? (f.sida > 0 ? P : 0) : f.sida > 0 ? 0 : P;
+        // De vänder sig som ett papper man viker om: smalare och smalare, och sedan åt andra hållet.
+        f.vand += klam((f.ga && Math.cos(a) * f.sida < 0 && vaken[i] > 2 ? -1 : 1) - f.vand, -dt * 9, dt * 9);
+        const at = f.vand >= 0 === f.sida > 0, vaxt = mjuk(vaken[i], 0, 0.24), stor = (f.k + ((f.vakna % 3 ? 1.2 : 1.15) - f.k) * w) * (1 + hopp);
+        f.f.g.rotation.y = at ? 0 : P;
         f.f.ror(t + i * 0.9, f.fart * w);
-        f.f.g.scale.setScalar((f.vakna % 3 ? 1.2 : 1.15) * (1 + hopp));
+        f.f.g.scale.set(stor * Math.max(0.05, Math.abs(f.vand)), stor, stor);
+        // Färgen växer fram utanpå den sovande bilden.
+        f.f.vaken.scale.setScalar(0.35 + 0.65 * vaxt);
+        f.f.vaken.position.z = (at ? 0.07 : -0.07) * (1 - vaxt);
       });
       const lyfter = q.lage === 'sol' ? q.tid / 0.75 : klar ? 1 : 0;
       tecknet.scale.setScalar(1 + (klar ? darr(q.tid, 12, 3) * 0.25 : 0) + (lyfter > 0.8 && !klar ? 0.06 : 0));

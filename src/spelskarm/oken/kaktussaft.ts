@@ -90,7 +90,12 @@ export function kaktussaft({ vy, o, liten, stor }: Scen): Del {
         for (let j = 0; j < 6; j++) {
           if (!s) { korn.satt(n * 6 + j, 0, -9, 0, 0.1, SAFT, 0); continue; }
           const f = klam(s.t - j * 0.05), x = s.fran[0] + (s.till[0] - s.fran[0]) * f, y = s.fran[1] + (s.till[1] - s.fran[1]) * f + sin(f * P) * (s.tid > 0.4 ? 2.3 : 1.1), z = s.fran[2] + (s.till[2] - s.fran[2]) * f;
-          if (!j) (m.position.set(x, y, z), m.scale.set(1 + sin(t * 26) * 0.12, 1 - sin(t * 26) * 0.12, 1));
+          if (!j) {
+            // Den sväller ut ur pipen, och krymper när den träffar pälsen och stänker.
+            const stor = Math.max(0.05, klam(s.t * s.tid / 0.07, 0.25, 1) * klam((1 - s.t) * s.tid / 0.05));
+            m.position.set(x, y, z);
+            m.scale.set(1 + sin(t * 26) * 0.12, 1 - sin(t * 26) * 0.12, 1).multiplyScalar(stor);
+          }
           korn.satt(n * 6 + j, x, y, z, 0.95 - j * 0.12, SAFT, 0.95 - j * 0.15);
         }
       });

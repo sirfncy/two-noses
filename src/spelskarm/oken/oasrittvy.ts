@@ -29,16 +29,17 @@ export function oasrittvyn({ vy, o, liten, stor, fast }: Scen): Del {
   const vem = ['skall', 'klibb'] as const, hund = [liten, stor] as const, upp = vem.map((v) => new Tassplats(vy, v, 0, 0.03, OKEN.oasritt.vag[0][1], 'klick', 0.92)), knapp = vem.map((v) => knappover(vy, v, 0, 0, OKEN.oasritt.vag[0][1], 0.78));
   const rep = new Repen(20, 0.035), mun = new THREE.Vector3(), grimma = new THREE.Vector3(), sadel = new THREE.Vector3();
   vy.rot.add(rep.g);
-  let fart = 0, stannat = 9, landat = 9, sagt = [9, 9];
+  let fart = 0, stannat = 9, landat = 9, sagt = [9, 9], nekar = 0;
 
   return {
     rita(bild, t, dt) {
       if (!(rep.g.visible = nara(vy, -186, -262, 34, 16))) return;
-      const rider = q.lage === 'rider', hopp = q.f >= 0 ? sin(q.f * P) : 0, sno = klam(1 - stannat / 0.9), nekar = q.star > 0.5 ? 1 : 0;
+      const rider = q.lage === 'rider', hopp = q.f >= 0 ? sin(q.f * P) : 0, sno = klam(1 - stannat / 0.9);
       stannat += dt;
       landat += dt;
       sagt = sagt.map((s) => s + dt);
       fart = mot(fart, rider && q.f < 0 ? klam(q.fart / 7.4) : 0, 9, dt);
+      nekar = mot(nekar, q.star > 0.5 ? 1 : 0, 6, dt);
       const tog = klam(1 - sagt[1] / 0.35);
       K.rita(vy, {
         galopp: q.takt, fart, luft: hopp, tugg: t * 0.9, lock: q.lage === 'vilar' ? 0.72 : 0.2 + sno * 0.5, nick: -tog * 0.22 - sno * 0.3 + klam(1 - landat / 0.4) * 0.25,

@@ -12,7 +12,7 @@ import { Handlingsknapp } from './symbol';
  * Stenregnet till fots i bild: stenarna som faller i takt, jättestenen som studsar på taket, och tecknen som visar vems tur det är.
  * Stenarna går i bitar när de slår ner, och den som träffar taket studsar bort från Echo.
  */
-const { sin, cos, max, min, hypot, floor, PI } = Math, { rymd: { regn: N }, steg: DT } = INST;
+const { sin, cos, max, min, hypot, floor, exp, PI } = Math, { rymd: { regn: N }, steg: DT } = INST;
 const GLOD = new THREE.Color('#ff9a3c');
 /** Så fort faller stenarna genom himlen, i meter per sekund. */
 const FALLER = 27;
@@ -21,7 +21,9 @@ export function regnet(m: Man) {
   const { vy, r, mark, stoft, gnistor } = m, w = r.regnet, b = w.d.berg, J = N.jatte;
   const regn = new Meteorer(24), skrap = new Skrap(vy, 36, (x, z) => mark.under(x, z)), jamn = new Jamn(r, () => w.jattens() ?? [1e5, 0, 0]);
   vy.rot.add(regn.g, skrap.g);
-  let sedd = w.slog.at(-1)?.nr ?? -1, forra: P3 | null = null, spranger = 9;
+  let sedd = w.slog.at(-1)?.nr ?? -1, forra: P3 | null = null, sist: P3 | null = null, eld: P3 = [0, 0, 0], spranger = 9;
+  /** Det som just gick i bitar mot marken: det krymper ner i dammet, och skuggan under bleknar. */
+  const krossas: { x: number; z: number; r: number; nr: number; t: number; tak?: boolean }[] = [];
   const studsar: { p: P3; v: P3; r: number; t: number }[] = [];
   /** Marken ryker och småstenar kastas upp där något slår ner. */
   const small = (x: number, y: number, z: number, k: number) => {
@@ -58,9 +60,9 @@ export function regnet(m: Man) {
     // Det som slog ner i den här bilden.
     for (const q of w.slog) {
       if (q.nr <= sedd) continue;
-      if (q.mal !== 'locket') small(q.x, mark.under(q.x, q.z), q.z, q.r * 0.85);
+      if (q.mal !== 'locket') small(q.x, mark.under(q.x, q.z), q.z, q.r * 0.85), krossas.push({ x: q.x, z: q.z, r: q.r, nr: q.nr, t: 0 });
       else if (w.traff.holl) studsar.push({ p: [q.x, N.hojd + q.r * 0.7, q.z], v: [(Math.sign(q.x - e.x) || 1) * 3.6, 5.6, 0.6], r: q.r * 0.72, t: 0 }), gnistor.skur([q.x, N.hojd + 0.1, q.z], 26, 4.5, 0.5, GLOD, 0.9);
-      else skrap.kasta(q.x, N.hojd - 0.3, q.z, 8, 3, 0.14), stoft.krans(q.x, N.hojd - 0.2, q.z, 10, N.tak * 0.6, 2.4, 0.4, 1.3, '#cfd0e2'), stoft.krans(q.x, 0, q.z, 8, 0.8, 2.2, 0.36, 1.2);
+      else krossas.push({ x: q.x, z: q.z, r: q.r, nr: q.nr, t: 0, tak: true }), skrap.kasta(q.x, N.hojd - 0.3, q.z, 8, 3, 0.14), stoft.krans(q.x, N.hojd - 0.2, q.z, 10, N.tak * 0.6, 2.4, 0.4, 1.3, '#cfd0e2'), stoft.krans(q.x, 0, q.z, 8, 0.8, 2.2, 0.36, 1.2);
     }
     sedd = max(sedd, ...w.slog.map((q) => q.nr));
     for (let n = studsar.length; n--; ) {
@@ -68,8 +70,14 @@ export function regnet(m: Man) {
       q.t += dt;
       q.v[1] -= 7.5 * dt;
       for (let i = 0; i < 3; i++) q.p[i] += q.v[i] * dt;
-      if (q.p[1] < golv + q.r * 0.5) small(q.p[0], golv, q.p[2], 0.6), studsar.splice(n, 1);
+      if (q.p[1] < golv + q.r * 0.5) small(q.p[0], golv, q.p[2], 0.6), krossas.push({ x: q.p[0], z: q.p[2], r: q.r / 0.72, nr: 0, t: 0 }), studsar.splice(n, 1);
       else regn.lagg(q.p, q.r, 0.9, t * 7, [-q.v[0], -q.v[1], -q.v[2]], q.r * 2.4, 0.5);
+    }
+    for (let n = krossas.length; n--; ) {
+      const q = krossas[n], golv = q.tak ? N.hojd : mark.under(q.x, q.z), kvar = 1 - q.t / 0.16;
+      if (kvar > 0) regn.lagg([q.x, golv + q.r * 0.3 * kvar, q.z], q.r * 0.72 * kvar, 1, t * 2.6 + q.nr);
+      if (!q.tak) regn.marke(q.x, golv + 0.07, q.z, q.r, 1, 1 - q.t / 0.4);
+      if ((q.t += dt) > 0.4) krossas.splice(n, 1);
     }
 
     // Jättestenen: först genom himlen, och sedan upp och ner mellan taket och berget.
@@ -82,14 +90,18 @@ export function regnet(m: Man) {
       if (tick(t, dt)) gnistor.skicka([p[0] + (slump(floor(t * 60), 1) - 0.5) * J.r * 1.4, p[1], p[2]], [bak[0] * 4, bak[1] * 4, bak[2] * 4], 0.7, GLOD, 1.4);
       m.lampa.vid([x, 4, z + 2], klam(f * 1.6 - 0.5) * 1.5);
       forra = null;
+      eld = [0, 0, 0];
     } else if (j) {
-      const q = jamn.lage(vy.andel), p = (Math.abs(q[0]) > 900 ? w.jattens()! : q) as P3, fart: P3 = forra && dt ? [(p[0] - forra[0]) / dt, (p[1] - forra[1]) / dt, (p[2] - forra[2]) / dt] : [0, 0, 0], hur = hypot(...fart), iVag = j.del === 'mot' || j.del === 'in';
-      regn.lagg(p, J.r, 0.95 + 0.05 * sin(t * 5), t * (j.del === 'hanger' ? 0.5 : iVag ? 3 : 1.1), hur > 5 ? [-fart[0], -fart[1], -fart[2]] : null, min(J.r * 4, hur * 0.32), klam((hur - 5) / 9) * 0.85);
+      const q = jamn.lage(vy.andel), p = (Math.abs(q[0]) > 900 ? w.jattens()! : q) as P3, fart: P3 = forra && dt ? [(p[0] - forra[0]) / dt, (p[1] - forra[1]) / dt, (p[2] - forra[2]) / dt] : [0, 0, 0], iVag = j.del === 'mot' || j.del === 'in';
+      // Elden runt den växer och krymper mjukt när den studsar.
+      eld = eld.map((q, i) => q + (fart[i] - q) * (1 - exp(-dt * 14))) as P3;
+      const hur = hypot(...eld);
+      regn.lagg(p, J.r, 0.95 + 0.05 * sin(t * 5), t * (j.del === 'hanger' ? 0.5 : iVag ? 3 : 1.1), hur > 5 ? [-eld[0], -eld[1], -eld[2]] : null, min(J.r * 4, hur * 0.32), klam((hur - 5) / 9) * 0.85);
       if (j.del === 'ner' || j.del === 'ater' || j.del === 'lagt') regn.marke(j.till[0], mark.under(j.till[0], j.till[2]) + 0.06, j.till[2], J.r * 1.1, klam((j.t - sen) / j.tid), klam(j.t * 4));
       gnistor.lagg(p[0], p[1], p[2] + J.r * 0.6, J.r * 4.2, GLOD, 0.4 + 0.1 * sin(t * 5));
       if (tick(t, dt) && floor(t * 60) % (iVag ? 1 : 5) === 0) gnistor.skicka([p[0] + (slump(floor(t * 60), 2) - 0.5) * J.r * 1.8, p[1] + (slump(floor(t * 60), 3) - 0.5) * J.r, p[2]], [0, -0.8, iVag ? 4 : 0.4], 0.5, GLOD, 1.1);
       m.lampa.vid([p[0], p[1] - 1.5, p[2] + 2], 1.1);
-      forra = [...p];
+      forra = sist = [...p];
     } else forra = null;
     if (w.traff.sen < nyss && w.traff.stor) gnistor.skur([kada.x, N.hojd, kada.z], 54, 7, 0.62, GLOD, 1.1), stoft.krans(kada.x, 0, kada.z, 9, 2, 4.4, 0.24, 0.7, '#cfd0e2');
     const smallde = w.traff.sen < nyss;
@@ -101,6 +113,9 @@ export function regnet(m: Man) {
       const a = n * 2.4 + 0.6, ut = 3.4 + slump(n, 1) * 4.6, T = max(0, klyvt - sen), x = b.x + sin(a) * ut * T, z = b.fram + 1 + (0.4 + slump(n, 2)) * 3.2 * T * (n % 3 ? 1 : -1.6), golv = mark.under(x, z), y0 = b.y + (4 + slump(n, 3) * 5) * T - 4.2 * T * T, s = (0.42 + slump(n, 4) * 0.5) * klam((2.4 - klyvt) / 1.1);
       regn.lagg([x, max(golv + s * 0.4, y0), z], s, 1 - 0.5 * klam(klyvt / 2), t * 4 + n, y0 > golv + s ? [-sin(a) * ut, -(4 + slump(n, 3) * 5) + 8.4 * T, -1] : null, s * 3, 0.7 * klam(1 - klyvt));
     }
+    // Själva stenen krymper in i ljuset i stället för att försvinna.
+    const rest = 1 - max(0, klyvt - sen) / 0.22, het = hypot(...eld);
+    if (sist && klyvt >= 0 && rest > 0) regn.lagg(sist, J.r * rest, 1, t * 3, het > 5 ? [-eld[0], -eld[1], -eld[2]] : null, min(J.r * 4, het * 0.32) * rest, klam((het - 5) / 9) * 0.85 * rest);
     if (klyvt >= 0 && spranger > 2) (spranger = 0), klyvt < 0.3 && small(b.x, 0, b.fram + 1, 2);
     regn.klart();
     skrap.rita(dt);

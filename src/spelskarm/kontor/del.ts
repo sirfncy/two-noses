@@ -51,6 +51,9 @@ export class Tassplats {
   private m;
   private ring;
   private syns = 0;
+  /** Där den syns just nu. */
+  private har = new THREE.Vector3();
+  private flytt = new THREE.Vector3();
   constructor(vy: Varldsvy, vem: Vem, x: number, y: number, z: number, hur: Tryck | null = null, r = 0.92, s = 1.3, delar = 1) {
     this.m = new THREE.Mesh(tassmarke(vem, s), malat);
     this.m.receiveShadow = true;
@@ -63,7 +66,13 @@ export class Tassplats {
     vy.bitar.push({ g: this.g, z, ring: this.m });
   }
   rita(t: number, dt: number, visa: boolean, framme = false, haller = false, fyllt: number | [number, number] = 0) {
-    this.syns = mot(this.syns, +visa, 8, dt);
+    // Ska den till ett annat ställe bleknar den där den är och kommer fram där i stället. Den hoppar aldrig dit.
+    const bort = (this.syns > 0.03 || !!this.ring?.g.visible) && this.g.position.distanceTo(this.har) > 1;
+    if (!bort) this.har.copy(this.g.position);
+    this.flytt.copy(this.har).sub(this.g.position).applyQuaternion(this.g.quaternion.clone().invert());
+    for (const b of this.g.children) b.position.copy(this.flytt);
+    visa &&= !bort;
+    this.syns = mot(this.syns, +visa, bort ? 18 : 8, dt);
     this.m.visible = this.syns > 0.03;
     this.m.scale.setScalar(this.syns * (framme ? 1 : 1 + Math.sin(t * 5) * 0.06));
     this.ring?.rita(t, dt, { visa, nara: framme, haller, fyllt });

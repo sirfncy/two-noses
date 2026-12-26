@@ -18,13 +18,13 @@ const { z: MUR, b: B, sol: [SX, SY, SR], snacka: [NX, NZ], rep: [RX, RZ] } = OKE
 /** Hela porten är målad i ett eget material, som öppnar sig som ett hål i ett papper när kameran ska igenom efter hundarna. */
 const PORT = snitt('diffuseColor.rgb*=1.06;', 'solporten');
 /** Solen i ringen och skenet runt den. `tackt` är hur stor del som är täckt. */
-const SKEN = `uniform float tid,tackt,mork;varying vec2 vP;
+const SKEN = `uniform float tid,tackt,mork,syns;varying vec2 vP;
 void main(){float r=length(vP),v=atan(vP.y,vP.x),R=${(SR - 0.16).toFixed(2)};
 float str=n3(vec3(cos(v)*3.4,sin(v)*3.4,tid*.25))*.6+n3(vec3(cos(v)*9.,sin(v)*9.,tid*.4+3.))*.4;
 vec3 c=mix(vec3(1.,.995,.93),vec3(1.,.84,.36),smoothstep(.2,1.,r/R+.12*(str-.5)));
 float inne=1.-smoothstep(R-.04,R,r),ut=max(0.,r-R),dag=exp(-ut*(1.1-.35*str))*.62*(1.-tackt),natt=exp(-ut*(3.4-2.4*str))*.95*tackt*smoothstep(.2,.9,mork);
 vec4 u=vec4(mix(vec3(1.,.93,.7),vec3(.86,.92,1.),tackt),dag+natt);
-vec4 k=mix(u,vec4(c,1.),inne);k.a*=1.-smoothstep(4.6,6.2,r);
+vec4 k=mix(u,vec4(c,1.),inne);k.a*=(1.-smoothstep(4.6,6.2,r))*syns;
 gl_FragColor=k;
 #include <colorspace_fragment>
 }`;
@@ -106,7 +106,7 @@ export function solporten({ vy, o, liten, stor, fast }: Scen): Del {
   rorligt.bygg(vy, MUR, 12, PORT);
   skarm(vy, MUR, 12, mur, 0.05, PORT);
   // Solen som lyser genom ringen.
-  const skenu = { tid: tiden, tackt: { value: 0 }, mork: { value: 0 } }, skiva = new THREE.Mesh(new THREE.CircleGeometry(6.3, 48), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: skenu, vertexShader: 'varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: BRUS + SKEN }));
+  const skenu = { tid: tiden, tackt: { value: 0 }, mork: { value: 0 }, syns: { value: 1 } }, skiva = new THREE.Mesh(new THREE.CircleGeometry(6.3, 48), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: skenu, vertexShader: 'varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: BRUS + SKEN }));
   skiva.renderOrder = 6;
   vy.lagg(skiva, SX, SY, MUR - 0.7);
   const blaring = new Tassplats(vy, 'skall', NX + 0.1, 0.03, NZ, 'flera', 1.05, 1.3, 4), gulring = new Tassplats(vy, 'klibb', RX - 0.1, 0.03, RZ, 'hall', 1.05);
@@ -149,7 +149,9 @@ export function solporten({ vy, o, liten, stor, fast }: Scen): Del {
       // Kameran följer med igenom: hålet växer när hundarna har gått under ringen.
       const mz = (L.z + S.z) / 2, inne = mjuk(mz, MUR - 0.5, MUR - 6);
       PORT.iris.value.set((L.x + S.x) / 2, 0.8, mz, inne * 16);
-      skiva.visible = mz > MUR - 3.5;
+      // Skivan tonar bort när de har kommit igenom. Är de långt isär täcker den en stor del av bilden just då.
+      skenu.syns.value = mot(skenu.syns.value, mz > MUR - 3.5 ? 1 : 0, 7, dt);
+      skiva.visible = skenu.syns.value > 0.01;
       skenu.tackt.value = Math.min(q.bla / 4, q.gul);
       skenu.mork.value = o.sol.mork;
       // Bakom porten: blommorna slår ut i mörkret.

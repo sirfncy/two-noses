@@ -53,7 +53,7 @@ const REMSOR: Remsa[] = [
 ];
 /** Målningen i gångarna. `gang` är platsen tvärs över ytan, vilken yta det är, meter längs vägen och hur bred gången är. */
 const gangfarg = varmt('okengang', `
-vec3 W=vQ,Nn=normalize(cross(dFdx(W),dFdy(W)));float typ=floor(vG.y+.3),rt=clamp((vG.y-typ)/.4,0.,1.),q=vG.x,s=vG.z,blank=0.;
+vec3 W=vQ,Nn=normalize(cross(dFdx(W),dFdy(W)));float typ=floor(vG.y+.3),rt=clamp((vG.y-typ)/.4,0.,1.),q=vG.x,s=vG.z,blank=0.,punkt=length(fwidth(vG.xz));
 float b1=n3(vec3(s*.8,q*1.3+typ*9.,2.)),b2=n3(vec3(s*3.4,q*4.1+typ*5.,6.)),sl=smoothstep(.34,.5,n3(vec3(s*.6,q*.9,4.+typ))*.75+b2*.25);vec3 tf,guldf=${glsl('#f6b93c')},lap=mix(${glsl('#27418f')},${glsl('#3b5cb8')},b1),kor=mix(${glsl('#e2603f')},${glsl('#ef8059')},b2),tur=mix(${glsl('#2aa8a4')},${glsl('#57cfc2')},b2);float guld=0.;
 {float h=typ<.5?q+20.:typ>1.5?q*4.6+30.:q,rad=floor(h/1.02),fy=fract(h/1.02),ax=(s+rad*1.1+h3(vec3(rad,3.,1.))*.8)/2.3,ko=floor(ax),fx=fract(ax),ka=min(min(fx,1.-fx)*2.3,min(fy,1.-fy)*1.02)+(b2-.5)*.06,to=h3(vec3(ko,rad,7.));
 tf=mix(${glsl('#b98352')},${glsl('#e6b47c')},to*.55+b1*.45)*(.9+.2*b2);tf=mix(tf*vec3(.6,.5,.55),tf,smoothstep(.012,.07,ka));}
@@ -78,7 +78,8 @@ else if(h>3.52){float r=length(vec2((fract(s/.62)-.5)*.62,h-3.75));bf=r<.15?guld
 else{float u=(fract(s/1.55)-.5)*1.55,v=h-1.05,lut=u-.09*sin(v*2.+floor(s/1.55)*2.4),bl=length(vec2(abs(lut)-.17,v-.62-abs(lut)*.8)/vec2(.055,.36));m=0.;
 if(abs(lut)<.032&&v<1.42)(bf=mix(tur,vec3(.2,.5,.3),.35)),(m=.85);
 if(bl<1.)(bf=mix(tur,vec3(.3,.6,.35),.4)),(m=.8);
-float kr=v-1.4;if(kr>0.&&kr<.62&&abs(lut)<.05+kr*.85-kr*kr*.5){m=.92;bf=kr>.5?guldf:abs(fract(atan(lut,kr+.12)*5.)-.5)<.28?tur:kor;}}
+float kr=v-1.4;if(kr>0.&&kr<.62&&abs(lut)<.05+kr*.85-kr*kr*.5){// Strålarna är smala. Långt bort och i farten flyter de ihop i stället för att flimra.
+float vw=.02+4.*punkt/length(vec2(lut,kr+.12));m=.92;bf=kr>.5?guldf:mix(kor,tur,mix(smoothstep(.28+vw,.28-vw,abs(fract(atan(lut,kr+.12)*5.)-.5)),.56,smoothstep(.12,.4,vw)));}}
 tf=mix(tf,bf*(.88+.24*b2),sl*m);guld*=sl*m;
 }else{
 // Valvet: natthimlen, med stjärnor i guld.

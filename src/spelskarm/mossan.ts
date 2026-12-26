@@ -8,7 +8,9 @@ const P = Math.PI, BLA = '#2a6cc4', VIT = '#fffaf0', MORK = '#1f4c86', MASKOR = 
 /** Stickningen: rader av små v, med en skugga mellan maskorna. maska är varvet runt och höjden, räknat i maskor. */
 const stickat = malatMaterial('stickat', `
 vec2 f=fract(vM);float v=abs(f.x-.5),y=fract(vM.y+v*.95),mask=smoothstep(0.,.2,y)*smoothstep(1.,.74,y)*smoothstep(.5,.4,v)*smoothstep(0.,.09,v);
-diffuseColor.rgb*=mix(1.,.62+.5*mask,ar);`, { huvud: 'varying vec2 vM;varying float ar;\n', horn: ['attribute vec3 maska;varying vec2 vM;varying float ar;\n', 'vM=maska.xy;ar=maska.z;'] });
+// Är maskorna mindre än bildpunkterna syns bara deras medelfärg. Annars flimrar mössan när kameran rör sig.
+vec2 w=fwidth(vM);
+diffuseColor.rgb*=mix(1.,mix(.62+.5*mask,.85,smoothstep(.22,.6,max(w.x,w.y))),ar);`, { huvud: 'varying vec2 vM;varying float ar;\n', horn: ['attribute vec3 maska;varying vec2 vM;varying float ar;\n', 'vM=maska.xy;ar=maska.z;'] });
 
 /** Ett rör av maskor längs en väg. farg ger färgen på höjden t. */
 function stickning(vag: P3[], r: (t: number, a: number) => number, farg: (t: number) => string, rader: number, n = 26): G {

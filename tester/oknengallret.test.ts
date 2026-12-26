@@ -25,3 +25,25 @@ test.each([[0.5, 0, 1], [1.5, 0, 1], [1.5, 0.7, 0.7], [3, 0, 1], [3, 1, 0], [4.5
   }
   expect(langst).toBeLessThan(1);
 });
+
+/** Vännen är kvar ute i solen. Förut gick hon ut till den, ställde ner facklan och hämtade den igen, varje sekund så länge vännen stod där. */
+test.each([[-4.4, -89.5], [0, -89], [4, -88]])('datorns Kåda ställer inte tillbaka facklan om och om igen när vännen står kvar ute vid %s, %s', async (x, z) => {
+  const v = await skapa(vidSkal(1, ['solporten'])), q = iOknen(v).grotta, liten = new Kompis(true), stor = new Kompis(true), h = v.hundar[1];
+  stall(v, 0, x, z);
+  v.ensam = 0;
+  let tog = 0, bar = q.bar, sprang = 0, langst = 0, ankare = [h.x, h.z];
+  for (let t = 0; t < 20; t += DT) {
+    v.steg([STILLA, stor.las(v, 1)]);
+    if (q.bar && !bar) tog++;
+    bar = q.bar;
+    if (Math.hypot(h.x - ankare[0], h.z - ankare[1]) > 0.4) (ankare = [h.x, h.z]), (sprang = 0);
+    else if (Math.hypot(h.vx, h.vz) > 1) sprang += DT;
+    langst = Math.max(langst, sprang);
+  }
+  expect(tog).toBe(1);
+  expect(q.bar).toBe(true);
+  expect(langst).toBeLessThan(1);
+  // När vännen kommer går de vidare som vanligt.
+  for (let t = 0; t < 40 && q.del < 1; t += DT) v.steg([liten.las(v, 0), stor.las(v, 1)]);
+  expect(q.del).toBeGreaterThan(0);
+});

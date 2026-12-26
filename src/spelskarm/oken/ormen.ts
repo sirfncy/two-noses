@@ -222,7 +222,7 @@ export function ormen(s: Scen): Del {
   vy.rot.add(...halvor);
   vy.grepp.set('strangen', () => ({ p: [D.strang[0], 1.12, SZ], r: 0.05, ut: 0.05 }));
   // Tonerna: åtta platser, och på varje plats en knapp för varje sort, släckt och tänd.
-  const SORT: Ton[] = ['bla', 'gul', 'bada'], toner = Array.from({ length: 8 }, () => { const g = new THREE.Group(), k = SORT.map((v) => [saker.sak(tonknapp(v, false)), saker.sak(tonknapp(v, true))]); k.flat().forEach((b) => g.add(b)); vy.rot.add(g); return { g, k, stor: 0, fart: 0, sedan: 9 }; });
+  const SORT: Ton[] = ['bla', 'gul', 'bada'], toner = Array.from({ length: 8 }, () => { const g = new THREE.Group(), k = SORT.map((v) => [saker.sak(tonknapp(v, false)), saker.sak(tonknapp(v, true))]); k.flat().forEach((b) => g.add(b)); vy.rot.add(g); return { g, k, stor: 0, fart: 0, sedan: 9, tand: false }; });
   // Det lilla runt korgen ritas först när man är så nära att det inte är helt i diset.
   saker.bygg(vy, KZ - 4, 10);
   const takt = SORT.map((v) => [0, 1].map(() => { const r = new Taktring(0.6, v === 'bla' ? 'skall' : v === 'gul' ? 'klibb' : 'alla'), g = new THREE.Group(); r.g.rotation.x = P / 2; g.add(r.g); vy.rot.add(g); return { r, g }; }));
@@ -324,7 +324,9 @@ export function ormen(s: Scen): Del {
 
       // Tonerna sitter på magen och poppar fram en efter en medan skalbaggen räknar in.
       toner.forEach((k, n) => {
-        const finns = n < rad_.length && (spelar ? b > -1.7 + n * 0.12 : q.lage === 'gaspar' || (q.lage === 'svarar' && q.tid < (kl > 0 ? 0.3 : 0.75) + n * 0.03)) && vaken > 0.5, tand = finns && (q.lage === 'svarar' || (rad_[n] === 'bada' ? q.klang[n] === 3 : !!q.klang[n]));
+        const finns = n < rad_.length && (spelar ? b > -1.7 + n * 0.12 : q.lage === 'gaspar' || (q.lage === 'svarar' && q.tid < (kl > 0 ? 0.3 : 0.75) + n * 0.03)) && vaken > 0.5, tand = finns ? q.lage === 'svarar' || (rad_[n] === 'bada' ? q.klang[n] === 3 : !!q.klang[n]) : k.tand;
+        // De behåller sin färg medan de krymper bort.
+        k.tand = tand;
         k.sedan += dt;
         k.fart += ((finns ? (tand ? 1.06 : 0.94) : 0) - k.stor) * 190 * dt - k.fart * 15 * dt;
         k.stor = Math.max(0, k.stor + k.fart * dt);

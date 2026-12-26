@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { INST } from '../installningar';
 import { boll, glsl, ihop, kantad, kontur, malatMaterial, pa, slump } from './former';
 import { manga } from './gardsdjur';
 import { manfarg, type Markbit } from './manmark';
@@ -158,8 +159,10 @@ export function dalen(m: Man, bitar: Markbit[]) {
         gnistor.skur([q.x, golv + 0.6, q.z], 26 + floor(k * 10), 6 * k, 0.6, GLOD, 1.6);
         skrap.kasta(q.x, golv, q.z, q.jatte ? 14 : q.tvars ? 12 : 5, 3.4 + k, 0.16 * k);
       }
-      // Den som slår upp en krater tvärs över vägen går i bitar. De andra blir liggande och svalnar.
-      if (!q.tvars) regn.lagg([q.x, nere - (q.jatte ? 0 : 0.3), q.z], r1, svalnar(slog), n * 1.7 + (q.jatte ? 0.4 : 0));
+      // Den som slår upp en krater tvärs över vägen går i bitar och krymper ner i dammet. Skuggan under dem alla bleknar. De andra blir liggande och svalnar.
+      const nyss = max(0, slog - (1 - vy.andel) * INST.steg), krossad = q.tvars ? 1 - klam(nyss / 0.16) : 1;
+      if (nyss < 0.4) regn.marke(q.x, golv + 0.07, q.z, q.jatte ? q.r : q.tvars ? 2.7 : q.r, 1, 1 - nyss / 0.4);
+      if (krossad > 0) regn.lagg([q.x, nere - (q.jatte ? 0 : 0.3 * klam(nyss / 0.1)), q.z], r1 * krossad, svalnar(slog), n * 1.7 + (q.jatte ? 0.4 : 0));
       if (slog < 3) m.lampa.vid([q.x, golv + 1.6, q.z + 1], (1 - slog / 3) * (q.jatte ? 1.1 : 0.7));
     });
     // Långt borta faller det redan innan de kommer fram, så att man ser vad som väntar.

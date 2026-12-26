@@ -101,6 +101,8 @@ export function mattan({ vy, o, liten, stor }: Scen): Del {
   const blaring = new Ring(1.02, 'skall', 'klick'), gulring = new Ring(0.55, 'klibb', 'klick'), blaknapp = new Handlingsknapp('skall', 0.5, 60), gulknapp = new Handlingsknapp('klibb', 0.56, 60), upat = [new Visare('skall'), new Visare('klibb')], atsidan = [new Visare('skall'), new Visare('klibb')];
   const luften = new THREE.Group().add(blaring.g, gulring.g, blaknapp.g, gulknapp.g, ...upat.map((q) => q.g), ...atsidan.map((q) => q.g));
   vy.rot.add(luften);
+  /** Hindret och kroken som tecknen sitter vid just nu. */
+  let blavid = -1, gulvid = -1;
   const krokar = M.vag.hornen.map((_, n) => krokplats(ram, M, n));
   krokar.forEach((p, n) => vy.grepp.set('krok' + n, () => ({ p: [p.x, p.y, p.z], r: 0.055, ut: 0.34, vand: M.vag.hornen[n].hall < 0 })));
 
@@ -201,7 +203,8 @@ export function mattan({ vy, o, liten, stor }: Scen): Del {
   };
 
   const q0 = new THREE.Quaternion(), A = new V(), B1 = new V(), C1 = new V(), mb = new THREE.Matrix4(), m1 = new THREE.Matrix4(), NOLL = new THREE.Matrix4().makeScale(0, 0, 0), fart = new V();
-  let forratid = 0;
+  const kliv = [0, 1].map(() => ({ pa: 0, p: new V(), ut: new V(), sist: new THREE.Quaternion() }));
+  let forratid = 0, gangljus = 0, eldljus = 0;
   return {
     handelse(_v, h) {
       const p = 'x' in h ? (h as { x: number; y: number; z: number }) : { x: 0, y: 0, z: 0 };
@@ -213,7 +216,7 @@ export function mattan({ vy, o, liten, stor }: Scen): Del {
       if (h.typ === 'oken:slungas' || h.typ === 'oken:lyfter' || h.typ === 'oken:ratar') for (let i = 0; i < 9; i++) vy.kasta(p.x, p.y, p.z, (slump(i, 5) - 0.5) * 5, 1 + slump(i, 6) * 3, (slump(i, 7) - 0.5) * 5, i % 2 ? '#ffd46a' : '#fff0b0', 0.8);
     },
     rita(bild, t, dt) {
-      const L = (a: number, b: number) => a + (b - a) * vy.andel, nara = M.lage !== 'rullad' || H.some((h) => h.z < -384), flyger = M.lage === 'flyger', ombord = H.some((h) => h.ombord === 'matta');
+      const L = (a: number, b: number) => a + (b - a) * vy.andel, nara = M.lage !== 'rullad' || H.some((h) => h.z < -384), flyger = M.lage === 'flyger';
       tiden = t;
       ryck[0] += dt; ryck[1] += dt;
       const sover = M.lage === 'rullad', vid = H.every((h, i) => M.vidTofs(h, i as 0 | 1));
@@ -237,9 +240,15 @@ export function mattan({ vy, o, liten, stor }: Scen): Del {
       duk.satt(punkt, t, dt, fart, { tofsar: lagda, rullad: sover || (M.framme && M.tid > 3.1) });
 
       // ---------- Hundarna följer tyget ----------
-      if (ombord && !sover) for (const i of [0, 1] as const) {
-        const h = H[i], f = bild.hundar[i].f;
-        if (h.ombord !== 'matta') continue;
+      for (const i of [0, 1] as const) {
+        const h = H[i], f = bild.hundar[i].f, k = kliv[i];
+        // När de landar på den och när de hoppar av går det mjukt mellan reglernas plats och platsen på tyget.
+        k.p.copy(f.g.position);
+        if (h.ombord !== 'matta' || sover) {
+          if (k.pa > 0) (k.pa = max(0, k.pa - dt / 0.3)), f.g.position.addScaledVector(k.ut, mjuk(k.pa)), f.g.quaternion.slerp(k.sist, mjuk(k.pa));
+          continue;
+        }
+        k.pa = min(1, k.pa + dt / 0.3);
         const [x, fr] = MATTSITS[vy.v.typer[i].formaga as 'skall' | 'klibb'], xx = (x / HALV) * (1 - vikt * 0.6), hopp = M.hopp[i][0];
         punkt(fr, xx, A);
         B1.copy(punkt(fr + 0.3, xx, B1)).sub(punkt(fr - 0.3, xx, C1)).normalize();
@@ -249,8 +258,10 @@ export function mattan({ vy, o, liten, stor }: Scen): Del {
         C1.addScaledVector(B1, -C1.dot(B1)).normalize();
         fh.crossVectors(C1, B1);
         q0.setFromRotationMatrix(mb.makeBasis(fh, C1, B1));
-        f.g.position.copy(A).addScaledVector(C1, 0.03 + hopp);
-        f.g.quaternion.copy(q0);
+        f.g.position.lerp(A.addScaledVector(C1, 0.03 + hopp), mjuk(k.pa));
+        f.g.quaternion.slerp(q0, mjuk(k.pa));
+        k.ut.copy(f.g.position).sub(k.p);
+        k.sist.copy(f.g.quaternion);
         const skrubb = 0.3 + 0.45 * uppat;
         bild.hundar[i].hallning = { ...bild.hundar[i].hallning, luft: hopp > 0.05, vy: hopp > 0.05 ? M.hopp[i][1] : 0, ligger: hopp > 0.05 ? 0 : skrubb, titta: haller ? { sida: -0.7 * (M.vag.hornen[max(0, M.hornet(0))]?.hall ?? 1), upp: 0.25 } : { sida: klam(-lut * 0.8, -0.5, 0.5), upp: 0.05 } };
         // Svansen räknas ut igen, från rumpan på den lutande mattan. Den går rakt upp först, och sedan över ryggen till kroken.
@@ -271,7 +282,7 @@ export function mattan({ vy, o, liten, stor }: Scen): Del {
       dorr.rotation.z = -x / (HAL.r + 0.28);
       if (sover || M.framme) dorr.visible &&= sover;
       kamera(bild.kam, bild, t, dt);
-      if (!inne) { forratid = 0; return; }
+      if (!inne) { forratid = gangljus = eldljus = 0; return; }
       forratid += dt;
 
       // ---------- Hindren ----------
@@ -286,14 +297,18 @@ export function mattan({ vy, o, liten, stor }: Scen): Del {
       stel.klart();
 
       // ---------- Det som visar vad man ska göra ----------
-      const kam = bild.kam, blatt = M.hinder.findIndex((h, n) => h.typ !== 'pelare' && !M.sonder[n] && h.s > s + 1.4), b = M.hinder[blatt], sb = !!b && flyger && b.s < s + 24;
-      if (b) { blaring.g.position.set(...gang.vid(b.s - 0.6, b.sida, b.typ === 'lucka' ? 0.13 : 0.2)); blaknapp.g.position.set(...gang.vid(b.s - 0.7, b.sida, b.typ === 'lucka' ? 1.7 : 1.45)); }
+      const kam = bild.kam, blatt = M.hinder.findIndex((h, n) => h.typ !== 'pelare' && !M.sonder[n] && h.s > s + 1.4), b = M.hinder[blatt], kn = M.vag.hornen.findIndex((q, n) => D.krokar.includes(n) && !M.krokad[n] && s < q.fran + 1.4);
+      // Tecknen bleknar där de är innan de visar sig vid nästa hinder. De hoppar aldrig dit.
+      if (!blaknapp.g.visible && !blaring.g.visible) blavid = blatt;
+      if (!gulknapp.g.visible && !gulring.g.visible) gulvid = kn;
+      const bv = M.hinder[blavid], sb = blavid === blatt && !!b && flyger && b.s < s + 24;
+      if (bv) { blaring.g.position.set(...gang.vid(bv.s - 0.6, bv.sida, bv.typ === 'lucka' ? 0.13 : 0.2)); blaknapp.g.position.set(...gang.vid(bv.s - 0.7, bv.sida, bv.typ === 'lucka' ? 1.7 : 1.45)); }
       blaring.g.quaternion.copy(kam.quaternion).multiply(RING);
       blaring.rita(t, dt, { visa: sb, nara: sb && b.s < s + N.skall });
       blaknapp.g.quaternion.copy(kam.quaternion).multiply(RX);
       blaknapp.rita(t, dt, sb && b.s < s + N.skall + 2, b?.s < s + N.skall);
-      const kn = M.vag.hornen.findIndex((q, n) => D.krokar.includes(n) && !M.krokad[n] && s < q.fran + 1.4), k = krokar[kn], sk = kn >= 0 && flyger && M.vag.hornen[kn].fran < s + 17, na = sk && M.hornet(N.krok * M.lugnet.marginal) === kn;
-      if (kn >= 0) (gulring.g.position.copy(k), gulknapp.g.position.copy(k).addScaledVector(mitten.u, 0.98));
+      const k = krokar[gulvid], sk = kn >= 0 && gulvid === kn && flyger && M.vag.hornen[kn].fran < s + 17, na = sk && M.hornet(N.krok * M.lugnet.marginal) === kn;
+      if (k) (gulring.g.position.copy(k), gulknapp.g.position.copy(k).addScaledVector(mitten.u, 0.98));
       gulring.g.quaternion.copy(kam.quaternion).multiply(RING);
       gulring.rita(t, dt, { visa: sk, nara: na });
       gulknapp.g.quaternion.copy(kam.quaternion).multiply(RX);
@@ -314,8 +329,11 @@ export function mattan({ vy, o, liten, stor }: Scen): Del {
       // ---------- Ljuset, sanden och dammet ----------
       for (const i of [0, 1]) { gnistor[i].hem = i ? hemma[1] : hemma[0]; punkt(1.62, i ? 0.92 : -0.92, hemma[i]).addScaledVector(mitten.u, 0.42); if (flyger) gnistor[i].p.copy(hemma[i]); }
       const [lx, ly, lz] = gang.vid(s + 3.5, 0, 1.2), natt = 1 - mjuk(s, upp + 4, upp + 12);
-      lys(0, lx, ly, lz, (flyger ? 1.15 : 0.5) * natt, 15);
-      gang.nara.forEach((p, n) => lys(3 + n, p.x, p.y, p.z, 0.8 * natt * (0.93 + 0.08 * sin(t * 9 + n * 2))));
+      // Ljuset i gången tänds mjukt när stenen rullar undan.
+      gangljus = mot(gangljus, flyger ? 1.15 : 0.5, 4, dt);
+      eldljus = mot(eldljus, 0.8, 4, dt);
+      lys(0, lx, ly, lz, gangljus * natt, 15);
+      gang.nara.forEach((p, n) => lys(3 + n, p.x, p.y, p.z, eldljus * natt * (0.93 + 0.08 * sin(t * 9 + n * 2))));
       if (!floden.visible) return;
       const mal = flyger ? s + 5 - (M.sand - 4.5) * 0.9 : -17 + 11 * mjuk(M.tid, 0.2, 1.6);
       sandfram = forratid < 0.1 ? mal : mot(sandfram, mal, 5, dt);

@@ -218,6 +218,7 @@ vec3 hf=mix(vila,tand,glod);diffuseColor.rgb=hf*.55;totalEmissiveRadiance+=hf*(.
   const ringar = new Ljusringar(3), hall = new Ring(0.95, 'klibb', 'hall'), hallen = new THREE.Group(), pilar = VEM.map((v) => new Visare(v)), skallknapp = new Handlingsknapp('skall', 0.7), upp = VEM.map((v) => new Uppstig(vy.rot, v));
   hallen.rotation.x = PI / 2;
   hallen.add(hall.g);
+  let skallet: { v: number; at: number; tid: number } | null = null, kvar = 0;
   vy.rot.add(ringar.m, ...pilar.map((q) => q.g), skallknapp.g);
   g.add(hallen);
   vy.grepp.set('tappen', () => { const [x, y, z] = p.punkt(p.tappvinkel(1, kada), p.tapp[1][1] * 0.55); return { p: [x, y, z + 0.1], r: 0.3, ut: 0.95 }; });
@@ -268,8 +269,11 @@ vec3 hf=mix(vila,tand,glod);diffuseColor.rgb=hf*.55;totalEmissiveRadiance+=hf*(.
     // Resan till nästa plats lämnar ett spår av stoft efter sig.
     if (p.nr > 0 && p.resa < 1 && tick(t, dt)) for (let i = 0; i < 2; i++) { const v = slump(Math.floor(t * 60), i) * 2 * PI; gnistor.skicka([x + sin(v) * R, y + cos(v) * R, z - 0.4], [sin(v) * 0.5, cos(v) * 0.5, 1.6], 0.24, slump(i, Math.floor(t * 60)) > 0.5 ? CITRON : SKALLJUS, 1.3); }
     // Skallet längs ytan.
-    if (p.ljus) {
-      const { v, hall: at, t: tid } = p.ljus, tat = trestegs(klam((tid - 1.15) / 0.35));
+    if (p.ljus) (skallet = { v: p.ljus.v, at: p.ljus.hall, tid: p.ljus.t }), (kvar = 1);
+    else kvar = max(0, kvar - dt / 0.16);
+    if (skallet && kvar > 0) {
+      // Det växer ut ur nosen, och löses upp när det når fram till tappen.
+      const { v, at, tid } = skallet, tat = trestegs(klam((tid - 1.15) / 0.35)) * kvar * klam(tid / 0.1, 0.2);
       for (let k = 0; k < 3; k++) { const w = v - (at * k * 0.34) / R; ringar.lagg(a.set(...p.punkt(w, 0.62)), b.set(cos(w) * at, -sin(w) * at, 0), 0.52 * (1 - k * 0.2), tat * (1 - k * 0.32)); }
     }
     ringar.klart();
