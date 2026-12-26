@@ -111,6 +111,12 @@ export function kameran(v: Varld) {
   if (d.klubba.nu) return { ...ut, hojd: 0.62, titt: 0.6, bort: 6, x: 1.6, z: Math.max(p.z, q.z, d.klubba.d.plats[1]) - 1 };
   // Hos rovödlorna är hundarna på var sin sida. Kameran ser ner över gläntan och går fram till nästa bur först när den sista hunden är med.
   if (d.rov.nu && Math.min(p.z, q.z) < -635) { const n = Math.min(3, d.rov.fangna), z = d.rov.d.stammar[Math.min(2, n)].fran[1]; return { hojd: 0.95, titt: 0.2, bort: 1, mer: 34, x: 0, z: Math.max((n > 2 ? -656.5 : z) - 0.4, Math.max(p.z, q.z) - 4.5) }; }
+  // Tyrannosaurien sitter mitt i vägen mellan kameran och hundarna tills den har rest sig. Då ser kameran ner över den, från vänster.
+  const J = d.jakt, sist = Math.max(p.z, q.z), jatten = J.d.trad[J.d.trad.length - 1].z;
+  if (d.rex.port >= 1 && ((J.lage === 'vantar' && Math.min(p.z, q.z) < -827) || (J.lage === 'reser' && J.tid < 0.6))) return { ...ut, hojd: 0.92, titt: 0.6, bort: 2, x: -3.6 };
+  // Under jättens stam och strax efter: högre upp och närmare, så att stammen som faller bakom dem inte täcker dem.
+  if (J.lage === 'dyker' || (J.lage === 'framme' && sist > jatten - 13)) return { ...ut, hojd: 1.25, titt: 0, bort: -2, x: -1.4, z: (p.z + q.z) / 2 - 1 };
+  if (J.lage === 'springer' && J.nu === J.d.trad.length - 1) return { ...ut, hojd: 0.92, titt: 0.8, bort: 2, x: 0.4, z: J.z };
   // Bredvid tyrannosaurien, så att både den och hundarna får plats.
   if (d.jakt.pagar) return { ...ut, x: 1.1, z: d.jakt.z + (d.jakt.lage === 'reser' ? 1.5 : 0.6) };
   return ut;
