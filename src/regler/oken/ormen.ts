@@ -37,6 +37,7 @@ export class Ormen {
   readonly lugnet = new Lugnet();
   private redo = 0;
   private hollNyss = false;
+  private tryck = 0;
   readonly langd: number;
   /** Hur långt upp på ormen var och en är, från 0 till 1, och farten. */
   readonly pa: ({ f: number; fart: number; y: number; vy: number; fran: P3; kvar: number } | null)[] = [null, null];
@@ -90,8 +91,11 @@ export class Ormen {
   steg() {
     const { v } = this, stor = v.med('klibb'), haller = v.hundar[stor].fast === 'strangen';
     this.tid += DT;
-    if (haller && !this.hollNyss) this.bygg.hand('oken:strang', this.d.strang[0], 1.4, this.d.strang[1], stor), this.spela(stor);
+    // Den som hamrar på knappen håller kvar strängen, men varje tryck är en egen ton.
+    const tryck = v.hundar[stor].antalFormaga;
+    if (haller && (!this.hollNyss || tryck !== this.tryck)) this.bygg.hand('oken:strang', this.d.strang[0], 1.4, this.d.strang[1], stor), this.spela(stor);
     this.hollNyss = haller;
+    this.tryck = tryck;
     const mal = this.uppe ? 1 : Math.min(1, (this.vers + (this.lage === 'svarar' ? 0.5 : 0)) * N.varv) - (this.lage === 'gaspar' ? 0.05 : 0);
     this.rest += klam(mal - this.rest, -0.5 * DT, 0.42 * DT);
     if (this.lage === 'sover') {

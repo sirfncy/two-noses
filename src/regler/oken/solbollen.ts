@@ -125,12 +125,18 @@ export class Solbollen {
   }
   /** Så länge har bollen svävat framför spegeln och väntat på den som är sen. */
   private svavar = 0;
+  /** Så många gånger i rad har den stora släppt bollen rakt över, utan att sikta. */
+  private osiktat = 0;
   /** Den stora släpper bollen: via lampan hon siktar på, rakt över till vännen, eller rakt in i väggen. */
   private slapp() {
     // Med hjälpen räcker det att ha siktat förbi lampan: bollen söker sig till den närmaste som är släckt.
     const w = N.traff * this.lugnet.marginal, slackt = this.vinklar.map((a, k) => (this.tanda[k] ? 9 : Math.abs(a - this.sikte))), sokt = slackt.indexOf(Math.min(...slackt));
-    const n = this.lugnet.hjalper && this.sikte > N.traff + 0.06 ? sokt : this.vinklar.findIndex((a) => Math.abs(a - this.sikte) < w), fran = this.plats();
+    let n = this.lugnet.hjalper && this.sikte > N.traff + 0.06 ? sokt : this.vinklar.findIndex((a) => Math.abs(a - this.sikte) < w);
+    const fran = this.plats();
     if (n < 0 && this.sikte > N.traff + 0.06) return this.missa(1);
+    // Den som bara fångar och släpper kommer aldrig åt att sikta. Efter några sådana kast hittar bollen till en släckt lampa själv.
+    if (n < 0 && ++this.osiktat > N.osiktat) n = sokt;
+    else if (n >= 0) this.osiktat = 0;
     this.via = n;
     this.returer++;
     this.lugnet.traff(0.12);
