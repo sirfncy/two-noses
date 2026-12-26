@@ -204,3 +204,18 @@ test('står hon där roboten inte kommer åt ger den upp och åker hem, så att 
   const t = kor(v, 10, STILLA, STILLA, () => Math.hypot(q.x - 5, q.z + 436.6) > 1.5);
   expect({ bort: t < 6, tvattad: q.tvattad[1] < 20 }).toEqual({ bort: true, tvattad: false });
 });
+test('går spåret mellan en kruka och väggen blir roboten inte stående där, för dit får den inte plats', async () => {
+  const { v, q } = await borja('vagen');
+  stall(v, 0, -9, -422.5), stall(v, 1, -9, -424);
+  Object.assign(q, { x: 11.1, z: -428.3, vinkel: Math.PI, lage: 'foljer' });
+  q.spar.length = 0;
+  for (const [x, z] of [[10.2, -430], [9.5, -430.4], [9, -430.7], [8.3, -430.6], [7.6, -430.3], [5.2, -427.5], [4.4, -426.4]]) q.spar.push({ x, z, vinkel: 0, i: 1, nr: 0 });
+  let still = 0, langst = 0, { x, z } = q;
+  kor(v, 12, STILLA, () => {
+    still = Math.hypot(q.x - x, q.z - z) < 0.004 ? still + DT : 0;
+    langst = Math.max(langst, still);
+    ({ x, z } = q);
+    return STILLA;
+  }, () => !q.spar.length);
+  expect({ kvar: q.spar.length, stod: langst < 0.6 }).toEqual({ kvar: 0, stod: true });
+});

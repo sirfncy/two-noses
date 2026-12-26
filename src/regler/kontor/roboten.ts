@@ -279,12 +279,16 @@ export class Stadroboten implements Del {
   }
 
   // ---------- Köra ----------
-  private far(x: number, z: number) {
+  /** Får robotens mitt vara här? Skåpet räknas inte, det kan flytta sig. */
+  private golvet(x: number, z: number) {
     const inne = ([a, b, c, d]: Ruta) => x >= a && x <= b && z >= c && z <= d;
     if (!RUM.some(inne) && !GENOM.some((q, n) => this.oppna[n] && inne(q))) return false;
+    return STAR.every(([kx, kz, r]) => Math.hypot(x - kx, z - kz) > r + UT - 0.03);
+  }
+  private far(x: number, z: number) {
     // Skåpet är i vägen för allt utom det som knuffar det rakt framifrån.
     if (this.lage !== 'knuffar' && Math.abs(z - GANGEN.z) < SKAPET.d / 2 + ROBOT.r && Math.abs(x - this.skap) < SKAPET.b / 2 + ROBOT.r - 0.02) return false;
-    return STAR.every(([kx, kz, r]) => Math.hypot(x - kx, z - kz) > r + UT - 0.03);
+    return this.golvet(x, z);
   }
   /** Ett steg mot en plats. Falskt när något är i vägen. */
   private kor(mx: number, mz: number, fart: number): boolean {
@@ -344,11 +348,11 @@ export class Stadroboten implements Del {
     this.r.bygg.hand('kontor:tungt', this.skap + 1.1, 0.8, GANGEN.z);
     return true;
   }
-  /** Dit den ska köra för att suga upp ett avtryck, eller null om den inte når det. */
+  /** Dit den ska köra för att suga upp ett avtryck, eller null om den inte når det. Mellan en kruka och väggen får den inte plats, och där ska den inte bli stående. */
   private nas({ x, z }: { x: number; z: number }): P2 | null {
     if ((z > VAGGAR[0].z ? 0 : z > VAGGAR[1].z ? 1 : z > VAGGAR[2].z ? 2 : 3) > this.rum) return null;
     const p = this.intill(x, z);
-    return Math.hypot(x - p[0], z - p[1]) < T.under - 0.1 ? p : null;
+    return Math.hypot(x - p[0], z - p[1]) < T.under - 0.1 && this.golvet(...p) ? p : null;
   }
   /** Den närmaste platsen där robotens mitt får vara: innanför väggarna och utanför krukorna. */
   private intill(x: number, z: number): P2 {

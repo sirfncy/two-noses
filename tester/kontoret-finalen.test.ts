@@ -64,7 +64,7 @@ test('stämpeln fastnar bara när båda trycker medan den är högst upp', async
 });
 test('hoppar hon av strax efter bläcket kommer hon ner på samma sida som han', async () => {
   const { v, b } = await redo();
-  b.fast.fill(true), kor(v, 8, FRAM, STILLA, () => v.hundar[0].z < BLACK.z1 - 0.3);
+  b.fast.fill(true), (b as unknown as { lagg(): void }).lagg(), kor(v, 8, FRAM, STILLA, () => v.hundar[0].z < BLACK.z1 - 0.3);
   expect(b.rider).toBe(true);
   v.steg([STILLA, { ...STILLA, hopp: 1 }]), kor(v, 1.5);
   expect({ over: v.hundar.every((h) => h.z < BLACK.z1 && h.y > -0.05), klar: b.klar }).toEqual({ over: true, klar: true });

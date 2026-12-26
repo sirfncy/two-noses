@@ -11,9 +11,9 @@ import { kontoret } from '../src/varldar/kontoret';
 import { spelare, stall } from './spela';
 
 /** Varje miss gör just det stället lite lättare, utan att det syns. */
-const { skapa, vidSkal } = spelare(kontoret), DT = INST.steg, pussel = kontoret.egna!.pussel;
-const HALL: Styrning = { ...STILLA, hallerFormaga: true }, SIST = kontoret.skalar.length - 1;
-const borja = async (id: string) => { const n = pussel.findIndex((q) => q.id === id), v = await skapa(vidSkal(SIST, pussel.slice(0, n).map((q) => q.id))); v.auto[0] = v.auto[1] = false; return { v, k: laget(v) }; };
+const { skapa, vidSkal, skalFore } = spelare(kontoret), DT = INST.steg, pussel = kontoret.egna!.pussel;
+const HALL: Styrning = { ...STILLA, hallerFormaga: true };
+const borja = async (id: string) => { const n = pussel.findIndex((q) => q.id === id), v = await skapa(vidSkal(skalFore(id), pussel.slice(0, n).map((q) => q.id))); v.auto[0] = v.auto[1] = false; return { v, k: laget(v) }; };
 const kor = (v: Varld, sek: number, e = STILLA, s = STILLA, till = () => false) => { let t = 0; for (; t < sek && !till(); t += DT) v.steg([e, s]); return t; };
 
 test('pappret: varje gång det har dragits in igen väntar skrivaren längre och drar långsammare', async () => {
@@ -30,10 +30,10 @@ test('pappret: varje gång det har dragits in igen väntar skrivaren längre och
 });
 test('fläkten: blåser han bort når läet längre nästa gång, och vinden är svagare', async () => {
   const { v, k } = await borja('flakten'), S = langsSladden(2);
-  const bort = () => { stall(v, 1, 9, FLAKT.z + 20), stall(v, 0, 0, FLAKT.z + 8), kor(v, 1.2); return v.hundar[0].z; };
+  const bort = () => { stall(v, 1, 9, FLAKT.z + 20), stall(v, 0, 0, FLAKT.z + 8), kor(v, 0.8, { ...STILLA, z: -1 }); return v.hundar[0].z; };
   const forst = bort();
   kor(v, 3);
-  for (let n = 0; n < 4; n++) bort(), kor(v, 3.5);
+  for (let n = 0; n < 4; n++) bort(), kor(v, 4.2);
   expect(bort()).toBeLessThan(forst - 1);
   // Så långt bakom henne att han blåste bort den första gången är det nu lä.
   const lage = async (q: Awaited<ReturnType<typeof borja>>) => { stall(q.v, 1, S.x, S.z), kor(q.v, 0.3, STILLA, HALL), stall(q.v, 0, q.v.hundar[1].x, q.v.hundar[1].z + 4.6), kor(q.v, 0.05, STILLA, HALL); return q.k.flakt.la; };
