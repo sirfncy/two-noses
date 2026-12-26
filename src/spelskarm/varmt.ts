@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { tvillingar } from './sikten';
 
 type Ritbar = THREE.Mesh | THREE.Sprite | THREE.Points;
 const ritbar = (o: THREE.Object3D): o is Ritbar => o instanceof THREE.Mesh || o instanceof THREE.Sprite || o instanceof THREE.Points;
@@ -18,14 +19,16 @@ function skinnprov(o: THREE.SkinnedMesh) {
  */
 export function varmUpp(scen: THREE.Scene, kam: THREE.Camera) {
   const prov = new Map<string, Ritbar>(), allt = new THREE.Group();
+  let titthal = false;
   scen.traverse((o) => {
+    if (o.userData.titthal) titthal = true;
     if (!ritbar(o) || Array.isArray(o.material)) return;
     const flera = o instanceof THREE.InstancedMesh, sort = [o.material.uuid, o.type, flera && (o.instanceColor ? 'farger' : 'flera'), o.castShadow, o.receiveShadow, ...Object.keys(o.geometry.attributes).sort()].join();
     const nu = prov.get(sort);
     if (!nu || storlek(o) < storlek(nu)) prov.set(sort, o);
   });
-  // Ett material som kan få ett titthål har en tvilling, se `sikten.ts`.
-  const med = [...prov.values()].flatMap((o) => { const m = o.material as THREE.Material, { hal } = m.userData; return hal ? [[o, m], [o, hal as THREE.Material]] : [[o, m]]; }) as [Ritbar, THREE.Material][];
+  // Ett material som kan få ett titthål har en tvilling, se `sikten.ts`. Den behövs bara i de världar som har titthål.
+  const med = [...prov.values()].flatMap((o) => { const m = o.material as THREE.Material, hal = titthal && tvillingar.get(m); return hal ? [[o, m], [o, hal]] : [[o, m]]; }) as [Ritbar, THREE.Material][];
   for (const [o, m] of med) {
     const q = o instanceof THREE.Sprite ? new THREE.Sprite(m as THREE.SpriteMaterial) : o instanceof THREE.Points ? new THREE.Points(o.geometry, m) : o instanceof THREE.InstancedMesh ? new THREE.InstancedMesh(o.geometry, m, 1) : o instanceof THREE.SkinnedMesh ? skinnprov(o) : new THREE.Mesh(o.geometry, m);
     if (q instanceof THREE.InstancedMesh) Object.assign(q, { instanceMatrix: (o as THREE.InstancedMesh).instanceMatrix, instanceColor: (o as THREE.InstancedMesh).instanceColor });
