@@ -21,7 +21,7 @@ export const INST = {
     rankan: [0.15, 0.2], // s innan den första blomman på en ranka öppnas, och sedan mellan varje
   },
   samtidigt: 1, // s, värld 1–5
-  tryck: { antal: 3, glapp: 0.5, langst: 4, paus: 1 }, // så många tryck tätt i rad på handlingsknappen räknas som att hålla den inne, s från det ena till nästa, och hur länge det gäller i sträck innan det tar paus
+  tryck: { antal: 3, glapp: 0.5, langst: [7, 4, 10, 5], paus: 1 }, // så många tryck tätt i rad på handlingsknappen räknas som att hålla den inne, s från det ena till nästa, och hur länge det gäller i sträck innan det tar paus (olika länge varje gång, så att pausen inte alltid träffar samma ögonblick)
   /** Bubblan bär tillbaka den som har ramlat i och spricker så fort den är framme, dock aldrig före minst (s). fart och bar är hur snabbt den åker. Den som har hamnat på fel sida om något hämtas till vännen efter hamtar (s), i en båge så här högt (m). Sitter vännen på något som inte har åkt längre än sitter (m) väntar det, och då bärs hunden dit. */
   bubbla: { minst: 0.4, fart: 5, hamtar: 3, bar: 2.8, hojd: 4.4, sitter: 6.5, /** s som en hund får hänga fastkilad i luften innan den bärs tillbaka */ kilad: 1.2 },
   isarMax: 22, // m mellan hundarna

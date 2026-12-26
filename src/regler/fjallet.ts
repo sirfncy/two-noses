@@ -76,8 +76,8 @@ export interface Fjallplan {
 export class Fjallet implements Tillagg {
   readonly skutt = new Skuttare();
   /** Vid veven ska den lilla släppa i tid, annars slår vännen i isen. */
-  get egnaTummar() {
-    return this.v.hundar.some((h) => h.ombord === 'vinschen');
+  egnaTummar(i: 0 | 1) {
+    return this.v.hundar[i].ombord === 'vinschen';
   }
   readonly kulan: Kulan;
   readonly rep: Repet;

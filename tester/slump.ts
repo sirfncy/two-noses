@@ -120,7 +120,7 @@ export function hamrar(id: string) {
         if (nu !== m) (m = nu), (t = 0);
         const s: [Styrning, Styrning] = [hundar[0].las(v, 0), hundar[1].las(v, 1)], q = s[hund];
         // Den fortsätter en sekund för länge, utom där reglerna säger att det är släppet som räknas.
-        vill = q.hallerFormaga ? (v.egna.egnaTummar && id !== 'bokskogen' ? 1 : 60) : vill - 1;
+        vill = q.hallerFormaga ? (v.egna.egnaTummar?.(hund) && id !== 'bokskogen' ? 1 : 60) : vill - 1;
         if (vill > 0) s[hund] = { ...q, formaga: +(steg % 14 === 0), hallerFormaga: steg % 14 < 7 };
         v.steg(s);
         if (t > 150) expect.fail(`Den som hamrar sitter fast vid ${plats(v)}.`);

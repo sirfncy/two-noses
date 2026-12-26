@@ -475,7 +475,7 @@ export class Varld {
 
   /** Ett fast steg på 1/60 sekund. */
   steg(tryck: readonly [Styrning, Styrning]) {
-    const styr = this.egna.egnaTummar ? tryck : ([this.tummar[0].las(tryck[0]), this.tummar[1].las(tryck[1])] as const);
+    const las = (i: 0 | 1) => (this.egna.egnaTummar?.(i) ? tryck[i] : this.tummar[i].las(tryck[i])), styr = [las(0), las(1)] as const;
     this.stegNr++;
     for (const q of this.maskiner) q.minns();
     this.frukt.steg();

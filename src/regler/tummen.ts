@@ -14,14 +14,17 @@ export class Tummen {
   private nere = false;
   /** Sekunder som den har hamrat i sträck. */
   private lange = 0;
+  private nr = 0;
 
   /** Anropas en gång per steg med det som spelaren gör, och svarar med det som reglerna ska läsa. */
   las(s: Styrning): Styrning {
     this.sedan += DT;
     if (s.hallerFormaga && !this.nere) (this.antal = this.sedan < T.glapp ? this.antal + 1 : 1), (this.sedan = 0);
     this.nere = s.hallerFormaga;
-    this.lange = this.hamrar ? (this.lange + DT) % (T.langst + T.paus) : 0;
-    return !s.hallerFormaga && this.hamrar && this.lange < T.langst ? { ...s, hallerFormaga: true } : s;
+    const langst = T.langst[this.nr % T.langst.length];
+    this.lange = this.hamrar ? this.lange + DT : 0;
+    if (this.lange > langst + T.paus) (this.lange = 0), this.nr++;
+    return !s.hallerFormaga && this.hamrar && this.lange < langst ? { ...s, hallerFormaga: true } : s;
   }
   get hamrar() {
     return this.antal >= T.antal && this.sedan < T.glapp;

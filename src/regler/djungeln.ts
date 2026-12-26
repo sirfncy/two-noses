@@ -61,8 +61,8 @@ export interface Djungelplan {
 export class Djungeln implements Tillagg {
   readonly skutt = new Skuttare();
   /** I lianerna är det när den släpper som räknas. */
-  get egnaTummar() {
-    return this.v.hundar.some((h) => h.ombord === 'lian');
+  egnaTummar(i: 0 | 1) {
+    return this.v.hundar[i].ombord === 'lian';
   }
   readonly kran: Kranen;
   readonly skallra: Skallran;

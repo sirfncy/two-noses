@@ -303,7 +303,7 @@ export class Skogen implements Tillagg {
   /** I en bubbla, eller på väg ner ur den. */
   private faller: [boolean, boolean] = [false, false];
   /** Trycken på handlingsknappen: hur många tätt i rad, sekunder sedan den var nere, och är den nere nu? */
-  readonly egnaTummar = true as const;
+  egnaTummar = () => true;
   private readonly tummar = [new Tummen(), new Tummen()] as const;
   /** Det tummarna gör i det här steget, med hamrandet räknat. */
   private readonly hallen: Styrning[] = [STILLA, STILLA];
