@@ -5,7 +5,7 @@ import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
 import { bokskogen, SKOGEN } from '../src/varldar/bokskogen';
 import { IRRGANG } from '../src/varldar/irrgangen';
-import { spelare, stall } from './spela';
+import { mot, spelare, stall } from './spela';
 
 /** Allt hålls inte med svansen, och allt löses inte med ett skall: rep och lianer tas med munnen, och det som ska loss biter den lilla i. */
 const { skapa, vidSkal } = spelare(bokskogen), [LITEN, STOR] = [0, 1] as const, { boj: BOJ, rot: ROT, fall: FALL } = SKOGEN;
@@ -34,6 +34,25 @@ test('den stora tar repet vid vattenfallet och lianen i rotlabyrinten i munnen',
   tryck(w, STOR, 1.5);
   expect([w.hundar[STOR].fast, w.hundar[STOR].mun, q.irr.port.halls.oppen]).toEqual([IRRGANG.grepp.id, true, 1]);
   expect(nosen(w, STOR, IRRGANG.grepp.mun)).toBeGreaterThan(0.97);
+});
+test('den stora går rakt fram till repets ände från alla håll, utan att hoppa, och tar det på marken', async () => {
+  for (const [rep, sta, gjort] of [[FALL.rep, [FALL.rep.x + 0.3, FALL.rep.z], []], [IRRGANG.grepp, IRRGANG.grepp.sta, ['stam1']]] as const) {
+    let fram = 0;
+    for (let k = 0; k < 8; k++) {
+      const { v, s } = await borja(...gjort), a = (k * Math.PI) / 4, x = sta[0] + Math.sin(a) * 1.8, z = sta[1] + Math.cos(a) * 1.8;
+      s.irr.port.forsta.satt();
+      stall(v, LITEN, sta[0] - 3, sta[1] + 3);
+      stall(v, STOR, x, z);
+      v.steg([STILLA, STILLA]);
+      // Startar den i en vägg räknas inte det hållet.
+      if (Math.hypot(v.hundar[STOR].x - x, v.hundar[STOR].z - z) > 0.1 || !v.omvag(STOR, { x: sta[0], z: sta[1] })) continue;
+      fram++;
+      for (let n = 0; n < 70; n++) v.steg([STILLA, mot(v, STOR, sta[0], sta[1])]);
+      tryck(v, STOR, 0.5);
+      expect({ rep: rep.id, k, fast: v.hundar[STOR].fast, hojd: Math.round(v.hundar[STOR].y * 10) }).toEqual({ rep: rep.id, k, fast: rep.id, hojd: 0 });
+    }
+    expect(fram).toBeGreaterThan(2);
+  }
 });
 test('rötterna vid det böjda trädet vaknar av ett bett i spetsen, inte av ett skall', async () => {
   const { v, s } = await borja();
