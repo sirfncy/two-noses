@@ -39,6 +39,13 @@ test('det första vecket: den stora måste sitta kvar på pappret medan den lill
   kor(v, 2, () => spring(v, 0, veck.till), HALL, () => q.nr > 0);
   expect(q.nr).toBe(1);
 });
+test('har den lilla sprungit för långt framför vecket går han tillbaka till det, i stället för att vänta vid slutet', async () => {
+  const { v, q } = await arket(), [veck] = VECK, k = new Kompis(true);
+  // Hon sitter på pappret, och vecket har bara börjat när han redan står vid slutet av strecket.
+  stall(v, 0, ...veck.till), stall(v, 1, ...veck.tynger), (q.veck[0] = 0.1);
+  kor(v, 8, () => k.las(v, 0), HALL, () => q.nr > 0);
+  expect(q.nr).toBe(1);
+});
 test('det andra vecket börjar bara om båda trycker i samma ögonblick, och hinner den lilla inte hela vägen börjar det om', async () => {
   const { v, q } = await arket(), veck = VECK[1];
   Object.assign(q, { nr: 1 }), (q.veck[0] = 1);

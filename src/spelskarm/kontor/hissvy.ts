@@ -10,7 +10,7 @@ import { Handlingsknapp } from '../symbol';
 import { darr, klam, mjuk, mot, Tassplats, type Del, type Scen } from './del';
 import { glas, K, P, type G, type V3 } from './form';
 import { sitt } from './pose';
-import { snitt, snittsak } from './snitt';
+import { skarm, snitt, snittsak } from './snitt';
 import { utsikten, type Utsikt } from './utsikt';
 
 /** Glashissen, den lugna stunden. I reglerna står den still. I bild är det allt utanför som sjunker: först ljusgården, sedan landskapet, och till sist kommer våningen ner och ställer sig framför. */
@@ -19,7 +19,7 @@ const { sin } = Math, X = HISS.b, FRAM = HISS.z + HISS.d, BAK = HISS.z - HISS.d,
 const PARLOR = ['#8fd36a', '#ffc24a', '#7ff0e4', '#5cb4f0', '#ff9fc0', '#f4f8ff', '#ffe99a', '#f0b060', '#ff7a4a'], PLATSER = INST.kontor.hiss.plingar, N = PLATSER.length, SISTA = PLATSER[N - 1];
 const [c0, c1, v0] = [new THREE.Color(), new THREE.Color(), new THREE.Vector3()];
 
-export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
+export function hissen({ vy, k, liten, stor }: Scen): Del {
   // ---------- Väggen i ljusgården, med bågfönster ut mot trädgården ----------
   const vagg: G[] = [], ram = K.vit;
   for (const s of [-1, 1]) {
@@ -31,9 +31,10 @@ export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
     }
     for (const x of [5.05, 9.6, 13.9]) vagg.push(pa(lada(0.7, 9.4, 0.8, '#eef3f6', 0.16), s * x, 4.7, FRAM));
     // Buskar precis utanför.
-    for (let i = 0; i < 5; i++) pensel.stort(FRAM - 2, pa(boll(0.9 + (i % 3) * 0.22, ['#7fae52', '#93bf5e', '#6d9f54'][i % 3], 12), s * (5.9 + i * 1.9), 0.5, FRAM - 1.6 - (i % 2) * 0.8, [0, i, 0], [1.2, 0.95, 1]));
+    for (let i = 0; i < 5; i++) vagg.push(pa(boll(0.9 + (i % 3) * 0.22, ['#7fae52', '#93bf5e', '#6d9f54'][i % 3], 12), s * (5.9 + i * 1.9), 0.5, FRAM - 1.6 - (i % 2) * 0.8, [0, i, 0], [1.2, 0.95, 1]));
   }
-  pensel.stort(FRAM, ...vagg, pa(lada(10.6, 1.5, 0.8, '#eef3f6', 0.2), 0, 8.7, FRAM));
+  // Ett eget stycke, så att den är borta när de är uppe och kameran åker fram genom hissen.
+  skarm(vy, FRAM, 1, [...vagg, pa(lada(10.6, 1.5, 0.8, '#eef3f6', 0.2), 0, 8.7, FRAM)]);
 
   // ---------- Korgen ----------
   const korg = new THREE.Group(), fast = new THREE.Group(), GULD = '#e9b44c';
@@ -144,7 +145,7 @@ export function hissen({ vy, k, liten, stor, pensel }: Scen): Del {
       // Ljusen längs vägen är framme vid en plats precis när den vaknar.
       const n = P0.findIndex((x) => tid < x), i = n < 0 ? 7 : n, a = i ? P0[i - 1] : 1.4;
       ljus = i >= 7 ? 7 : i + klam((tid - a) / (P0[i] - a));
-      utsikt.rita(t, dt, { vaken: PLATSER.map((x) => mjuk(tid, x - 0.2, x + 1.9)), kvall: kv, mane: mjuk(tid, 12.2, 17.3), ljus: Math.max(0, ljus - 1), vag, vagfarg, upp: lyft, hela: q.aker });
+      utsikt.rita(t, dt, { vaken: PLATSER.map((x) => mjuk(tid, x - 0.2, x + 1.9)), kvall: kv, mane: mjuk(tid, 13, 18.1), ljus: Math.max(0, ljus - 1), vag, vagfarg, upp: lyft, hela: q.aker });
     }
 
     // Dörrarna: in stängs de framifrån, ut öppnas de med våningens egna.

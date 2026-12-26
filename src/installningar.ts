@@ -696,7 +696,9 @@ export const INST = {
     lampa: { vaken: 2.1, rop: 4, moter: 1.5, stracker: 1.2 },
     /** Så lång tid tar det att fylla bubblan och att sväva över. */
     // Rörposten: hur länge man åker i det korta och det långa röret, hur länge den lilla springer innan suget är fullt och hur länge det håller sig innan ventilen pyser, för varje steg.
-    rorpost: { upp: 1.1, fard: 8.5, laddar: [1.5, 1.8, 2.1], topp: 0.8, haller: [1.5, 1.1, 0.8], sjunker: 1.6, pyser: 1, lugnare: 2, snurr: 0.7 },
+    rorpost: { upp: 1.1, fard: 8.5, laddar: [1.5, 1.8, 2.1], topp: 0.8, haller: [1.5, 1.1, 0.8], sjunker: 1.6, pyser: 1, lugnare: 2, snurr: 0.7,
+      /** Luckorna i rören: så länge innan går det att nå linan, så länge står luckan öppen, och så långt och fort studsar de bakåt. Efter så många missar går den upp av sig själv. */
+      lucka: { nar: 1.5, haller: 0.6, studs: 0.55, bakat: 1.3, sjalv: 3 } },
     /** Så lång tid tar det för pappret att matas ut och dras in, och så länge väntar det först. */
     papper: { ut: 2.3, in: 1.7, vantar: 0.45 },
     /** Hur hårt fläkten blåser, hur fort den stora drar sig fram längs sladden, och hur länge den snurrar efteråt. */
@@ -717,7 +719,7 @@ export const INST = {
     /** Hela resan, och hur mycket av den som går åt till att stänga och öppna dörrarna. */
     /** Hissen: när dörrarna har stängts, när den är uppe vid utsikten, när den åker sista biten upp till våningen, och när varje plats i landskapet tänds. */
     /** Platserna tänds av hundarna: hur mycket fortare det går efter ett tryck, hur långt i förväg hissen bromsar in, hur länge den väntar innan platsen tänds av sig själv, och så länge väntar månen på den andra hundens tryck. */
-    hiss: { tid: 26.4, stanger: 1.1, utsikt: 17.5, dockar: [21.8, 25.2], plingar: [3, 5.6, 7.8, 9.8, 11.8, 13.6, 15.5, 17.6, 19.8], skynda: 1.6, bromsar: 0.9, sjalv: 5, ihop: 5 },
+    hiss: { tid: 24.8, stanger: 1.1, utsikt: 17.5, dockar: [21.3, 23.8], plingar: [3, 5.4, 7.6, 9.8, 12, 14.2, 16.4, 18.6, 20.8], skynda: 1.6, bromsar: 0.9, sjalv: 5, ihop: 5 },
     /** Dominon: sekunder mellan brickorna, hur länge var och en faller, hur länge brädan faller, och hur mycket den första lutar när bara en knuffar. */
     domino: { mellan: 0.19, faller: 0.5, bradan: 0.9, ensam: 0.36 },
     /** Handtaget: så många gånger ska de hoppa ihop på det. */

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { INST } from '../../installningar';
-import { langs, LILLA, MUR, RATT, RORLILLA, RORSTORA, RORTILL, SPAKEN, STORA } from '../../regler/kontor/rorpost';
+import { langs, LILLA, MUR, RATT, RORLILLA, RORSTORA, RORTILL, SPAKEN, STORA, VAXLAR } from '../../regler/kontor/rorpost';
 import { boll, cyl, lada, pa, piller, ring, ror, slump, svarv, tiden } from '../former';
 import type { Hund } from '../hund';
 import { VEMFARG } from '../ringar';
@@ -83,6 +83,17 @@ export function rorposten({ vy, pensel, k, liten, stor }: Scen): Del {
   const luckan = [-1, 1].map((s) => S.lagg(vy, [pa(cyl(0.6, 0.6, 0.06, STAL, 26), s * -0.3, 0, 0, [0, 0, 0], [0.5, 1, 1]), pa(boll(0.07, VEMFARG.klibb, 10), s * -0.1, -0.05, 0)], LILLA.x + s * 0.6, LILLA.y + 0.12, LILLA.z));
   // Kapslarna: en ring framför och en bakom hunden, i hundens färg.
   const kapslar = [0, 1].map((i) => { const f = i === stor ? VEMFARG.klibb : VEMFARG.skall, r = i === stor ? R - 0.06 : R - 0.2; return [-1, 1].map((s) => S.lagg(vy, [pa(ring(r, 0.09, f, P * 2, [8, 30]), 0, 0, 0), pa(ring(r - 0.03, 0.05, '#ffffff', P * 2, [6, 26]), 0, 0, s * 0.13)], 0, -9, 0)); });
+  // Luckorna tvärs över rören. Linan till var och en går inne i vännens rör, har vännens färg och slutar i luckans gångjärn.
+  const luckor = VAXLAR.map((w, n) => {
+    const egen = vagar[w.stors ? 1 : 0], vans = vagar[w.stors ? 0 : 1], farg = w.stors ? VEMFARG.skall : VEMFARG.klibb, r = (w.stors ? R + 0.1 : R - 0.06) - 0.05, vid = Math.round(w.vid * 109), p = new THREE.Vector3(...egen[vid]), m = S.lagg(vy, [
+      pa(cyl(r, r, 0.12, farg, 34), 0, -r, 0, [P / 2, 0, 0]), pa(cyl(r * 0.62, r * 0.62, 0.17, '#ffffff', 30), 0, -r, 0, [P / 2, 0, 0]), pa(cyl(r * 0.36, r * 0.36, 0.2, farg, 24), 0, -r, 0, [P / 2, 0, 0]), pa(piller(0.09, r * 1.1, MASSING), 0, 0.03, 0, [0, 0, P / 2])], ...egen[vid]);
+    m.lookAt(a.copy(p).add(b.set(...egen[vid + 1]).sub(new THREE.Vector3(...egen[vid - 1]))));
+    m.translateY(r);
+    const start = Math.round((w.vid - T.lucka.nar / T.fard) * 109), lina = vans.slice(start, vid).filter((_, i, l) => i % 3 === 0 || i === l.length - 1).map(([x, y, z]): V3 => [x, y + 0.36, z]);
+    pensel.smatt(-166, ror([...lina, m.position.toArray() as V3], 0.055, farg, 40, 7), ring(0.16, 0.06, MASSING, P * 2, [6, 16]).translate(...lina[0]));
+    return { m, bas: m.quaternion.clone(), vem: w.stors ? liten : stor, knapp: knappover(vy, w.stors ? 'skall' : 'klibb', p.x, p.y, p.z, 0.55), skak: 9 + n };
+  });
+  const xaxel = new THREE.Vector3(1, 0, 0), vrid = new THREE.Quaternion();
   // Där man landar ligger två mjuka mattor.
   for (const [x, f] of [[-2.6, VEMFARG.klibb], [2.7, VEMFARG.skall]] as const) pensel.stort(-179.9, stall(skiva(1.5, 0.09, '#4d9fb4', 40), x, 0, -179.9), stall(skiva(1.15, 0.12, '#fff6e2', 36), x, 0, -179.9), stall(skiva(0.8, 0.15, f, 32), x, 0, -179.9));
   S.bygg(vy, -172, 26);
@@ -108,6 +119,14 @@ export function rorposten({ vy, pensel, k, liten, stor }: Scen): Del {
     spakring.rita(t, dt, forst, vidS, drar);
     knapp[0].rita(t, dt, forst && !drar, vidS);
     knapp[1].rita(t, dt, q.plats[stor] === 'fast' && q.gron, true);
+    luckor.forEach((l, n) => {
+      l.skak += dt;
+      l.m.quaternion.copy(l.bas).multiply(vrid.setFromAxisAngle(xaxel, -1.45 * q.oppen[n] + (l.skak < 0.6 ? sin(l.skak * 40) * 0.12 * (0.6 - l.skak) : 0)));
+      // Knappen åker med hunden som ska dra, på den sida där den inte skymmer vännen.
+      const h = vy.v.hundar[l.vem];
+      l.knapp.g.position.set(h.x + (l.vem === stor ? 1.9 : 0), h.y + (l.vem === stor ? 0.6 : 1.75), h.z);
+      l.knapp.rita(t, dt, q.oppnar >= 0 && q.vaxel === n, true);
+    });
     for (const i of [0, 1] as const) {
       const p = q.plats[i], h = bild.hundar[i], w = v.hundar[i], kaps = kapslar[i];
       // I röret lutar hunden framåt och bakåt i sin egen riktning.
@@ -137,6 +156,8 @@ export function rorposten({ vy, pensel, k, liten, stor }: Scen): Del {
     if (!w) return;
     if (h.typ === 'kontor:plopp') { w.puff(h.x, h.y, h.z, '#dff4fb', 12, 3.8); for (let i = 0; i < 9; i++) w.kasta(h.x, h.y, h.z, sin(i * 0.7) * 3.4, 2.4 + (i % 3), cos(i * 0.7) * 3.4, i % 2 ? '#a6ecf0' : '#ffffff', 0.7); }
     if (h.typ === 'kontor:sugs' || h.typ === 'kontor:korkar') w.puff(h.x, 0.3, h.z, '#ffffff', 10, 3);
+    if (h.typ === 'kontor:luckduns') { const l = luckor[h.z < -150 && Math.hypot(h.x - luckor[0].m.position.x, h.z - luckor[0].m.position.z) < 3 ? 0 : 1]; l.skak = 0; sc.stot(0.25); w.puff(h.x, h.y, h.z, '#ffffff', 12, 3); }
+    if (h.typ === 'kontor:luckforbi') for (let i = 0; i < 12; i++) w.kasta(h.x, h.y, h.z, sin(i * 0.52) * 3.4, 1 + (i % 3), cos(i * 0.52) * 3.4, i % 2 ? '#fff6e2' : h.hund === stor ? VEMFARG.skall : VEMFARG.klibb, 0.7);
     if (h.typ === 'kontor:enbit' || h.typ === 'kontor:ploppupp') { sc.stot(h.typ === 'kontor:enbit' ? 0.15 : 0.4); for (let i = 0; i < 12; i++) w.kasta(h.x, h.y, h.z, sin(i * 0.52) * 3.6, 0.5 + (i % 3) * 1.2, cos(i * 0.52) * 3.6, i % 2 ? VEMFARG.klibb : '#ffffff', 0.8); }
   } };
 }

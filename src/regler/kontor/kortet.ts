@@ -37,7 +37,8 @@ export class Passerkortet implements Del {
   }
   handling(h: HundLage, i: I) {
     const id = this.vid(h, i);
-    return id ? { typ: 'egen' as const, id } : null;
+    // Kortet tar han i munnen.
+    return !id ? null : id === 'kortet' ? { typ: 'egen' as const, id, bett: { x: KORTPLATS[0], z: KORTPLATS[1], y: 0.35 } } : { typ: 'egen' as const, id };
   }
   gor(h: HundLage, i: I, id: string) {
     if (id === 'kortet' && this.bar < 0) {

@@ -128,6 +128,17 @@ test('datorns hund klarar båda rollerna och två datorer kommer igenom på unde
     expect({ fall, klar: q.klar, snabbt: t < (fall === 'dd' ? 30 : 38) }).toEqual({ fall, klar: true, snabbt: true });
   }
 });
+test('skäller någon igen dörren medan papegojan sover ropar datorns hund upp den på nytt', async () => {
+  for (const ensam of [null, 0, 1] as const) {
+    const { v, q } = await borja(), k = HUND.map((i) => new Kompis(ensam === null || ensam === i)), [glas] = q.dorrar;
+    v.ensam = ensam;
+    stall(v, 0, ...LURPLATS[0]), stall(v, 1, ...DRAPLATS[0]);
+    kor(v, 0.8, STILLA, HALL), v.steg([KLICK, HALL]), kor(v, 1.2, STILLA, HALL), v.steg([KLICK, HALL]), kor(v, 1, STILLA, HALL);
+    expect({ ensam, sover: q.sover, minns: q.minns, oppen: glas.oppen }).toEqual({ ensam, sover: true, minns: true, oppen: false });
+    const t = kor(v, 20, () => k[0].las(v, 0), () => k[1].las(v, 1), () => q.del > 0);
+    expect({ ensam, del: q.del, tid: t < 16 }).toEqual({ ensam, del: 1, tid: true });
+  }
+});
 test('det som syns har en kropp: buren, lurarna och rabatterna', async () => {
   const { v } = await borja();
   for (const [x, z, fran] of [[BUREN.x, BUREN.z, [BUREN.x, -67]], [LURAR[1].x, LURAR[1].z, [-8, -62]], [LURAR[0].x, LURAR[0].z, [-8, -52]], [LURAR[2].x, LURAR[2].z, [-2.6, -86]]] as const) for (const i of HUND) {
