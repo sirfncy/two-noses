@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { expect, test } from 'vitest';
+import { lostaFore } from '../src/regler/bana';
 import { iSkogen } from '../src/regler/skogen';
 import type { Varld } from '../src/regler/varld';
-import { bokskogen } from '../src/varldar/bokskogen';
+import { bokskogen, SKOGEN } from '../src/varldar/bokskogen';
+import { TRAD } from '../src/varldar/jattetradet';
 import { Kompis } from '../src/regler/kompis';
 import { spelare, stall } from './spela';
 
@@ -79,4 +81,54 @@ test('under ugglans färd syns inga knappar, pilar eller ringar från det som v�
   }
   expect(sett).toBeGreaterThan(20);
   expect([...fel]).toEqual([]);
+});
+
+test('efter klyftan lyser öppningen in i rotlabyrinten, och knappen vid den ihåliga boken syns först när den stora är nära', async () => {
+  const v = await skapa(vidSkal(1, ['lianen', 'stigen', 'loven', 'leden', 'stam1'])), { scen, rita } = await bilden(v), { ogat } = await import('../src/spelskarm/former'), { fot } = SKOGEN.boken.stam, { x, r } = SKOGEN.irr, p = new THREE.Vector3(), m = new THREE.Matrix4(), f = new THREE.Color();
+  const sedda = (hx: number, hz: number) => {
+    stall(v, 0, hx - 1.6, hz + 1);
+    stall(v, 1, hx, hz);
+    // Knappen syns bara nära kameran.
+    ogat.set(hx, 9, hz + 13);
+    rita(hz, 60);
+    const ut = { knapp: false, ring: false, ljus: 0 };
+    scen.traverse((o) => {
+      const q = o as THREE.InstancedMesh, mat = q.material as THREE.ShaderMaterial;
+      if (!q.isMesh || !syns(o)) return;
+      const nara = Math.hypot(o.getWorldPosition(p).x - fot[0], p.z - fot[1]) < 1.2;
+      if (nara && o.renderOrder >= 7 && mat.depthTest === false) ut.knapp = true;
+      if (nara && mat.uniforms?.fylltv && mat.uniforms.syns.value > 0.1) ut.ring = true;
+      // Skenet på marken: ett i öppningen, mitt emellan väggarna.
+      const ton = q.geometry.getAttribute('ton');
+      if (q.isInstancedMesh && ton) for (let i = 0; i < q.count; i++) if ((q.getMatrixAt(i, m), p.setFromMatrixPosition(m).x > x[3] && p.x < x[4] && Math.abs(p.z - r[0]) < 0.8)) ut.ljus = Math.max(ut.ljus, f.fromBufferAttribute(ton as THREE.BufferAttribute, i).g);
+    });
+    return ut;
+  };
+  // Där de landar, och på vägen till öppningen.
+  for (const [hx, hz] of [[1, -131.4], [3, -131.6], [0, -132.6], [-2.6, -133]] as const) {
+    const q = sedda(hx, hz);
+    expect({ hx, knapp: q.knapp, ring: q.ring }).toEqual({ hx, knapp: false, ring: false });
+    expect(q.ljus).toBeGreaterThan(0.25);
+  }
+  expect(sedda(fot[0] - 1.8, fot[1] + 1.8)).toMatchObject({ knapp: true, ring: true });
+  ogat.set(0, 0, 0);
+});
+
+test('när jätteträdet har vaknat och stammen inte ritas sticker inga avsågade rötter upp framför hundarna', async () => {
+  const v = await skapa(vidSkal(4, [...lostaFore(bokskogen, 4), 'labyrinten', 'tradet'])), { scen, rita } = await bilden(v), p = new THREE.Vector3(), hogt: string[] = [];
+  expect(iSkogen(v).trad.fas).toBe('klar');
+  stall(v, 0, -1.4, -502);
+  stall(v, 1, -2.3, -504);
+  rita(-503, 30);
+  let delar = 0;
+  scen.traverse((o) => {
+    const q = o as THREE.Mesh, form = q.geometry?.getAttribute('position');
+    if (!q.isMesh || (o as THREE.InstancedMesh).isInstancedMesh || !syns(o) || Math.hypot(o.getWorldPosition(p).x - TRAD.x, p.z - TRAD.z) > 0.01) return;
+    delar++;
+    let topp = 0;
+    for (let i = 0; i < form.count; i++) topp = Math.max(topp, p.fromBufferAttribute(form, i).applyMatrix4(o.matrixWorld).y);
+    if (topp > 1.1) hogt.push(topp.toFixed(1));
+  });
+  expect(delar).toBeGreaterThan(0);
+  expect(hogt).toEqual([]);
 });

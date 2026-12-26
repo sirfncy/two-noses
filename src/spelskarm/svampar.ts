@@ -302,11 +302,11 @@ export function hisstecknet(vy: Varldsvy) {
 }
 
 // ---------- De små ----------
-/** Klungor av små svampar längs stigen och vid stammarna. Några lyser alltid svagt, och alla vaknar av ett skall och av ljuset i pälsen. */
-export function smasvampar(vy: Varldsvy, ljus: Sken, platser: [x: number, z: number, s: number][]) {
+/** Klungor av små svampar längs stigen och vid stammarna. Några lyser alltid svagt, och alla vaknar av ett skall och av ljuset i pälsen. De som står vid en öppning (`jamt`) lyser hela tiden, så att man ser vart vägen går. */
+export function smasvampar(vy: Varldsvy, ljus: Sken, platser: [x: number, z: number, s: number, y?: number, jamt?: number][]) {
   const s = iSkogen(vy.v), form = ihopLys(([[0, 0, 0.19, 2.1, 0.85], [0.27, 0.1, 0.13, 1.7, 0.7], [-0.22, 0.13, 0.145, 2.3, 0.95], [0.06, 0.3, 0.09, 1.5, 0.8]] as const).map(([x, z, r, langd, kupol], i) => svampform(r, { kupol, platt: 2.1, langd, stam: [0.2, 0.28], prickar: i ? 2 : 4, varv: i ? 8 : 10, fro: i * 2 + 1, boj: x * 0.4, enkel: true }).translate(x, r * langd - 0.02, z)));
-  const alla: Plats[] = platser.map(([x, z, st], i) => ({ x, y: 0, z, s: st, vrid: (i * 2.3) % 1.6 - 0.8, vaken: 0 })), klunga = new Klunga(vy, form, alla, 0.03);
-  const kallor = alla.map((q) => ljus.ny({ x: q.x, y: 0.42 * q.s, z: q.z + 0.1, golv: 0, r: 1.1 * q.s, gloria: 0.62 * q.s, farg: LJUS.svamp })), bas = alla.map((_, i) => (slump(i, 3) < 0.55 ? 0.34 + slump(i, 4) * 0.2 : 0.07)), v = alla.map((_, i) => bas[i]);
+  const alla: Plats[] = platser.map(([x, z, st, y = 0], i) => ({ x, y, z, s: st, vrid: (i * 2.3) % 1.6 - 0.8, vaken: 0 })), klunga = new Klunga(vy, form, alla, 0.03);
+  const kallor = alla.map((q) => ljus.ny({ x: q.x, y: q.y + 0.42 * q.s, z: q.z + 0.1, golv: q.y ? undefined : 0, r: 1.1 * q.s, gloria: 0.62 * q.s, farg: LJUS.svamp })), bas = alla.map((_, i) => platser[i][4] ?? (slump(i, 3) < 0.55 ? 0.34 + slump(i, 4) * 0.2 : 0.07)), v = alla.map((_, i) => bas[i]);
   const skall = vy.v.med('skall'), klibb = vy.v.med('klibb');
   let antal = vy.v.hundar[skall].antalFormaga, vag = { x: 0, z: 0, t: 99 };
   vy.uppdatera.push((t, dt) => {
