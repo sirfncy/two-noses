@@ -238,7 +238,7 @@ function rotvagen(vy: Varldsvy, ljus: Sken, s: Skogen, { stort }: Pensel) {
 
   // ---------- Bladen som sover tvärs över ----------
   const BLAD = [[-1, -0.3, 0.42, 1], [1, -0.05, 0.36, 1.06], [-1, 0.2, 0.3, 0.92], [1, 0.38, 0.46, 0.9]] as const, blad = d.hinder.flatMap((q, n) => { const r = ramen(stilla, q.s); return BLAD.map(([sida, fram, in_, s_], k) => ({ n, sida, in_, ...r, bas: r.p.clone().addScaledVector(r.S, sida * r.r * 0.86).addScaledVector(r.N, -r.r * 0.36).addScaledVector(r.T, fram), k, s_ })); });
-  const bplatser: Plats[] = blad.map((b) => ({ x: b.bas.x, y: b.bas.y, z: b.bas.z, s: b.s_, vaken: 0, q: new THREE.Quaternion() })), bladen = new Klunga(vy, sovblad(), bplatser, 0.03, { skugga: true }), oppna = rot.vikt.slice(), fart = oppna.map(() => 0);
+  const bplatser: Plats[] = blad.map((b) => ({ x: b.bas.x, y: b.bas.y, z: b.bas.z, s: b.s_, vaken: 0, q: new THREE.Quaternion() })), bladen = new Klunga(vy, sovblad(), bplatser, 0.03), oppna = rot.vikt.slice(), fart = oppna.map(() => 0);
   const Q = new THREE.Matrix4(), upp = new THREE.Vector3(), hoger = new THREE.Vector3(), fram = new THREE.Vector3();
   // Klockorna hänger ner från bladen, och ljuset springer upp genom stjälken när den lilla skäller.
   const HANGER = [0, 0, 0.85], klocka = d.hinder.map((q, n) => { const r = ramen(stilla, q.s); return { x: q.under[0], z: q.under[1], mot: HANGER[n], upp: r.p.clone().addScaledVector(r.S, r.r * 0.8 * Math.sign(r.S.z || 1)).addScaledVector(r.N, -r.r * 0.9) }; });
@@ -259,7 +259,7 @@ function rotvagen(vy: Varldsvy, ljus: Sken, s: Skogen, { stort }: Pensel) {
 
   // ---------- Lianerna: ett varv runt roten, ner och under stocken och upp igen ----------
   const RING = 34, KNUT = 11, H = new THREE.Vector3(-dz, 0, dx).multiplyScalar(-dz > 0 ? 1 : -1), liana = [new THREE.Color('#6fae7c'), new THREE.Color('#4f8f6a')], repen = new Strangar(vy, d.lianer.length, RING, 6, (_k, i, j) => liana[(i + (j >> 1)) % 3 ? 0 : 1], { kant: 0.026 });
-  const lianer = d.lianer.map((q, n) => ({ ...q, rot: ramen(stilla, rot.fasten[n]), form: rot.form(rot.fasten[n]), slapp: rot.loss[n] ? 9 : 0, spann: 0 })), kplatser: Plats[] = lianer.map(() => ({ x: 0, y: 0, z: z0, s: 1, vaken: 0 })), knutar = new Klunga(vy, knutform(), kplatser, 0.03, { skugga: true });
+  const lianer = d.lianer.map((q, n) => ({ ...q, rot: ramen(stilla, rot.fasten[n]), form: rot.form(rot.fasten[n]), slapp: rot.loss[n] ? 9 : 0, spann: 0 })), kplatser: Plats[] = lianer.map(() => ({ x: 0, y: 0, z: z0, s: 1, vaken: 0 })), knutar = new Klunga(vy, knutform(), kplatser, 0.03);
   // Från varje knut hänger en lös ände med en blå knopp. Så länge lianen är spänd hänger den utom räckhåll, och när den slaknar svänger den in till den lilla.
   const SVANS = 12, svansar = new Strangar(vy, lianer.length, SVANS, 6, (_k, i, j) => liana[(i + (j >> 1)) % 3 ? 0 : 1], { kant: 0.024 }), knoppar: Plats[] = lianer.map(() => ({ x: 0, y: 0, z: z0, s: 1, vaken: 0 })), knoppen = new Klunga(vy, knoppform(), knoppar, 0.028), ner = lianer.map(() => 0), nfart = lianer.map(() => 0);
   const kkallor = lianer.map(() => ljus.ny({ x: 0, y: 0, z: z0, r: 1, gloria: 1, farg: BLA, lampa: 2 })), kring = vy.ring(0.95, 'skall', 'klick', 0, 0.05, z0), skall = new Handlingsknapp('skall', 0.7), hopp = new Handlingsknapp('klibb', 0.7), tass = vy.lagg(new THREE.Mesh(vaken(lys(tassmarke('klibb', 1.35), 0.9), 1), lysmalat), 0, 0, z0), blatass = vy.lagg(new THREE.Mesh(vaken(lys(tassmarke('skall', 1.6), 0.9), 1), lysmalat), 0, 0, z0);

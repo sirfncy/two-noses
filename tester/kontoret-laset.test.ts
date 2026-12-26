@@ -152,3 +152,21 @@ test('datorns hund klarar båda rollerna, och hela finalen tar mellan en halv oc
     expect({ fall, klar: oppen(), las: q.klart, lagom: tid > 18 && tid < 45 }).toEqual({ fall, klar: true, las: true, lagom: true });
   }
 });
+test('ramlar någon ner från boken hämtar en bubbla den, så att vännen inte väntar medan den klättrar', async () => {
+  // Hon ramlar medan han är inne i låset.
+  const { v } = await inne();
+  stall(v, 1, -4.4, -936, 0);
+  const hon = kor(v, 9, STILLA, STILLA, () => v.hundar[1].y > SISTA.bok.topp - 0.1 && v.hundar[1].y < SISTA.bok.topp + 0.1 && !v.hundar[1].bubbla);
+  expect({ snart: hon < 6.5, inne: laget(v).las.inne }).toEqual({ snart: true, inne: true });
+  // Han ramlar medan hon står där uppe.
+  const w = await skapa(fore('laset'));
+  w.auto[0] = w.auto[1] = false;
+  vidLinan(w, 0), stall(w, 0, -1.6, SISTA.bok.z, SISTA.bok.topp), kor(w, 0.3);
+  stall(w, 0, -4.4, -936, 0);
+  const han = kor(w, 9, STILLA, STILLA, () => Math.abs(w.hundar[0].y - SISTA.bok.topp) < 0.1 && !w.hundar[0].bubbla);
+  expect(han).toBeLessThan(6.5);
+  // Den som aldrig har varit uppe klättrar som vanligt.
+  const u = await skapa(fore('laset'));
+  vidLinan(u, 0), stall(u, 0, -4.4, -936, 0), kor(u, 5);
+  expect(u.hundar[0].y).toBeLessThan(1);
+});
