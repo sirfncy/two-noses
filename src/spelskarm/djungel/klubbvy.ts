@@ -30,7 +30,7 @@ export function klubban(s: Scen): Del {
   const kula = sam.lagg(vy, pa(stenen(41), 0, 0, 0, [0, 0, P / 2], [N.r, N.r, N.r]), D.start, N.r, cz), vantar = [0, 1].map((n) => sam.lagg(vy, pa(stenen(42 + n), 0, 0, 0, [0.3, n, P / 2], [N.r, N.r, N.r]), D.start + 4.3 + n * 0.5, N.r, cz + (n ? 1.5 : -0.4)));
   // Porten: nio stenar med en ring av ljusa tecken i mitten, som en måltavla.
   const bitar = BITAR.map((b, n) => ({ ...b, g: sam.lagg(vy, [kantad(pa(skev(lada(b.b - 0.05, b.h, 0.7, n % 2 ? BERG.ljus : '#cfae88', 0.14), 0.03, n), 0, 0, 0)), ...(n === 4 ? [kantad(pa(ring(0.42, 0.08, '#ffd55e', P * 2, [6, 26]), 0, 0, 0.37), 0.5), kantad(pa(boll(0.16, '#ff8f5a', 10), 0, 0, 0.37, [0, 0, 0], [1, 1, 0.5]), 0.5)] : [])], px + b.x, b.y, pz) }));
-  sam.bygg(vy, cz - 4, 34);
+  sam.bygg(vy, cz - 5.5, 25);
   const R = (x: number, z: number, b: number, dj: number, f: string, y: number) => fast.pynt.lagg(kantad(farga(new THREE.BoxGeometry(b, 0.03, dj), f), 0), x, y, z);
   // Rännan är samma sorts spår som i ruinen, och skålen är en krans av stenar som är öppen mot höger.
   const l = D.start + 3.4 - K.skal, mitt = K.skal + l / 2;
