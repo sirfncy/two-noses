@@ -251,7 +251,7 @@ export class Lavinen {
   private springer() {
     const { d } = this, k = this.nu, [f0, f1] = N.fart, vag = klam((d.start - this.z) / (d.start - d.mur), 0, 1), snubblar = this.snubbel.some((t) => t < N.snubblar);
     // Från den andra missen på samma ställe går det långsammare, och lite långsammare till för varje miss.
-    const vill = ((f0 + (f1 - f0) * vag) / (1 + N.lugnt * Math.max(0, this.svart(k) - 1))) * (snubblar ? 0.62 : 1);
+    const vill = ((f0 + (f1 - f0) * vag) / (1 + N.lugnt * Math.max(0, this.missar[k] - 1))) * (snubblar ? 0.62 : 1);
     this.fart += (vill - this.fart) * Math.min(1, 3 * DT);
     this.z -= this.fart * DT;
     const narmare = Math.min(this.skuld, N.rullar * DT);

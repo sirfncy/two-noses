@@ -57,7 +57,7 @@ test('två långsamma spelare klarar den också', async () => {
 test('den som alltid är 0,8 sekunder för sen behöver inte lära sig varje hinder för sig', async () => {
   for (const i of [0, 1]) {
     const r = await utfor((k) => (k === i ? sen(0.8)() : dator(false)()), 200, await igang());
-    expect({ i, lage: r.q.lage, lang: r.tid > 75, begravda: r.begravda > 6 }).toEqual({ i, lage: 'framme', lang: false, begravda: false });
+    expect({ i, lage: r.q.lage, lang: r.tid > 68, begravda: r.begravda > 4 }).toEqual({ i, lage: 'framme', lang: false, begravda: false });
   }
 });
 test('hjälpen växer för varje miss, så att till och med två som står stilla kommer ner', async () => {
@@ -65,7 +65,9 @@ test('hjälpen växer för varje miss, så att till och med två som står still
   while (q.lage !== 'springer') v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
   const r = await utfor(still, 330, v);
   expect(r.q.lage).toBe('framme');
-  expect(Math.max(...r.q.missar)).toBeGreaterThan(3);
+  // Snön hinner i kapp dem några gånger, men hjälpen räcker sedan hela vägen.
+  expect(r.begravda).toBeGreaterThan(1);
+  expect(r.tid).toBeLessThan(120);
 });
 test('den lilla får upp bommarna och den stora slår sönder väggarna, aldrig tvärtom', async () => {
   const v = await borja(), k = [new Kompis(true), new Kompis(true)], q = f(v).lavin, vem: Record<string, Set<number>> = {};
