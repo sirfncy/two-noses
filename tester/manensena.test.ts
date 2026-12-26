@@ -150,3 +150,20 @@ test('den tredje väckningen: ballongen sliter sig om Echo dröjer, men den som 
   expect(aldrig.hogst).toBeGreaterThan(0.2);
   expect(aldrig.hogst).toBeLessThan(2);
 }, 120_000);
+
+test('datorns Echo vid muren på planeten vänder sig mot den och skäller, även när han står rätt men åt fel håll', async () => {
+  for (const at of [-0.62, -0.5, -0.4]) {
+    const v = await skapa(vidSkal(2, manen.moment.slice(0, manen.moment.findIndex((m) => m.id === 'planeten')).map((m) => m.id))), { planet: p } = v.egna as Rymd, k = [new Kompis(true), new Kompis(true)];
+    for (let t = 0; t < 60 && p.pussel !== 1; t += DT) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+    const mur = p.tappvinkel(1, 0), drar = (): Styrning => ({ ...k[1].las(v, 1), formaga: 0 });
+    // Kåda drar ner muren. Echo har just vänt sig bort när han stannar på sin plats.
+    for (let t = 0; t < 12 && p.tapp[1][0] > 0.1; t += DT) v.steg([STILLA, drar()]);
+    Object.assign(p.hund[0], { v: mur + at, hall: -1, fart: 0 });
+    const dator = new Kompis();
+    v.ensam = 1;
+    let t = 0;
+    for (; t < 10 && p.pussel === 1; t += DT) v.steg([dator.las(v, 0), drar()]);
+    expect({ at, klar: p.pussel !== 1, snabbt: t < 6 }).toEqual({ at, klar: true, snabbt: true });
+    v.frigor();
+  }
+}, 120_000);
