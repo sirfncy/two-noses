@@ -204,7 +204,8 @@ test('svansen bär bara den som hoppar ihop med vännen, och går att släppa n�
   k = 0;
   kor(v, 0.8, () => (k++ ? STILLA : tryck()));
   expect(v.hundar[0].ombord).toBe('svansen');
-  // Hoppar de inom en sekund flyger de till stenen i mitten.
+  // Efter två missar räcker det att de hoppar inom en sekund. Då flyger de till stenen i mitten.
+  expect(q.missar).toBe(2);
   ensam(0, 0.7);
   ensam(1, 4.5);
   expect(q.nu).toBe(1);
@@ -755,7 +756,7 @@ test('går spelaren sin väg från svansen, planeten, tefatet eller stjärnan v�
     expect(v.moment()?.id).toBe(id);
     expect({ id, dator, snabbt: spelaTill(v, id, 90, dator) < (id === 'farden' ? 45 : id === 'planeten' ? 40 : 20) }).toEqual({ id, dator, snabbt: true });
   }
-}, 30000);
+});
 test('den som redan är mitt i ett hopp när det blåser kommer också upp på klippan', async () => {
   for (const i of [0, 1] as const) {
     const v = await borja('lyktan', 1, true), { x, z } = R(v).d.blas, spak = (s: Partial<Styrning>) => [0, 1].map((n) => () => (n === i ? { ...STILLA, ...s } : STILLA)) as [() => Styrning, () => Styrning];
@@ -926,7 +927,7 @@ test('datorns hund hamnar aldrig i en krater för att spelaren står nära en ka
       kor(v, 9, dator ? spelare : (w) => ai.las(w, 0), dator ? (w) => ai.las(w, 1) : spelare, () => void (ute ||= h.z > kant + 0.8 || h.y < y - 0.9));
       expect({ kant, dator, gar, x, ute }).toEqual({ kant, dator, gar, x, ute: false });
     }
-}, 60000);
+});
 test('datorns hund hoppar över en krater en enda gång, även när spelaren stannar precis på andra sidan', async () => {
   for (const [id, till, skal] of [['landningen', START - 17.4, 0], ['kratern', 23.4, 1]] as const) for (const dator of [0, 1] as const) for (const x of [-6, 0, 1.3]) {
     const v = await borja(id, skal), ai = new Kompis(), h = v.hundar[dator];

@@ -23,7 +23,7 @@ export function talt(nr: number, r = 1.3): G {
   for (let i = 0; i < 14; i++) { const a = ((i + 0.5) / 14) * P * 2; ut.push(kantad(pa(boll(0.2, f[i % 2], 9), sin(a) * r * 1.325, 2.47, cos(a) * r * 1.325, [0, a, 0], [1.42 * k, 0.95, 0.16]), 0.7)); }
   return ihop(ut);
 }
-const frukt = (n: number, r: number, f: string[], R: number, y: number, fro: number): G[] => Array.from({ length: n }, (_, i) => { const a = i * 2.4 + fro, q = R * Math.sqrt((i + 0.5) / n); return kantad(pa(boll(r * (0.9 + slump(i, fro) * 0.25), f[i % f.length], 9), sin(a) * q, y + (1 - q / R) * r * 1.5, cos(a) * q), 0.7); });
+const frukt = (n: number, r: number, f: string[], R: number, y: number, fro: number): G[] => Array.from({ length: n }, (_, i) => { const a = i * 2.4 + fro, q = R * Math.sqrt((i + 0.5) / n); return kantad(pa(boll(r * (0.9 + slump(i, fro) * 0.25), f[i % f.length], 7), sin(a) * q, y + (1 - q / R) * r * 1.5, cos(a) * q), 0.7); });
 /** Varorna på bordet: kuddar och mattor, krukor, frukt eller lampor. */
 function varor(nr: number): G[] {
   const y = 1.0, ut: G[] = [];
@@ -42,8 +42,8 @@ function varor(nr: number): G[] {
 /** En lykta av färgat glas mellan två guldlock. Mitten är mitt i glaset, och den hänger i en ögla 0,3 m upp. */
 export function lykta(f: string, s = 1): G {
   const g = ihop([
-    kantad(pa(boll(0.155, tona(f, '#fff2c8', -0.18, 0.2), 10), 0, 0, 0, [0, 0, 0], [1, 1.12, 1])), ...Array.from({ length: 4 }, (_, i) => kantad(pa(ror([[0, -0.17, 0.05], [0, 0, 0.165], [0, 0.17, 0.05]], 0.012, F.guld, 5, 3), 0, 0, 0, [0, (i / 4) * P * 2, 0]), 0.3)),
-    kantad(svarv([[0.01, 0.14], [0.1, 0.14], [0.085, 0.19], [0.035, 0.27], [0.01, 0.28]], F.guld, 9), 0.7), kantad(svarv([[0.01, -0.25], [0.03, -0.24], [0.08, -0.17], [0.01, -0.15]], F.guldmork, 9), 0.7),
+    kantad(pa(boll(0.155, tona(f, '#fff2c8', -0.18, 0.2), 9), 0, 0, 0, [0, 0, 0], [1, 1.12, 1])), ...Array.from({ length: 4 }, (_, i) => kantad(pa(ror([[0, -0.17, 0.05], [0, 0, 0.165], [0, 0.17, 0.05]], 0.012, F.guld, 4, 3), 0, 0, 0, [0, (i / 4) * P * 2, 0]), 0.3)),
+    kantad(svarv([[0.01, 0.14], [0.1, 0.14], [0.085, 0.19], [0.035, 0.27], [0.01, 0.28]], F.guld, 7), 0.7), kantad(svarv([[0.01, -0.25], [0.03, -0.24], [0.08, -0.17], [0.01, -0.15]], F.guldmork, 7), 0.7),
   ]);
   return flytta(g, 0, 0, 0, 0, s);
 }

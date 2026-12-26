@@ -13,7 +13,8 @@ import type { HundLage } from './varld';
 const F = INST.fabrik.maskin, DT = INST.steg;
 /**
  * slar: dyker ner mot stolpen vid ett skall. snor: följer efter den som skällde, och lindar in sig om man springer ett varv.
- * lockas: ligger blyg intill maskinen och kommer ett skutt närmare för varje skall. lyfter: hissar upp den som håller i den.
+ * lockas: ligger blyg intill maskinen och kommer ett skutt närmare för varje skall.
+ * lyfter: hissar upp den som håller i den. Skallet skrämmer ner den mot stolpen, och släpper den som hänger precis då smäller den fast.
  */
 export type Armsort = 'slar' | 'snor' | 'lockas' | 'lyfter';
 export interface Armdata {
@@ -56,6 +57,9 @@ export interface ArmLage {
   steg: number;
   /** Ett ryck, från 1 ner till 0. */
   ryck: number;
+  /** Den som lyfter: sekunder kvar som den är nere vid stolpen, och hur många gånger hon inte släppte i tid. */
+  kvar: number;
+  missar: number;
 }
 export interface Degklump { fran: P3; till: [x: number, z: number]; t: number; tid: number; r: number }
 export type Fas = 'sover' | 'hickar' | 'redo' | 'mullrar' | 'rapar' | 'regnar' | 'lugn';
@@ -96,7 +100,7 @@ export class Degmaskinen implements Tillagg {
     this.armar = d.armar.map((a, n) => {
       rum.bygg.rund(a.x, 4.2, a.z, 0.36, 4.2, true);
       const fast = klar || rum.bygg.lost(`arm${n}`);
-      return { a, id: `arm${n}`, lage: fast ? 'fast' : 'vajar', t: 0, tip: { x: a.x, y: fast ? STOLPE : 3.6, z: a.z }, stelnar: +fast, varv: fast && a.sort === 'snor' ? VARVEN : 0, steg: 0, ryck: 0 };
+      return { a, id: `arm${n}`, lage: fast ? 'fast' : 'vajar', t: 0, tip: { x: a.x, y: fast ? STOLPE : 3.6, z: a.z }, stelnar: +fast, varv: fast && a.sort === 'snor' ? VARVEN : 0, steg: 0, ryck: 0, kvar: 0, missar: 0 };
     });
     this.hand = rum.bygg.rund(d.x, 1.1, d.z, HAND, 1.1, false);
     if (klar) (this.fas = 'lugn'), (this.krympt = 1), (this.t = 99);
@@ -151,7 +155,7 @@ export class Degmaskinen implements Tillagg {
       if (a.sort === 'lockas' && q.steg > 0 && q.t > 3.4) (q.steg--, (q.t = 2.4));
       if (a.sort === 'lockas' && q.steg >= SKUTT && q.t > 0.4) this.lage(q, 'dyker');
       if (a.sort === 'lyfter' && holls) {
-        q.steg = 0;
+        q.kvar = 0;
         this.lage(q, 'lyfter', 'fabrik:lyfter');
       }
       if (a.sort === 'slar' && q.steg > 0 && q.t > 7) q.steg = 0;
@@ -179,8 +183,32 @@ export class Degmaskinen implements Tillagg {
         this.missar++;
         this.lage(q, 'vajar', 'fabrik:lossnar');
       }
-    } else if (q.lage === 'lyfter') mot(a.x + Math.sin(t * 2.3) * 0.5, (q.steg ? 3 : 3.9) + Math.sin(t * 3.1) * 0.2, a.z + 0.3, 4.5);
+    } else if (q.lage === 'lyfter') {
+      if (q.kvar > 0) {
+        mot(a.x + this.inat(a) * 0.95, 1.9, a.z + 0.2, 16);
+        if ((q.kvar -= DT) > 0) return;
+        // Hon höll kvar för länge, och den far upp med henne igen. Efter några gånger orkar den inte.
+        q.kvar = 0;
+        q.t = 0;
+        if (++q.missar >= F.sjalv) return this.smaller(q);
+        this.rum.bygg.hand('fabrik:rycker', tip.x, tip.y, tip.z);
+      } else mot(a.x + Math.sin(t * 2.3) * 0.5, 3.7 + Math.sin(t * 3.1) * 0.25, a.z + 0.3, 4.5);
+    }
     else mot(a.x, STOLPE, a.z, 20);
+  }
+  /** Åt vilket håll maskinen är från stolpen. */
+  private inat(a: Armdata) {
+    return a.x > this.d.x ? -1 : 1;
+  }
+  /** Hon släppte medan armen var nere, och den smäller fast runt stolpen som ett gummiband. */
+  private smaller(q: ArmLage) {
+    const { a } = q;
+    q.kvar = 0;
+    q.ryck = 1;
+    this.rum.bygg.hand('fabrik:super', a.x, 1.5, a.z, this.rum.v.med('klibb'));
+    this.lage(q, 'fast', 'fabrik:fast');
+    this.rum.bygg.framsteg();
+    this.rum.kasta(this.rum.v.med('klibb'), [a.x + this.inat(a) * 1.7, 0, a.z + 1.5], { hojd: 0.5, tid: 0.42 });
   }
   /** Den blyga handen ligger på golvet, så ingen springer igenom den. Hoppar den dit där någon står knuffas den undan. */
   private handen() {
@@ -201,6 +229,7 @@ export class Degmaskinen implements Tillagg {
   styr(h: HundLage, i: 0 | 1, s: Styrning) {
     const q = this.armar.find((k) => k.lage === 'lyfter');
     if (!q || i !== this.rum.v.med('klibb')) return false;
+    if (!s.hallerFormaga && q.kvar > 0) return this.smaller(q), true;
     if (!s.hallerFormaga) {
       this.lage(q, 'vajar', 'fabrik:lossnar');
       Object.assign(h, { vy: 0, paMarken: false, fast: '' });
@@ -236,12 +265,11 @@ export class Degmaskinen implements Tillagg {
       q.ryck = 1;
       this.lage(q, 'vajar', 'fabrik:lockar');
     } else if (q.lage === 'lyfter') {
-      // Supertricket: den som hänger i armen håller, vännen skäller, och armen ger upp med en smäll.
-      bygg.hand('fabrik:super', a.x, 1.5, a.z, i);
+      // Skallet skrämmer ner den till stolpen, med henne i. Den måste ha hunnit lyfta henne först.
+      if (q.kvar > 0 || q.t < 0.5) return;
+      q.kvar = F.nere + Math.min(INST.fabrik.mest, q.missar) * F.nereLatt;
       q.ryck = 1;
-      if (++q.steg < 2) return;
-      this.lage(q, 'fast', 'fabrik:fast');
-      this.rum.kasta(this.rum.v.med('klibb'), [a.x + (a.x > this.d.x ? -1.7 : 1.7), 0, a.z + 1.5], { hojd: 0.5, tid: 0.42 });
+      bygg.hand('fabrik:lockar', q.tip.x, q.tip.y, q.tip.z, i, this.armar.indexOf(q));
     } else {
       q.ryck = 1;
       bygg.hand('fabrik:rycker', q.tip.x, q.tip.y, q.tip.z);

@@ -1,7 +1,7 @@
 import { INST } from '../../installningar';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, DT, HUND, vrid, type Del, type I, type P2, type Rum } from './grund';
+import { avst, DT, HUND, vrid, type Del, type I, type P2, type Rum, type Glid } from './grund';
 
 const Y = INST.kontor.hyss;
 /** Ringklockan på receptionsdisken nås från golvet framför. Kopiatorn har en glasskiva att ligga på och en knapp bredvid. Robotdammsugaren går att åka på. */
@@ -87,6 +87,7 @@ export class Hyssen implements Del {
     if (d > 0.8) return this.mot(i, x, z, s);
     return this.kopierar > 2.4 ? { ...s, formaga: 1 } : s;
   }
+  glider(): Glid[] { return [[this.damm, ['x', 'z', 'vinkel', 'snurr']]]; }
   steg() {
     this.pling += DT;
     this.tryckt[0] += DT;

@@ -1,10 +1,15 @@
 import * as THREE from 'three';
+import { INST } from '../../installningar';
 import { HINDER, REMSOR, type Flygturen } from '../../regler/kontor/flygning';
 import { klam } from '../../regler/kontor/grund';
+import { MAGEN } from '../../regler/kontor/garnet';
+import type { KungKatt } from '../../regler/kontor/katten';
+import { CHEFEN, UTGANG, type Kattkropp } from '../../regler/kontor/kattkropp';
 import { FLAKT } from '../../regler/kontor/flakten';
 import { HISS } from '../../regler/kontor/hissen';
 import { PORTAR } from '../../regler/kontor/stolsracet';
 import { BORDET } from '../../regler/kontor/lampor';
+import { TEJPEN } from '../../regler/kontor/tassarna';
 import { kontoret } from '../../regler/kontoret';
 import type { Varld } from '../../regler/varld';
 import { dimma, ladan, lyktor } from '../former';
@@ -92,7 +97,90 @@ function flygkameran(f: Flygturen) {
   const lag = klam((fy + a * 0.5 - y) / 3, 0, 1), x = klam(f.x - 1.7 * lag, -4.6, 4.6), rx = RULLE.typ === 'rulle' ? RULLE.x / 0.85 : 0;
   return { x: x + (klam(x, rx - 1.7, rx + 1.7) - x) * inne, y: fy, z: fz, hojd: (y - fy) / a, titt: 0.35, bort };
 }
+type Punkt = readonly [x: number, y: number, z: number];
+/** Var kameran står, och hur brant den tittar ner (radianer). */
+interface Pose { x: number; y: number; z: number; lut: number }
+const HALV = Math.tan(Math.PI / 10);
+/** Kameran så nära det går, med alla punkterna i bild. `narmast` är hur nära den närmaste punkten får komma, och `kant` hur stor del av bilden som är fri runt om. */
+function rama(punkter: readonly Punkt[], lut: number, narmast: number, kant: number): Pose {
+  const s = Math.sin(lut), c = Math.cos(lut);
+  const spann = (p: readonly { hur: number; djup: number }[], k: number, kam: number) => {
+    let djup = kam;
+    for (const q of p) for (const r of p) djup = Math.min(djup, (q.djup + r.djup - (q.hur - r.hur) / k) / 2);
+    return djup;
+  };
+  const upp = punkter.map(([, y, z]) => ({ hur: y * c - z * s, djup: -y * s - z * c })), sida = punkter.map(([x], i) => ({ hur: x, djup: upp[i].djup })), ku = HALV * (1 - 2 * kant), ks = (HALV * (1 - 2 * kant) * innerWidth) / innerHeight;
+  // Hur långt fram längs blicken kameran får stå, och sedan mitt emellan det som ska synas.
+  const djup = spann(sida, ks, spann(upp, ku, Math.min(...upp.map((q) => q.djup)) - narmast));
+  const mitt = (p: readonly { hur: number; djup: number }[], k: number) => (Math.max(...p.map((q) => q.hur - k * (q.djup - djup))) + Math.min(...p.map((q) => q.hur + k * (q.djup - djup)))) / 2;
+  const hojd = mitt(upp, ku);
+  return { x: mitt(sida, ks), y: hojd * c - djup * s, z: -hojd * s - djup * c, lut };
+}
+/** Hundarnas fart, lite utjämnad. Kameran glider efter, så bilden ger plats även där hundarna är om ett ögonblick. */
+const farten = [0, 1].map(() => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }));
+function mat(v: Varld, dt: number) {
+  farten.forEach((f, i) => {
+    const h = v.hundar[i], hopp = Math.hypot(h.x - f.x, h.y - f.y, h.z - f.z) > 25 * Math.max(dt, 0.02), m = Math.min(1, dt * 9);
+    for (const [n, w] of [['x', 'vx'], ['y', 'vy'], ['z', 'vz']] as const) (f[w] = hopp ? 0 : dt > 0 ? f[w] + ((h[n] - f[n]) / dt - f[w]) * m : f[w]), (f[n] = h[n]);
+  });
+}
+/** En hund, med plats för öronen och svansen. */
+const hela = (v: Varld, i: 0 | 1): Punkt[] => { const { x, y, z } = v.hundar[i], q = v.typer[i].kropp, r = q.radie * 1.6, f = farten[i], s = 0.24; return [[x - r, y, z], [x + r, y, z], [x, y + q.hojd * 1.15, z], [x + f.vx * s, Math.max(0, y + f.vy * s * 0.5), z + f.vz * s]]; };
+/** Bilderna i kampen mot katten: vad som ska synas utom hundarna, hur brant, hur nära och hur mycket luft runt om. */
+const SKOTT = {
+  // Han sover längst in. Kameran står i dörröppningen strax över hundarna och tittar uppåt, så att han tornar upp sig.
+  in: () => [[[-3, 12.2, CHEFEN.z0 - 31], [3, 12.2, CHEFEN.z0 - 31]], -0.08, 8, 0.08],
+  // Tassarna smäller: lågt framifrån, med båda tejpbitarna.
+  tassar: () => [[[-3, 12.4, CHEFEN.z0 - 31], [3, 12.4, CHEFEN.z0 - 31], [TEJPEN.x[0] - 2.4, 0, TEJPEN.z + 1.4], [TEJPEN.x[1] + 2.4, 0, TEJPEN.z + 1.4]], 0.17, 12, 0.11],
+  // Han står på golvet.
+  star: (k) => [[[k.x - 2.4, 9.6, k.z + 3], [k.x + 2.4, 9.6, k.z + 3]], 0.44, 14, 0.12],
+  // Den lilla springer runt honom med garnet: högt uppifrån, så att ingen är gömd bakom honom.
+  traden: (k, { garn: G }) => { const v = Math.atan2(G.nystan.x - k.x, G.nystan.z - k.z) + (G.bar ? Math.sign(G.summa || 1) * 0.55 : 0); return [[[G.nystan.x, 0.4, G.nystan.z], [G.ande.x, 0.4, G.ande.z], [k.x, 6, k.z + 2], [k.x + Math.sin(v) * 7.6, 2.4, k.z + Math.cos(v) * 7.6]], 1.08, 14, 0.12]; },
+  // På magen. Bilden vidgas redan innan de når så högt.
+  magen: (k, { garn: G }) => { const topp = G.studs.flyger > 0 ? MAGEN.y + INST.kontor.katten.mage.kast[Math.max(0, G.niva - 1)] + 2 : 9.4; return [[[k.x - 2.6, topp, k.z - (G.niva === 3 ? 5.9 : 2)], [k.x + 2.6, 9.4, k.z - 5.9], [k.x, 3, k.z + 3]], 0.42, 12, 0.1]; },
+  // De rutschar ner på golvet framför honom.
+  ner: (k) => [[[k.x - 4.4, 0, k.z + 9.6], [k.x + 4.4, 0, k.z + 9.6], [k.x, 9.4, k.z - 3]], 0.44, 14, 0.12],
+  // Han jagar pricken: hundarna, pricken och honom.
+  jakten: (k, { laser: L }) => [[[L.prick.x, 0.2, L.prick.z], [k.x - 2, 6, k.z + 2], [k.x + 2, 6, k.z + 2]], 0.86, 15, 0.12],
+  // Kronan flyger, och han går och öppnar dörren.
+  slutet: (k) => [[[k.x - 2.4, 11, k.z + 2], [k.x + 2.4, 11, k.z + 2], [UTGANG.x - 2.5, 5, UTGANG.z], [UTGANG.x + 2.5, 5, UTGANG.z]], 0.3, 12, 0.12],
+} satisfies Record<string, (k: Kattkropp, q: KungKatt) => [Punkt[], number, number, number]>;
+type Skott = keyof typeof SKOTT;
+function skottet(q: KungKatt): Skott {
+  const G = q.garn, L = q.laser;
+  if (q.del < 1) return 'in';
+  if (q.del === 1) return 'tassar';
+  if (q.del === 2) return G.lage === 'trad' ? 'traden' : G.lage === 'biten' ? 'ner' : G.lage === 'valter' || G.lage === 'mage' ? 'magen' : 'star';
+  if (q.del === 3) return L.lage === 'reser' ? 'ner' : L.lage === 'yr' || L.lage === 'glider' || L.lage === 'ruskar' ? 'star' : 'jakten';
+  return 'slutet';
+}
+/** Bilderna som visas just nu, den nyaste sist, och hur långt bytet till den har kommit. Båda följer hundarna hela tiden, så att de är i bild även mitt i ett byte. */
+const byten: { skott: Skott; f: number }[] = [];
+let stegNr = 0;
+const BAKAT = 16, BYTET = 0.95;
+/** Hos chefen: hundarna och det de har att göra med är alltid med. */
+function kattkameran(v: Varld) {
+  const q = kontoret(v).katt, [a, b] = v.hundar;
+  if (Math.max(a.z, b.z) > CHEFEN.z0 - 1.5 && !q.del) return void (byten.length = 0);
+  const nu = skottet(q), dt = (v.stegNr - stegNr) / 60;
+  stegNr = v.stegNr;
+  if (dt < 0 || dt > 0.5) byten.length = 0;
+  mat(v, Math.max(0, Math.min(0.1, dt)));
+  if (byten.at(-1)?.skott !== nu) byten.push({ skott: nu, f: byten.length ? 0 : 1 });
+  const bada = [...hela(v, 0), ...hela(v, 1)], p: Pose = { x: 0, y: 0, z: 0, lut: 0 };
+  byten.forEach((s, i) => {
+    s.f = Math.min(1, s.f + Math.max(0, dt) / BYTET);
+    const [punkter, ...hur] = SKOTT[s.skott](q.kropp, q), r = rama([...bada, ...punkter], ...hur), f = i ? s.f * s.f * (3 - 2 * s.f) : 1;
+    for (const n of ['x', 'y', 'z', 'lut'] as const) p[n] += (r[n] - p[n]) * f;
+  });
+  while (byten.length > 1 && byten[1].f >= 1) byten.shift();
+  // Avståndet bakåt är alltid detsamma, så att den glider jämnt.
+  const smal = Math.max(1, (1.35 * innerHeight) / innerWidth), isar = Math.max(0, Math.hypot(a.x - b.x, (a.z - b.z) * 1.5) - 6) * 0.75;
+  return { x: p.x / 0.93, y: 0, z: p.z - BAKAT, bort: BAKAT / smal - 12.5 - isar, hojd: p.y / BAKAT, titt: p.y - 0.9 - (BAKAT + 3.2) * Math.tan(p.lut), mer: 10 };
+}
 export function kameran(v: Varld) {
+  const hos = kattkameran(v);
+  if (hos) return hos;
   const { race, hiss: H, final: F, flyg, vikning, las, fagel, halslag, rorpost } = kontoret(v);
   // I rörposten följer den med genom hela varvet.
   if (rorpost.plats.every((p) => p === 'roret')) return { x: (v.hundar[0].x + v.hundar[1].x) * 0.38, y: (v.hundar[0].y + v.hundar[1].y) / 2, z: Math.max(-172, Math.min(-159, (v.hundar[0].z + v.hundar[1].z) / 2)), hojd: 0.26, titt: 0, bort: 1.6 };
@@ -101,7 +189,7 @@ export function kameran(v: Varld) {
   if (flyg.fas === 'andas') return { x: 0, z: -224.2, hojd: 0.92, titt: -0.3, bort: 1.6 };
   if (vikning.ligger || (vikning.klar && !flyg.klar && v.hundar.every((h) => h.z < -216))) return { hojd: 0.86, titt: 0, bort: 0.4 };
   // I hissen: lågt bakom hundarna, med blicken ut genom glaset. När våningen kommer ner går den tillbaka.
-  if (H.aker) return H.tid < 24 ? { x: Math.sin(H.tid * 0.24) * 0.9, y: 0, z: HISS.z, hojd: 0.27, titt: 1.2, bort: -1.5 } : { x: 0, y: 0, z: HISS.z };
+  if (H.aker) return H.tid < INST.kontor.hiss.tid - 2.4 ? { x: Math.sin(H.tid * 0.24) * 0.9, y: 0, z: HISS.z, hojd: 0.27, titt: 1.2, bort: -1.5 } : { x: 0, y: 0, z: HISS.z };
   // Vid låset: lågt och rakt framifrån, så att hela urverket syns ovanför den stora.
   if (las.inne || (las.del === 0 && v.hundar.every((h) => h.y > 6))) return { x: 0.1, y: 6.3, z: -943.4, hojd: 0.26, titt: 2.45, bort: -1.25 };
   // I racet ligger den lågt bakom stolen och tittar framåt, lägre under skrivborden och högre i backarna.

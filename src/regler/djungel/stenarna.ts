@@ -342,7 +342,7 @@ export class Stenarna extends Del {
     const lx = x - h.x, lz = z - h.z, l2 = lx * lx + lz * lz || 1, t = klam(((s.x - h.x) * lx + (s.z - h.z) * lz) / l2, 0, 1);
     if (Math.hypot(h.x + lx * t - s.x, h.z + lz * t - s.z) > R + 0.04) return { x, z, nara: 0.08 };
     const sida = (h.x - s.x) * -dz + (h.z - s.z) * dx >= 0 ? 1 : -1, u = R * 0.98;
-    return { x: s.x - dx * u - dz * sida * u, z: s.z - dz * u + dx * sida * u, nara: 0.3 };
+    return { x: s.x - dx * u - dz * sida * u, z: s.z - dz * u + dx * sida * u, nara: 0.15 };
   }
   dit(nr: number, i: H): Mal | null {
     const q = this.rum[nr], h = this.v.hundar[i], [ux] = skalen(q.r, 0);

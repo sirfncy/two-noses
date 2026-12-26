@@ -122,4 +122,4 @@ test('datorns hund hittar genom det kluvna berget även när den står långt ut
     expect({ dator, x, framme: t < 10, bubbla }).toEqual({ dator, x, framme: true, bubbla: false });
     v.frigor();
   }
-}, 120_000);
+});

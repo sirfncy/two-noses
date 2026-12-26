@@ -1,8 +1,9 @@
 import { INST } from '../../installningar';
 import type { Yta } from '../bana';
-import { inom, klam, type P3, type Skuttare } from '../fjallvagar';
+import { klam, type P3, type Skuttare } from '../fjallvagar';
 import type { Byggare } from '../tillagg';
 import type { HundLage, Varld } from '../varld';
+import { paSanden } from './sandkant';
 
 const DT = INST.steg, H = INST.oken.het;
 
@@ -30,7 +31,7 @@ function pavag(a: P3, b: P3, steg: number): P3 {
 export class Solen {
   /** Riktningen till solen, och dit den är på väg med så här många radianer i sekunden. */
   dir: P3 = solvektor(0, INST.oken.sol.hojd);
-  private mal: P3 = this.dir;
+  private mal: P3 = [...this.dir];
   /** Far skuggorna hemåt för att ingen håller i visaren? Då går det inte att skutta tillbaka in i dem. */
   hemat = false;
   private fart = 1;
@@ -58,7 +59,7 @@ export class Solen {
   flytta(till: P3, fart = 0) {
     this.mal = till;
     this.fart = fart;
-    if (!fart) this.dir = till;
+    if (!fart) this.dir = [...till];
   }
   get framme() {
     return this.dir.every((q, k) => Math.abs(q - this.mal[k]) < 1e-3);
@@ -86,15 +87,15 @@ export class Solen {
   }
   /** Vad som gör det svalt här: 'mark', en sten eller en skugga. null: sanden är het. */
   svalt(x: number, z: number): string | null {
-    if (!this.d.falt.some((y) => inom(y, { x, z }))) return 'mark';
+    if (!this.d.falt.some((y) => paSanden(y, { x, z }))) return 'mark';
     const n = this.d.stenar.findIndex(([a, b, r]) => Math.hypot(x - a, z - b) < r);
     return n >= 0 ? `sten${n}` : this.iSkugga(x, z)?.[0] ?? null;
   }
   /** Närmaste ställe som alltid är svalt, om platsen ligger på sand som blir het: en sten, eller marken utanför. */
   narmast(x: number, z: number): P3 | null {
-    const p = { x, z }, falt = this.d.falt.find((y) => inom(y, p));
+    const p = { x, z }, falt = this.d.falt.find((y) => paSanden(y, p));
     if (!falt || this.d.stenar.some(([a, b, r]) => Math.hypot(x - a, z - b) < r)) return null;
-    const vid = [...this.d.stenar.map(([a, b]) => [a, b]), [x, falt[3] + 1.2], [x, falt[2] - 1.2]].filter(([a, b]) => !this.d.falt.some((y) => inom(y, { x: a, z: b })) || this.d.stenar.some(([c, d]) => c === a && d === b));
+    const vid = [...this.d.stenar.map(([a, b]) => [a, b]), [x, falt[3] + 1.2], [x, falt[2] - 1.2]].filter(([a, b]) => !this.d.falt.some((y) => paSanden(y, { x: a, z: b })) || this.d.stenar.some(([c, d]) => c === a && d === b));
     const [a, b] = vid.reduce((m, q) => (Math.hypot(q[0] - x, q[1] - z) < Math.hypot(m[0] - x, m[1] - z) ? q : m));
     return [klam(a, -11, 11), 0, b];
   }
@@ -120,7 +121,7 @@ export class Solen {
       (x = ax + (bx - ax) * f), (z = az + (bz - az) * f);
       // Skuggan kan ligga utanför det man når, som i vattnet eller bakom en mur.
       const golv = this.bygg.golv(x, 2.5, z);
-      if (l < 2 || golv === null || golv < -0.3 || golv > 0.6 || !this.d.falt.some((y) => inom(y, { x, z }, -0.4))) return null;
+      if (l < 2 || golv === null || golv < -0.3 || golv > 0.6 || !this.d.falt.some((y) => paSanden(y, { x, z }, -0.4))) return null;
     }
     const vad = this.svalt(x, z);
     return vad ? [x, this.bygg.golv(x, 2.5, z) ?? 0, z] : null;
@@ -151,7 +152,8 @@ export class Solen {
   }
 
   steg() {
-    this.dir = pavag(this.dir, this.mal, this.fart * DT);
+    // Samma lista hela tiden, så att ljuset kan glida mellan stegen i bild.
+    Object.assign(this.dir, pavag(this.dir, this.mal, this.fart * DT));
     this.v.hundar.forEach((h, i) => this.kann(h, i as 0 | 1));
   }
   private kann(h: HundLage, i: 0 | 1) {

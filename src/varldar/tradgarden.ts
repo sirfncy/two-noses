@@ -101,6 +101,8 @@ const moment: Moment[] = [
       const h = v.hundar[i], b = v.blomma('c1');
       // Framme hos grodan: skäll på den, så välter den ärtskidan.
       if (h.z < -87.6) return v.tung('arta').grodTid === null ? { x: 5.6, z: -92.4, gor: 'skall', nara: 1.5 } : { x: 1.4, z: -90.8 };
+      // Bredvid blommorna är det vatten mellan stranden och den första. Gå dit längs stranden, annars står hunden och trampar vid kanten.
+      if (h.z > -79.5 && Math.abs(h.x - b.b.x) > b.b.r + 1 && b.haller) return { x: b.b.x, z: -77.1, nara: 0.4 };
       if (h.z < -78) { const n = ['c1', 'c2', 'c3'].map((q) => v.blomma(q)).find((q) => h.z > q.b.z + 0.5); return n ? { x: n.b.x + n.dx, z: n.b.z, nara: 0.4 } : { x: 0, z: -90 }; }
       return b.haller ? { x: b.b.x + b.dx, z: -80, nara: 0.4 } : { x: 0.3, z: -77 };
     },

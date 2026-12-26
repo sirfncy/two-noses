@@ -53,6 +53,8 @@ function kusterna(b: Bana) {
 
 /** Hur långt marken når utanför kanten z, x meter från mitten. Under noll är det en vik som skär in. */
 export function kant(b: Bana, z: number, x: number) {
+  // I de andra kapitlen är marken i bild rak här, eller har sin form i blocken. Då är reglerna det också, så att ingen går på luft.
+  if (!VIKAR.includes(b.miljo)) return 0;
   const k = kusterna(b).reduce((a, q) => (abs(q.z - z) < abs(a.z - z) ? q : a)), a = abs(x), liten = vagen(z, x);
   if (abs(k.z - z) > 0.5) return liten;
   let ut = liten;

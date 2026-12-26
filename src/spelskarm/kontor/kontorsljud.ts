@@ -2,6 +2,7 @@ import { FLAKT } from '../../regler/kontor/flakten';
 import { klam, mjuk } from '../../regler/kontor/grund';
 import { BRICKOR } from '../../regler/kontor/dominon';
 import { UPP } from '../../regler/kontor/hissen';
+import { CHEFEN } from '../../regler/kontor/kattkropp';
 import { FAS } from '../../regler/kontor/laset';
 import { kontoret } from '../../regler/kontoret';
 import { INST } from '../../installningar';
@@ -107,6 +108,9 @@ export const LJUD: Record<string, (h: Pick<Handelse, 'nr' | 'z'>, liten: boolean
   enbit: (h) => ({ in: [['plopp', 0.6, 0, { fart: 0.7 + (h.nr ?? 1) * 0.15 }], ['gnissel', 0.18, 0, { langd: 0.25 }]], ton: () => ackord([[392, 523], [523, 659]][(h.nr ?? 1) - 1], 0, 0.07) }),
   ploppupp: () => ({ in: [['plopp', 1, 0, { fart: 0.6 }], ['svep', 0.5, 0.05]], annars: () => brus(0.12, 2200, 0.4), ton: () => (sinus(180, 900, 0.2, 0.26), ackord([523, 659, 784, 1047], 0.16, 0.07)) }),
   ventilen: () => ({ in: [['svep', 0.5, 0, { fart: 1.6 }]], annars: () => brus(0.7, 4200, 0.25), ton: () => sinus(1175, 392, 0.7, 0.13) }),
+  luckoppen: (_, liten) => ({ in: [['plopp', 0.5, 0, { fart: liten ? 1.2 : 0.9 }], ['gnissel', 0.14, 0, { langd: 0.2 }]], ton: () => ackord(liten ? [523, 784] : [440, 659], 0, 0.07) }),
+  luckduns: () => ({ in: [['tra-duns', 0.6, 0, { fart: 0.8 }], ['studs', 0.4, 0.06]], annars: () => brus(0.12, 500, 0.4), ton: () => sinus(262, 131, 0.3, 0.16) }),
+  luckforbi: () => ({ in: [['svep', 0.4, 0, { fart: 1.5 }]], ton: () => ackord([659, 988], 0, 0.06) }),
   kapselsnurr: () => ({ in: [['svep', 0.25, 0, { fart: 1.5 }]], ton: () => sinus(659, 988, 0.16, 0.1) }),
   plopp: () => ({ in: [['plopp', 0.8, 0, { fart: 0.9 }], ['plums-liten', 0.3, 0.03]], annars: () => brus(0.12, 2600, 0.3), ton: () => (sinus(880, 1500, 0.07, 0.18), ackord([659, 880], 0.08, 0.07)) }),
 
@@ -296,6 +300,54 @@ export const LJUD: Record<string, (h: Pick<Handelse, 'nr' | 'z'>, liten: boolean
   handtag: (_, liten) => ({ in: [['lucka', 0.4, 0, { fart: 0.75, langd: 0.4 }], ['gnissel', 0.12, 0.04, { fart: 0.8, langd: 0.4 }]], annars: () => brus(0.06, 1500, 0.4), ton: () => knack(liten ? 587 : 440, 0, 0.16) }),
   tag: (h) => { const n = klam((h.nr ?? 1) - 1, 0, 2); return { in: [['lucka', 0.75, 0, { fart: 0.62 }], ['tra-knak', 0.45, 0.02, { fart: 0.7 }], ['gnissel', 0.26, 0.06, { fart: 0.62 + n * 0.06, langd: 0.9 }]], annars: () => brus(0.3, 600, 0.8), ton: () => (ljud.duns(0.6, 'tra-duns'), ackord([[392, 494, 587], [440, 554, 659], [523, 659, 784, 1047]][n], 0.12, 0.08, 0.18)) }; },
   fjadrar: (_, liten) => ({ in: [['studs', 0.46, 0, { fart: liten ? 1.2 : 0.9 }]], ton: () => sinus(190, liten ? 640 : 480, 0.26, 0.2) }),
+  // ---------- Kung Katt: han jamar före det han tänker göra, fräser när han blir snuvad och spinner när kronan är av ----------
+  chefsdorren: () => ({ in: [['las', 1, 0, { fart: 0.55 }], ['dorr', 0.9, 0.1, { fart: 0.6 }], ['gnissel', 0.3, 0.3, { fart: 0.42, langd: 3 }]], annars: () => brus(0.4, 500, 0.9), ton: () => [98, 147, 196, 233, 294].forEach((q, i) => tonen(q, q, 2.8, { typ: i < 2 ? 'sine' : 'triangle', styrka: 0.1, om: 0.4 + i * 0.22 })) }),
+  kattvaknar: () => ({ in: [['snark', 0.5, 0, { langd: 0.9 }], ['gnissel', 0.2, 0.9, { fart: 0.6, langd: 0.7 }]], annars: () => brus(0.5, 700, 0.3), ton: () => (ljud.kattjam(), [147, 175, 220].forEach((q, i) => tonen(q, q, 1, { styrka: 0.12, om: 1.3 + i * 0.28 }))) }),
+  kattknuff: (_, liten) => ({ in: [['studs', 0.5, 0, { fart: liten ? 1.25 : 0.9 }], ['svep', 0.3]], annars: () => brus(0.18, 1500, 0.25), ton: () => sinus(liten ? 700 : 480, liten ? 300 : 210, 0.3, 0.14) }),
+  kattlyfter: (h) => ({ in: [['svep', 0.3, 0, { fart: 0.6 }]], annars: () => brus(0.3, 700, 0.15), ton: () => (ljud.kattjam(), tonen(110, 165 + (h.nr ?? 0) * 25, 0.9, { styrka: 0.09 })) }),
+  kattfint: () => ({ in: [['svep', 0.6, 0, { fart: 1.1 }]], annars: () => brus(0.2, 1800, 0.3), ton: () => ljud.kattfras() }),
+  kattsikte: () => ({ in: [['gnissel', 0.12, 0, { fart: 1.5, langd: 0.3 }]], ton: () => [0, 1, 2].forEach((i) => knack(330 + i * 65, i * 0.16, 0.16)) }),
+  kattfast: () => ({ in: [['klafs', 0.75, 0, { fart: 0.8 }], ['tra-duns', 0.7, 0, { fart: 0.6 }], ['haft', 0.4, 0.05]], annars: () => ljud.duns(0.6), ton: () => (sinus(120, 70, 0.3, 0.3), ackord([392, 523, 659], 0.16)) }),
+  kattsmack: () => ({ in: [['tra-duns', 0.95, 0, { fart: 0.55 }], ['svep', 0.5, 0, { fart: 0.8 }]], annars: () => ljud.duns(0.7), ton: () => sinus(130, 52, 0.36, 0.34) }),
+  katthallen: () => ({ in: [['haft', 0.6]], annars: () => ljud.klick(), ton: () => ackord([262, 392], 0, 0.14, 0.05) }),
+  kattloss: () => ({ in: [['klafs', 0.5, 0, { fart: 1.2 }], ['studs', 0.4, 0.05]], annars: () => brus(0.2, 1400, 0.3), ton: () => (ljud.kattfras(), sinus(523, 220, 0.4, 0.14)) }),
+  kattryser: () => ({ in: [['skaka', 0.3, 0, { langd: 0.7 }], ['tass-gras', 0.5]], annars: () => brus(0.6, 2600, 0.2), ton: () => tonen(330, 196, 0.7, { styrka: 0.08 }) }),
+  kattav: () => ({ in: [['svep', 0.4, 0, { fart: 1.3 }], ['studs', 0.3, 0.5]], annars: () => brus(0.3, 1600, 0.2), ton: () => sinus(880, 262, 0.55, 0.16) }),
+  kattupp: () => ({ in: [['tass-gras', 0.4], ['svep', 0.2]], ton: () => sinus(330, 660, 0.3, 0.12) }),
+  kattbett: (h) => ({ in: [['haft', 0.9, 0, { fart: 0.8 }], ['ding', 0.34, 0.04, { nr: 0, fart: 1 + (h.nr ?? 0) * 0.16 }]], annars: () => ljud.klick(), ton: () => (ljud.kattjam(), ackord([3, 5, 7].map((n) => skala(n + (h.nr ?? 0), 392)), 0.05)) }),
+  spannet: (h) => ({ in: [['las', 0.8, 0, { fart: 0.9 }], ['ding', 0.5, 0.06, { nr: 0 }], ['ding', 0.4, 0.24, { nr: 0, fart: 1.26 }], ['glitter', 0.35, 0.2]], annars: () => ljud.klick(), ton: () => ackord([262, 330, 392, 523, 659].map((q) => q * (1 + (h.nr ?? 1) * 0.125 - 0.125)), 0.08, 0.1) }),
+  kattduns: () => ({ in: [['tra-duns', 1, 0, { fart: 0.42 }], ['sten-duns', 0.7, 0, { fart: 0.6 }], ['skaka', 0.3, 0.05, { langd: 0.6 }]], annars: () => ljud.duns(1), ton: () => sinus(98, 38, 0.6, 0.4) }),
+  garn: (h) => ({ in: [['svep', 0.3, 0, { fart: h.nr ? 0.7 : 1.2 }], ['studs', h.nr ? 0.5 : 0.25, 0, { fart: h.nr ? 0.7 : 1.4 }]], annars: () => brus(0.2, 900, 0.15), ton: () => sinus(h.nr ? 220 : 440, h.nr ? 165 : 330, 0.24, 0.14) }),
+  garntrad: () => ({ in: [['studs', 0.4], ['glitter', 0.24, 0.2]], ton: () => ackord([392, 494, 587], 0.1, 0.12) }),
+  garntar: () => ({ in: [['tass-gras', 0.4], ['haft', 0.3]], annars: () => ljud.klick(), ton: () => sinus(392, 659, 0.18, 0.16) }),
+  garnvarv: (h) => ({ in: [['rep-knak', 0.34, 0, { langd: 0.5 }], ['svep', 0.24]], annars: () => brus(0.2, 1200, 0.2), ton: () => ackord([0, 2, 4].map((n) => skala(n + (h.nr ?? 1), 392)), 0.05) }),
+  garnsnubbel: () => ({ in: [['rep-knak', 0.4, 0, { fart: 1.3, langd: 0.3 }], ['studs', 0.4, 0.3]], annars: () => brus(0.2, 1400, 0.25), ton: () => sinus(660, 262, 0.4, 0.16) }),
+  kattsvans: () => ({ in: [['svep', 0.6, 0, { fart: 0.9 }], ['studs', 0.3, 0.1]], annars: () => brus(0.25, 1300, 0.3), ton: () => sinus(523, 294, 0.35, 0.14) }),
+  kattvalter: () => ({ in: [['svep', 0.7, 0, { fart: 0.45 }], ['tra-duns', 1, 0.95, { fart: 0.42 }], ['skaka', 0.4, 1, { langd: 0.8 }]], annars: () => ljud.duns(0.8), ton: () => (ljud.kattjam(), sinus(440, 82, 1, 0.24)) }),
+  kattrygg: () => ({ in: [['studs', 0.6, 0, { fart: 0.6 }]], ton: () => ackord([262, 330, 392], 0.05) }),
+  kattmage: (_, liten) => ({ in: [['studs', 0.5, 0, { fart: liten ? 1.1 : 0.8 }]], annars: () => ljud.duns(0.2), ton: () => sinus(liten ? 330 : 220, liten ? 523 : 349, 0.2, 0.18) }),
+  kattandas: () => ({ in: [['snark', 0.12, 0, { fart: 1.4, langd: 0.5 }]], ton: () => knack(294, 0, 0.12) }),
+  kattstuds: (h) => ({ in: [['studs', 0.95, 0, { fart: 0.62 }], ['plopp', 0.4, 0, { fart: 0.7 }], ['skratt', 0.2, 0.1, { fart: 0.6, langd: 0.8 }]], annars: () => ljud.duns(0.5), ton: () => sinus(165, 520 + (h.nr ?? 0) * 170, 0.42, 0.26) }),
+  kattplopp: () => ({ in: [['studs', 0.4, 0, { fart: 0.8 }]], ton: () => sinus(294, 392, 0.16, 0.14) }),
+  laserpa: () => ({ in: [['klick', 0.8]], annars: () => ljud.klick(), ton: () => sinus(988, 1319, 0.2, 0.1) }),
+  stolspand: () => ({ in: [['kugg', 0.4, 0, { fart: 1.2, langd: 0.9 }], ['gnissel', 0.16, 0, { fart: 0.8, langd: 0.8 }]], annars: () => brus(0.6, 1200, 0.15), ton: () => tonen(165, 330, 1, { styrka: 0.1 }) }),
+  stolknirr: () => ({ in: [['gnissel', 0.24, 0, { fart: 0.9, langd: 0.35 }]], annars: () => brus(0.1, 900, 0.3), ton: () => sinus(294, 220, 0.24, 0.14) }),
+  karusell: () => ({ in: [['svep', 0.9, 0, { fart: 0.8 }], ['svep', 0.7, 0.4], ['svep', 0.5, 0.8, { fart: 1.2 }], ['hjul', 0.5, 0, { langd: 1.8 }]], annars: () => brus(1.6, 1300, 0.35), ton: () => (ljud.kattjam(), [523, 659, 784, 1047, 784, 659, 523, 659, 784].forEach((q, i) => knack(q, i * 0.17, 0.14))) }),
+  stoltom: () => ({ in: [['svep', 0.6, 0, { fart: 0.9 }], ['hjul', 0.3, 0, { langd: 1 }]], annars: () => brus(0.7, 1200, 0.25), ton: () => (ljud.kattfras(), sinus(523, 196, 0.6, 0.14)) }),
+  kattsiktar: () => ({ in: [['tass-tra', 0.3], ['tass-tra', 0.3, 0.16], ['tass-tra', 0.3, 0.32]], ton: () => (ljud.kattjam(), [0, 1, 2, 3].forEach((i) => knack(294 + i * 37, i * 0.16, 0.13))) }),
+  katthopp: () => ({ in: [['svep', 0.7, 0, { fart: 0.6 }]], annars: () => brus(0.4, 900, 0.3), ton: () => sinus(196, 523, 0.45, 0.2) }),
+  kattistolen: () => ({ in: [['gnissel', 0.4, 0, { fart: 0.7, langd: 0.5 }], ['studs', 0.7, 0, { fart: 0.6 }]], annars: () => ljud.duns(0.5), ton: () => ackord([392, 784], 0.03, 0.14) }),
+  kattned: () => ({ in: [['tra-duns', 0.6, 0.35, { fart: 0.6 }], ['svep', 0.3]], annars: () => ljud.duns(0.4), ton: () => ljud.kattfras() }),
+  kattyr: () => ({ in: [['svep', 0.7, 0, { fart: 0.7 }], ['tra-duns', 0.9, 0.45, { fart: 0.5 }]], annars: () => ljud.duns(0.6), ton: () => sinus(784, 165, 0.9, 0.18) }),
+  katthaka: () => ({ in: [['tra-duns', 0.9, 0, { fart: 0.5 }], ['ding', 0.24, 0.1, { nr: 0, fart: 1.4 }], ['ding', 0.2, 0.4, { nr: 0, fart: 1.7 }]], annars: () => ljud.duns(0.5), ton: () => [1047, 1319, 1175, 1568].forEach((q, i) => knack(q, 0.1 + i * 0.13, 0.08)) }),
+  krondrag: (_, liten) => ({ in: [['rep-knak', 0.4, 0, { fart: liten ? 1.3 : 0.9, langd: 0.3 }]], annars: () => brus(0.12, 900, 0.25), ton: () => sinus(liten ? 392 : 262, liten ? 440 : 294, 0.2, 0.16) }),
+  kronsitter: () => ({ in: [['gnissel', 0.2, 0, { fart: 1.1, langd: 0.3 }]], annars: () => ljud.klick(), ton: () => sinus(330, 262, 0.26, 0.13) }),
+  kronryck: (h) => ({ in: [['rep-knak', 0.6, 0, { langd: 0.5 }], ['plopp', 0.5 + (h.nr ?? 1) * 0.1, 0.03, { fart: 0.8 }], ['ding', 0.4, 0.05, { nr: 0, fart: 0.9 + (h.nr ?? 1) * 0.12 }]], annars: () => ljud.duns(0.4), ton: () => ackord([0, 2, 4, 5].map((n) => skala(n + (h.nr ?? 1), 392)), 0.05, 0.1) }),
+  kattruskar: () => ({ in: [['skaka', 0.4, 0, { langd: 0.8 }], ['svep', 0.5, 0.1]], annars: () => brus(0.5, 1200, 0.3), ton: () => ljud.kattfras() }),
+  // Kronan flyger av: korken ur flaskan, och hela ackordet.
+  kronan: () => ({ in: [['plopp', 1, 0, { fart: 0.55 }], ['svep', 0.7, 0, { fart: 1.2 }], ['glitter', 0.5, 0.15], ['ding', 0.4, 0.2, { nr: 0 }], ['ding', 0.36, 0.5, { nr: 0, fart: 1.26 }]], annars: () => brus(0.14, 2200, 0.4), ton: () => (sinus(262, 1400, 1.5, 0.12), [131, 262, 330, 392, 523, 659, 784].forEach((q, i) => tonen(q, q, 2.4, { typ: i < 2 ? 'sine' : 'triangle', styrka: 0.08, om: 0.05 + i * 0.06 }))) }),
+  kronanpa: () => ({ in: [['ding', 0.6, 0, { nr: 0, fart: 1.5 }], ['ding', 0.4, 0.16, { nr: 0, fart: 1.9 }], ['studs', 0.3]], annars: () => ljud.klick(), ton: () => (ljud.kattmrr(), ackord([523, 659, 784, 1047, 1319], 0.06, 0.09)) }),
+  kattspinner: () => ({ in: [['tra-duns', 0.4, 0.1, { fart: 0.6 }]], annars: () => ljud.duns(0.2), ton: () => (ljud.kattmrr(), [262, 330, 392, 523].forEach((q, i) => tonen(q, q, 1.6, { styrka: 0.07, om: i * 0.16 }))) }),
   // Låset, det tunga gångjärnet och ett ackord som breder ut sig med ljuset.
   dorroppen: () => ({
     in: [['las', 1, 0, { fart: 0.55 }], ['dorr', 0.9, 0.1, { fart: 0.62 }], ['gnissel', 0.3, 0.3, { fart: 0.42, langd: 3 }], ['glitter', 0.3, 0.8], ['glitter', 0.24, 1.9]],
@@ -313,6 +365,7 @@ export function spelaKontoret(v: Varld, h: Handelse, liten: boolean): boolean {
 /** 1 så länge något är närmare än `full`, och 0 bortom `tyst`. */
 const nar = (z: number, mal: number, full: number, tyst: number) => klam((tyst - Math.abs(z - mal)) / (tyst - full), 0, 1);
 const slagen = [0, 0, 0];
+let snarkar = 0;
 let steg = -1, stilla = 0, skriver = 0, suger = 0, ringer = 9, knappar = 4, forrLyft = 0;
 /** Det som går runt: staden utanför, sorlet inne, hjulen, fläkten, vattnet och hissen. Anropas i varje bild. */
 export function slingorna(vy: Varldsvy, dt: number) {
@@ -343,7 +396,11 @@ export function slingorna(vy: Varldsvy, dt: number) {
   else if (stor > 0) runt('surr', (0.09 + 0.05 * klam(S.fart / 4, 0, 1)) * stor, S.lage === 'knuffar' ? 0.62 : S.lage === 'tvattar' ? 1.15 : 0.72 + 0.09 * S.fart, 0.12);
   else runt('surr', 0.12 * nar(z, k.hyss.damm.z, 5, 17), k.hyss.damm.pa.some(Boolean) ? 1.5 : 1.25, 0.2);
   runt('porla', Math.max(0.13 * nar(z, -99.5, 7, 19), (0.03 + 0.15 * k.kaffe.rinner) * (1 - k.kaffe.tomd) * nar(z, -152, 12, 24)), 1, 0.5);
+  // Kung Katt snarkar tills de har väckt honom, och spinner när kronan är av.
+  const Q = k.katt, hos = klam((CHEFEN.z0 + 6 - z) / 8, 0, 1);
+  ljud.kattspinn(lever && Q.del >= 4 ? 0.75 * klam((Q.sedan - 1.6) / 1.2, 0, 1) + (Q.del > 4 ? 0.4 : 0) : 0);
   if (!lever) return;
+  if (Q.del === 0 && Q.kropp.lage === 'sover' && hos > 0.1 && (snarkar -= dt) < 0) (snarkar = 4.8), spela('snark', { styrka: 0.34 * hos, fart: 0.62 });
   // Kolvarna i det sista låset spelar när kugghjulen går, var och en på sin ton och i sin takt, som en speldosa.
   if (k.las.del === 2 && k.las.drift > 0.4) FAS.forEach((f, n) => { const s = Math.floor(k.las.varv + f + 0.75); if (s !== slagen[n]) (slagen[n] = s), knack(KOLVTON[n] * 2, 0, 0.09 * k.las.drift); });
   // Skrivaren matar så länge knappen är nere.

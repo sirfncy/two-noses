@@ -155,12 +155,13 @@ function kexvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
       andra.rotation.set(-lut, kex.snurr, rull - L.isar * 0.3);
       andra.scale.setScalar(1);
     }
-    const ihopa = L.hallet && K.framme && !L.klar;
+    // Kolan syns medan den håller, och strax innan den släpper skakar den.
+    const ihopa = L.ihop && K.framme && !L.klar, trott = ihopa && !q ? klam(1 - L.kvar / 0.35) : 0;
     klister += ((ihopa ? 1 : 0) - klister) * Math.min(1, dt * 14);
     kola.visible = klister > 0.03 && K.framme;
     kola.position.set(L.d.x + 0.03, y, L.z);
     kola.rotation.x = -lut;
-    kola.scale.set(0.5 + 0.5 * klister, klister * (1 + Math.sin(t * 9) * 0.04), 0.6 + 0.4 * klister);
+    kola.scale.set(0.5 + 0.5 * klister + trott * (0.25 + Math.sin(t * 40) * 0.08), klister * (1 + Math.sin(t * 9) * 0.04) * (1 - trott * 0.45), 0.6 + 0.4 * klister);
     const stor = L.plats(klibb), liten = L.plats(skall), redo = L.pa[0] && L.pa[1] && !L.klar && !film;
     pahall.g.position.set(stor[0], stor[1] + 0.06, stor[2]);
     paklick.g.position.set(liten[0], liten[1] + 0.06, liten[2]);

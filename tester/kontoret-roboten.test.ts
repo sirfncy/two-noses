@@ -173,7 +173,7 @@ test('roboten hittar till varje avtryck, var den än står, även i hörnen bako
     }
     expect({ id, fel }).toEqual({ id, fel: [] });
   }
-}, 60000);
+});
 test('den som just har grävt hinner undan, och efter tre tvättar i samma rum tvättar roboten ingen mer', async () => {
   const { v, q } = await borja('slussen');
   let tvattar = 0, forr = '';

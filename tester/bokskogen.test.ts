@@ -149,7 +149,7 @@ test('ramlar en i var som helst på mossarna kommer båda ändå över', async (
     for (; sek < 60 * 50 && v.hundar.some((h) => h.z > land); sek++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
     expect({ id, i, n, over: v.hundar.every((h) => h.z <= land), lage: v.hundar.every((h) => h.z <= land) ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map(Math.round).join()) }).toEqual({ id, i, n, over: true, lage: 0 });
   }
-}, 60000);
+});
 
 // ---------- 2. Rotlabyrinten ----------
 /** Den stora sitter på stammen, och den lilla står där den når. */

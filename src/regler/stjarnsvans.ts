@@ -18,7 +18,7 @@ export interface Svansdata {
   svavar?: number;
 }
 
-/** Svansen av stjärnstoff. Var och en tar i en ände, och hoppar de inom en sekund bär den båda. */
+/** Svansen av stjärnstoff. Var och en tar i en ände, och hoppar de nästan samtidigt bär den båda. */
 export class Stjarnsvans {
   /** Numret på stoppet där de står, och åt vilket håll de är på väg. */
   nu = 0;
@@ -36,8 +36,10 @@ export class Stjarnsvans {
   dopp = 0;
   private doppfart = 0;
   private ensamma = 0;
-  /** Hopp som ingen följde med på. För varje får det gå lite längre mellan deras hopp. */
+  /** Hopp där vännen inte hann med. För varje får det gå lite längre mellan deras hopp. */
   missar = 0;
+  /** Den som har hoppat och väntar på vännens hopp, eller -1. */
+  private forst: H | -1 = -1;
   private fran: [P3, P3] = [[0, 0, 0], [0, 0, 0]];
   /** Hur högt över sin plats var och en var när svansen lyfte. Den som är mitt i hoppet fortsätter därifrån. */
   private hoppet: [number, number] = [0, 0];
@@ -52,6 +54,10 @@ export class Stjarnsvans {
   /** Är de framme vid det sista stoppet? Åker de tillbaka är de inte det längre. */
   get over() {
     return !this.s.stopp[this.nu + 1];
+  }
+  /** Så långt får det gå mellan hoppen. */
+  get fonster() {
+    return snallt([S.ihop, S.vantar], latt(this.missar) ** 2);
   }
   get tid() {
     const a = this.s.stopp[this.nu], b = this.mal!;
@@ -95,16 +101,24 @@ export class Stjarnsvans {
     if (vill && q >= 1) {
       this.hoppade[i] = 0;
       h.antalHopp++;
-      if (this.tag[van] > 0.35 && this.hoppade[van] < snallt([INST.samtidigt, S.vantar], latt(this.missar) ** 2)) {
+      if (this.tag[van] > 0.35 && this.hoppade[van] < this.fonster) {
         this.f = this.missar = 0;
+        this.forst = -1;
         for (const n of [0, 1] as const) this.hoppet[n] = v.hundar[n].y - this.plats(n)[1];
         hand('rymd:svansen', h.x, h.y + 1, h.z);
-      } else (this.missar += +(this.tag[van] > 0.35)), hand('rymd:rycker', h.x, h.y + 0.6, h.z, i);
+      } else {
+        // Den som kommer strax för sent hör till samma försök, så att det inte räknas två gånger.
+        if (this.tag[van] > 0.35 && this.hoppade[van] > 1) this.forst = i;
+        hand('rymd:rycker', h.x, h.y + 0.6, h.z, i);
+      }
     } else if (q >= 1 && ((s.formaga > 0 && this.tag[i] > 0.6) || this.ifran[i] > S.slapper)) this.slapp(h, i);
   }
   steg(v: Varld, hand: Byggare['hand'], framme: () => void) {
     this.doppfart += (-this.dopp * 14 - this.doppfart * 2.2) * DT;
     this.dopp += this.doppfart * DT;
+    // Hann vännen inte med är det en miss. Släppte någon taget räknas det inte.
+    if (this.forst >= 0 && !this.tag.every(Boolean)) this.forst = -1;
+    if (this.forst >= 0 && this.hoppade[this.forst as H] >= this.fonster) this.missar++, (this.forst = -1);
     if (this.f < 0) return this.folj(v);
     this.f += DT / this.tid;
     if (this.f < 1) return;

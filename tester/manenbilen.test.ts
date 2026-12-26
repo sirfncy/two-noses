@@ -114,7 +114,9 @@ test('för varje miss i rad är det lättare att träffa rätt, och lamporna vis
   kor(v, { sek: 12, varje: () => b.lage === 'kor' && b.z < DALEN.gropar[0].z + 14 });
   expect(b.lage).toBe('kor');
   const [forst, sedan, sist] = [fonster(0), fonster(2), fonster(6)];
-  expect(forst).toBeGreaterThan(0.4);
+  // Svårast första gången, men ändå så länge att den som ser den mittersta lampan tändas hinner.
+  expect(forst).toBeGreaterThan(0.35);
+  expect(forst).toBeLessThan(0.45);
   expect(sedan / forst).toBeGreaterThan(1.4);
   expect(sist / sedan).toBeGreaterThan(1.4);
 });
@@ -168,4 +170,4 @@ test('det går att gå runt bilen men inte igenom den, varken när den väntar e
       expect({ lage, i, k, utanfor: narmast > v.typer[i].kropp.radie * 0.6, kvar: Math.hypot(h.x - b.x, h.z - b.z) < 6 }).toEqual({ lage, i, k, utanfor: true, kvar: true });
     }
   }
-}, 30000);
+});

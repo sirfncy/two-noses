@@ -36,7 +36,7 @@ test('visan: efter några missar börjar versen om vid tonen som missades', asyn
   }
   expect(missat.length).toBe(3);
   expect(fran).toBe(2);
-}, 60000);
+});
 
 test('timglaset: datorns Kåda håller i snöret var hon än står under det', async () => {
   const v = await skapa(vidSkal(3, [])), G = iOknen(v).glas;
@@ -46,7 +46,7 @@ test('timglaset: datorns Kåda håller i snöret var hon än står under det', a
     G.inne[1] = { ...G.inne[0], x };
     expect([x, G.kompis(1, STILLA, false)?.hallerFormaga]).toEqual([x, true]);
   }
-}, 60000);
+});
 
 test('solporten: mörkret tar slut av sig självt, och går att göra om', async () => {
   const v = await skapa(vidSkal(0, ['visaren', 'timmarna', 'dynen'])), P = iOknen(v).port, k = [new Kompis(true), new Kompis(true)];
@@ -62,7 +62,7 @@ test('solporten: mörkret tar slut av sig självt, och går att göra om', async
   let n = 0;
   morkt(12, () => P.kvar > 0, () => [{ ...STILLA, formaga: +(n++ % 24 === 0) }, { ...STILLA, x: v.hundar[1].fast ? 1 : 0, hallerFormaga: true }]);
   expect(P.kvar).toBeGreaterThan(0);
-}, 60000);
+});
 
 test('lössanden: datorns Echo går längs kanten till pelaren, var den än kommer ifrån', async () => {
   for (const x of [8, 0, -10]) {
@@ -73,7 +73,7 @@ test('lössanden: datorns Echo går längs kanten till pelaren, var den än komm
     for (; n < steg(15) && L.stalle(v.hundar[0]) < 1; n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
     expect([x, n < steg(7)]).toEqual([x, true]);
   }
-}, 60000);
+});
 
 test('båda på en gång: den som är sen får längre tid på sig för varje miss', () => {
   // Echo trycker var tredje sekund och Kåda alltid för sent efter.
@@ -110,7 +110,7 @@ test('dammen: den som ramlar i hämtas av en bubbla, var i vattnet det än är',
     expect(v.hundar[0].bubbla || v.hundar[0].y > -0.2, `${x.toFixed(2)} ${z.toFixed(1)}: ${v.hundar[0].y.toFixed(2)}`).toBeTruthy();
     v.hundar[0].bubbla = 0;
   }
-}, 60000);
+});
 
 test.each([['vid svansen', -3.1, -303.6], ['under hyllan', 0.9, -323.4]])('trappan: Echo är %s när spelaren står på hyllan, och kommer mjukt uppför ormen', async (_, ex, ez) => {
   const v = await skapa(vidSkal(2, lostaFore(oken, 2).concat('skaraben', 'lossanden'))), O = iOknen(v).orm, [e, k] = [new Kompis(), new Kompis(true)];
@@ -128,7 +128,7 @@ test.each([['vid svansen', -3.1, -303.6], ['under hyllan', 0.9, -323.4]])('trapp
   }
   expect(uppe).toBeGreaterThan(0);
   expect(ryck).toBeLessThan(0.3);
-}, 60000);
+});
 
 test.each([['på vännens sida av dammen', 5, -17.3, []], ['bakom dammen', 3.9, -37.4, []], ['redan bortom porten', -4.1, -55.1, ['visaren', 'timmarna', 'dynen', 'solporten']]])('timmarna: Echo är %s medan Kåda väntar, och kommer tillbaka och hjälper till', async (_, x, z, lost) => {
   for (const ledare of [0, 1]) {
@@ -145,7 +145,7 @@ test.each([['på vännens sida av dammen', 5, -17.3, []], ['bakom dammen', 3.9, 
     for (; n < steg(60) && !(O.forbi && v.hundar[1].z < -38); n++) v.steg([ai[0].las(v, 0), ai[1].las(v, 1)]);
     expect(n, `ledare ${ledare}`).toBeLessThan(steg(60));
   }
-}, 60000);
+});
 
 test('timmarna: den som har ramlat i dammen och sedan bränner sig kommer till sin senaste skugga, inte hem till skålen', async () => {
   const v = await skapa(vidSkal(0, ['visaren'])), O = iOknen(v), k = v.hundar[1];
@@ -164,7 +164,7 @@ test('timmarna: den som har ramlat i dammen och sedan bränner sig kommer till s
   let langst = -99;
   for (let n = 0; n < steg(9); n++) (v.steg([STILLA, STILLA]), (langst = Math.max(langst, k.z)));
   expect(langst).toBeLessThan(z + 6);
-}, 60000);
+});
 
 /** Hur långt den av hundarna som flyttade sig mest kom på en enda bildruta, medan `spela` styr dem. */
 async function ryck(skal: number, moment: string, sekunder: number, spela: (v: Varld, i: 0 | 1, s: Styrning) => Styrning = (_v, _i, s) => s) {
@@ -184,7 +184,7 @@ test('mattan: hundarna byter aldrig plats med varandra uppe i schaktet', async (
   const { mest, v } = await ryck(4, 'mattan', 90);
   expect(iOknen(v).matta.framme).toBe(true);
   expect(mest).toBeLessThan(0.6);
-}, 60000);
+});
 
 test('timglaset: den som har begravts far mjukt upp ur sanden', async () => {
   // Echo ställer sig still så fort sanden rinner.
@@ -196,4 +196,20 @@ test('timglaset: den som har begravts far mjukt upp ur sanden', async () => {
   });
   expect(begravd).toBeGreaterThan(0);
   expect(mest).toBeLessThan(0.4);
-}, 60000);
+});
+
+test('kamelritten: sitter spelaren redan på kamelen kommer datorns hund, även från den andra kamelens rygg', async () => {
+  for (const jag of [0, 1] as const) for (const bubbla of [false, true]) {
+    const v = await skapa(vidSkal(2, lostaFore(oken, 2))), R = iOknen(v).oasritt, annan = jag ? 0 : 1, ai = new Kompis();
+    v.ensam = jag;
+    stall(v, annan, 9.51, -192.6, 1.1);
+    const [x, z] = R.uppstig(jag), styr = (s: Styrning, a: Styrning): [Styrning, Styrning] => (jag ? [a, s] : [s, a]);
+    stall(v, jag, x, z);
+    for (let n = 0; n < steg(4) && !v.hundar[jag].ombord; n++) v.steg(styr({ ...STILLA, formaga: +(n % 30 === 10) }, STILLA));
+    expect(v.hundar[jag].ombord).toBe('oasritt');
+    // Ber den om en bubbla får den den, även om ryggen bär den.
+    let bars = false;
+    for (let n = 0; n < steg(12) && !v.hundar[annan].ombord; n++) (bars ||= v.hundar[annan].bubbla > 0), v.steg(styr(STILLA, bubbla && !bars ? { ...STILLA, hamtas: n > 10 } : ai.las(v, annan)));
+    expect([jag, bubbla, bars, v.hundar[annan].ombord]).toEqual([jag, bubbla, bubbla, 'oasritt']);
+  }
+});

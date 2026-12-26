@@ -79,8 +79,11 @@ export function stenarna(m: Man) {
       snurr = mot(snurr, q.halls || s.hiss ? 0 : 0.22, dt, 3);
       vrid += snurr * dt;
       stot = max(q.stot * 2, 0);
-      inre.rotation.set(lutX + (q.halls ? 0 : sin(t * 0.7 + nr) * 0.05), vrid, lutZ + sin(t * 38) * 0.07 * stot);
+      // Den som snart sliter sig skakar och tänjer sig uppåt, mer och mer.
+      const drar = q.spand;
+      inre.rotation.set(lutX + (q.halls ? 0 : sin(t * 0.7 + nr) * 0.05), vrid, lutZ + sin(t * 38) * 0.07 * stot + sin(t * 26) * 0.09 * drar);
       inre.scale.setScalar(1 + sin(stot * PI) * 0.06);
+      inre.scale.y += 0.12 * drar;
       // Den som orkar får se var den kan ta tag.
       const h = vy.v.hundar[kada], nara = hypot(h.x - x, h.z - z) < (s.ballong ? 6 : INST.forma.radie + 0.4), behovs = r.gar(q) && !behovdes(m, q);
       const under = mark !== null ? mark + 0.06 + m.mark.under(x, z) : null, hiss = !!s.hiss && h.y > 2;
@@ -332,7 +335,7 @@ function svansen(m: Man, q: Stjarnsvans) {
       knappar[i].rita(t, dt, vill && !pafot ? false : vill, pafot);
       // Håller båda i: hoppa, på samma gång. Den som nyss har hoppat lyser tills vännen också hinner.
       const bada = q.tag.every((n) => n > 0.35) && !flyger;
-      kvar[i] = mot(kvar[i], q.hoppade[i] < INST.samtidigt ? 1 : 0, dt, 12);
+      kvar[i] = mot(kvar[i], q.hoppade[i] < q.fonster ? 1 : 0, dt, 12);
       takt[i] += dt * (1 - kvar[i]);
       pilar[i].g.position.set(x, y + 2.7, zz);
       pilar[i].rita(takt[i], dt, bada, ditat);

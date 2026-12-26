@@ -164,7 +164,7 @@ export class Repvy {
 
   constructor(private vy: Varldsvy, kall: Kallpensel, private vinsch: Vinschvy) {
     this.f = vy.v.egna as Fjallet;
-    const ogla = () => sak(ihop([pa(ring(0.15, 0.05, ROD), 0, -0.15, 0), pa(boll(0.08, MORK, 10), 0, 0.02, 0)]), 0.026);
+    const ogla = () => utanSkugga(sak(ihop([pa(ring(0.15, 0.05, ROD), 0, -0.15, 0), pa(boll(0.08, MORK, 10), 0, 0.02, 0)]), 0.026));
     const marke = (s: number) => { const m = new THREE.Mesh(tassmarke('skall', s), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); m.renderOrder = 1; return m; };
     this.lagen = this.f.rep.platser.map((p) => {
       const slang = new Slang(SIDA_A + RUNT + SIDA_B, 7, repfarg, 0.024), { g, hjul } = trissa(), [knutA, knutB] = [ogla(), ogla()], [x, y, z] = p.stolpe, [kx, ky, kz] = p.krok;
@@ -258,9 +258,10 @@ export class Repvy {
       const gungar = new V3(Math.sin(t * 1.7) * (vinsch || p.id === 'rep1' ? 0 : 0.1), 0, 0);
       const B = vinsch && w.hakad ? q.b.steg('trumma', this.vinsch.ur(), 0.32, dt) : har || rycks || bar ? q.b.steg('balte', rygg(L), r.gor === 'sving' && har ? 0.05 : 0.22, dt) : q.b.steg('lost', gungar.add(lost), 0.45, dt);
       const lossB = !(vinsch && w.hakad) && !(har || rycks || bar);
-      q.knutB.visible = lossB || !q.b.framme;
+      // Vyn har redan sagt om knutarna är nära nog att ritas.
+      q.knutB.visible &&= lossB || !q.b.framme;
       q.knutB.position.copy(B);
-      q.knutA.visible = fri;
+      q.knutA.visible &&= fri;
       q.knutA.position.copy(A);
       // Är det spänt är det rakt, annars hänger det i en båge.
       const spant = iRepet ? 1 : har ? r.spant : vinsch && w.hakad && haller ? 0.55 + Math.min(0.45, w.fart * 2) : rycks ? 1 : 0;
@@ -337,7 +338,7 @@ export class Repvy {
     const q = this.f.slunga, { hundar } = this.vy.v, liten = hundar[L], [mx, my, mz] = q.d.mitt, ute = Math.hypot(liten.x - mx, liten.z - mz), kan = liten.ombord === 'slungan' || (ute < q.d.rep + 0.5 && Math.abs(liten.y - my) < 0.5 && !liten.ombord), behovs = !q.uppe(liten);
     const A = this.runtA.steg(q.haller && behovs ? 'rygg' : 'pale', q.haller && behovs ? rygg(S) : new V3(mx + 0.14, my + 0.26, mz + 0.32), 0.3, dt);
     const med = q.haller && behovs && kan, B = this.runtB.steg(med ? 'balte' : 'lost', med ? rygg(L) : new V3(mx + 1.2, my + 0.1, mz + 3.1), q.snurrar ? 0.06 : 0.3, dt);
-    this.runtknut.visible = !med || !this.runtB.framme;
+    this.runtknut.visible &&= !med || !this.runtB.framme;
     this.runtknut.position.copy(B);
     const spant = med ? (q.snurrar ? 1 : 0.6) : 0;
     this.runtSpand += (spant - this.runtSpand) * Math.min(1, dt * 8);
@@ -351,7 +352,7 @@ export class Repvy {
       return p;
     }), (i) => R_REP * (0.94 + 0.1 * Math.abs(Math.sin(i * 1.7))));
     const visa = !this.vy.film && behovs && !q.snurrar && Math.abs(liten.z - mz) < 11 && Math.abs(liten.y - my) < 1;
-    this.runttass.visible = visa;
+    this.runttass.visible &&= visa;
     this.runttass.scale.setScalar(1 + Math.sin(t * 3.1) * 0.05);
     // När allt är klart att börja: spring åt sidan.
     this.runtpil.g.position.set(liten.x + 0.2, liten.y + 1.7, liten.z);

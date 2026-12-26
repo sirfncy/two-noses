@@ -131,7 +131,12 @@ export const fjallvy: Kapitelvy = {
   // I lavinen springer kameran före hundarna och tittar bakåt.
   vand: () => kameran?.vand ?? 0,
   // På den blanka isen handlar bilden om hela rummet, så att snön framför det ritas även när båda är längst bort.
-  kamera(v) { const rum = blankrum(v); return rum && { z: (rum.d.z + rum.b.slut) / 2 }; },
+  // Likadant vid snökanonen, annars försvinner stranden med pumparna så fort båda är på väg över.
+  kamera(v) {
+    const rum = blankrum(v), { kanon } = v.egna as Fjallet, [k0, k1] = kanon.d.kant, zz = v.hundar.map((h) => h.z);
+    if (!rum && !kanon.klar && Math.max(...zz) < k0 + 7.5 && (zz[0] + zz[1]) / 2 > k1 - 5) return { z: (k0 + k1) / 2 + 4 };
+    return rum && { z: (rum.d.z + rum.b.slut) / 2 };
+  },
   // Halsduken ligger inte löst på marken: den dras upp ur snön, och `Toppvy` ritar den hela vägen.
   sak: () => ({ form: new Group(), vrid: 0 }),
   rita(vy, bild, t, dt) {
@@ -143,8 +148,8 @@ export const fjallvy: Kapitelvy = {
     kameran.ljuset(bild.sol, bild.luft, bild.scen);
     const { vand } = kameran;
     doljMarken(kam.position.z + vand * 50);
-    // Fram till blåsten är det trångt med saker: det som dimman redan har svalt ritas inte.
-    const trangt = a.z > -186 && !vy.film, grans = kam.position.z - dimma.langt.value + 4;
+    // Fram till blåsten är det trångt med saker: det som dimman redan har svalt ritas inte. Nerifrån isväggen syns inte heller det som ligger bakom kanten på tunneln.
+    const trangt = a.z > -186 && !vy.film, skymt = kam.position.y < 14 && kam.position.z > -75, grans = Math.max(kam.position.z - dimma.langt.value + 4, skymt ? -97 : -9999);
     if (trangt) for (const b of vy.bitar) if ((b.d ?? 0) < 12 && b.z + (b.d ?? 0) / 2 < grans) b.g.visible = false;
     // Nerifrån dalen syns bara molnväggen, inte havets kant.
     if (kam.position.y < 12.5) molnhavet.visible = false;

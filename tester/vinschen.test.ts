@@ -65,7 +65,7 @@ test('en ensam hund kommer aldrig upp för isväggen', async () => {
   stall(v, 1, x, z + 0.3, y), stall(v, 0, -4, -62, 4.2);
   for (let n = 0; n < 120; n++) v.steg([STILLA, { ...HALL, formaga: n % 30 ? 0 : 1 }]);
   expect(f(v).vinsch.hakad).toBe(false);
-}, 20000);
+});
 test('spärrhaken håller: den som hänger sjunker aldrig när den lilla släpper veven', async () => {
   let still = 0, lagst = 99, y0 = 0;
   await hissa((v, s) => {
@@ -112,7 +112,7 @@ test('ramlar den lilla ner från hyllan glider den stora mjukt ner till marken, 
   expect({ borta, nere, uppe: w.klar() }).toEqual({ borta: true, nere: true, uppe: true });
   // Aldrig ett fritt fall så länge den hänger i repet.
   expect(brant).toBeLessThan(5);
-}, 20000);
+});
 test('vinschen är i vägen på riktigt, och hyllan är lätt att gå på runt om', async () => {
   const v = await skapa(vidSkal(0, ['snobron', 'slungan', 'kulan'])), h = v.hundar[0], [tx, , tz] = D.trumma, [vx, vy, vz] = D.vev;
   // Rakt mot det stora hjulet: där tar det stopp.
@@ -126,4 +126,4 @@ test('vinschen är i vägen på riktigt, och hyllan är lätt att gå på runt o
   for (; tid < 5 && h.ombord !== 'vinschen'; tid += INST.steg) { stall(v, 1, -6.2, -69.6, 4), v.steg([k.las(v, 0), { ...STILLA, hallerFormaga: true, formaga: tid ? 0 : 1 }]); }
   expect({ framme: h.ombord, nara: Math.hypot(h.x - vx, h.z - vz) < 1 }).toEqual({ framme: 'vinschen', nara: true });
   expect(tid).toBeLessThan(4);
-}, 20000);
+});

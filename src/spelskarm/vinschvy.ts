@@ -243,6 +243,7 @@ export class Vinschvy {
     const fas = ((this.varv / kugg + 0.42) % 1 + 1) % 1, ner = w.inne < this.fore - 1e-4;
     this.fore = w.inne;
     this.hake.rotation.z = ner ? 0.42 + Math.sin(t * 60) * 0.06 : -0.02 + 0.17 * (fas < 0.86 ? fas / 0.86 : (1 - fas) / 0.14);
+    this.trumma.children[1].visible = w.hakad;
     this.lindat.setDrawRange(0, w.hakad ? Math.min(this.bit.ringar, Math.ceil((START + this.varv) / this.bit.vinkel)) * this.bit.sidor * 6 : 0);
     w.tungor.forEach((q, i) => {
       const m = this.tungor[i];

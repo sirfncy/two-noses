@@ -164,7 +164,7 @@ export const data: Fabriksdata = {
   reglage: [
     { id: 's-band1', typ: 'spak', x: 4.2, y: 0, z: -11.4, till: 'band1' }, { id: 't-band1', typ: 'tratt', x: -4.2, y: 0, z: -28, till: 'band1' },
     { id: 's-upp1', typ: 'spak', x: -1, y: 0, z: -56.4, till: 'upp1' }, { id: 't-ner1', typ: 'tratt', x: 8.1, y: U, z: -72.4, till: 'ner1' },
-    { id: 's-upp2', typ: 'spak', x: -8.1, y: 0, z: -71.4, till: 'upp2' }, { id: 't-ner2', typ: 'tratt', x: 8.1, y: U, z: -87.4, till: 'ner2' },
+    { id: 's-upp2', typ: 'spak', x: -8.1, y: 0, z: -71.4, till: 'upp2' }, { id: 't-ner2', typ: 'tratt', x: 8.1, y: U, z: -87.4, till: 'ner2', vilar: 3.5 },
     { id: 't-skopor', typ: 'tratt', x: 3.6, y: V, z: -103.4, till: 'skopor', tid: INST.fabrik.skopor.tid },
     { id: 's-kran1', typ: 'spak', x: -3.2, y: V / 2, z: -157.9, till: 'kran1' }, { id: 's-kran2', typ: 'spak', x: 2.6, y: 0, z: -171.6, till: 'kran2' },
     { id: 't-rus', typ: 'tratt', x: -3.6, y: 0, z: -292.4, till: 'rus' }, { id: 's-ballong', typ: 'spak', x: ballong.spak[0], y: 0, z: ballong.spak[1], till: 'ballongen' }, { id: 's-bytet', typ: 'spak', x: krafter.byte.spak[0], y: 0, z: krafter.byte.spak[1], till: 'bytet' }, { id: 't-hissen', typ: 'tratt', x: 4.4, y: V, z: -236.4, till: 'hissen' },
@@ -381,7 +381,11 @@ const moment: Moment[] = [
     // Den stora går före. Vännen skäller loss henne tills hon är över, och sedan drar hon honom till sig. Skallet och svansen sköter `Klibbet.kompis`.
     id: 'klibbet', scen: 2, z: FLOD.fran, nara: 17, direkt: true, klar: (v) => F(v).klibbet.klar,
     klibb: (v, i) => ({ x: Math.max(-6, Math.min(6, v.hundar[i].z > FLOD.till ? v.hundar[i].x : v.hundar[i ? 0 : 1].x + 1)), z: FLOD.till - 0.6, nara: 0.2 }),
-    skall: (v, i) => { const { z } = v.hundar[i ? 0 : 1]; return z < FLOD.till ? { x: v.hundar[i].x, z: FLOD.till - 1, nara: 0.3 } : { x: v.hundar[i].x, z: Math.min(FLOD.fran + 0.8, z + 5), nara: 0.2 }; },
+    skall: (v, i) => {
+      // Skallet når bara en bit, så han följer med i sidled också.
+      const { x, z } = v.hundar[i ? 0 : 1], har = v.hundar[i].x;
+      return z < FLOD.till ? { x: har, z: FLOD.till - 1, nara: 0.3 } : { x: Math.max(x - 3, Math.min(x + 3, har)), z: Math.min(FLOD.fran + 0.8, z + 5), nara: 0.2 };
+    },
   },
   {
     // Bandet går för fort. Den stora slår loss en sockerbit åt vännen, som springer över med rus i benen och vänder bandet åt henne.
@@ -410,7 +414,7 @@ const moment: Moment[] = [
     skall: (v) => ({ x: data.kex.stopp[0][0] + 0.6, z: data.kex.stopp[0][1] + 3.8, nara: 0.7, gor: F(v).kex.still ? 'skall' : undefined }),
   },
   ...(['flotten'] as const).map((id): Moment => {
-    const pa = (sida: number, gor: 'skall' | 'hall') => (v: Varld, i: H): Mal => (v.hundar[i].ombord ? { ...har(v, i), gor } : { x: sida, z: data.flotte.strand + 1.3, nara: 0.6, gor: F(v).kex.framme && v.handling(i).typ === 'egen' ? 'skall' : undefined });
+    const pa = (sida: number, gor: 'skall' | 'hall') => (v: Varld, i: H): Mal => (v.hundar[i].ombord ? { ...har(v, i), gor: gor === 'skall' && !((F(v).flotte.tag ?? 0) > 0.2 && F(v).flotte.kvar > 0.1) ? undefined : gor } : { x: sida, z: data.flotte.strand + 1.3, nara: 0.6, gor: F(v).kex.framme && v.handling(i).typ === 'egen' ? 'skall' : undefined });
     return { id, scen: 2, z: data.flotte.strand, klar: (v) => F(v).flotte.klar, skall: pa(1.2, 'skall'), klibb: pa(-1.2, 'hall') };
   }),
   {
@@ -426,7 +430,11 @@ const moment: Moment[] = [
   arm(0, 'armen som slår', (v) => ({ x: data.maskin.armar[0].x - 0.6, z: data.maskin.armar[0].z + 2.4, nara: 0.6, gor: F(v).maskin.armar[0].lage === 'vajar' ? 'skall' : undefined })),
   arm(1, 'armen som lindar sig', runtStolpen(1)),
   arm(2, 'armen som är blyg', (v) => ({ x: data.maskin.armar[2].x + 2.6, z: data.maskin.armar[2].z - 0.2, nara: 0.6, gor: F(v).maskin.armar[2].lage === 'vajar' ? 'skall' : undefined }), () => ({ x: data.maskin.armar[2].x + 0.4, z: data.maskin.armar[2].z + 1.9, nara: 0.5, gor: 'hall' })),
-  arm(3, 'armen som lyfter', (v) => ({ x: data.maskin.armar[3].x - 2.6, z: data.maskin.armar[3].z + 1.6, nara: 0.6, gor: F(v).maskin.armar[3].lage === 'lyfter' ? 'skall' : undefined }), (v, i) => ({ ...(F(v).maskin.armar[3].lage === 'lyfter' ? har(v, i) : { x: data.maskin.armar[3].x - 1.7, z: data.maskin.armar[3].z + 0.6 }), nara: 0.5, gor: 'hall' })),
+  arm(3, 'armen som lyfter', (v) => ({ x: data.maskin.armar[3].x - 2.6, z: data.maskin.armar[3].z + 1.6, nara: 0.6, gor: F(v).maskin.armar[3].lage === 'lyfter' && F(v).maskin.armar[3].kvar <= 0 ? 'skall' : undefined }), (v, i) => {
+    // Hon hänger i den tills skallet har skrämt ner den till stolpen, och då släpper hon.
+    const { lage, kvar } = F(v).maskin.armar[3], { x, z } = data.maskin.armar[3];
+    return { ...(lage === 'lyfter' ? har(v, i) : { x: x - 1.7, z: z + 0.6 }), nara: 0.5, gor: kvar > 0 && kvar < INST.fabrik.maskin.nere - 0.2 ? undefined : 'hall' };
+  }),
   { id: 'rapen', scen: 3, z: M.z + 8, klar: (v) => F(v).maskin.lugn, skall: (v) => ({ x: -1.2, z: M.z + 9.4, nara: 0.6, gor: F(v).maskin.huv > 0.6 ? 'skall' : undefined }), klibb: (v) => ({ x: 1.9, z: M.z + 7.8, nara: 0.5, gor: F(v).maskin.redo ? 'hall' : undefined }) },
   // Godiset regnar. Datorns hund springer runt och fångar det, på sin egen sida.
   { id: 'regnet', scen: 3, z: M.z + 9, direkt: true, klar: (v) => { const { fas, t } = F(v).maskin; return fas === 'lugn' && (t > 1.5 || iRegnet(v).length === 0); }, skall: fanga(-1), klibb: fanga(1) },

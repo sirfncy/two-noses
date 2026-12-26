@@ -1037,8 +1037,8 @@ export class Varld {
   /** En bubbla hämtar hunden till vännen, en bit bort. Är vännen inte på fast mark bärs den tillbaka till land i stället. Är de närmare än `narmast` går den själv, om den kan. */
   private hamtaTill(h: HundLage, i: number, narmast = 3): boolean {
     const van = this.hundar[i ? 0 : 1], [x, y, z] = this.inre[i ? 0 : 1].trygg, [ex, , ez] = this.inre[i].trygg, instangd = this.utanfor(h, i), ute = instangd ?? this.utanfor(van, i);
-    // Sitter vännen på en maskin väntar den där tills båda är med. Då bärs hunden till platsen där vännen klev på.
-    const vantar = this.maskiner.some((q) => q.m.id === van.ombord);
+    // Sitter vännen på en maskin väntar den där tills båda är med. Detsamma gäller allt annat som inte har åkt iväg än, som en kamel. Då bärs hunden till platsen där vännen klev på.
+    const vantar = this.maskiner.some((q) => q.m.id === van.ombord) || (!!van.ombord && Math.hypot(x - van.x, y - van.y, z - van.z) < INST.bubbla.sitter);
     if (h.ombord || h.bubbla || (!instangd && ((van.ombord && !vantar) || van.bubbla))) return false;
     if (ute) {
       if (!instangd && Math.hypot(ute[0] - h.x, ute[2] - h.z) < narmast) return false;

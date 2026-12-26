@@ -57,6 +57,7 @@ class Medspar {
   private i = 0;
   private sist = new V3(0, -99, 0);
   private g = new THREE.BufferGeometry();
+  private m: THREE.Mesh;
   constructor(rot: THREE.Object3D) {
     const { n } = this, I: number[] = [];
     this.p = new Float32Array(n * 4 * 3);
@@ -64,18 +65,20 @@ class Medspar {
     const sida = new Float32Array(n * 4).map((_, k) => (k % 2 ? 1 : -1));
     for (let k = 0; k < n; k++) for (const o of [0, 2]) { const a = k * 4 + o, b = ((k + 1) % n) * 4 + o; I.push(a, a + 1, b, b, a + 1, b + 1); }
     this.g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)).setAttribute('liv', new THREE.BufferAttribute(this.a, 1)).setAttribute('sida', new THREE.BufferAttribute(sida, 1)).setIndex(I);
-    const m = new THREE.Mesh(this.g, new THREE.ShaderMaterial({
+    const m = (this.m = new THREE.Mesh(this.g, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { df: dimma.farg, dn: dimma.nara, dl: dimma.langt },
       vertexShader: 'attribute float liv,sida;varying float vA,vS,vZ;void main(){vA=liv;vS=sida;vec4 m=modelViewMatrix*vec4(position,1.);vZ=-m.z;gl_Position=projectionMatrix*m;}',
       fragmentShader: `uniform vec3 df;uniform float dn,dl;varying float vA,vS,vZ;void main(){float s=abs(vS),inne=1.-smoothstep(.45,.62,s);vec3 f=mix(vec3(1.),${glsl('#7fa2de')},inne);f=mix(f,df,smoothstep(dn,dl,vZ));float a=vA*(inne*.75+(1.-inne)*(1.-smoothstep(.7,1.,s))*.5);if(a<.01)discard;gl_FragColor=vec4(f,a);\n#include <colorspace_fragment>\n}`,
-    }));
+    })));
     m.frustumCulled = false;
     m.renderOrder = 1;
     rot.add(m);
   }
   /** `sidor` är vart släden pekar tvärs över, och `ner` om medarna rör snön. */
   rita(mitt: THREE.Vector3, tvars: THREE.Vector3, ner: boolean, dt: number) {
-    for (let k = 0; k < this.a.length; k++) this.a[k] = Math.max(0, this.a[k] - dt * 0.13);
+    let liv = 0;
+    for (let k = 0; k < this.a.length; k++) liv = Math.max(liv, (this.a[k] = Math.max(0, this.a[k] - dt * 0.13)));
+    this.m.visible = ner || liv > 0;
     if (mitt.distanceTo(this.sist) > 0.32) {
       this.sist.copy(mitt);
       const k = this.i++ % this.n, nasta = (k + 1) % this.n;
@@ -220,7 +223,7 @@ export class Sladvy {
     const { vy, f } = this, { v, andel, film } = vy, S = f.slade, { d, forr } = S, aker = S.lage === 'aker', fart = klam(S.fart / 9);
     const x = mot(forr.x, S.x, andel), y = mot(forr.y, S.y, andel), z = mot(forr.z, S.z, andel), nara = z < Narflock.fram + 6 && z > Narflock.bak - 6;
     this.plats.set(x, y, z);
-    this.g.visible = nara;
+    this.g.visible = this.sken.visible = nara;
     this.guppar = Math.max(0, this.guppar - dt * 3);
     const skak = aker ? (Math.sin(t * 41) * 0.012 + Math.sin(t * 27) * 0.014) * fart : 0;
     this.g.position.set(x, y + 0.02 + skak - Math.sin(this.guppar * P) * 0.12, z);

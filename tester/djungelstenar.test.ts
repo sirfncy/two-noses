@@ -91,6 +91,22 @@ test('snöret rullar hem stenarna, även dem i vattnet när resten inte klarar s
   expect(q.plan?.length).toBe(7);
 });
 
+test('datorns stora hund stannar inte vid hörnet av en sten', async () => {
+  const v = await vid(1), q = iDjungeln(v).sten.rum[1], L = v.med('skall') as 0 | 1, K = v.med('klibb') as 0 | 1, [sx, sz] = rutan(q.r, [2, 0]);
+  const kroppar = (q as unknown as { kroppar: { form: { setTranslation(p: object): void } }[] }).kroppar;
+  v.ensam = L;
+  // Den ena stenen ligger på sin nya ruta och den andra i vattnet, och den stora kommer från olika håll.
+  for (const [x, z] of [[0.3, -110.9], [sx + 2, sz], [sx, sz + 2], [sx + 1.41, sz + 1.41], [sx - 1.41, sz + 1.41], [sx - 2, sz]]) {
+    q.stenar.forEach((s, n) => Object.assign(s, { ruta: n ? null : [2, 0], till: null, f: 0, fart: 0, flyger: 0, hem: null, skal: n ? 0 : -1, x: sx, z: n ? q.r.kant - 3 : sz, y: n ? -0.86 : 1 }));
+    Object.assign(q, { lugn: 0, still: 0, nyckel: '', klar: false });
+    q.stenar.forEach((s, n) => kroppar[n]?.form.setTranslation({ x: s.x, y: s.y, z: s.z }));
+    stall(v, L, Math.min(12, sx + 5), q.r.kant + 9);
+    stall(v, K, x, z);
+    const k = [new Kompis(K !== 0), new Kompis(K !== 1)];
+    expect([x, z, kor(v, 14, () => [k[0].las(v, 0), k[1].las(v, 1)], () => q.rullar) < 14]).toEqual([x, z, true]);
+  }
+});
+
 test('den som väntar länge får se vilken sten det gäller, och sedan åt vilket håll', async () => {
   const v = await vid(2), S = iDjungeln(v).sten, sag: string[] = [];
   kor(v, 70, () => [STILLA, STILLA], () => { const l = S.ledtrad, t = l ? l.typ + ('hall' in l ? l.hall : '') : ''; if (t && sag.at(-1) !== t) sag.push(t); return false; });

@@ -3,7 +3,7 @@ import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
 import type { Flakten } from './flakten';
-import { avst, DT, HUND, Ihop, klam, mjuk, PI, vrid, type Del, type I, type P2, type Rum } from './grund';
+import { avst, DT, HUND, Ihop, klam, mjuk, PI, vrid, type Del, type I, type P2, type Rum, type Glid } from './grund';
 
 const V = INST.kontor.vika;
 /** Skrivarens största ark, med barnets teckning av ett flygplan. Det har suttit fastsuget på fläktens baksida. Nosen pekar bort från fläkten, ut mot den stora hallen. */
@@ -155,6 +155,7 @@ export class Vikningen implements Del {
     bygg.framsteg();
   }
   grepp() { return this.ligger && this.nr === 2 ? [{ id: 'vingen', x: HALVA - 0.3, z: VINGE.stor[1], r: -4 }] : []; }
+  glider(): Glid[] { return [[this, ['vingar']], [this.veck, ['0', '1']]]; }
   losta() { return this.klar ? ['vikningen'] : []; }
 
   mal(i: I): Mal | null {
@@ -165,6 +166,9 @@ export class Vikningen implements Del {
     if (i === stor) return { x, z, nara: 0.3, gor: this.nr === 0 || this.kvar > 0 ? 'hall' : undefined };
     // Han springer när pappret är mjukt, längs strecket hela vägen ut.
     const [tx, tz] = VECK[this.nr].till, springer = this.veck[this.nr] > 0 || this.kvar > 0;
+    // Är han långt framför vecket följer det inte med honom. Då går han tillbaka till det först.
+    const [fx, fz] = VECK[this.nr].fran, vid = this.veck[this.nr];
+    if (springer && vid > 0 && this.langs(this.r.v.hundar[liten])[0] > vid + 0.4) return { x: fx + (tx - fx) * vid, z: fz + (tz - fz) * vid, nara: 0.12 };
     return springer ? { x: tx, z: tz, nara: 0.12 } : { x, z, nara: 0.25 };
   }
   /** Trycket som ska komma i samma ögonblick som vännens. Resten sköter den som vanligt, mot sitt mål. */

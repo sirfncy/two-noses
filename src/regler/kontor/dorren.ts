@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, blanda, DT, klam, mjuk, PI, vrid, type Del, type I, type P2, type Rum } from './grund';
+import { avst, blanda, DT, klam, mjuk, PI, vrid, type Del, type I, type P2, type Rum, type Glid } from './grund';
 
 /** Svängdörren: mitten, hur långa vingarna är och hur nära man måste gå för att kliva in. */
 export const DORR = { x: 0, z: -13, r: 3.1, in: 2.7 } as const;
@@ -109,6 +109,7 @@ export class Svangdorr implements Del {
       this.r.bagar.starta(i as I, [klam(h.x * 1.25, -2.2, 2.2), 0, DORR.z + ut * 4.4], 0.34, 0.12, { vinkel: ut > 0 ? 0 : PI });
     });
   }
+  glider(): Glid[] { return [[this, ['vinkel']]]; }
   losta() { return this.klar ? ['svangdorren'] : []; }
   /** Dörren står i vägen för den som ska någon annanstans. */
   runt(): [number, number, number][] { return [[DORR.x, DORR.z, DORR.in]]; }

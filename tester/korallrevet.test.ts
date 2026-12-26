@@ -81,7 +81,7 @@ test('kompisen spelar sin del med en spelare som bara gör sin egen', async () =
     // Ubåten är en hel färd, från vraket till sandbanken.
     expect({ dator, langst: Object.entries(langst).filter(([id, t]) => t >= (id === 'ubaten' ? 70 : 60)) }).toEqual({ dator, langst: [] });
   }
-}, 60000);
+});
 
 // ---------- Godiset ----------
 test('85 små ben, som med de tre stora blir hundra, och alla går att nå', async () => {
@@ -571,7 +571,7 @@ test('hur man än simmar runt går det alltid att komma vidare', async () => {
     const tid = vidare(v, 155, () => v.skal > n);
     expect({ n, fro, skal: v.skal > n, tid: tid < 155, moment: tid < 155 ? '' : v.moment()?.id, lage: tid < 155 ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map((q) => +q.toFixed(1))) }).toEqual({ n, fro, skal: true, tid: true, moment: '', lage: 0 });
   }
-}, 120000);
+});
 test('har bara den ena kommit över en mur hittar de ändå ihop igen', async () => {
   const klart = ['draken', 'proppen', 'ankaret', 'baten', 'snacka0', 'snacka1', 'snacka2'], hinder: [string, number, number, number][] = [['muren', 0, PLATS.mur1, 2], ['öppningen', 0, PLATS.padda, 3], ['nätet', 1, PLATS.bat, 3], ['porten', 1, PLATS.port, 6], ['maneten', 2, PLATS.mur2, 6]];
   for (const [vad, n, z, losta] of hinder) for (const forst of [0, 1] as const) {
@@ -779,4 +779,4 @@ test('ingen simmar tillbaka in i springan där hajen sitter fast', async () => {
     expect({ x, forbi: langst > PLATS.springa - 1 }).toEqual({ x, forbi: false });
     expect(vidare(v, 90, () => !!hav(v).ubat?.framme)).toBeLessThan(90);
   }
-}, 60000);
+});

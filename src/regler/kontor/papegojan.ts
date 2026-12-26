@@ -3,7 +3,7 @@ import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { Byggare } from '../tillagg';
 import type { HundLage } from '../varld';
-import { avst, DT, HUND, klam, type Del, type I, type P2, type Rum } from './grund';
+import { avst, DT, HUND, klam, lugnet, type Del, type I, type P2, type Rum, type Glid } from './grund';
 
 const T = INST.kontor.papegoja;
 /** Glasväggen tvärs över salen, med dörren långt till höger, och den stora glasdörren längst bort. Framför den står en sluss: en låda av glas med en dörr i varje ände. */
@@ -90,6 +90,7 @@ export class Papegojan implements Del {
     const l = this.rum(this.r.v.hundar[this.r.liten]), s = this.rum(this.r.v.hundar[this.r.stor]);
     return this.del === 2 || s === 2 || l >= 2 || (this.del === 0 && s < l) ? -1 : s === 3 ? 2 : this.del === 0 ? s : 1;
   }
+  glider(): Glid[] { return [[this, ['glipa', 'duk']], ...this.dorrar.map((q): Glid => [q, ['glipa']])]; }
   grepp() { return this.del === 2 ? [] : DUKEN.map((q, n) => ({ id: `duken${n}`, x: q.x, z: q.z, r: -3.2 })); }
 
   formaga(h: HundLage, i: I, vad: 'skall' | 'klibb') {
@@ -139,7 +140,7 @@ export class Papegojan implements Del {
     } else if (this.sover && this.duk < 0.85) {
       this.sover = false;
       // Går det för fort för dem gäspar den en stund först.
-      if (this.minns) this.ko.push(T.vaknar * (this.storde > 1 ? T.gaspar : 1));
+      if (this.minns) this.ko.push(T.vaknar * lugnet(this.storde, T.gaspar));
       this.minns = false;
     }
     for (let i = 0; i < this.ko.length; i++) this.ko[i] -= DT;
@@ -206,7 +207,8 @@ export class Papegojan implements Del {
     const [x, z] = this.del === 0 ? [GLAS.x - 0.6, GLAS.z + 1.3] : SLUSSPLATS, rl = this.rum(h);
     // Spelar någon den stora visar han först vad som händer utan duken.
     const visar = v.ensam === stor && this.del === 0 && rl === 0 && !this.storde && this.drar < 0 && this.vantar > 2 && avst(S, h.x, h.z) < 17;
-    const redo = this.sover ? !this.minns : visar || (avst(S, x, z) < 1.8 && this.rum(S) !== rl);
+    // Har dörren stängts igen medan den sover räcker det med ett skall till, även om den redan har något att säga när den vaknar.
+    const redo = this.sover || visar || (avst(S, x, z) < 1.8 && this.rum(S) !== rl);
     if ((this.del === 0 ? glas : yttre).oppen || !redo) return null;
     this.vantar = 0;
     s.formaga = 1;

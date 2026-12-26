@@ -70,7 +70,7 @@ export function jakt(s: Scen): Del {
       if (!R.fran) (R.fran = true), Object.assign(R, { x: q.g.position.x, z: q.g.position.z }, L === 'framme' ? { x: 1.4, z: D.trad[n0 - 1].z + 4.6, y: 2.2, vrid: P, luta: 0.3 } : {});
       // Vart den ska: ut genom porten och bredvid deras spår, bakom dem i farten, och till sist med hakan på jättens stam.
       const [rx, rz] = J.rexen, res = L === 'reser' ? mjuk(T, 0.2, 1.3) : 1, x0 = R.x, z0 = R.z;
-      const mx = L === 'framme' ? 1.2 : L === 'reser' ? blanda(R.x, REXSPAR, Math.min(1, dt * 2.6 * res)) : rx + Math.sin(J.z * 0.09) * 0.7, mz = L === 'framme' ? D.trad[n0 - 1].z + 4.4 : L === 'reser' ? blanda(R.z, D.start + 3.4, Math.min(1, dt * 2.6 * res)) : rz;
+      const mx = L === 'framme' ? 1.2 : L === 'reser' ? blanda(R.x, REXSPAR + 2.4 * mjuk(T, 0.1, 0.7) * (1 - mjuk(T, 2.4, 3.4)), Math.min(1, dt * 7 * mjuk(T, 0, 0.4))) : rx + Math.sin(J.z * 0.09) * 0.7, mz = L === 'framme' ? D.trad[n0 - 1].z + 4.4 : L === 'reser' ? blanda(R.z, D.start + 3.4, Math.min(1, dt * 2.6 * res)) : rz;
       R.x = L === 'reser' ? mx : mot(R.x, mx, L === 'framme' ? 3 : 6, dt);
       R.z = L === 'reser' ? mz : mot(R.z, mz, L === 'framme' ? 3 : 12, dt);
       const steg = Math.hypot(R.x - x0, R.z - z0), fart = dt ? klam(steg / dt / 7) : 0, fore = Math.floor(R.fas * 2);

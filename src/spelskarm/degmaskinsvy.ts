@@ -391,13 +391,13 @@ export function degmaskinsvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
         // Ringarna: blått när den ska lockas, gult när den ska hållas fast.
         const klar = fas !== 'hickar' || film, lyft = L.lage === 'lyfter';
         blick[n].klick.rita(t, dt, { visa: !klar && !fast && !lyft && L.lage !== 'kladdar' && L.lage !== 'foljer' && a.sort !== 'lyfter', nara: vy.lockar(a.x, a.z, INST.forma.radie, (k) => k.formaga === 'skall') });
-        blick[n].hall.rita(t, dt, { visa: !klar && (L.lage === 'kladdar' || (a.sort === 'lyfter' && !fast)), nara: vy.lockar(a.x, a.z, 4, (k) => k.formaga === 'klibb'), haller: vy.v.hundar[klibb].fast === L.id });
+        blick[n].hall.rita(t, dt, { visa: !klar && (L.lage === 'kladdar' || (a.sort === 'lyfter' && !fast && L.kvar <= 0)), nara: vy.lockar(a.x, a.z, 4, (k) => k.formaga === 'klibb'), haller: vy.v.hundar[klibb].fast === L.id });
         if (n === 1 && L.lage === 'foljer') {
           const bak = Math.atan2(e.x - a.x, e.z - a.z), at = L.varv < -0.2 ? -1 : 1;
           for (let i = 0; i < TASS; i++) { const w = bak + at * (0.5 + i * 0.5), s = klam(1.05 - i * 0.09) * (0.85 + 0.15 * Math.sin(t * 7 - i * 0.9)); if (i * 0.5 + 0.5 < P * 3 - Math.abs(L.varv) + 0.3) tassar.satt(a.x + Math.sin(w) * 2.3, 0.05, a.z + Math.cos(w) * 2.3, [0, w + (at > 0 ? -P / 2 : P / 2), 0], s * 0.8); }
         }
       });
-      knapp.rita(t, dt, D.armar[3].lage === 'lyfter' && !film, true);
+      knapp.rita(t, dt, D.armar[3].lage === 'lyfter' && D.armar[3].kvar <= 0 && !film, true);
       const k3 = D.armar.find((q) => q.lage === 'kladdar' && vy.v.hundar[klibb].fast !== q.id);
       if (k3) overkladd.position.set(k3.a.x, 3.1, k3.a.z + 0.9);
       kladdknapp.rita(t, dt, !!k3 && fas === 'hickar' && !film, true);

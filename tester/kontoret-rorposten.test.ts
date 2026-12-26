@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { INST } from '../src/installningar';
 import { Kompis } from '../src/regler/kompis';
-import { langs, LILLA, MUR, RATT, RORLILLA, RORSTORA, RORTILL, SPAKEN, STORA } from '../src/regler/kontor/rorpost';
+import { langs, LILLA, MUR, RATT, RORLILLA, RORSTORA, RORTILL, SPAKEN, STORA, VAXLAR } from '../src/regler/kontor/rorpost';
 import { kontoret as laget } from '../src/regler/kontoret';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
@@ -42,7 +42,7 @@ test('den stora kommer bara loss när den lilla springer och mätaren är på gr
   expect(q.loss).toBe(0);
   for (const s of [1, 2, 3]) { kor(v, 5, SPRING, STILLA, () => q.gron), v.steg([SPRING, TRYCK]); expect(q.loss).toBe(s); }
   expect(q.plats).toEqual(['roret', 'roret']);
-  kor(v, T.fard + 0.6);
+  kor(v, T.fard + 9, STILLA, STILLA, () => q.klar), kor(v, 0.4);
   expect({ klar: q.klar, over: v.hundar.every((h) => h.z < MUR.z - 1.2 && h.y < 0.1 && !h.ombord && !h.snurr) }).toEqual({ klar: true, over: true });
 });
 test('springer han för länge pyser det ut, och efter två missar håller suget längre', async () => {
@@ -68,3 +68,28 @@ test('rören går aldrig in i varandra, i muren eller i golvet', () => {
   // I samma rör ligger varvet aldrig ovanpå sig självt.
   for (const v of [a, b]) for (let i = 0; i < 200; i++) for (let j = i + 25; j < 200; j++) expect(avst(v[i], v[j])).toBeGreaterThan(1.7);
 });
+/** I rören, precis innan den första luckan. */
+const iroren = async () => { const { v, q } = await borja(); fast(v); for (const _ of [1, 2, 3]) kor(v, 5, SPRING, STILLA, () => q.gron), v.steg([SPRING, TRYCK]); expect(q.plats).toEqual(['roret', 'roret']); return { v, q, tryck: (i: 0 | 1) => v.steg(i ? [STILLA, TRYCK] : [TRYCK, STILLA]), till: (s: number) => kor(v, 12, STILLA, STILLA, () => q.farden[0] >= s || q.klar), duns: () => { const n = q.missar; kor(v, 3, STILLA, STILLA, () => q.missar > n); } }; };
+test('luckan i den enas rör öppnas bara av den andra, i rätt ögonblick, och de växlar', async () => {
+  const { q, tryck, till, duns } = await iroren();
+  // Den första sitter i den storas rör. Hon får inte upp den själv.
+  till(VAXLAR[0].vid - 0.03), tryck(1);
+  expect(q.vaxel).toBe(0);
+  duns();
+  expect(q.missar).toBe(1);
+  // De studsar tillbaka och kommer igen, och då drar den lilla i linan.
+  for (let n = 0; n < 60; n++) tryck(1);
+  till(VAXLAR[0].vid - 0.03), tryck(0), till(VAXLAR[0].vid + 0.02);
+  expect({ vaxel: q.vaxel, missar: q.missar }).toEqual({ vaxel: 1, missar: 1 });
+  // Den andra är den storas att öppna. Drar hon för tidigt hinner den slå igen.
+  till(VAXLAR[1].vid - (T.lucka.nar - 0.05) / T.fard), tryck(1), duns();
+  expect(q.missar).toBe(2);
+  for (let n = 0; n < 40; n++) tryck(0);
+  till(VAXLAR[1].vid - 0.05), tryck(1), till(VAXLAR[1].vid + 0.02);
+  expect({ vaxel: q.vaxel, missar: q.missar }).toEqual({ vaxel: 2, missar: 2 });
+}, 20000);
+test('den som aldrig öppnar för sin vän kommer ändå fram, efter tre studsar', async () => {
+  const { v, q } = await iroren();
+  expect(kor(v, 30, STILLA, STILLA, () => q.klar)).toBeLessThan(T.fard + 7);
+  expect(q.missar).toBe(T.lucka.sjalv);
+}, 20000);
