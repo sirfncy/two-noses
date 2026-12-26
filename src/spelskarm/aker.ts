@@ -254,11 +254,11 @@ export function aker(vy: Varldsvy, b: Bana, pensel: Pensel) {
       const z = slut + (n + 0.5) * 5, s = n % 2 ? 1 : -1, h = 1.7 + slump(n, nr + 5) * 0.8;
       if (z < start && slag(z) !== 'skog' && ledigt(s * kantx(z, s), z)) stort(z, pa(blomform(h, 0.85 + slump(n, 3) * 0.4, ANG[(n + nr) % 4], n % 4 === 1 ? '#22356e' : '#3a2230', 7), s * (kantx(z, s) - 0.35), 0, z, [0, -s * 0.3, 0]));
     }
-    // Dikeskanterna: högt gräs och kaveldun, men inte mitt på där hundarna går över.
+    // Dikeskanterna: högt gräs och kaveldun, men inte mitt på där hundarna går över. Kaveldunen står på botten, så att de inte svävar när diket är torrt.
     for (const [ja, z, rikt] of [[fri.fram, z0, 1], [fri.bak && nr < 20, z1, -1]] as const) if (ja) for (let k = 0; k < 46; k++) {
       const s = k % 2 ? 1 : -1, x = s * (7 + slump(k, z) * 26), zk = z + rikt * (kant(b, z, x) - 0.25 - slump(k, z + 3) * 0.7), h = 0.9 + slump(k, z + 6) * 0.9;
       stort(z - rikt, ...[-1, 0, 1].map((i) => pa(stra(h * (0.8 + slump(k, i) * 0.4), i * 0.3, GRON[(k + i + 3) % 3], 0.08, GUL, [4, 3]), x + i * 0.16, -0.1, zk, [0, slump(k, 2) * 2, 0])));
-      if (k % 5 === 0) stort(z - rikt, vajande(ihop([pa(cyl(0.03, 0.045, h * 1.9, '#6f9a3f', 5), 0, h * 0.95, 0), pa(farga(new THREE.CapsuleGeometry(0.1, 0.36, 2, 8), '#8a5a34'), 0, h * 1.9, 0)]), h * 1.9, 0.03).translate(x + 0.4, -0.9, zk + rikt * 0.9));
+      if (k % 5 === 0) stort(z - rikt, vajande(ihop([pa(cyl(0.03, 0.045, h * 1.9 + 1.5, '#6f9a3f', 5), 0, h * 0.95 - 0.75, 0), pa(farga(new THREE.CapsuleGeometry(0.1, 0.36, 2, 8), '#8a5a34'), 0, h * 1.9, 0)]), h * 1.9, 0.03).translate(x + 0.4, -0.9, zk + rikt * 0.9));
     }
   }
 

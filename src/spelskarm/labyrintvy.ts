@@ -105,7 +105,9 @@ export function labyrinten(vy: Varldsvy, ljus: Sken) {
   klockblommor(vy, ljus, d.klockor.map(({ p: [x, z] }, n) => ({ x, z, oppen: () => lab.blommar(n), vantar: () => lab.vantar(n), nara: 3.6 })));
   const drog = [0, 0, 0], slog = d.klockor.map((_, n): number => (lab.blommar(n) ? 9 : 0));
   vy.uppdatera.push((_, dt) => { if (!nara()) return; drog.forEach((_t, n) => (drog[n] = lab.drar(n as 0) ? drog[n] + dt : 0)); slog.forEach((_t, n) => (slog[n] = lab.blommar(n) ? slog[n] + dt : 0)); });
-  const fran = (n: number) => (u: number) => loper(u, drog[n] * 2.4, 0.16), blom = (n: number) => (u: number) => loper(u, slog[n] * 2.4, 0.12), GUL = '#c7ab84';
+  // Rötterna som sover är mörka här, annars svävar de som streck i det svarta. Lyktan och skallet visar dem.
+  const VILA = 0.02;
+  const fran = (n: number) => (u: number) => loper(u, drog[n] * 2.4, VILA), blom = (n: number) => (u: number) => loper(u, slog[n] * 2.4, VILA), GUL = '#c7ab84';
   ledningar(vy, [
     { p: [[1.84, 0.05, -435.52], [2.08, 0.08, -435.66], [2.04, 0.3, -435.92], [1.95, 0.75, -436.1]], farg: GUL, hur: fran(0) },
     { p: [[1.05, 0.05, -438.5], [1.5, 0.06, -437.8], [1.85, 0.07, -437.1], [1.9, 0.12, -436.7], [1.9, 0.75, -436.35]], hur: blom(0) },
@@ -114,7 +116,7 @@ export function labyrinten(vy: Varldsvy, ljus: Sken) {
     { p: [[-3.75, 0.05, -460.9], [-2.4, 0.06, -461.35], [-1, 0.07, -461.55], [0, 0.06, -461.6], [0.5, 0.1, -461.8], [0.55, 0.75, -462.05]], hur: blom(2) },
     { p: [[3.7, 0.06, -465.45], [2.6, 0.06, -464.9], [1.3, 0.07, -463.5], [0, 0.06, -462.95], [-0.5, 0.1, -462.7], [-0.55, 0.75, -462.4]], farg: GUL, hur: fran(2) },
     { p: [[-1.55, 0.05, -465.75], [-1, 0.06, -466.4], [-0.6, 0.1, -466.95], [-0.55, 0.75, -467.2]], hur: blom(3) },
-    { p: [[-1, 0.06, -466.4], [0, 0.07, -466.8], [0.5, 0.1, -466.95], [0.55, 0.75, -467.2]], hur: (u) => loper(u, slog[3] * 2.4 - 0.4, 0.12) },
+    { p: [[-1, 0.06, -466.4], [0, 0.07, -466.8], [0.5, 0.1, -466.95], [0.55, 0.75, -467.2]], hur: (u) => loper(u, slog[3] * 2.4 - 0.4, VILA) },
     { p: [[4.25, 0.06, -465.85], [4.75, 0.08, -466.5], [4.7, 0.75, -467.2]], farg: GUL, hur: fran(2) },
   ]);
   const krokar: G[] = [], [k0, k1, k2, k3] = LABLYKTA.krokar.map((k): P3 => [k.x, k.y, k.z]);

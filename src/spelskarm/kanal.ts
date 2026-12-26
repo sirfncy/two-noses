@@ -65,10 +65,19 @@ export function ritaKanal(vid: (s: number) => P2, strand: number, strandz: (x: n
   hog = Math.ceil((z1 - z0) * TAT);
   avst = new Float32Array(bred * hog).fill(9);
   langs = new Float32Array(bred * hog);
+  // De sista metrarna viker sig kanten efter stranden, precis som vallarna i `langs` i `bevattning.ts`. Kartan måste göra samma sak, annars hänger det kvar en flik av marken utanför vallen.
+  const rikt = (s: number): P2 => { const [ax, az] = vid(s - 0.25), [bx, bz] = vid(s + 0.25), l = Math.hypot(bx - ax, bz - az) || 1; return [(bx - ax) / l, (bz - az) / l]; };
+  const [ex, ez] = vid(strand), [ux, uz] = rikt(strand);
+  const vikt = (s: number, X: number) => {
+    const t = mjuk(strand - 1.7, strand, s), dz = rikt(s)[1];
+    if (t <= 0 || Math.abs(dz) < 0.2) return 0;
+    const u = klam((vid(s)[0] - X) / dz, -RUNT, RUNT);
+    return (strandz(ex - uz * u) - ez - ux * u) * t;
+  };
   for (let s = 0; s <= slut; s += 0.06) {
     const [x, z] = vid(s), i0 = Math.floor((x - x0) * TAT), k0 = Math.floor((z - z0) * TAT), n = Math.ceil(RUNT * TAT);
     for (let k = Math.max(0, k0 - n); k <= Math.min(hog - 1, k0 + n); k++) for (let i = Math.max(0, i0 - n); i <= Math.min(bred - 1, i0 + n); i++) {
-      const d = Math.hypot(x0 + (i + 0.5) / TAT - x, z0 + (k + 0.5) / TAT - z), p = k * bred + i;
+      const X = x0 + (i + 0.5) / TAT, d = Math.hypot(X - x, z0 + (k + 0.5) / TAT - vikt(s, X) - z), p = k * bred + i;
       if (d < avst[p]) (avst[p] = d), (langs[p] = s);
     }
   }
@@ -76,7 +85,7 @@ export function ritaKanal(vid: (s: number) => P2, strand: number, strandz: (x: n
   for (let p = 0; p < avst.length; p++) {
     if (avst[p] > RUNT || !langs[p]) continue;
     const s = langs[p], [x, z] = vid(s), [ax, az] = vid(s - 0.05), [bx, bz] = vid(s + 0.05), l = Math.hypot(bx - ax, bz - az) || 1;
-    langs[p] = s + klam(((x0 + ((p % bred) + 0.5) / TAT - x) * (bx - ax) + (z0 + (Math.floor(p / bred) + 0.5) / TAT - z) * (bz - az)) / l, -0.05, 0.05);
+    langs[p] = s + klam(((x0 + ((p % bred) + 0.5) / TAT - x) * (bx - ax) + (z0 + (Math.floor(p / bred) + 0.5) / TAT - vikt(s, x0 + ((p % bred) + 0.5) / TAT) - z) * (bz - az)) / l, -0.05, 0.05);
   }
   const d = new Uint16Array(bred * hog * 4), h = THREE.DataUtils.toHalfFloat;
   for (let p = 0; p < avst.length; p++) d.set([h(avst[p]), h(langs[p]), h(klam(strandz(x0 + ((p % bred) + 0.5) / TAT) - (z0 + (Math.floor(p / bred) + 0.5) / TAT), -9, 9)), 0], p * 4);

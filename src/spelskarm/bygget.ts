@@ -164,9 +164,18 @@ function vallen(vy: Varldsvy, { stort, smatt }: Pensel) {
   const bitar: [number, number][] = [[-36, hal.x - lucka], [hal.x + lucka, port.block.x - dorr], [port.block.x + dorr, 36]];
   // Tvärsnittet: brant fram mot hundarna, rundad och gräsbevuxen upptill.
   const snitt: [number, number][] = [[D / 2 + 0.3, -0.1], [D / 2 + 0.12, 0.3], [D / 2 - 0.25, 1.2], [D / 2 - 0.6, 1.95], [D / 2 - 1.15, 2.4], [D / 2 - 2, 2.55], [0, 2.62], [-D / 2 + 2, 2.55], [-D / 2 + 1.1, 2.35], [-D / 2 + 0.5, 1.9], [-D / 2 + 0.1, 0.9], [-D / 2 - 0.3, -0.1]];
-  const yta = (x0: number, x1: number, n: number, y0 = -9) => {
-    const N = Math.max(4, Math.round((x1 - x0) / 0.5));
-    return farga(hud(Array.from({ length: N + 1 }, (_, i) => { const x = x0 + ((x1 - x0) * i) / N, anda = Math.min(1, Math.min(i, N - i) * 0.5 + 0.2); return snitt.map(([sz, y]): P3 => [x, Math.max(y0, y + (y > 0 ? (brus(x * 0.5, y, sz * 0.4 + n) - 0.5) * 0.5 * anda : 0)), z + sz + (brus(x * 0.8, y * 0.9 + 4, n) - 0.5) * 0.5 * anda]); }), false, false), (x, y, pz) => {
+  // Slänten är öppen nedanför höjden `over`. Kanten viks in en bit, så att jorden ser tjock ut.
+  const oppnad = (over: number) => snitt.map(([sz, y], k): [number, number] => {
+    if (y >= over) return [sz, y];
+    const in_ = k < 6 ? 1 : -1;
+    let j = k, vikt = -1;
+    while (snitt[j][1] < over) (j += in_), vikt++;
+    const [z1, y1] = snitt[j], [z0, y0] = snitt[j - in_];
+    return [z0 + ((z1 - z0) * (over - y0)) / (y1 - y0) - in_ * vikt * 0.14, over];
+  });
+  const yta = (x0: number, x1: number, n: number, over?: (x: number) => number) => {
+    const N = Math.max(4, Math.round((x1 - x0) / (over ? 0.13 : 0.5)));
+    return farga(hud(Array.from({ length: N + 1 }, (_, i) => { const x = x0 + ((x1 - x0) * i) / N, anda = Math.min(1, Math.min(i, N - i) * (over ? 0.13 : 0.5) + 0.2); return (over ? oppnad(over(x)) : snitt).map(([sz, y]): P3 => [x, y + (y > 0 ? (brus(x * 0.5, y, sz * 0.4 + n) - 0.5) * 0.5 * anda : 0), z + sz + (brus(x * 0.8, y * 0.9 + 4, n) - 0.5) * 0.5 * anda]); }), false, false), (x, y, pz) => {
       const f = brus(x * 1.6, y * 2.4, pz * 1.6), flik = brus(x * 1.3 + 5, 2, pz * 0.6);
       return c.set(y > 2 - flik * 0.9 ? (f > 0.56 ? '#b4cf62' : f < 0.42 ? '#7da33f' : '#97ba50') : f > 0.6 ? '#b98050' : f < 0.38 ? '#7d4f2e' : '#9a653c');
     });
@@ -187,9 +196,10 @@ function vallen(vy: Varldsvy, { stort, smatt }: Pensel) {
       if (k % 5 === 1) stort(z, pa(sten(0.16 + slump(k, 4) * 0.2, k), x, 0.5 + slump(k, 5) * 0.9, z + D / 2 - 0.15));
     }
   });
-  // Luckan: lera i botten, och jord som rasar över rören när båda ligger på plats.
+  // Luckan: lera i botten, och jord som rasar över rören när båda ligger på plats. Under stenarna runt mynningen är den öppen.
   stort(z, pa(lada(lucka * 2 + 0.2, 0.2, D + 0.2, '#5a3620', 0.04), hal.x, -0.07, z));
-  const tak = vy.lagg(sak(yta(hal.x - lucka - 0.1, hal.x + lucka + 0.1, 8, 1.35).translate(-hal.x, 0, -z), 0.05), hal.x, 0, z), q = vy.v.maskiner.find((k) => k.m.stang && Math.abs(k.m.stang.z - z) < 1);
+  const valv = (x: number) => { const u = (x - hal.x) / 1.02; return Math.abs(u) < 1 ? 0.12 + 1.5 * Math.sqrt(1 - u * u) : -0.1; };
+  const tak = vy.lagg(sak(yta(hal.x - lucka - 0.1, hal.x + lucka + 0.1, 8, valv).translate(-hal.x, 0, -z), 0.05), hal.x, 0, z), q = vy.v.maskiner.find((k) => k.m.stang && Math.abs(k.m.stang.z - z) < 1);
   // En ring av gula stenar runt mynningen visar vem som får plats: hålet är lågt.
   const krans = vy.lagg(sak(ihop(Array.from({ length: 9 }, (_, k) => { const a = (k / 8) * P; return pa(sten(0.27, k, k % 2 ? '#d9cdb5' : '#b9ad98'), Math.cos(a) * 1.02, 0.12 + Math.sin(a) * 1.5, 0); })), 0.035), hal.x, 0, z + D / 2 + 0.1);
   let f = q?.klar ? 1 : 0;

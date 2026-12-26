@@ -20,10 +20,10 @@ export function skymmer({ x, z, r, botten, topp }: Skymmare, fran: P3, till: P3)
 }
 /** Kronan på träden ute på åkern. */
 const LOVET = { r: 2.3, botten: 3.2, topp: 6.8 };
-/** Allt i banan som är stort nog att gömma en hund, där det står just nu. Maskiner som någon kör räknas inte, för då sitter hunden på dem. */
+/** Allt i banan som är stort nog att gömma en hund, där det står just nu. Maskiner som någon kör räknas inte, för då sitter hunden på dem, och inte heller en gräsbank, för den går man på. */
 export function skymmare(v: Varld): Skymmare[] {
   const ut: Skymmare[] = [], till = (x: number, z: number, r: number, topp: number) => topp > 0.7 && ut.push({ x, z, r, botten: 0, topp });
-  for (const b of v.bana.block) if (b.typ === 'hylla' && b.form !== 'stenmur') {
+  for (const b of v.bana.block) if (b.typ === 'hylla' && b.form !== 'stenmur' && b.form !== 'slant') {
     till(b.x, b.z, (b.b + b.d) / 4, b.topp);
     if (b.form === 'bjork' || b.form === 'ronn') ut.push({ x: b.x, z: b.z, ...LOVET });
   } else if (b.typ === 'hal' && b.d < 1 && b.topp < 3) till(b.x, b.z - BO.r, BO.r, 2.6);
