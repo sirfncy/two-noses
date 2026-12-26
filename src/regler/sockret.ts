@@ -3,7 +3,7 @@ import type { Banden } from './banden';
 import type { P3, Rum } from './fabriken';
 import type { Flack, Klibbet } from './klibbet';
 import type { Styrning } from './styrning';
-import type { Kroppen, Tillagg } from './tillagg';
+import { medKlocka, type Glid, type Kroppen, type Tillagg } from './tillagg';
 import type { HundLage } from './varld';
 
 /**
@@ -278,6 +278,9 @@ export class Sockret implements Tillagg {
     const { hammare, dropp: { tunna } } = this.d;
     return [[tunna.x, tunna.z, tunna.r] as [number, number, number], ...hammare.flatMap((q): [number, number, number][] => [[q.x, q.z, q.r], ...stolpar(q), ...q.fat.map((f): [number, number, number] => [f.x, f.z, FAT])])];
   }
+  glider(): Glid[] {
+    return [...this.hammare.flatMap((q): Glid[] => [...medKlocka(q, ['slag', 'sonder'], ['lyft', 'topp']), ...q.fat.map((r): Glid => [r, r.lage === 'flyger' ? ['t'] : []])]), ...this.droppar.map((q): Glid => [q, ['fall']]), ...this.ran.map((q): Glid => [q, q.t > 0 ? ['t'] : []])];
+  }
   losta() {
     return this.klar ? ['ranbron'] : [];
   }
@@ -294,8 +297,8 @@ export class Sockret implements Tillagg {
     }
     if (this.klar || this.overBron(h)) return null;
     const { hog, fat } = this.hammare[1], mitt = fat.find((f) => f.d.vem === this.storlek(i))!, vans = fat.find((f) => f !== mitt)!, vid = (w: HundLage, f: Fat) => Math.hypot(w.x - f.d.x, w.z - f.d.z) < F.nar;
-    // Rakt fram i sin egen halva av bron.
-    if ((this.rus[i] > 0 && h.z < bro.fran + 2.2) || (this.paBron(h) && !h.bubbla)) return { ...s, x: Math.max(-1, Math.min(1, (bro.x + Math.sign(mitt.d.x - bro.x) * 1.1 - h.x) * 1.6)), z: h.z > bro.fran + 0.4 && Math.abs(h.x - bro.x) > bro.b / 2 - 0.4 ? 0 : -1 };
+    // Rakt fram i sin egen halva av bron. Den som bara har råkat kliva ut på kanten utan rus i benen går tillbaka i stället.
+    if ((this.rus[i] > 0 && h.z < bro.fran + 2.2) || (this.paBron(h) && !h.bubbla && (this.rus[i] > 0 || h.z < bro.fran - 3 || this.paBron(van) || this.overBron(van)))) return { ...s, x: Math.max(-1, Math.min(1, (bro.x + Math.sign(mitt.d.x - bro.x) * 1.1 - h.x) * 1.6)), z: h.z > bro.fran + 0.4 && Math.abs(h.x - bro.x) > bro.b / 2 - 0.4 ? 0 : -1 };
     // Har den hamnat uppe på fatet når den inte ner till godiset, så den hoppar av först.
     if (h.y > 0.5 && vid(h, mitt)) { const dx = h.x - mitt.d.x || 1, dz = h.z - mitt.d.z, l = Math.hypot(dx, dz); return { ...s, x: dx / l, z: dz / l }; }
     // Den äter inte förrän bron ligger där igen, annars räcker ruset inte över.

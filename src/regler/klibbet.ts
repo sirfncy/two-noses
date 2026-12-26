@@ -1,7 +1,7 @@
 import { INST } from '../installningar';
 import type { P3, Rum } from './fabriken';
 import type { Styrning } from './styrning';
-import type { Tillagg } from './tillagg';
+import type { Glid, Tillagg } from './tillagg';
 import type { HundLage } from './varld';
 
 /**
@@ -201,18 +201,21 @@ export class Klibbet implements Tillagg {
   /** Den som sitter fast går att ta tag i. Den stora måste stå fritt själv. */
   grepp() {
     const i = this.rum.v.med('skall'), q = this.hund[i];
-    return q.fast && !this.hund[i ? 0 : 1].fast ? [{ id: 'klibb', x: q.x, z: q.z, r: 0.3 }] : [];
+    return q.fast && !this.hund[i ? 0 : 1].fast ? [{ id: 'klibb', x: q.x, z: q.z, r: F.nar }] : [];
   }
   /** Hit ska den stora gå för att nå den som sitter fast, eller null om hon redan når. */
   standplats(): { x: number; z: number } | null {
     const i = this.rum.v.med('skall'), q = this.hund[i], van = this.rum.v.hundar[i ? 0 : 1], { flod } = this.d, dx = van.x - q.x, dz = van.z - q.z, l = Math.hypot(dx, dz);
-    if (!q.fast || l < INST.forma.radie - 0.2) return null;
+    if (!q.fast || l < INST.forma.radie + F.nar - 0.5) return null;
     const x = q.x + (dx / l) * 4.8, z = q.z + (dz / l) * 4.8;
     if (this.klar || z > flod.fran + 0.7 || z < flod.till - 0.7) return { x, z };
-    return { x: q.x + Math.max(-1.4, Math.min(1.4, dx)), z: van.z < q.z ? flod.till - 0.7 : flod.fran + 0.7 };
+    return { x: q.x + Math.max(-1, Math.min(1, dx)), z: van.z < q.z ? flod.till - 0.5 : flod.fran + 0.5 };
   }
   runt() {
     return [...this.d.polar.map((q): [number, number, number] => [q.x, q.z, q.r]), ...this.d.tunnor.map((q): [number, number, number] => [q.x, q.z, q.r])];
+  }
+  glider(): Glid[] {
+    return [...this.flackar.map((q): Glid => [q, ['z']]), ...this.hund.map((q): Glid => [q, q.fast ? ['z', 'dx', 'dy', 'dz', 'drag'] : []])];
   }
   losta() {
     return this.klar ? ['klibbet'] : [];
@@ -220,7 +223,7 @@ export class Klibbet implements Tillagg {
 
   /** Datorns hund hjälper den som sitter fast så snart den når dit. Sitter den själv drar den i trådarna. */
   kompis(i: 0 | 1, s: Styrning): Styrning | null {
-    const { v } = this.rum, j = i ? 0 : 1, jag = v.hundar[i], van = v.hundar[j], q = this.hund[i], p = this.hund[j], dar = p.fast ? p : van, nara = Math.hypot(jag.x - dar.x, jag.z - dar.z) < INST.forma.radie - (jag.fast === 'klibb' ? 0 : 0.3) && Math.abs(jag.y - van.y) < 1;
+    const { v } = this.rum, j = i ? 0 : 1, jag = v.hundar[i], van = v.hundar[j], q = this.hund[i], p = this.hund[j], dar = p.fast ? p : van, nara = Math.hypot(jag.x - dar.x, jag.z - dar.z) < INST.forma.radie + (this.stor(i) ? F.nar : 0) - (jag.fast === 'klibb' ? 0 : 0.3) && Math.abs(jag.y - van.y) < 1;
     if (!this.stor(i) && nara && (p.fast || (p.inne && p.skor < 0.5))) return { ...s, formaga: +(v.stegNr % 50 === 0) };
     // Över floden går den stora före. Sitter vännen redan i den går hon dit också, så att han kan skälla loss henne.
     if (this.stor(i) && nara && p.fast && !q.inne && !(p.z < this.d.flod.fran && p.z > this.d.flod.till && !this.klar && jag.z > p.z)) return { ...s, hallerFormaga: true };

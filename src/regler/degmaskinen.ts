@@ -2,7 +2,7 @@ import { INST } from '../installningar';
 import { slumpen } from './degrummet';
 import type { P3, Rum } from './fabriken';
 import type { Styrning } from './styrning';
-import type { Tillagg } from './tillagg';
+import { medKlocka, type Glid, type Tillagg } from './tillagg';
 import type { HundLage } from './varld';
 
 /**
@@ -305,6 +305,9 @@ export class Degmaskinen implements Tillagg {
   }
   runt(): [number, number, number][] {
     return [[this.d.x, this.d.z, this.d.mage[+(this.krympt >= 1)]], ...this.d.fastnat, ...this.d.stod, ...this.armar.map((q): [number, number, number] => [q.a.x, q.a.z, 0.4]), ...this.armar.filter((q) => q.a.sort === 'lockas' && q.lage === 'vajar' && this.fas !== 'lugn').map((q): [number, number, number] => [q.tip.x, q.tip.z, HAND])];
+  }
+  glider(): Glid[] {
+    return [...medKlocka(this, ['t'], ['krympt', 'huv']), ...this.armar.flatMap((q): Glid[] => [[q.tip, ['x', 'y', 'z']], [q, ['varv', 'stelnar']]]), ...this.klumpar.map((q): Glid => [q, ['t']])];
   }
   losta() {
     return [...this.armar.filter((q) => q.lage === 'fast').map((q) => q.id), ...(this.lugn ? ['rapen'] : [])];

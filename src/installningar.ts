@@ -48,13 +48,15 @@ export const INST = {
   vall: { fart: 5, ga: 1.6, radd: 1.35, lugn: 3.2, sjalv: 3.4, vrid: 9, r: 0.6, skygg: 1.1, hopp: 0.85, hojd: 0.26, mellan: 0.46, grind: 0.35, vantar: 0.9 },
   /** Godisfabriken: meter, sekunder och meter per sekund. */
   fabrik: {
+    /** Varje miss gör just det stället lite lättare, så här många gånger. Då går det för vem som helst. */
+    mest: 12,
     /** Banden går fortare mot en hund än den springer. `vand` är hur lång tid det tar för dem att byta håll, och `tid` hur länge ett skall i tratten räcker. */
     band: { mot: 8.4, med: 3.6, vand: 0.7, tid: 6.5, rutsch: 6, /** Så stor del av bandets fart framåt som blir kvar för den som springer mot pilarna. */ trots: 0.4 },
     /** Skumgodiset under banden: så djupt sjunker hunden, och så högt studsar den på väg tillbaka. */
     skum: { sjunk: 0.2, tid: 0.95, hojd: 2.7, varv: 1 },
     /** Popcornkitteln, en gång i taget: så många tramp på bälgen tills kornen hoppar, och så många sekunder de hoppar innan kitteln tutar. */
     popcorn: {
-      tramp: [6, 5, 4], fonster: [1.7, 1.15, 0.8], /** Så mycket längre blir det för varje miss, högst tre gånger. */ latt: 0.35,
+      tramp: [6, 5, 4], fonster: [1.7, 1.15, 0.8], /** Så mycket längre blir det för varje miss. */ latt: 0.35,
       /** Sekunder mellan två tramp, och hur fort det svalnar när ingen trampar. Ett skall så här strax före räknas ändå. */
       vila: 0.26, svalnar: 0.07, nyss: 0.3,
       /** Kitteln tutar så länge, och så varm är den sedan. Ett för tidigt skall kostar lite värme. */
@@ -71,8 +73,8 @@ export const INST = {
       flyg: { hojd: 0.85, tid: 0.75 }, studs: { hojd: 1.1, tid: 0.6 },
       /** Siktet: meter i sekunden vid muren, hur långt ut det går och hur nära en lucka det räcker att sikta. */
       sikt: { fart: 7, ut: 4.4, nara: 1.3 },
-      /** Efter varje miss, högst tre gånger: luckorna är öppna längre och siktet behöver inte vara lika rätt. */
-      latt: { oppen: 0.35, sikt: 0.8 }, grind: 0.8,
+      /** Efter varje miss: luckorna är öppna längre, siktet behöver inte vara lika rätt och snöret inte lika spänt. */
+      latt: { oppen: 0.35, sikt: 0.8, spant: 0.06 }, grind: 0.45,
     },
     /** Tuggummiballongen: meter i sekunden uppåt, neråt och åt sidan, hur trögt den vänder och hur högt den kommer. */
     ballong: {
@@ -81,18 +83,18 @@ export const INST = {
       dallrar: 1.05, frist: 0.7,
       /** Kugghjulen som hakar i varandra: hur nära skallet måste vara, hur länge de är isär och hur fort de rör sig. */
       hors: 5, oppet: 2.6, isar: 0.35, grind: 0.8,
-      /** Efter varje miss, högst tre gånger. */
-      latt: { kugg: 0.13, frist: 0.25, oppet: 0.6, /** Efter så många missar studsar den mot kugghjulen i stället för att spricka. */ studs: 2 },
+      /** Efter varje miss: kugghjulen räknas som mindre (högst så här mycket), hon får blåsa längre, de är isär längre och bubblan sjunker långsammare. */
+      latt: { kugg: 0.13, minst: 0.8, frist: 0.25, oppet: 0.6, sjunk: 0.12, /** Efter så många missar studsar den mot kugghjulen i stället för att spricka. */ studs: 2 },
     },
     /** Löpbandet: hur mycket korgen stiger för varje meter hunden springer, och hur fort den sjunker när den stannar. */
     lopband: { upp: 0.13, ner: 0.7 },
     skopor: { upp: 2.4, ner: 1.5, avst: 2.3, tid: 9 },
     /** Gripklon: farten åt sidan, ner och upp, hur nära vännen den tar tag, hur högt den hänger över kulans golv, och kulans fart på skenan. */
-    klo: { fart: 9, ner: 12, upp: 8, tar: 2.6, tak: 5.4, skena: 9, hang: 1.95 },
+    klo: { fart: 9, ner: 12, upp: 8, tar: 2.6, tak: 5.4, skena: 9, hang: 1.95, /** Sekunder mellan två tryck, så långt måste vännen flyttas innan hon ställs ner, och så mycket längre når klon efter varje miss. */ paus: 0.35, kvar: 2.2, latt: 0.25 },
     /** Glaskulornas lock går upp så här många sekunder innan hunden hoppar ut. */
     lock: 0.32,
     /** Pressen: hur många formar i sekunden bordet snurrar förbi, och hur lång tid figuren är i luften. */
-    press: { varv: 1.3, stannar: 0.5, flyger: 0.8 },
+    press: { varv: 1.3, stannar: 0.5, flyger: 0.8, /** Så mycket längre stannar rätt form efter varje fel form. */ latt: 0.3 },
     /** Spritsen: sekunder för att fylla en klick, munstyckets fart till nästa och sekunder för hissen upp. */
     sprits: { klick: 1.15, flytt: 7, hiss: 2.6 },
     /** Sockerklibbet: hur många meter den lilla och den stora kommer innan de sitter fast, hur snabbt den stora sjunker i när hon står still, och hur stor del av farten som är kvar till slut. */
@@ -106,6 +108,8 @@ export const INST = {
       tva: [2.5, 3.5], ensam: 6, tillbaka: { hojd: 1, tid: 0.55 }, smetar: 2.4,
       /** Klickarna på bandet är så sega att man fastnar på en gång, och så långt från valsen landar den som skrapas av. */
       klick: 0.08, vals: 1.9,
+      /** Så mycket längre än vanligt når den stora med svansen. Annars når hon inte den som fastnade precis i kanten på andra sidan floden. */
+      nar: 0.9,
     },
     /** Sockerruset: sekunder för att dra upp den tunga vikten, för den att falla och för nästa tag. Släpps den över `racker` slår den ändå. */
     socker: {
