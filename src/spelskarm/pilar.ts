@@ -57,6 +57,31 @@ export class Visare {
     this.g.scale.setScalar(this.syns);
   }
 }
+/** En böjd pil runt något som har börjat välta: så här ska det vridas rätt igen. Den pekar aldrig ut i världen, så den går inte att förväxla med en `Visare`. */
+export class Vridpil {
+  readonly g = new THREE.Group();
+  private syns = 0;
+  private hall = 1;
+  constructor(vem: Vem, r: number) {
+    // Moturs, från strax bortom mitten upptill och ner längs vänstra sidan.
+    const FRAN = 1.25, TILL = 2.75, UDD = 0.3, B = 0.2, H = 0.52, N = 18, vid = (a: number, q: number): P2 => [Math.cos(a) * q, Math.sin(a) * q], bage = Array.from({ length: N }, (_, i) => FRAN + ((TILL - FRAN) * i) / (N - 1));
+    const p: P2[] = [...bage.map((a) => vid(a, r + B)), vid(TILL, r + H), vid(TILL + UDD * (2.4 / r) * 1.15, r), vid(TILL, r - H), ...[...bage].reverse().map((a) => vid(a, r - B))];
+    const platt = (e: number, z: number, f: string) => farga(new THREE.ShapeGeometry(new THREE.Shape((e ? vidga(p, e) : p).map(([x, y]) => new THREE.Vector2(x, y))), 1).translate(0, 0, z), f);
+    const m = new THREE.Mesh(ihop([platt(0.085, 0, '#fffaf0'), platt(0, 0.012, VEMFARG[vem])]), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthTest: false, side: THREE.DoubleSide }));
+    m.renderOrder = 7;
+    this.g.add(m);
+    this.g.visible = false;
+  }
+  /** `hall` är 1 när det ska vridas moturs i bilden och -1 när det ska vridas medurs. */
+  rita(t: number, dt: number, visa: boolean, hall: 1 | -1) {
+    this.syns += ((visa ? 1 : 0) - this.syns) * Math.min(1, dt * 9);
+    this.g.visible = this.syns > 0.03;
+    if (!this.g.visible) return;
+    if (visa) this.hall = hall;
+    this.g.scale.set(this.hall * this.syns, this.syns, 1);
+    this.g.rotation.z = this.hall * 0.22 * Math.abs(Math.sin(t * 3.2));
+  }
+}
 /** Här hoppar man upp: en tunn ring med en tass i hundens färg att ställa sig på, och actionknappen ovanför. Likadan vid alla maskiner. */
 export class Uppstig {
   private ring;
