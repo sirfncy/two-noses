@@ -164,8 +164,8 @@ export const INST = {
       rep: [-9, 1.6], sista: -2.4, tratt: -1.5, skallsist: 4.2,
       /** Sekunder för kexluckan att gå upp och falla ner, och tills en stängd lucka öppnar sig själv. */
       upp: 0.4, faller: 0.9, sjalv: 3.5,
-      /** Virveln: skuttet i, farten runt i radianer per sekund, hur långt från mitten, hur nära sin sak man måste vara i radianer, och hur nära varandra de måste göra sitt i sekunder. */
-      plums: 0.55, virvel: 1.5, rho: 5.2, fonster: 0.6, samtidigt: 0.6,
+      /** Virveln: skuttet i, farten runt i radianer per sekund, hur långt från mitten, hur nära sin sak man måste vara i radianer, hur långt före det som knappen kommer fram, hur mitt emot varandra de måste vara för att trumman ska räkna in, och hur nära varandra de måste göra sitt i sekunder. */
+      plums: 0.55, virvel: 1.5, rho: 5.2, fonster: 0.6, snart: 0.5, takt: 0.7, samtidigt: 0.6,
       /** För varje miss: så mycket saktare i rännan och i virveln, så mycket bredare fönster (radianer, som mest `brettast`) och längre emellan (sekunder), och så mycket kortare tills en lucka öppnar sig själv. */
       latt: { fart: 0.035, virvel: 0.045, fonster: 0.12, brettast: 1.35, samtidigt: 0.12, sjalv: 0.06 },
       /** Ut genom hålet: sekunder dit, sekunder i luften och hur högt. Sedan höjden där de slår i grädden, och sekunder i den. */
