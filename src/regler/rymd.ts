@@ -600,8 +600,17 @@ export class Rymd implements Tillagg {
     return { ...s, x: (dx / d) * f, z: (dz / d) * f };
   }
   /** Över en krater: bara lite på snedden, för längre räcker inte hoppet. Aldrig tätt längs kanten på banan, och aldrig rakt på vännen som står på andra sidan. */
+  /** Runt det kluvna berget: först fram till öppningen och sedan rakt igenom den. Den som står långt ut åt sidan skulle annars gå rakt in i berget. */
+  private genomBerget(h: HundLage, mal: { x: number; z: number }): Mal | null {
+    const { fram, bak, hal } = this.d.regn.berg, at = mal.z < h.z ? -1 : 1, [nara, bort] = at < 0 ? [fram + 1.6, bak - 1.6] : [bak - 1.6, fram + 1.6];
+    if (this.regnet.lage !== 'klar' || h.ombord || h.y > 2 || (h.z - bort) * at > 0 || (mal.z - nara) * at < 0) return null;
+    const vid = (z: number) => Math.abs(h.x + ((mal.x - h.x) * (z - h.z)) / (mal.z - h.z || at)) < hal - 1.4, fore = (h.z - nara) * at < 0;
+    if ((!fore || vid(nara)) && vid(bort)) return null;
+    return Math.abs(h.x) > hal - 1.4 ? { x: Math.sign(h.x) * (hal - 2), z: nara, nara: 0.3 } : { x: klam(h.x, 2 - hal, hal - 2), z: bort, nara: 0.3 };
+  }
   vag(i: H, mal: { x: number; z: number }): Mal | null {
-    const h = this.v.hundar[i], van = this.v.hundar[i ? 0 : 1], fram = mal.z < h.z;
+    const h = this.v.hundar[i], van = this.v.hundar[i ? 0 : 1], fram = mal.z < h.z, genom = this.genomBerget(h, mal);
+    if (genom) return genom;
     const q = this.d.kratrar.find(([nara, bort]) => (fram ? h.z < nara + 3 && h.z > bort && mal.z < bort : h.z > bort - 3 && h.z < nara && mal.z > nara));
     if (!q || h.ombord) return null;
     const z = fram ? q[1] - 0.6 : q[0] + 0.6, snett = Math.abs(z - h.z) * 0.25;
