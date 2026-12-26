@@ -69,11 +69,10 @@ export class Vakterna {
   }
   /** Datorns hund hoppar när vännen gör det. Leder den själv hoppar den i takt, och då hinner vännen med. */
   kompis(i: 0 | 1, s: Styrning, ledare: boolean): Styrning | null {
-    const van = i ? 0 : 1;
-    if (this.oppen || !this.pa(i) || !this.v.hundar[i].paMarken) return null;
-    const [x, z] = this.d.plattor[this.nr(i)], h = this.v.hundar[i];
-    if (Math.hypot(h.x - x, h.z - z) > 0.6) return null;
-    const hopp = this.pa(van) && (ledare ? this.v.stegNr % N.takt === 0 : this.luft[van] > 0.03 && this.luft[van] < 0.3);
-    return this.pa(van) ? { ...STILLA, hopp: +hopp } : s;
+    const van = i ? 0 : 1, h = this.v.hundar[i], [x, z] = this.d.plattor[this.nr(i)];
+    if (this.oppen || !this.pa(i) || Math.hypot(h.x - x, h.z - z) > 0.6) return null;
+    if (!this.pa(van)) return h.paMarken ? s : STILLA;
+    const hopp = h.paMarken && (ledare ? this.v.stegNr % N.takt === 0 : this.luft[van] > 0.03 && this.luft[van] < 0.3);
+    return { ...STILLA, hopp: +hopp };
   }
 }

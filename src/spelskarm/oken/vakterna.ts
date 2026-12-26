@@ -69,7 +69,7 @@ export function vakterna({ vy, o, liten, stor }: Scen): Del {
     handelse(_v, h) {
       const nr = h.nr ?? 0;
       if (h.typ === 'oken:vakt') (duns[nr] = 0), vy.puff(nr ? S.x : -S.x, G0 + S.sockel, S.z + 1.4, '#f0d6a4', 5, 2);
-      else if (h.typ === 'oken:vakthopp') { hack = 0; for (const x of [-S.x, -4.3, -1.6, 1.6, 4.3, S.x]) vy.puff(x, G0 + 0.2, S.z + (Math.abs(x) > 5 ? 2.6 : -2), '#f0d6a4', 6, 2.8); }
+      else if (h.typ === 'oken:vakthopp') { hack = 0; for (const x of [-S.x, -3.5, -1.2, 1.2, 3.5, S.x]) vy.puff(x, G0 + 0.2, S.z + (Math.abs(x) > 5 ? 2.6 : -2), '#f0d6a4', 6, 2.8); }
       else if (h.typ === 'oken:stenport') for (const x of [-2, -0.7, 0.7, 2]) vy.puff(x, G0 + 0.2, PYRAMID.port + 0.5, '#f0d6a4', 8, 3);
     },
   };

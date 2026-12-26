@@ -92,7 +92,7 @@ export const GRAVKISTOR: [x: number, z: number, vrid: number][] = [[12.7, -374.1
 export const GULDHOG = { x: -12.6, z: -379.6, r: 1.5, h: 0.95 } as const;
 export const GRAVKRUKOR: [x: number, z: number, r: number, h: number][] = [[13.3, -386.6, 0.66, 1.5], [12.2, -387.1, 0.5, 1.05], [-13.4, -382.3, 0.6, 1.3]];
 /** Plattorna framför stenhundarna, där hundarna ska hoppa på en gång. */
-export const VAKTPLATTOR: [x: number, z: number][] = [[-4.3, -328.9], [4.3, -328.9]];
+export const VAKTPLATTOR: [x: number, z: number][] = [[-3.5, -328.9], [3.5, -328.9]];
 export const STATYER = { x: 8.7, z: -329.6, b: 3.4, d: 5.2, h: 6.4, sockel: 1.1 } as const;
 
 export const OKEN: Okenplan = {
