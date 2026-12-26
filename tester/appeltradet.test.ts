@@ -117,3 +117,24 @@ test('från skålen efter är grisen redan vid tråget och vägen fri', async ()
   kor(v, 2, () => [{ ...STILLA, z: -1 }, STILLA]);
   expect(v.hundar[0].z).toBeLessThan(GRISEN.z - 2);
 });
+
+test('för varje äpple som missar korgen blir nästa lättare att fånga', async () => {
+  const v = await vid(), q = appeltradet(v), fangat: number[] = [];
+  stall(v, 1, TRADET.x + 1.3, TRADET.z + 0.9);
+  stall(v, 0, KORGEN.x, KORGEN.z + 1);
+  kor(v, 0.3, () => [tryck(1), STILLA]);
+  expect(q.bar).toBe(0);
+  // Den lilla ställer sig lite för långt från där äpplet faller, om och om igen.
+  for (let n = 0; n < 7; n++) {
+    const forr = q.antal;
+    v.steg([STILLA, tryck(1)]);
+    for (let t = 0; t < 4; t += INST.steg) {
+      const [a] = q.iLuften;
+      if (a) stall(v, 0, a.x + 1.6, a.z);
+      v.steg([STILLA, STILLA]);
+    }
+    fangat.push(q.antal - forr);
+  }
+  expect(fangat.slice(0, 2)).toEqual([0, 0]);
+  expect(fangat.at(-1)).toBeGreaterThan(0);
+});

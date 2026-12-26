@@ -58,6 +58,8 @@ export class Vallning {
   /** Sekunder sedan ett får hoppade. De tar ett i taget. */
   private sedan = 9;
   private vantar = 0;
+  /** Så mycket längre än vanligt som de står kvar innan de går hem till höet, i sekunder. */
+  private talamod = 0;
 
   constructor(readonly v: Vall, klar: boolean) {
     this.klar = klar;
@@ -112,6 +114,8 @@ export class Vallning {
     this.ner = klam(this.ner + ((haller && !this.klar ? 1 : -1) * DT) / V.grind, 0, 1);
     if (this.oppen !== oppen) hand('fargrind', g.x, 1.3, g.z, +this.oppen);
     this.sedan += DT;
+    // Har de varit på väg och går hem igen väntar de längre nästa gång.
+    if (this.lugna <= V.lugn + this.talamod && this.lugna + DT > V.lugn + this.talamod && this.far.some((q, i) => !q.inne && Math.hypot(q.x - this.v.hem[i][0], q.z - this.v.hem[i][1]) > 1.5)) (this.lugna = Infinity), (this.talamod = Math.min(V.mest, this.talamod + V.talamod));
     this.lugna += DT;
     this.far.forEach((q, i) => {
       Object.assign(q.forr, { x: q.x, y: q.y, z: q.z, vinkel: q.vinkel });
@@ -160,7 +164,7 @@ export class Vallning {
         if (!n.klagat) hand('farstopp', q.x, 1, q.z, i);
         n.klagat = true;
       }
-    } else if (this.lugna > V.lugn && !q.sover) {
+    } else if (this.lugna > V.lugn + this.talamod && !q.sover) {
       // Det var visst inget farligt. De går tillbaka till höet.
       const [hx, hz, hv] = hem[i], tx = hx - q.x, tz = hz - q.z, t = Math.hypot(tx, tz);
       if (t > 0.12) this.mot(q, i, tx, tz, Math.min(V.ga, 0.3 + t));
