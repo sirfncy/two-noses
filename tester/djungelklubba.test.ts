@@ -22,10 +22,13 @@ test.each([null, 0, 1] as const)('tre slag spränger porten, med datorns hund so
   const { v, K } = await framme(), k = ([0, 1] as const).map((i) => new Kompis(i !== dator)), slag: string[] = [];
   let sist: unknown;
   const tid = kor(v, 60, () => { const e = v.handelser.at(-1); if (e && e !== sist && /slag|miss|svept|sprick|brist/.test(e.typ)) slag.push(e.typ.slice(5)); sist = e; return [k[0].las(v, 0), k[1].las(v, 1)]; }, () => v.hundar.every((h) => h.z < -170.7));
-  console.log(dator, tid.toFixed(1), slag.join(' '));
   expect(K.oppen).toBe(true);
   expect(slag.filter((s) => s === 'slaget').length).toBe(3);
   expect(tid).toBeLessThan(32);
+  // Ödlan snurrar klart sitt varv och är glad efteråt.
+  kor(v, 2, () => [STILLA, STILLA]);
+  expect(K.lage).toBe('glad');
+  expect(Math.abs(K.vinkel)).toBeLessThan(1.5);
 });
 
 test('den stora måste hoppa över klubban, annars blir det en kullerbytta och ingen boll', async () => {

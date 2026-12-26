@@ -69,14 +69,14 @@ export class Svansklubban extends Del {
   }
   /** Så länge laddar den innan svansen far. */
   get laddtid() {
-    return N.laddar[this.traffar] * this.lugnet.tid;
+    return N.laddar[Math.min(2, this.traffar)] * this.lugnet.tid;
   }
   /** Så långt runt far svansen den här gången, och hur fort. */
   get varv() {
     return this.traffar ? 2 * P : N.halvt;
   }
   get fart() {
-    return N.fart[this.traffar] / this.lugnet.tid;
+    return N.fart[Math.min(2, this.traffar)] / this.lugnet.tid;
   }
   /** Sekunder kvar tills klubban är vid en vinkel, eller 9 om den inte är på väg dit. */
   tills(vinkel: number) {
