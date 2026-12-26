@@ -448,7 +448,7 @@ export class Rymd implements Tillagg {
     this.bygg.hand('rymd:lykta', ...sov);
     this.bygg.framsteg();
   }
-  /** Ballongen sliter sig ur svansen, och Kåda far upp en bit med den. Är Echo med får de längre tid på sig nästa gång. */
+  /** Ballongen sliter sig ur svansen, och Kåda far upp en bit med den. Har skallet redan studsat på den väntar den tills ljuset är framme. Är Echo med får de längre tid på sig nästa gång. */
   private slitsLoss(q: Svavsten) {
     const h = this.v.hundar[this.kada], echo = this.v.hundar[this.echo];
     q.loss = I.sten.igen;
@@ -477,7 +477,7 @@ export class Rymd implements Tillagg {
     const { hand, framsteg } = this.bygg;
     this.antal++;
     this.blaset();
-    for (const q of this.stenar) q.steg(this.v, this.kada, q.s.nar === undefined ? null : this.stjarnan.inne), q.spand >= 1 && this.slitsLoss(q);
+    for (const q of this.stenar) q.steg(this.v, this.kada, q.s.nar === undefined ? null : this.stjarnan.inne), q.spand >= 1 && !this.ringar.some((p) => !p.slut && p.studs > 0) && this.slitsLoss(q);
     for (const q of this.svansar) q.steg(this.v, hand, framsteg);
     for (const q of this.ringar) this.flyttaRing(q, true);
     for (const q of this.ringar) if (q.slut) q.t = Math.max(q.t, I.ring.tid);

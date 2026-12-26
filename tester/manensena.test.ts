@@ -14,10 +14,10 @@ const SENA: [moment: string, skal: number, sen: number, vem: (0 | 1)[], hogst: n
 ];
 test.each(SENA)('%s från skål %i går att klara %f s för sent för hund %j på högst %i s', async (moment, skal, sen, vem, hogst) => {
   // Stjärnan vaknar i tre steg efter varandra, så dit spelar de sig fram.
-  const v = await skapa(vidSkal(skal, manen.moment.slice(0, manen.moment.findIndex((m) => m.id === (moment === 'vackning3' ? 'vackning1' : moment))).map((m) => m.id)));
+  const v = await skapa(vidSkal(skal, manen.moment.slice(0, manen.moment.findIndex((m) => m.id === (moment === 'vackning3' ? 'tefatet' : moment))).map((m) => m.id)));
   const k = [new Kompis(true), new Kompis(true)], ko: Styrning[][] = [[], []], n = Math.round(sen / DT);
   let inne = 0;
-  for (let n = 0; v.moment()?.id !== moment && n < 60 / DT; n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+  for (let n = 0; v.moment()?.id !== moment && n < 90 / DT; n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
   expect(v.moment()?.id).toBe(moment);
   for (; inne < hogst + 5 && v.moment()?.id === moment; inne += DT) {
     const s: [Styrning, Styrning] = [k[0].las(v, 0), k[1].las(v, 1)];
