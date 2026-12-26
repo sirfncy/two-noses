@@ -170,14 +170,17 @@ let stegNr = 0;
 const BAKAT = 16, BYTET = 0.95;
 /** Hos chefen: hundarna och det de har att göra med är alltid med. */
 function kattkameran(v: Varld) {
-  const q = kontoret(v).katt, [a, b] = v.hundar;
-  if (Math.max(a.z, b.z) > CHEFEN.z0 - 1.5 && !q.del) return void (byten.length = 0);
+  const { katt: q, final } = kontoret(v), [a, b] = v.hundar;
+  // Den börjar följa med redan när dörren går upp, för hundarna faller fort från handtaget ner på golvet där inne.
+  if (Math.max(a.z, b.z) > (final.oppen && Math.min(a.y, b.y) > 3 ? CHEFEN.z0 + 4 : CHEFEN.z0 - 1.5) && !q.del) return void (byten.length = 0);
   const nu = skottet(q), dt = (v.stegNr - stegNr) / 60;
   stegNr = v.stegNr;
   if (dt < 0 || dt > 0.5) byten.length = 0;
   mat(v, Math.max(0, Math.min(0.1, dt)));
   if (byten.at(-1)?.skott !== nu) byten.push({ skott: nu, f: byten.length ? 0 : 1 });
-  const bada = [...hela(v, 0), ...hela(v, 1)], p: Pose = { x: 0, y: 0, z: 0, lut: 0 };
+  // På väg ner från handtaget är golvet där de landar med hela tiden. Så länge de är kvar i dörren står boktrappan framför det.
+  const bada = [...hela(v, 0), ...hela(v, 1)], ner = !q.del && final.sedan < 2 && Math.max(a.z, b.z) < CHEFEN.z0 + 0.4 ? 1.4 : 0, p: Pose = { x: 0, y: 0, z: 0, lut: 0 };
+  if (ner) bada.push([-ner, 0, CHEFEN.z0 - 4], [ner, 0, CHEFEN.z0 - 4]);
   byten.forEach((s, i) => {
     s.f = Math.min(1, s.f + Math.max(0, dt) / BYTET);
     const [punkter, ...hur] = SKOTT[s.skott](q.kropp, q), r = inunder([...bada, ...punkter], ...hur), f = i ? s.f * s.f * (3 - 2 * s.f) : 1;

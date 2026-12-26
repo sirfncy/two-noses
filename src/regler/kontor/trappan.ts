@@ -253,7 +253,7 @@ export class Finalen implements Del {
     this.sedan += DT;
     if (fore > 90) return;
     this.inne ||= HUND.every((i) => v.hundar[i].z < SISTA.z - 1);
-    for (const i of HUND) if (this.sedan > T.in && v.hundar[i].z > SISTA.z - 0.5 && v.hundar[i].z < SISTA.z + 12 && !bagar.pa[i]) bagar.starta(i, [i === this.r.stor ? 1.4 : -1.4, 0, SISTA.z - 3.4], 0.95, 0.7, { vinkel: PI });
+    for (const i of HUND) if (this.sedan > T.in && v.hundar[i].z > SISTA.z - 0.5 && v.hundar[i].z < SISTA.z + 12 && !bagar.pa[i]) bagar.starta(i, [i === this.r.stor ? 1.4 : -1.4, 0, SISTA.z - 4.6], 1.2, 1.1, { vinkel: PI });
   }
   /** Hur många meter handtaget har sjunkit just nu. */
   get sankt() { return this.ner * 0.7; }

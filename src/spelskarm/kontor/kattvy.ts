@@ -175,8 +175,8 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
       inne = mot(inne, +(D > 0 || HH[0].z < CHEFEN.z0 - 1 || HH[1].z < CHEFEN.z0 - 1), 1.8, dt);
       dorrslag = forst ? +(D > 0 || bada) : mot(dorrslag, +(D > 0 || bada), 3, dt);
       if (dorrslag > 0.01) (forsta.rotation.y = 1.5 + dorrslag * 1.5), (forsta.visible = dorrslag < 0.9);
-      // Kameran står i dörröppningen eller strax utanför, och där skulle karmen och väggen skymma. När båda är inne tunnas de ut från mitten, tills hela väggen är borta.
-      vaggoppen = forst ? +(D > 0 || bada) : mot(vaggoppen, +(D > 0 || bada), 1.5, dt);
+      // Kameran står i dörröppningen eller strax utanför, och där skulle karmen och väggen skymma. När båda är på väg in tunnas de ut från mitten, tills hela väggen är borta.
+      vaggoppen = forst ? +(D > 0 || bada) : mot(vaggoppen, +(D > 0 || HH.every((h) => h.z < CHEFEN.z0 + 0.6)), 1.7, dt);
       for (const q of [gavelsnitt.tapet, gavelsnitt.karm]) q.iris.value.set((HH[0].x + HH[1].x) / 2, 2, CHEFEN.z0 - 3, vaggoppen * vaggoppen * 24);
       forstaVaggen.borta = vaggoppen;
       if (vaggoppen > 0.99) forstaVaggen.nu!.visible = forstaVaggen.bocker!.visible = forstaVaggen.lampor!.visible = false;
