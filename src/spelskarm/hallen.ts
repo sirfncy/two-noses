@@ -90,9 +90,9 @@ function sakerna(): G {
   med(tunn, [...[k1, k2, k3, k3 + 0.36].map((x) => pa(boll(0.1, MASSING, 8), x, 3.68, -3.66)), ...vid(k3, 3.62, -3.58, koppel('#2f8fe0', 0.15, 1.15)), ...vid(k3 + 0.36, 3.62, -3.58, koppel('#f2a91e', 0.17, 1.45))]);
   // Skorna på rad, från störst till minst
   med(tunn, [...vid(k1 - 0.1, 0, -3.36, skor('#9a6238', '#4a2f22', 1.3)), ...vid(k1 + 0.78, 0, -3.36, skor('#fffaf0', '#e8b9a0', 1.06, 0.02)), ...vid(k1 + 1.5, 0, -3.36, skor('#f28a92', '#c24d5e', 0.82, 0.3))]);
-  // Hundarnas skålar vid dörren: en liten blå och en stor gul
+  // Hundarnas skålar under barnets teckning: en liten blå och en stor gul. Närmare dörren hamnar de bakom hundens huvud och ser ut som en hatt.
   const skal = (f: string, i: string, s: number): G[] => [svarv([[0.02, 0], [0.32, 0], [0.33, 0.05], [0.26, 0.22], [0.2, 0.22], [0.18, 0.14], [0.02, 0.13]], f, 18).scale(s, s, s), pa(cyl(0.2 * s, 0.2 * s, 0.03, i, 14), 0, 0.165 * s, 0)];
-  med(tunn, [pa(lada(1.42, 0.05, 0.72, GRADDE), 2.52, 0.03, -3.2), ...vid(2.18, 0.05, -3.2, skal('#2f8fe0', '#bfeaf7', 0.86)), ...vid(2.86, 0.05, -3.2, skal('#f2a91e', '#8a5a34', 1.12))]);
+  med(tunn, [pa(lada(1.42, 0.05, 0.72, GRADDE), 7.1, 0.03, -3.2), ...vid(6.76, 0.05, -3.2, skal('#2f8fe0', '#bfeaf7', 0.86)), ...vid(7.44, 0.05, -3.2, skal('#f2a91e', '#8a5a34', 1.12))]);
   // Krukväxten i hörnet
   med(1, [svarv([[0.02, 0], [0.42, 0], [0.56, 0.72], [0.62, 0.72], [0.62, 0.86], [0.5, 0.86], [0.46, 0.74], [0.02, 0.72]], '#d9774a', 18).translate(-7.35, 0, -2.75)]);
   med(0.8, Array.from({ length: 9 }, (_, i) => {

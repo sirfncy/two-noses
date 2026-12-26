@@ -40,12 +40,12 @@ c=mix(c,mix(pf,topp*.5,mork*.6),(1.-storm)*smoothstep(-.02,.035,el)*.92+.05);}}
 // Tre rader av dyner, ljusare ju längre bort de är.
 for(int k=0;k<3;k++){float f=float(k),h=kulle_(az+f*2.1,3.1-f*.6,.052-f*.013)*(1.-.62*hogt)-.006*f;if(el<h){
 float dj=smoothstep(h-.05,h,el),lj=smoothstep(.35,.65,n3(vec3(az*(9.-f*2.)+el*30.,f,el*20.)));
-vec3 kf=mix(mix(vec3(.95,.64,.45),vec3(.99,.8,.58),lj*.7+dj*.3),dis,.62-f*.17);kf=mix(kf,kf*vec3(.4,.44,.78)+vec3(.02,.03,.08),djup*.72);
+vec3 kf=mix(mix(vec3(.95,.64,.45),vec3(.99,.8,.58),lj*.7+dj*.3),dis,.62-f*.17);kf=mix(kf,mix(dis,topp,.34-.1*f)+kf*vec3(.035,.035,.05),djup);
 c=mix(c,mix(kf,topp*.55+dis*.12,mork*.62),1.-storm);}}
 // Uppifrån toppen syns öknen långt där nere: rader av dyner med långa blå skuggor från kvällssolen, en sjö som speglar himlen och några andra pyramider vid horisonten.
 if(hogt>.01&&el<.07){
 vec3 lj=${glsl('#ffb27a')},sk=mix(${glsl('#9a5f8f')},topp,.22),kn=${glsl('#ffe3a6')};float azs=atan(sold.x,-sold.z),nara=exp(-abs(az-azs)*2.6);
-for(int k=0;k<3;k++){float f=float(k),a0=k==0?-.47:k==1?.2:.33,b=k==0?.1:k==1?.062:.036,h=b*.74*(1.-abs(az-a0)/b);if(el<h&&el>-.02)c=mix(c,mix(mix(sk,lj,step(0.,(az-a0-(b*.74-el)*.12)*sign(azs-a0))*(.75-.5*kvall)),dis,(.42+f*.1)*(1.-.35*kvall)),hogt);}
+for(int k=0;k<3;k++){float f=float(k),a0=k==0?-.47:k==1?.2:.33,b=k==0?.1:k==1?.062:.036,h=b*.74*(1.-abs(az-a0)/b);if(el<h&&el>-.02)c=mix(c,mix(mix(sk,lj,step(0.,(az-a0-(b*.74-el)*.12)*sign(azs-a0))*(.75-.5*kvall)),dis,(.42+f*.1)*(1.-.35*kvall)),hogt*(1.-djup*.92));}
 float t=cameraPosition.y/max(-d.y,.004);vec2 p=cameraPosition.xz+d.xz*t;
 float w=p.y*.031+p.x*.007+n3(vec3(p*.0105,3.))*1.9+n3(vec3(p*.037,9.))*.42,f=fract(w),fin=1.-smoothstep(.14,.5,fwidth(w));
 float sol=mix(.52,smoothstep(.08,.26,f)*(1.-smoothstep(.63,.68,f)),fin),kam=smoothstep(.075,0.,abs(f-.615))*fin;
@@ -55,8 +55,8 @@ vec3 g=mix(sk,lj,sol*(.82+.18*n3(vec3(p*.2,1.))));g=mix(g,kn,kam*.85);
 vec2 q=(p-vec2(66.,-742.))/vec2(58.,30.);float r=length(q)+(n3(vec3(p*.06,5.))-.5)*.3;
 g=mix(g,mix(${glsl('#3f8f6a')},${glsl('#7fb86a')},sol),(1.-smoothstep(1.,1.35,r))*.85);g=mix(g,mix(${glsl('#58c4c0')},glod,.35+.4*smoothstep(.55,.75,n3(vec3(p.x*.05,p.y*.5+tid*.2,2.)))),1.-smoothstep(.86,.9,r));
 g=mix(g,mix(dis,glod,nara*.55),1.-exp(-t/640.));
-// På natten ligger diset kvar längst bort, så att horisonten är mjuk.
-g=mix(g,g*vec3(.3,.36,.74)+vec3(.02,.03,.1),djup*(.62+.38*exp(-t/500.)));c=mix(c,g,hogt*smoothstep(.002,-.016,el));}
+// På natten går marken mjukt över i dynerna vid horisonten, annars syns en ljus rand där.
+g=mix(g,dot(g,vec3(.33))*vec3(.36,.34,.62)+vec3(.01,.01,.04),djup);g=mix(g,c,djup*smoothstep(-.13,-.01,el));c=mix(c,g,hogt*smoothstep(.002,-.016,el));}
 c=mix(c,dis,storm);
 gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
