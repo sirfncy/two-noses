@@ -340,13 +340,14 @@ export const INST = {
     /**
      * Björnens unge. Isen: rutornas storlek, sekunder den håller för den lilla och för den stora, tills den brister bakom den som har gått förbi, och tills den fryser igen.
      * Flaket: radien, farten när den lilla knuffar, hur fort det driver ut igen, slagen på varje vall och hur nära land det ska vara för att den stora ska nå. Att lyfta tar `lyfter` sekunder.
+     * vallen är hur länge en krossad vall är öppen innan den fryser ihop igen. Smällen skrämmer ungen, och då går flaket bara med en del av farten (trogt) tills någon skäller eller den lugnar sig själv (lugnar).
      * bar är farten och hoppet med ungen i munnen. Ungen är glad i `glad` sekunder, börjar gny under `ledsen` och hör ett skall på `hors` meter. springer är farten när den smiter.
      * Valven: hur nära man ska skälla, hur länge det är fritt, hur fort det snöar på nytt och hur länge man är omtumlad. latt är hur mycket lättare allt blir för varje miss.
      * hemma är hur nära mamman ungen vill ner. mamma är hennes fart. hem är hennes tider: nosar, går till muren och slår.
      */
     unge: {
-      ruta: 1.45, haller: 1.7, tung: 0.14, efter: 0.35, fryser: 3.8, flak: 0.95, knuff: 1.75, driver: 0.3, strandat: 5, slag: 2, nar: 0.6, lyfter: 0.55, bar: [0.7, 0.42], glad: 6, ledsen: 0.38, hors: 6, springer: 3.2,
-      nas: 4.2, oppet: 3.4, snoar: 0.7, snodd: 0.7, latt: 0.16, hemma: 2.1, mamma: 7.5, hem: { nosar: 1.3, gar: 2, slag: [3.6, 4.8] },
+      ruta: 1.45, haller: 1.7, tung: 0.14, efter: 0.35, fryser: 3.8, flak: 0.95, knuff: 1.75, driver: 0.3, strandat: 5, slag: 2, vallen: 3.4, trogt: 0.3, lugnar: 6, nar: 0.6, lyfter: 0.55, bar: [0.7, 0.42], glad: 6, ledsen: 0.38, hors: 6, springer: 3.2,
+      nas: 4.2, oppet: 3.4, snoar: 0.7, snodd: 0.7, latt: 0.16, hemma: 2.1, mamma: 7.5, hem: { nosar: 1, gar: 1.5, slag: [2.8, 3.8] },
     },
     /**
      * Lavinen. Sekunder: när snön släpper och hundarna vänder sig om, när allt är vitt, när de skakar av sig, när de bromsar bakom muren, och hur länge den som snubblar är ur spel. fart är från början till slut (m/s), sidled och langs hur fort spaken flyttar dem.

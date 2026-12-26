@@ -326,7 +326,7 @@ void main(){
   /** Ungen: på flaket, i den storas mun, på rymmen eller hemma hos mamma. Var den är säger `bjornungen.ts`. */
   private barnet(t: number, dt: number) {
     const { ungen: s } = this, q = (this.vy.v.egna as Fjallet).ungen, { unge: u } = q, mjuk = (nu: number, till: number, fart: number) => nu + (till - nu) * Math.min(1, dt * fart);
-    const dx = u.x - s.x, dz = u.z - s.z, fart = s.x ? klam(Math.hypot(dx, dz) / Math.max(dt, 0.004), 0, 6) : 0, bars = u.lage === 'mun' || (u.lage === 'lyfts' && u.tid > 0.3), ledsen = u.lage === 'mun' && u.humor < INST.fjall.unge.ledsen, skrattar = u.skratt < 1.3;
+    const dx = u.x - s.x, dz = u.z - s.z, fart = s.x ? klam(Math.hypot(dx, dz) / Math.max(dt, 0.004), 0, 6) : 0, bars = u.lage === 'mun' || (u.lage === 'lyfts' && u.tid > 0.3), radd = u.lage === 'flaket' && u.radd > 0, ledsen = u.lage === 'mun' && u.humor < INST.fjall.unge.ledsen, skrattar = u.skratt < 1.3;
     s.skala = 0.42;
     s.huvud = 1.42;
     // Hon hänger i den storas mun, precis där tänderna håller i nackskinnet.
@@ -344,8 +344,8 @@ void main(){
     s.galopp = mjuk(s.galopp, u.lage === 'rymmer' && fart > 1.5 ? 0.8 : 0, 8);
     s.sitter = mjuk(s.sitter, u.lage === 'marken' || u.lage === 'flaket' || (u.lage === 'hemma' && fart < 0.2) ? 1 : 0, 6);
     s.andas = t * 3;
-    const gnyr = u.lage === 'flaket' || u.lage === 'marken' || ledsen ? Math.max(0, Math.sin(t * 2.6)) ** 3 : 0;
-    s.vrid = mjuk(s.vrid, bars ? Math.sin(t * (ledsen ? 9 : 1.7)) * (ledsen ? 0.35 : 0.2) : Math.sin(t * 0.9) * 0.35, 10);
+    const gnyr = radd ? 0.55 + 0.45 * Math.sin(t * 7) : u.lage === 'flaket' || u.lage === 'marken' || ledsen ? Math.max(0, Math.sin(t * 2.6)) ** 3 : 0;
+    s.vrid = mjuk(s.vrid, radd ? Math.sin(t * 9) * 0.3 : bars ? Math.sin(t * (ledsen ? 9 : 1.7)) * (ledsen ? 0.35 : 0.2) : Math.sin(t * 0.9) * 0.35, 10);
     s.nick = mjuk(s.nick, skrattar ? -0.35 + 0.12 * Math.sin(u.skratt * 22) : gnyr * -0.35 + 0.05 * Math.sin(t * 1.7), 12);
     s.gap = mjuk(s.gap, skrattar ? 0.75 : gnyr * 0.6, 14);
     this.flock.lagg(s);

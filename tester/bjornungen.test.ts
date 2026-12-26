@@ -181,3 +181,57 @@ test('har Echo sprungit i förväg förbi valven när datorn tar över kommer de
   stall(v, L, 5.6, d.valv[1] - 3, d.y);
   expect((await hem(dator(), 60, v)).q.klar).toBe(true);
 });
+/** Den stora står vid den första vallen och flaket ligger så här långt ut. */
+async function vidVallen(u: number) {
+  const v = await borja(), q = f(v).ungen;
+  q.flak.u = u;
+  stall(v, S, d.vallar[0].star[0], d.vallar[0].star[1], d.y);
+  v.steg([STILLA, STILLA]);
+  const stampa = () => { v.steg([STILLA, tryck]); for (let n = 0; n < 50; n++) v.steg([STILLA, STILLA]); };
+  return { v, q, stampa };
+}
+test('en krossad vall fryser ihop igen, men inte när flaket har kommit fram till den', async () => {
+  const a = await vidVallen(0);
+  a.stampa();
+  expect(a.q.slag[0]).toBe(1);
+  a.stampa();
+  expect(a.q.slag[0]).toBe(INST.fjall.unge.slag);
+  a.v.handelser.length = 0;
+  for (let n = 0; n < 60 * (INST.fjall.unge.vallen + 0.5); n++) a.v.steg([STILLA, STILLA]);
+  expect(a.q.slag[0]).toBe(0);
+  expect(a.v.handelser.filter((h) => h.typ === 'fjall:vallfryser').length).toBe(1);
+  expect(a.q.missar).toBe(1);
+  // Är flaket framme håller den sig öppen, och när det har åkt igenom är den borta för gott.
+  const b = await vidVallen(0);
+  b.q.flak.u = b.q.stopp;
+  b.stampa(), b.stampa();
+  for (let n = 0; n < 60 * (INST.fjall.unge.vallen + 1); n++) (b.q.flak.u = d.vallar[0].vid * b.q.langd - INST.fjall.unge.flak), b.v.steg([STILLA, STILLA]);
+  expect(b.q.slag[0]).toBe(INST.fjall.unge.slag);
+  b.q.flak.u = d.vallar[0].vid * b.q.langd + 0.5;
+  for (let n = 0; n < 60 * (INST.fjall.unge.vallen + 1); n++) b.v.steg([STILLA, STILLA]);
+  expect(b.q.slag[0]).toBe(INST.fjall.unge.slag);
+});
+test('en vall fryser aldrig ihop runt en hund', async () => {
+  const { v, q, stampa } = await vidVallen(0), [x, , z] = q.punkt(d.vallar[0].vid * q.langd);
+  stampa(), stampa();
+  for (let n = 0; n < 60 * (INST.fjall.unge.vallen + 1); n++) stall(v, L, x, z, d.sjo), v.steg([STILLA, STILLA]);
+  expect(q.slag[0]).toBe(INST.fjall.unge.slag);
+});
+test('smällen skrämmer ungen så att flaket går trögt, tills någon skäller eller den lugnar sig', async () => {
+  const { v, q, stampa } = await vidVallen(3);
+  stampa(), stampa();
+  expect(q.unge.radd).toBeGreaterThan(0);
+  // Den lilla knuffar: med en rädd unge går det långsamt.
+  const knuffa = (n: number) => { const fore = q.flak.u; for (let k = 0; k < n; k++) { const [tx, tz] = q.riktning(q.flak.u); stall(v, L, q.flak.x - tx * 1.4, q.flak.z - tz * 1.4, d.sjo); v.steg([{ ...STILLA, x: tx, z: tz }, STILLA]); } return q.flak.u - fore; };
+  const trogt = knuffa(40);
+  v.handelser.length = 0;
+  v.steg([tryck, STILLA]), v.steg([STILLA, STILLA]);
+  expect(q.unge.radd).toBe(0);
+  expect(v.handelser.some((h) => h.typ === 'fjall:skrattar')).toBe(true);
+  expect(trogt).toBeLessThan(knuffa(40) * 0.6);
+  // Kommer inget skall lugnar den sig själv, och fortare för varje miss.
+  const tid = async (missar: number) => { const r = await vidVallen(3); r.q.missar = missar; r.stampa(), r.stampa(); let n = 0; while (r.q.unge.radd && n < 900) r.v.steg([STILLA, STILLA]), n++; return n; };
+  const forst = await tid(0);
+  expect(forst).toBeLessThan(60 * INST.fjall.unge.lugnar + 5);
+  expect(await tid(5)).toBeLessThan(forst);
+});

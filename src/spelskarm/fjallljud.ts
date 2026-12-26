@@ -101,6 +101,7 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr' | 'hund'>, lit
   dricker: () => ({ in: [['klunk', 0.5, 0.05, { fart: 1.3 }], ['klunk', 0.5, 0.28, { fart: 1.35 }], ['klunk', 0.5, 0.5, { fart: 1.4 }]], annars: () => [0, 0.25, 0.5].forEach((om) => sinus(500, 700, 0.07, 0.14, om)) }),
   varm: () => ({ in: [['anga', 0.4, 0, { fart: 1.1 }]], annars: () => brus(0.5, 2600, 0.2), ton: () => ([-5, -3, -1, 0, 2].forEach((k, i) => klang(skala(k), 0.8, { styrka: 0.12, om: i * 0.06 })), sinus(175, 349, 0.5, 0.14)) }),
   tinar: () => ({ in: [['anga', 0.4, 0, { fart: 1.2 }], ['plask', 0.2, 0.1, { fart: 1.3 }]], annars: () => brus(0.5, 3000, 0.22), ton: () => (isklang(2, 0.08), isklang(4, 0.08, 0.1)) }),
+  vallfryser: () => ({ in: [['is-knak', 0.36, 0, { fart: 0.8 }]], annars: () => brus(0.2, 2400, 0.4), ton: () => (isklang(0, 0.06), isklang(-3, 0.06, 0.1)) }),
   fryser: () => ({ in: [['is-knak', 0.3, 0, { fart: 1.3 }]], annars: () => brus(0.06, 3200, 0.3), ton: () => isklang(-2, 0.06) }),
   svalnat: () => ({ in: [['svep', 0.2, 0, { fart: 0.6 }]], annars: () => brus(0.4, 1200, 0.14), ton: () => sinus(349, 175, 0.5, 0.12) }),
   slappt: () => ({ in: [['is-knak', 0.55, 0, { fart: 0.8 }], ['is-klirr', 0.3, 0.03, { langd: 0.6 }], ['svep', 0.4, 0.1, { fart: 0.7 }]], annars: () => (brus(0.1, 2600, 0.5), brus(0.5, 900, 0.3, 0.05)), ton: () => (pomf(1.2), sinus(147, 294, 0.6, 0.18, 0.1)) }),
