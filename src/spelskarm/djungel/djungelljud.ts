@@ -123,7 +123,7 @@ export const LJUD: Record<string, Rad> = {
   duns: () => ({ in: [['sten-duns', 0.4, 0, { fart: 0.8 }]], annars: () => ljud.duns(0.4), ton: () => duns(0.22) }),
   krossar: () => ({ in: [['sten-duns', 0.8, 0, { fart: 0.8 }], ['jordras', 0.4, 0.03, { fart: 1.2 }], ['grus', 0.34, 0.08]], annars: () => brus(0.6, 420, 0.7), ton: () => (duns(0.34, 90), spel([s(3), s(5)], 0.1)) }),
   igropen: () => ({ in: [['sten-rullar', 0.4, 0, { langd: 0.7 }], ['sten-duns', 0.6, 0.35, { fart: 0.7 }]], annars: () => ljud.duns(0.5), ton: () => duns(0.24, 72, 0.35) }),
-  lyfter: () => ({ in: [['tra-knak', 0.34, 0, { fart: 0.8 }], ['svep', 0.24, 0, { fart: 0.6 }]], ton: () => (brum(1, 0.06), glid(196, 392, 0.6, 0.09)) }),
+  lyfter: () => ({ in: [['tra-knak', 0.34, 0, { fart: 0.8 }], ['svep', 0.24, 0, { fart: 0.6 }], ['sten-duns', 0.5, 2.85, { fart: 0.6 }]], ton: () => (brum(1, 0.06), glid(196, 392, 0.6, 0.09)) }),
   kastar: () => ({ in: [['svep', 0.5, 0, { fart: 0.7 }], ['tra-knak', 0.24]], annars: () => brus(0.3, 900, 0.3), ton: () => glid(294, 660, 0.3, 0.12) }),
   ligger: () => ({ in: [['tra-duns', 0.7, 0, { fart: 0.7 }], ['tra-duns', 0.4, 0.12, { fart: 0.9 }]], annars: () => ljud.duns(0.5), ton: () => spel([s(3), s(5), s(8)], 0.1) }),
   stockflyger: () => ({ in: [['svep', 0.5, 0, { fart: 0.6 }], ['tra-duns', 0.5, 0, { fart: 1.1 }]], annars: () => brus(0.4, 800, 0.4), ton: () => glid(220, 660, 0.55, 0.13) }),
@@ -225,7 +225,8 @@ export const LJUD: Record<string, Rad> = {
   hopparpa: () => ({ in: [['studs', 0.6], ['svep', 0.4]], ton: () => spel([s(3), s(5), s(8), s(10)], 0, 0.06, 0.22) }),
   rinnerover: () => ({ in: [['bubblor', 0.7, 0, { fart: 0.5 }], ['anga', 0.5, 0, { fart: 0.6 }], ['jordras', 0.6]], annars: () => brus(1.6, 260, 0.8), ton: () => (glid(110, 55, 1.4, 0.24), glid(131, 784, 1.5, 0.1)) }),
   vinkar: () => ({ ton: () => (brum(1, 0.08), pip(1.1, 0.3, 0.12), pip(1.3, 0.5, 0.12), pip(1.1, 0.75, 0.12)) }),
-  hatten: () => ({ in: [['plopp', 0.4], ['glitter', 0.5]], ton: () => spel([s(5), s(8), s(10), s(12), s(13)], 0, 0.1, 0.22) }),
+  // Tyrannosaurien svarar på ylet från klippan, inte argt utan som en vän.
+  hatten: () => ({ in: [['plopp', 0.4], ['glitter', 0.5], ['jordras', 0.25, 1.3]], ton: () => (spel([s(5), s(8), s(10), s(12), s(13)], 0, 0.1, 0.22), vral(0.12, 1.2)) }),
 };
 export function spelaDjungeln(v: Varld, h: Handelse, liten: boolean): boolean {
   const f = h.typ.startsWith('dino:') && LJUD[h.typ.slice(5)], [a, b] = v.hundar;
