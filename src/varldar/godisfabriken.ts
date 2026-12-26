@@ -104,7 +104,7 @@ const muren = ({ z, b }: { z: number; b: number }, hal?: { x: number; b: number 
 };
 /** Godiset med krafterna i, i samma ordning som `GODISNR`. */
 const kraftgodis: Frukt[] = [
-  { x: -4.6, z: -202.8, sort: 'jattekola', vem: 'liten' }, { x: 4.8, z: -202.8, sort: 'krympkola', vem: 'stor' },
+  { x: -4.6, z: -204.2, sort: 'jattekola', vem: 'liten' }, { x: 4.8, z: -204.2, sort: 'krympkola', vem: 'stor' },
   { x: -4.6, z: -318.3, sort: 'tuggummi', vem: 'liten' }, { x: 4.6, z: -318.3, sort: 'tuggummi', vem: 'stor' },
   { x: -6.6, z: -458, sort: 'tuggummi', vem: 'liten' }, { x: 6, z: -458.2, sort: 'krympkola', vem: 'stor' },
 ];
