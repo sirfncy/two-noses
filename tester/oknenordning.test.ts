@@ -38,6 +38,22 @@ test('visan: efter några missar börjar versen om vid tonen som missades', asyn
   expect(fran).toBe(2);
 });
 
+test('visan: datorns Kåda går fram till strängen igen om han har hamnat en bit ifrån den', async () => {
+  for (const [dx, dz] of [[1.4, 0], [-1.4, 0], [0, 1.4], [1, 1]]) {
+    const v = await skapa(vidSkal(2, ['visaren', 'timmarna', 'dynen', 'solporten', 'saften', 'facklan', 'hogen', 'gallret', 'fladdermossen', 'dagsljuset', 'skaraben', 'lossanden'])), O = iOknen(v).orm, k = [new Kompis(true), new Kompis()], las = () => [k[0].las(v, 0), k[1].las(v, 1)] as [Styrning, Styrning];
+    stall(v, 0, ...(O.d.liten as [number, number]));
+    stall(v, 1, ...(O.d.stor as [number, number]));
+    for (let n = 0; n < steg(20) && O.lage !== 'spelar'; n++) v.steg(las());
+    expect(O.lage).toBe('spelar');
+    // Tre missar gör att visan stannar på tonen och väntar. Då får den som väntas in inte stå för långt bort för att nå.
+    for (let n = 0; n < 6; n++) O.lugnet.miss();
+    stall(v, 1, O.d.stor[0] + dx, O.d.stor[1] + dz);
+    let n = 0;
+    for (; n < steg(70) && !O.uppe; n++) v.steg(las());
+    expect({ dx, dz, uppe: O.uppe }).toEqual({ dx, dz, uppe: true });
+  }
+});
+
 test('timglaset: datorns Kåda håller i snöret var hon än står under det', async () => {
   const v = await skapa(vidSkal(3, [])), G = iOknen(v).glas;
   for (const x of [0.9, 1.5, 2.1]) {

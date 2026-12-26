@@ -189,6 +189,8 @@ export class Ormen {
     if (this.pa[i]) return { ...s, z: -1 };
     if (this.uppe && h.y < y + 0.6 && Math.hypot(h.x - x, h.z - z) < 1.7) return Math.hypot(h.x - x, h.z - z) < 1 ? { ...s, z: -1 } : ga(s, h, x, z);
     if (this.lage !== 'spelar' || !this.nara(i)) return null;
+    // Den stora spelar på strängen. Står den för långt bort för att nå går den fram först, annars trycker den i tomma luften.
+    if (this.v.typer[i].formaga !== 'skall' && h.fast !== 'strangen' && !this.nara(i, 0.6)) return ga(s, h, ...(this.d.stor as [number, number]));
     if (this.stannat >= 0) {
       const q = this.toner[this.stannat], bit = this.v.typer[i].formaga === 'skall' ? 1 : 2, tur = !(this.klang[this.stannat] & bit) && (q === 'bada' || (q === 'bla') === (bit === 1)), nr = this.v.stegNr % 90;
       return tur ? { ...s, formaga: +(nr % 45 === 0), hallerFormaga: nr < 60 } : s;
