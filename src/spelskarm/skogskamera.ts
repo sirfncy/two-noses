@@ -77,8 +77,10 @@ function seddfilmen(u: UgglaLage, { scen, kam, hundar }: Bilden) {
   const m = med.reduce((s, p) => s.addScaledVector(p, 1 / med.length), new THREE.Vector3()), isar = Math.max(...med.map((p) => Math.hypot(p.x - m.x, p.z - m.z))), blas = hon ? mjukt(klam((u.t - U.stot + 0.15) / 0.5)) : 1, bak = Math.max(8.4 - 0.4 * blas, isar * 1.7 + 4.5);
   egen.copy(kam.position);
   egenQ.copy(kam.quaternion);
-  hjalp.position.set(m.x * 0.6, 1.9 + 0.5 * blas + 0.3 * m.y, m.z + bak);
-  hjalp.lookAt(m.x * 0.4, 3.1 - 0.5 * blas + 0.4 * m.y, m.z - 12);
+  // Inne vid korgen är hon så nära att huvudet hamnar utanför bilden. Då backar den och tittar högre upp.
+  const inpa = mjukt(klam((21 - m.z + u.u.z) / 11));
+  hjalp.position.set(m.x * 0.6, 1.9 + 0.5 * blas + 0.3 * m.y, m.z + bak + 5.2 * inpa);
+  hjalp.lookAt(m.x * 0.4, 3.1 - 0.5 * blas + 0.4 * m.y + 2.1 * inpa, m.z - 12);
   kam.position.lerpVectors(egen, hjalp.position, f);
   kam.quaternion.slerpQuaternions(egenQ, hjalp.quaternion, f);
   kam.fov += (4 * blas - 5 * (1 - blas)) * f;

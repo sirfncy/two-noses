@@ -76,6 +76,7 @@ export function skogsmorkret(vy: Varldsvy, ljus: Sken) {
   // De följer lyktan. Läggs de med `ring` och `lagg` hör de till platsen där de lades, och syns bara när hundarna är där.
   const ring = new Ring(0.95, 'klibb', 'hall'), knapp = new Handlingsknapp('klibb', 0.8);
   vy.rot.add(ring.g, knapp.g);
+  let intill = 1;
   // Glittret från eldflugorna som flyger in när den tänds.
   vy.uppdatera.push((t, dt) => {
     const [a, b] = vy.v.hundar, z = (a.z + b.z) / 2;
@@ -119,7 +120,10 @@ export function skogsmorkret(vy: Varldsvy, ljus: Sken) {
     frukter.rita(z);
     // Ringen under lyktan när någon behöver ta den.
     const h = vy.v.hundar[kl], q = alla.find((l) => l.lage === 'bars') ?? alla.filter((l) => l.vack && s.behover(l)).sort((u, w) => Math.hypot(u.x - h.x, u.z - h.z) - Math.hypot(w.x - h.x, w.z - h.z))[0], ledig = !!q && q.lage !== 'bars' && q.tand > 0.3;
-    if (ledig) ring.g.position.set(q.x, 0.05, q.z + (q.lage === 'hanger' ? 0.25 : 0)), knapp.g.position.set(q.x, q.y + 1.55, q.z);
+    // Den som står intill lyktan har knappen över sig. Annars hamnar den framför hunden och gömmer den.
+    const den = vy.hundpa[kl];
+    intill += (+(ledig && Math.hypot(h.x - q.x, h.z - q.z) < 1.8) - intill) * Math.min(1, dt * 6);
+    if (ledig) ring.g.position.set(q.x, 0.05, q.z + (q.lage === 'hanger' ? 0.25 : 0)), knapp.g.position.set(blanda(q.x, den.x, intill), blanda(q.y + 1.55, den.y + 2.7, intill), blanda(q.z, den.z - 0.4, intill));
     const nara = ledig && Math.hypot(h.x - q.x, h.z - q.z) < 7;
     ring.rita(t, dt, { visa: ledig, nara, haller: false });
     knapp.rita(t, dt, ledig && nara, ledig && Math.hypot(h.x - q!.x, h.z - q!.z) < 2.2);

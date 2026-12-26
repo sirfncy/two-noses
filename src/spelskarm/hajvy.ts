@@ -68,6 +68,12 @@ export class Hajvy {
   get plats() {
     return this.form.g.position;
   }
+  /** Vägen in för slangen till den som är svald: strax utanför tänderna, över läppen och in i munnen. */
+  slangen(i: 0 | 1): THREE.Vector3[] | null {
+    if (!this.haj.borta(i)) return null;
+    const x = i ? 0.24 : -0.24;
+    return [new V3(x, -0.4, 2.8), new V3(x, -0.3, 2.42), new V3(x * 0.8, -0.12, 1.3)].map((p) => this.form.g.localToWorld(p));
+  }
   handelse(h: Handelse) {
     const { bubblor, moln, haj } = this, { x, y, z } = h, S = haj.p.springa.z;
     if (h.typ === 'hav:hugger') bubblor.moln(x, y, z, 14, 0.2, 2.4), (this.skak = 0.5);

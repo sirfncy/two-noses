@@ -182,10 +182,12 @@ class Fiskvy {
     vy.rot.add(this.knapp.g);
   }
   rita(t: number, dt: number) {
-    const { q, haj, vy, g, n } = this, { h } = q, { hundar } = vy.v, lilla = hundar[vy.v.med('skall')], A = VILAR(h), B = PROPP(h), jagar = haj.fas === 'jagar' && !vy.film, till = Math.hypot(lilla.x, lilla.z - h.z), ropa = jagar && q.blast < 0 && lilla.z < h.z + 7;
-    this.ring.rita(t, dt, { visa: ropa, nara: till < INST.hav.haj.fisk });
+    const { q, haj, vy, g, n } = this, { h } = q, { hundar } = vy.v, lilla = hundar[vy.v.med('skall')], A = VILAR(h), B = PROPP(h), jagar = haj.fas === 'jagar' && !vy.film, till = Math.hypot(lilla.x, lilla.z - h.z), nara = till < INST.hav.haj.fisk,
+      // Har den lilla simmat förbi utan att skälla, så långt att det inte längre når, slocknar ringen och knappen bakom dem.
+      ropa = jagar && q.blast < 0 && lilla.z < h.z + 7 && (nara || lilla.z > h.z);
+    this.ring.rita(t, dt, { visa: ropa, nara });
     this.knapp.g.position.set(A.x * 0.8, 3.9, h.z - 1.2);
-    this.knapp.rita(t, dt, ropa, till < INST.hav.haj.fisk);
+    this.knapp.rita(t, dt, ropa, nara);
     const b = q.blast, upp = b < 0 ? 0 : max(0, 1 - exp(-10 * b) * cos(16 * b)) * (1 - mjuk((b - 5) / 1.6)), stor = min(1, upp);
     // Slår hajen nosen i den studsar den som en gummiboll.
     const bonk = q.bonk < 0 ? 0 : exp(-3.6 * q.bonk) * cos(15 * q.bonk);

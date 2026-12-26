@@ -257,6 +257,9 @@ export class Slangvy {
   private andas = [0.4, 1.5];
   /** Sekunder sedan hjälmarna ploppade av och for upp med slangen. -1 är på hundarna. */
   av = -1;
+  /** Den som är svald av hajen har slangen in mellan tänderna: vägen dit, utifrån och in. Annars null. */
+  svald: (THREE.Vector3[] | null)[] = [null, null];
+  private gapet: { p: THREE.Vector3[]; in_: number }[] = [{ p: [], in_: 0 }, { p: [], in_: 0 }];
   /** 0 = slangen går rakt upp, 1 = den går ut framför vraket först. */
   fram = 0;
   /** Hundarna är ovanför vattnet: slangen släpar efter dem ner i det. 0 till 1. */
@@ -412,6 +415,15 @@ export class Slangvy {
       c.arcLengthDivisions = 60;
       rad.forEach((q, k) => c.getPointAt(k / (GR - 1), q));
       undvik(rad, [...hinder, ...(stolpe ? [stolpe] : []), ...(hatt ? [hatt] : [])]);
+      const mun = this.svald[i], gap = this.gapet[i];
+      if (mun) gap.p = mun;
+      gap.in_ += (+!!mun - gap.in_) * Math.min(1, dt * 16);
+      if (gap.in_ > 0.01) {
+        // Som en spagetti: den hänger i en båge från delningen och in över läppen.
+        const s = new THREE.CatmullRomCurve3([D.clone(), D.clone().lerp(gap.p[0], 0.55).add(new THREE.Vector3(0, -0.22 - 0.1 * i, 0)), ...gap.p], false, 'centripetal'), q = new THREE.Vector3();
+        s.arcLengthDivisions = 60;
+        rad.forEach((r, k) => r.lerp(s.getPointAt(k / (GR - 1), q), gap.in_));
+      }
       this.knippe.satt(i + 1, rad, (k) => grentjock(k, GR));
     });
     // De andas: då och då en klunga bubblor ur hjälmen.

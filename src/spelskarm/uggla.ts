@@ -369,7 +369,8 @@ export function jatteugglan(vy: Varldsvy, ljus: Sken, { stort, smatt }: Pensel):
       // När hon sitter står fötterna på marken, och i luften håller de i lianerna.
       v1.set(sida * 0.75, 3.6 - 0.2, 3.05).sub(C0).applyQuaternion(R).add(C);
       v2.set(UX + sida * 1.25, 0.02, UZ + 3.05);
-      const iLuft = klam((C.y - 3.7) * 1.4);
+      // När hon burrar upp sig reser hon sig, men fötterna står kvar på marken.
+      const iLuft = L ? 0 : klam((C.y - 3.7) * 1.4);
       g.position.lerpVectors(v2, v1, iLuft);
       if (iLuft > 0) g.quaternion.setFromEuler(new THREE.Euler(0.5 * iLuft, vrid, 0, 'YXZ'));
       else g.quaternion.setFromEuler(new THREE.Euler(0, sida * 0.2, 0));

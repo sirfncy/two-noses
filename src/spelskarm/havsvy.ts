@@ -222,7 +222,7 @@ export const havsvy: Kapitelvy = {
     if (q.strom.fart > 0.01 && !vy.film) (kam.fov += 9 * q.strom.fart), kam.updateProjectionMatrix();
     q.fard?.rita(kam, hundar, q.slang, t, dt);
     // Hajen före slangen: den som är i magen har slangen ut genom gapet.
-    if (q.hajen) q.hajen.vy.rita(t, dt, hundar), q.hajen.vy.rider(), q.hajen.ravin.rita(t, dt);
+    if (q.hajen) q.hajen.vy.rita(t, dt, hundar), q.hajen.vy.rider(), q.hajen.ravin.rita(t, dt), (q.slang.svald = [q.hajen.vy.slangen(0), q.hajen.vy.slangen(1)]);
     sol.shadow.intensity = 1 - 0.62 * (q.fard?.snitt ?? 0);
     const { fors } = hav.revet;
     q.slang.over = fors?.fas === 'aker' ? fors.delad() : 0;

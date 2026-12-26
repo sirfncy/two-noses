@@ -68,7 +68,7 @@ export function krabban(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sandmo
   const skugga = new THREE.Mesh(new THREE.CircleGeometry(1, 36).rotateX(-P / 2), new THREE.MeshBasicMaterial({ color: '#171a3a', transparent: true, opacity: 0, depthWrite: false }));
   skugga.renderOrder = 2;
   rot.add(kropp, leder.g, klor.g, fingrar.g, ogon.g, lock.g, skugga);
-  const haller = vy.ring(1.15, 'klibb', 'hall', 0, 0.07, 0), skall = vy.ring(1.05, 'skall', 'klick', 0, 0.07, 0), marke = new Startmarke(vy, 'skall'), gul = new Handlingsknapp('klibb', 0.72), bla = new Handlingsknapp('skall', 0.72);
+  const haller = vy.ring(1.15, 'klibb', 'hall', 0, 0.07, 0), skall = vy.ring(1.05, 'skall', 'klick', 0, 0.07, 0), marke = new Startmarke(vy, 'skall'), gul = new Handlingsknapp('klibb', 0.72), bla = new Handlingsknapp('skall', 0.6);
   vy.rot.add(gul.g, bla.g);
   const vila = (n: 0 | 1): Arm => ({ led: new V(p.x + SIDA[n] * 2.5, 1.7, p.z + 1.7), mot: new V(p.x + SIDA[n] * 1.7, 2.2, p.z + 3.1), oppen: 0.2 });
   const armar = [vila(0), vila(1)], mal = [vila(0), vila(1)], o = new THREE.Object3D(), a = new V(), b = new V(), c = new V(), d = new V(), e = new V(), UPP = new V(0, 1, 0), klapp = [0, 0], fotter = SIDA.map((s) => BEN.map((f) => new V(p.x + s * f.fx, max(0, botten(p.x + s * f.fx, p.z + f.fz)), p.z + f.fz)));
@@ -185,7 +185,8 @@ export function krabban(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sandmo
     marke.rita(t, dt, fast && fas === 'fast', mage.x, mage.z, false);
     skall.g.position.set(mage.x, 0.07, mage.z);
     skall.rita(t, dt, { visa: fast && fas === 'halls', nara: inne });
-    bla.g.position.set(mage.x, 2.5, mage.z + 0.4);
+    // Så högt att den lilla syns under den, och så lågt att ögonen gör det.
+    bla.g.position.set(mage.x, 3.05, mage.z + 0.4);
     bla.rita(t, dt, fast && fas === 'halls', inne);
   });
   // Svansen tar tag runt det gula bandet.
