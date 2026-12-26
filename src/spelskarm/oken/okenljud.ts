@@ -153,6 +153,10 @@ export const LJUD: Record<string, Rad> = {
   lampa: (h) => ({ in: [['glitter', 0.3], ['ding', 0.14, 0, { nr: 0 }]], ton: () => klang([s(4), s(7), s(9 + (h.nr ?? 0) * 2)], 0, 0.1, 0.16) }),
   stiger: () => ({ in: [['svep', 0.34, 0, { fart: 0.5 }]], ton: () => glid(262, 1046, 1.1, 0.11) }),
   traffad: () => ({ in: [['ding', 0.4, 0, { nr: 0, fart: 0.7 }], ['glitter', 0.4]], ton: () => (guld(s(0), 0, 0.24, 1.8), klang([s(4), s(7), s(11), s(14)], 0.1)) }),
+  // ---------- Stenhundarna vid pyramiden ----------
+  vakt: (h) => ({ in: [['sten-duns', 0.4, 0, { fart: h.nr ? 0.72 : 1 }]], annars: () => ljud.duns(0.2), ton: () => strang(s(h.nr ? 0 : 4), 0, 0.12) }),
+  vakthopp: (h) => ({ in: [['sten-duns', 0.62, 0, { fart: 0.55 }], ['sten-rullar', 0.4, 0.05, { langd: 0.7, fart: 0.8 }]], annars: () => brus(0.5, 260, 0.4), ton: () => klang([s(0), s(4), s(7), s(9 + (h.nr ?? 1))], 0.05, 0.12) }),
+  stenport: () => ({ in: [['sten-rullar', 0.6, 0, { fart: 0.6 }], ['jordras', 0.24, 0.1], ['glitter', 0.2, 0.5]], annars: () => brus(0.9, 240, 0.5), ton: () => sten(0.26, 80, 0.7) }),
   smalter: () => ({ in: [['anga', 0.4, 0, { fart: 0.5, langd: 1.6 }], ['glitter', 0.2, 0.3]], annars: () => brus(1.2, 700, 0.3), ton: () => glid(392, 131, 1.6, 0.11) }),
   mumietittar: () => ({ in: [['gnissel', 0.12, 0, { fart: 0.5, langd: 0.7 }]], ton: () => glid(147, 175, 0.5, 0.1) }),
   mumienickar: () => ({ in: [['papper', 0.2, 0, { fart: 0.8 }]], ton: () => luta([s(4), s(7)], 0, 0.18, 0.16) }),

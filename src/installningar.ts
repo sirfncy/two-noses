@@ -799,6 +799,8 @@ export const INST = {
     visare: { fart: 0.38, trog: 2.8, vantar: 0.5, hem: 1.7 },
     /** Månens halvor i solporten: antal hack för den blå, hur nära snäckan man skäller, hur länge den stannar och hur lång tid det är mellan hacken ner. Den gula: hur länge den stora drar, hur länge hon orkar och hur fort den glider hem. Sist hur länge mörkret räcker. */
     mane: { hack: 4, hor: 3.4, star: 1.5, glider: 0.9, drar: 1.4, orkar: 2.4, hem: 0.9, tid: 6.8 },
+    /** Stenhundarna vid pyramiden: så tätt ska båda landa, hur många gånger, hur stor plattan är, hur länge ett hopp måste vara i luften, steg mellan hoppen när datorn leder, och sekunder tills porten är nere. */
+    vakt: { ihop: 0.4, slag: 3, r: 1.25, luft: 0.12, takt: 78, ner: 0.7 },
     /** Kaktussaften: hur många gånger fortare man springer, hur länge den räcker på het sand, och hur långt varje steg är när den tonar ut. Hur nära kuddens mitt den stora trampar, hur snart det finns mer saft, hur länge den flyger (vid porten och ute på fältet) och hur långt den når. */
     saft: { fart: 1.9, tid: 1.3, tonar: 0.2, kudde: 1.35, fyller: 1.1, flyger: [0.6, 0.26], racker: 13 },
     /**

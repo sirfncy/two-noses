@@ -21,6 +21,7 @@ import { Solen, type Hetta } from './oken/solen';
 import { Soluren, type Solurplan } from './oken/soluren';
 import { Tidsmaskin, type Tidsplan } from './oken/tidsmaskin';
 import { Timglaset, type Glasplan } from './oken/timglaset';
+import { Vakterna, type Vaktplan } from './oken/vakterna';
 import { Vilkamelerna, type Vilplan } from './oken/vilkameler';
 import { ga, PaRyggen } from './samspel';
 import type { Styrning } from './styrning';
@@ -45,6 +46,7 @@ export interface Okenplan {
   boll: Bollplan;
   los: Losplan;
   orm: Ormplan;
+  vakt: Vaktplan;
   sal: Solsal;
   mumie: Mumieplan;
   glas: Glasplan;
@@ -73,6 +75,7 @@ export class Oknen implements Tillagg {
   readonly boll: Bollen;
   readonly los: Lossanden;
   readonly orm: Ormen;
+  readonly vakt: Vakterna;
   readonly ping: Solbollen;
   readonly mumie: Mumien;
   readonly glas: Timglaset;
@@ -98,6 +101,7 @@ export class Oknen implements Tillagg {
     this.boll = new Bollen(v, bygg, plan.boll);
     this.los = new Lossanden(v, bygg, plan.los, this.skutt);
     this.orm = new Ormen(v, bygg, plan.orm, this.skutt);
+    this.vakt = new Vakterna(v, bygg, plan.vakt);
     this.ping = new Solbollen(v, bygg, plan.sal);
     this.mumie = new Mumien(v, bygg, plan.mumie);
     this.glas = new Timglaset(v, bygg, plan.glas, this.skutt);
@@ -181,6 +185,7 @@ export class Oknen implements Tillagg {
     this.boll.steg(styr);
     this.los.steg();
     this.orm.steg();
+    this.vakt.steg();
     this.ping.steg();
     this.mumie.steg();
     this.glas.steg(styr);
@@ -212,14 +217,14 @@ export class Oknen implements Tillagg {
     return this.matta.framme;
   }
   losta() {
-    return [...this.port.losta(), ...this.grotta.losta(), ...this.orm.losta(), ...this.ping.losta(), ...this.glas.losta(), ...this.matta.losta()];
+    return [...this.port.losta(), ...this.grotta.losta(), ...this.orm.losta(), ...this.vakt.losta(), ...this.ping.losta(), ...this.glas.losta(), ...this.matta.losta()];
   }
 
   // ---------- Datorns hund ----------
   kompis(i: 0 | 1, s: Styrning, ledare: boolean, tarExtra: boolean): Styrning | null {
     if (this.skutt.nu[i]) return s;
     const [mx, mz] = this.plan.mumie.marke, van = this.v.hundar[i ? 0 : 1], h = this.v.hundar[i], vill = !this.v.ben.has(2) && h.y > 5 && h.z < this.plan.sal.dorr.z - 1.4 && (ledare ? tarExtra && this.ping.klar && Math.abs(h.z - mz) < 12 : Math.hypot(van.x - mx, van.z - mz) < 3);
-    return this.solur.kompis(i, s) ?? this.saft.kompis(i, s, ledare) ?? this.grotta.kompis(i, s) ?? this.kameler.kompis(i, s, ledare) ?? this.oasritt.kompis(i, s, ledare) ?? this.kamelerna(i, s, ledare, tarExtra) ?? (ledare && tarExtra ? this.oasritt.tillFots(i, s) : null) ?? this.rygg.kompis(this.v, i, s) ?? this.los.kompis(i, s, ledare) ?? this.orm.kompis(i, s) ?? this.boll.kompis(i, s, ledare) ?? this.ping.kompis(i, s, ledare) ?? this.mumie.kompis(i, s, vill) ?? this.glas.kompis(i, s, ledare) ?? this.matta.kompis(i, s, ledare);
+    return this.solur.kompis(i, s) ?? this.vakt.kompis(i, s, ledare) ?? this.saft.kompis(i, s, ledare) ?? this.grotta.kompis(i, s) ?? this.kameler.kompis(i, s, ledare) ?? this.oasritt.kompis(i, s, ledare) ?? this.kamelerna(i, s, ledare, tarExtra) ?? (ledare && tarExtra ? this.oasritt.tillFots(i, s) : null) ?? this.rygg.kompis(this.v, i, s) ?? this.los.kompis(i, s, ledare) ?? this.orm.kompis(i, s) ?? this.boll.kompis(i, s, ledare) ?? this.ping.kompis(i, s, ledare) ?? this.mumie.kompis(i, s, vill) ?? this.glas.kompis(i, s, ledare) ?? this.matta.kompis(i, s, ledare);
   }
   private rygg = new PaRyggen();
   /** Datorns hund vid de vilande kamelerna och i karavanen. Den är med när spelaren är det, och släpper dadlarna när spelaren har gått vidare. */

@@ -7,7 +7,7 @@ const alla = <T extends object>(q: readonly (T | null)[], ...tal: string[]): Rad
 
 /** Allt i Öknen som flyttar sig och som bilden läser rakt av. Det glider mellan stegen, så att det inte hackar på en snabb skärm. Kamelerna och mattan har redan egna mellanlägen i bilden (`forr`), så de står inte här. */
 export function okenglid(o: Oknen): Rad[] {
-  const { sol, solur, port, saft, dyn, grotta, vilar, oasritt, karavan, boll, los, orm, ping, mumie, glas, matta, maskin } = o;
+  const { sol, solur, port, saft, dyn, grotta, vilar, oasritt, karavan, boll, los, orm, vakt, ping, mumie, glas, matta, maskin } = o;
   return [
     [sol, ['mork']], lista(sol.dir), lista(sol.het), lista(sol.kvar),
     [solur, ['vinkel', 'slog', 'redo']],
@@ -21,6 +21,7 @@ export function okenglid(o: Oknen): Rad[] {
     [boll, ['z', 'y', 'rullat', 'tid', 't', 'stark', 'hel', 'sprickor']],
     ...alla(los.nere, 's', 'tid', 'dragen', 'fran'), lista(los.plats),
     [orm, ['tid', 'rest', 'ton']], ...alla(orm.pa, 'f', 'y', 'kvar'),
+    [vakt, ['oppen']],
     [ping, ['tid', 'flyg', 'sikte']], lista(ping.vinklar),
     [mumie, ['x', 'tid']],
     [glas, ['tid', 'gong', 'vrid', 'snurr', 'rullat', 'vipp']], lista(glas.niva), ...alla(glas.inne, 'x', 'y', 'a', 'sand'),
