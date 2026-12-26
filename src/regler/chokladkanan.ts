@@ -1,7 +1,7 @@
 import { INST } from '../installningar';
 import type { P3, Rum } from './fabriken';
 import { STILLA, type Styrning } from './styrning';
-import type { Tillagg } from './tillagg';
+import { medKlocka, type Glid, type Tillagg } from './tillagg';
 import type { HundLage } from './varld';
 
 /**
@@ -492,6 +492,9 @@ export class Chokladkanan implements Tillagg {
     const k = this.akare[this.hund(1)], h = this.rum.v.hundar[this.hund(1)];
     if (k.rep >= 0) { const [x, , z] = this.knopp(k.rep, k.u); return [{ id: `rep${k.rep}`, x, z }]; }
     return h.fast === 'virvelrep' ? [{ id: 'virvelrep', x: this.d.sjo.x + this.d.sjo.r, z: this.d.sjo.z }] : [];
+  }
+  glider(): Glid[] {
+    return [...medKlocka(this, ['t'], ['ner', 'front']), ...medKlocka(this.virvel, ['skall', 'drag', 'ryck']), ...this.luckor.map((q): Glid => [q, ['oppen', 'drag']]), ...this.akare.map((a): Glid => [a, a.lage === 'ranna' ? ['u', 'w', 'upp', 'studs'] : a.lage === 'sjo' ? ['teta', 'rho'] : []])];
   }
   losta() {
     return this.fas === 'klar' ? ['kanan'] : [];

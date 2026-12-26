@@ -107,7 +107,8 @@ export class Doften {
 
   styr(h: HundLage, i: H, s: Styrning) {
     const stora = i === this.r.kada, { ligger } = this.d;
-    if (this.lage === 'tyst' && this.t < 1.7) return this.std(h);
+    // Den som ylade mitt i ett hopp landar först.
+    if (this.lage === 'tyst' && this.t < 1.7) return h.paMarken && this.std(h);
     if ((this.lage === 'tyst' && stora) || (this.lage === 'ledsen' && stora) || this.lage === 'trost') {
       const [mx, mz] = ligger[stora ? 0 : 1], [x, z] = stora ? [mx, mz] : this.runtom(h, mx, mz), dx = x - h.x, dz = z - h.z, d = Math.hypot(dx, dz), fart = stora && this.lage !== 'trost' ? 2.4 : 3.4;
       if (stora && (s.formaga || s.hopp || Math.hypot(s.x, s.z) > 0.5) && this.suck > 1.6 && this.ligger > 0.9 && this.lage === 'ledsen') (this.suck = 0), this.mitt('rymd:suck', h.x, h.y + 0.4, h.z, i);

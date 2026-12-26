@@ -12,12 +12,12 @@ import type { Varldsvy } from './varldsvy';
 const ANTAL = 26, BAR = 4, FART = [1, 1.3], BREDVID = 0.36, SKALL = 7;
 const LOV = ['#7cc24a', '#ff9ac0', '#8fd052', '#ffd257', '#6cb54a', '#b9e06a', '#ffa86a'], BEN = '#43211c';
 
-/** En myra: stor bakkropp, smal midja och runda ögon. Tittar åt +z. */
-function myra() {
+/** En myra: stor bakkropp, smal midja och runda ögon. Tittar åt +z. Den grova är för långt håll, då den ändå bara är några streck i bilden. */
+function myra(grov = false) {
   const lista: Klot[] = [[[0, 0.25, -0.17], [0, 0.29, -0.33], 0.1, 0.13, 0.02], [[0, 0.22, -0.03], [0, 0.24, 0.08], 0.062, 0.072, 0.04], [[0, 0.31, 0.23], [0, 0.31, 0.27], 0.12, 0.115, 0.03]];
-  const g = kropp(lista, 0.05, (_x, y, z) => (z < -0.12 ? (Math.abs(z + 0.3) < 0.035 ? '#d98a55' : y > 0.33 ? '#a4533a' : '#7c3a2c') : z > 0.14 ? (y > 0.36 ? '#b7633f' : '#9a4c35') : '#8a4231'));
+  const g = kropp(lista, grov ? 0.085 : 0.05, (_x, y, z) => (z < -0.12 ? (Math.abs(z + 0.3) < 0.035 ? '#d98a55' : y > 0.33 ? '#a4533a' : '#7c3a2c') : z > 0.14 ? (y > 0.36 ? '#b7633f' : '#9a4c35') : '#8a4231'));
   const sprot = [-1, 1].flatMap((s) => [rena(ror([[s * 0.04, 0.4, 0.29], [s * 0.1, 0.54, 0.33], [s * 0.14, 0.52, 0.48]], 0.013, BEN, 5, 4), false), rena(boll(0.026, BEN, 5).translate(s * 0.14, 0.52, 0.48), false)]);
-  return ihop([g, ...sprot, ...ogonen(0.066, 0.345, 0.335, 0.043)]);
+  return ihop([g, ...(grov ? [] : sprot), ...ogonen(0.066, 0.345, 0.335, 0.043)]);
 }
 /** Tre av de sex benen. De två halvorna går i otakt. */
 const benen = (halva: number) => ihop([-1, 1].flatMap((s) => [0, 1, 2].filter((n) => (n + (s > 0 ? 0 : 1)) % 2 === halva).map((n) => ror([[s * 0.05, 0.2, -0.05 + n * 0.07], [s * 0.18, 0.31, -0.13 + n * 0.16], [s * 0.29, 0.01, -0.2 + n * 0.24]], 0.02, BEN, 4, 4))));
@@ -31,9 +31,11 @@ function lovbit() {
 
 /** Så långt bort syns myrorna, i meter från hundarna. De växer fram, så att de aldrig dyker upp. */
 const SYNS = 20;
+/** Så långt från kameran är en myra så liten att den grova formen räcker, och konturen är tunnare än en punkt på skärmen. Så är det bara när hundarna är långt ifrån varandra. */
+const LANGTBORT = 32;
 export function myrorna(vy: Varldsvy) {
   const stigar = MYRSTIGAR.map(stigen), bar = vy.v.egna instanceof Spridaren ? vy.v.egna.myror : null;
-  const g = new THREE.Group(), djur = manga(vy, myra(), ANTAL + BAR, 0.02), lov = manga(vy, lovbit(), ANTAL / 2, 0.02, LOV), ben = [0, 1].map((h) => new THREE.InstancedMesh(benen(h), malat, ANTAL + BAR));
+  const fin = myra(), grov = myra(true), g = new THREE.Group(), djur = manga(vy, fin, ANTAL + BAR, 0.02), lov = manga(vy, lovbit(), ANTAL / 2, 0.02, LOV), ben = [0, 1].map((h) => new THREE.InstancedMesh(benen(h), malat, ANTAL + BAR));
   lov.m.castShadow = false;
   for (const m of [djur.m, djur.k, lov.m, lov.k, ...ben]) (m.frustumCulled = false), g.add(m);
   vy.rot.add(g);
@@ -84,7 +86,10 @@ export function myrorna(vy: Varldsvy) {
     sett = skallare.antalFormaga;
     if (!S) return;
     // På långt håll syns inte deras skuggor, men de kostar lika mycket. Står hundarna långt ifrån varandra är det mycket annat i bilden.
-    for (const m of [djur.m, ...ben]) m.castShadow = Math.abs(S.z - mitt) < 14;
+    const langt = !!vy.kamera && vy.kamera.position.z - S.z > LANGTBORT;
+    djur.m.castShadow = Math.abs(S.z - mitt) < 14 && !langt; // benens skuggor syns aldrig under kroppens
+    djur.m.geometry = langt ? grov : fin;
+    djur.k.visible = lov.k.visible = !langt;
     if (n !== vilken) jag.forEach((q) => (q.ny = true));
     vilken = n;
     if (bar && n === 0) bararna(t, dt, vuxen, skall);

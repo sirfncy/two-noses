@@ -73,13 +73,13 @@ test('det blir lättare för varje miss', async () => {
   B.missar = 2;
   expect([B.frist > fore[0], B.mindre > fore[1]]).toEqual([true, true]);
   B.missar = 9;
-  expect(B.frist).toBeCloseTo(F.frist + 3 * F.latt.frist);
+  expect(B.frist).toBeCloseTo(F.frist + 9 * F.latt.frist);
 });
-test('efter två missar studsar bubblan mot kugghjulen i stället för att spricka', async () => {
+test('efter två missar studsar bubblan mot kugghjulen i stället för att spricka, och studsarna räknas också', async () => {
   const { v, B } = await uppe(2.4, 2.6);
   B.missar = F.latt.studs;
   kor(v, 2.5, (n) => [{ ...STILLA, x: 1 }, n % 30 < 15 ? HALLER : STILLA]);
-  expect({ uppe: B.vem, missar: B.missar, kvar: B.x < D.par.x }).toEqual({ uppe: E, missar: F.latt.studs, kvar: true });
+  expect({ uppe: B.vem, missar: B.missar > F.latt.studs && B.missar < F.latt.studs + 4, kvar: B.x < D.par.x }).toEqual({ uppe: E, missar: true, kvar: true });
 });
 test('benen vid kugghjulen går att ta från bubblan', async () => {
   const ben = bana.godis.flatMap((g, i) => (g.z === D.z ? [{ g, i }] : []));

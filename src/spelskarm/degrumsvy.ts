@@ -6,6 +6,7 @@ import { LANDAR, RULLE, rullens } from '../regler/snodden';
 import { boll, farga, glsl, hud, ihop, pa, ring, ror, sak, slump, svarv, utanSkugga } from './former';
 import { hoppain } from './fabriksband';
 import { polkastaket } from './fabrikshall';
+import { knutform } from './lakritsvy';
 import { grupp, kexform, klam, mjuk, P, polkapinne, Skara, skumform, synsVid, TON, virvel, vitt, type G, type P3 } from './fabriksform';
 import { Ring, VEMFARG } from './ringar';
 import { Slang } from './slang';
@@ -183,7 +184,7 @@ function snoddvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   allt.add(snodd.g, skal);
   skal.add(ogla);
   vy.grepp.set('snodden', () => { const [a, b, c] = S.sked; return { p: [a, b + 0.12, c + 1.06], r: 0.13, ut: 0.5 }; });
-  hoppain(vy, 'skall', 0, z, 'skeden', () => (S.vem === null && !S.klar && S.drag < 0.05 && vy.v.hundar[vy.v.med('skall')].z > z - 6 ? [x + 1.35, z + 1.15] : null), 6);
+  hoppain(vy, 'skall', 0, z, 'skeden', () => (S.vem === null && !S.klar && vy.v.hundar[vy.v.med('skall')].z > z - 6 ? [x + 1.35, Math.max(z + 1.15, S.sked[2])] : null), 6);
   const krets = vy.ring(1.05, 'klibb', 'hall', x, 0.05, z + 1.95), punkter = Array.from({ length: N }, () => new THREE.Vector3()), parlor = new Skara(vy, boll(0.13, '#ffffff', 8), 16, { kant: 0.03, skugga: false, farger: true });
   let syns = 0;
   vy.uppdatera.push((t, dt) => {
@@ -217,8 +218,16 @@ function snoddvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
   rullen.add(rulle);
   remsa.add(socker);
   socker.position.z = -L / 2;
+  // Bandet om rullen med knuten på högra sidan, där den syns. Den lilla biter av det.
+  const [kx, ky, kz] = S.knuten, bandet = grupp(vy, kx, ky, kz, 4), om = rullens(L - RULLE.framme) + 0.035, knut = sak(knutform().rotateY(0.5), 0.03);
+  bandet.add(sak(ihop([-0.42, -m.b + 0.62].map((a) => pa(ring(om, 0.055, VEMFARG.skall, 2 * P, [8, 34]), a, 0.03, 0, [0, P / 2, 0]))), 0.026), knut);
+  const bit = vy.ring(0.85, 'skall', 'klick', kx + 0.75, 0.05, kz - 0.1), skall = vy.v.med('skall');
   let forr = -1, snurr = 0;
-  vy.uppdatera.push((t) => {
+  vy.uppdatera.push((t, dt) => {
+    const nara = !S.loss && vy.v.hundar[skall].z < z - 6;
+    bandet.visible = !S.loss && synsVid(vy, kz, 46, 20);
+    knut.rotation.z = nara ? Math.sin(t * 6) * 0.16 : 0;
+    bit.rita(t, dt, { visa: nara && !vy.film && synsVid(vy, kz), nara });
     if (!synsVid(vy, m.fran + L / 2, 50, 26)) return;
     const u = S.ute, langd = RULLE.framme + (L - RULLE.framme) * u, R = rullens(L - langd), slut = klam((1 - u) * 14);
     if (forr >= 0) snurr += (langd - forr) / R;

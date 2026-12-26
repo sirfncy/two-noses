@@ -37,6 +37,7 @@ export class Handlingsknapp {
   private knapp;
   private syns = 0;
   private nara = 0;
+  private har = new THREE.Vector3();
 
   /** `langst` är hur långt från kameran knappen syns, i meter. */
   constructor(vem: Vem, r = 0.86, private langst = 40) {
@@ -58,12 +59,16 @@ export class Handlingsknapp {
     // Den målas framför allt, även dimman. Därför växer den fram först när hundarna är på väg dit.
     const e = this.g.matrixWorld.elements;
     visa &&= Math.hypot(e[12] - ogat.x, e[13] - ogat.y, e[14] - ogat.z) < this.langst;
-    this.syns += ((visa ? 1 : 0) - this.syns) * Math.min(1, dt * 10);
+    // Ska den till ett annat ställe bleknar den där den är och kommer fram där i stället. Den hoppar aldrig dit.
+    const [inre] = this.g.children, bort = this.syns > 0.03 && this.g.position.distanceTo(this.har) > 1;
+    if (!bort) this.har.copy(this.g.position);
+    this.syns += ((visa && !bort ? 1 : 0) - this.syns) * Math.min(1, dt * (bort ? 18 : 10));
     this.g.visible = this.syns > 0.03;
     if (!this.g.visible) return;
     this.nara += ((nara ? 1 : 0) - this.nara) * Math.min(1, dt * 8);
     this.knapp.position.y = -NER * 0.92 * pulsen(t) * (0.35 + 0.65 * this.nara);
-    this.g.children[0].position.y = Math.abs(Math.sin(t * 3.2)) * 0.34 * (1 - this.nara);
     this.g.scale.setScalar(this.syns);
+    inre.position.copy(this.har).sub(this.g.position).divideScalar(this.syns);
+    inre.position.y += Math.abs(Math.sin(t * 3.2)) * 0.34 * (1 - this.nara);
   }
 }

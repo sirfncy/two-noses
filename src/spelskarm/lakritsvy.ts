@@ -1,21 +1,24 @@
 import * as THREE from 'three';
 import { INST } from '../installningar';
 import type { Fabriken } from '../regler/fabriken';
-import { HAL, OGLA, STOLPE, SVANS } from '../regler/lakritssnoret';
+import { HAL, STOLPE } from '../regler/lakritssnoret';
 import { hoppain } from './fabriksband';
 import { kexmur } from './fabrikshall';
 import { gele, klam, mjuk, P, polkaror, Skara, synsVid, TON, vitt } from './fabriksform';
-import { boll, cyl, ihop, lada, pa } from './former';
+import { boll, cyl, ihop, lada, pa, ring, sak, svarv } from './former';
 import { VEMFARG } from './ringar';
 import { Slang } from './slang';
+import { Tamp } from './tamp';
 import type { Pensel, Varldsvy } from './varldsvy';
 
 /** Lakritssnöret i bild: stolparna och snöret med öglan, muren med luckorna och lamporna ovanför dem, och grinden bredvid. */
 const F = INST.fabrik.lakrits, BLA = VEMFARG.skall, GUL = VEMFARG.klibb, V3 = THREE.Vector3;
-const MURH = 1.95, N = 30, M = 16;
+const MURH = 1.95, N = 30, M = 18;
 /** En grind av polkagrisar, en meter hög. Den dras ner i golvet, så att den aldrig skymmer. b är halva bredden. */
 export const polkagrind = (b: number) => ihop([...[-0.95, -0.48, 0, 0.48, 0.95].map((x) => polkaror([[(x * b) / 1.35, 0, 0], [(x * b) / 1.35, 1, 0]], 0.13, { sidor: 10, steg: 0.2 })), ...[0.3, 0.75].map((y) => pa(lada(b * 2, 0.09, 0.16, TON.citron, 0.04), 0, y, 0))]);
 export const grindstolpar = (x: number, y: number, z: number, b: number) => [-1, 1].flatMap((s) => [polkaror([[x + s * (b + 0.2), y, z], [x + s * (b + 0.2), y + 2.3, z]], 0.2, { sidor: 14 }), pa(boll(0.3, TON.citron, 14), x + s * (b + 0.2), y + 2.46, z), pa(gele(0.46, 0.32, TON.mint), x + s * (b + 0.2), y, z)]);
+/** Knuten som den lilla biter av: en rosett i blått. Origo är mitt i den, och rosetten ligger i planet som tittar mot kameran. */
+export const knutform = () => ihop([pa(boll(0.15, '#57a8ee', 12), 0, 0, 0), ...[-1, 1].flatMap((s) => [pa(ring(0.17, 0.055, BLA), s * 0.24, 0.07, 0, [0, 0, s * 0.35], [1.25, 0.85, 1]), pa(cyl(0.05, 0.075, 0.34, '#7dbdf5', 8), s * 0.13, -0.24, 0.02, [0, 0, s * 0.45])])]);
 export function lakritsvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
   const { v } = vy, L = f.lakritsen, { topp: T, steg } = L.d, FARG = ['#c7a4ea', '#efe2ff'] as const;
   steg.forEach((g, n) => {
@@ -33,6 +36,8 @@ export function lakritsvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
     }
     // Grindens två stolpar.
     stort(g.mur, ...grindstolpar(g.grind, T, g.mur, g.b));
+    // Kilen där snöret till grinden sitter fast.
+    stort(g.kil[1], pa(svarv([[0, 0], [0.42, 0], [0.42, 0.08], [0.22, 0.2], [0, 0.22]], TON.gradde, 18), g.kil[0], T, g.kil[1]), polkaror([[g.kil[0], T, g.kil[1]], [g.kil[0], T + 0.52, g.kil[1]]], 0.11, { sidor: 10, steg: 0.16 }), pa(boll(0.15, BLA, 12), g.kil[0], T + 0.58, g.kil[1]));
     // Snörets stolpar.
     stort(g.z, ...[-1, 1].flatMap((s) => [polkaror([[g.x + s * STOLPE, T, g.z], [g.x + s * STOLPE, T + 1.25, g.z]], 0.19, { sidor: 14 }), pa(boll(0.27, TON.rosamork, 14), g.x + s * STOLPE, T + 1.38, g.z), pa(gele(0.44, 0.3, TON.mint), g.x + s * STOLPE, T, g.z)]));
   });
@@ -46,22 +51,23 @@ export function lakritsvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
   const mork = new THREE.Color(TON.lakrits), rand = new THREE.Color('#e63f52'), farg = (_i: number, j: number) => (j % 4 === 0 ? rand : mork);
   const ANG = new THREE.Color(GUL), SLACKT = new THREE.Color('#8d72a8'), GRON = new THREE.Color('#7fe08a');
   const snoren = steg.map((g, n) => {
-    const allt = vitt(vy, g.z + 1, 10), band = new Slang(N, 8, farg, 0.03), svans = new Slang(M, 8, farg, 0.03);
-    allt.add(band.g, svans.g);
-    const krets = vy.ring(1, 'klibb', 'hall', g.x, T + 0.06, g.z + OGLA + SVANS);
-    vy.grepp.set(`lakrits${n}`, () => { const [x, y, z] = L.ogla(n); return { p: [x, y + 0.22, z + SVANS - 0.75], r: 0.12, ut: 0.5 }; });
-    hoppain(vy, 'skall', T, g.z, 'oglan', () => (L.snoren[n].vem === null && L.ute[n] < 1 && !L.snoren[n].halls && !L.flykt && Math.abs(v.hundar[L.E].y - T) < 1 && v.hundar[L.E].z > g.mur && v.hundar[L.E].z < g.z + 14 ? [g.x + 1, g.z + 1.5] : null), 6);
-    return { band, svans, krets, p: Array.from({ length: N }, () => new V3()), q: Array.from({ length: M }, () => new V3()) };
+    const allt = vitt(vy, g.z + 1, 10), band = new Slang(N, 8, farg, 0.03), [ax, az] = L.anden(n), tamp = new Tamp(vy, 'klibb', [ax, T, az], 0.085, [mork, rand]);
+    allt.add(band.g);
+    const krets = vy.ring(0.85, 'klibb', 'hall', ax, T + 0.06, az);
+    hoppain(vy, 'skall', T, g.z, `ogla${n}`, () => { const [x, , z] = L.ogla(n); return L.snoren[n].vem === null && L.ute[n] < 1 && !L.flykt && Math.abs(v.hundar[L.E].y - T) < 1 && v.hundar[L.E].z > g.mur && v.hundar[L.E].z < g.z + 14 ? [x - 0.8, z + 0.9] : null; }, 6);
+    // Snöret till grinden: från grindens överkant upp över den ena stolpen och ner till knuten vid kilen.
+    const bakom = vitt(vy, g.mur - 1, 8), lina = new Slang(M, 7, (i) => (i % 3 ? new THREE.Color('#fff3dc') : new THREE.Color(BLA)), 0.026), knut = sak(knutform(), 0.03);
+    bakom.add(lina.g, knut);
+    return { band, tamp, krets, lina, knut, slapp: 0, bit: vy.ring(0.8, 'skall', 'klick', g.kil[0], T + 0.05, g.kil[1]), p: Array.from({ length: N }, () => new V3()), q: Array.from({ length: M }, () => new V3()) };
   });
-  const B = new THREE.Color();
+  const B = new THREE.Color(), V = new V3();
 
   vy.uppdatera.push((t, dt) => {
     const alla = [halva, lampor, grind, prickar];
     for (const s of alla) s.borja();
     steg.forEach((g, n) => {
       const q = L.snoren[n], S = snoren[n], syns = synsVid(vy, g.mur, 44, 14), [ox, oy, oz] = L.ogla(n), haller = q.halls;
-      S.krets.rita(t, dt, { visa: syns && q.vem !== null && !vy.film, nara: true, haller });
-      S.krets.g.position.set(ox, T + 0.06, haller ? L.dragarens(n)[1] : oz + SVANS);
+      S.krets.rita(t, dt, { visa: syns && q.vem !== null && !haller && !vy.film, nara: true, haller });
       if (!syns) return;
       // Snöret: från den ena stolpen ner runt den som sitter i öglan och upp till den andra.
       const Y = T + 1.12, spand = klam(q.drag);
@@ -71,10 +77,21 @@ export function lakritsvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
         else { const a = (w / 0.28) * P * 0.5; p.set(ox + s * Math.sin(a) * 0.42, oy + 0.16 - Math.cos(a) * 0.06, oz + Math.cos(a) * 0.4); }
       });
       S.band.satt(S.p, () => 0.105 - spand * 0.03);
-      // Änden: till den storas svans, eller lös på golvet.
-      const slut = haller ? oz + SVANS - 0.62 : oz + SVANS;
-      S.q.forEach((p, i) => { const u = i / (M - 1), ner = haller ? Math.sin(u * P) * 0.1 * (1 - spand) : -(T + 0.12 - oy - 0.1) * mjuk(u, 0, 0.45); p.set(ox + (haller ? 0 : Math.sin(u * 7) * 0.24 * u), haller ? oy + 0.1 + u * 0.14 - ner : oy + 0.1 - ner, oz + 0.4 + (slut - oz - 0.4) * u); });
-      S.svans.satt(S.q, (i) => (i === M - 1 ? 0.02 : 0.105 - spand * 0.03));
+      // Änden: i den storas mun, eller lös på golvet.
+      S.tamp.rita(t, dt, V.set(ox + 0.08, oy + 0.12, oz + 0.38), haller ? L.K : null);
+      // Snöret som håller uppe grinden. När det är av far den lösa änden upp över stolpen, och grinden faller.
+      const loss = L.loss[n], sida = Math.sign(g.kil[0] - g.grind), hx = g.grind + sida * (g.b + 0.2), hy = T + 2.42, gy = T + 1.9 * (1 - L.ute[n] ** 2);
+      S.slapp = loss ? Math.min(1, S.slapp + dt / 0.4) : 0;
+      const nara = !loss && L.over(n, v.hundar[L.E]), e = mjuk(S.slapp, 0, 1), ex = g.kil[0] + (hx + sida * 0.16 - g.kil[0]) * e, ey = T + 0.44 + (hy - 0.9 - T - 0.44) * e + Math.sin(e * P) * 1.1, ez = g.kil[1] + (g.mur - 0.3 - g.kil[1]) * e;
+      S.q.forEach((p, i) => {
+        if (i < 4) p.set(g.grind + sida * (g.b - 0.22) + (hx - g.grind - sida * (g.b - 0.22)) * (i / 4), gy + (hy - gy) * (i / 4), g.mur);
+        else { const u = (i - 4) / (M - 5); p.set(hx + (ex - hx) * u, hy + (ey - hy) * u - Math.sin(u * P) * (0.1 + Math.sin(S.slapp * P) * 0.5), g.mur + (ez - g.mur) * u); }
+      });
+      S.lina.satt(S.q, (i) => (i === M - 1 ? 0.03 : 0.055));
+      S.knut.visible = !loss;
+      S.knut.position.set(g.kil[0], T + 0.44, g.kil[1] + 0.12);
+      S.knut.rotation.z = nara ? Math.sin(t * 6) * 0.16 : 0;
+      S.bit.rita(t, dt, { visa: nara && !vy.film, nara });
       // Prickarna visar vart den lilla kommer att flyga, och de blir fler ju mer det är spänt.
       if (q.vem !== null && !vy.film) {
         const k = L.siktad(n), mx = k >= 0 ? g.luckor[k] : g.x + q.sikt, antalet = Math.round(2 + 5 * klam(spand / F.racker));
@@ -87,7 +104,8 @@ export function lakritsvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
         for (const s of [-1, 1]) halva.satt(x + s * (HAL.b * 0.5 + 0.02 + oppen * (HAL.b + 0.06)) + skak, T + (HAL.upp + HAL.ner) / 2, g.mur + 0.62);
         for (let i = 0; i < 3; i++) lampor.satt(x + (i - 1) * 0.55, T + HAL.upp + 0.42, g.mur + 0.66, [0, 0, 0], 1 + (tand >= 3 ? 0.18 : 0), tand >= 3 ? GRON : B.copy(SLACKT).lerp(ANG, klam((tand - i) * 3)));
       });
-      const h = 1.9 * (1 - mjuk(L.ute[n], 0, 1)) + 0.04;
+      // Den faller fortare och fortare.
+      const h = 1.9 * (1 - L.ute[n] ** 2) + 0.04;
       if (L.ute[n] < 1) grind.satt(g.grind, T, g.mur, [0, 0, 0], [1, h, 1]);
     });
     for (const s of alla) s.klar();

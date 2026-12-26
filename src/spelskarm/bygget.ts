@@ -97,9 +97,9 @@ function grusbron(vy: Varldsvy, q: MaskinLage) {
   vy.uppdatera.push((_, dt) => {
     tippar.forEach((t, k) => (mangd[k] = mot(mangd[k], q.klar || q.del > t.i ? 1 : 0, sist < 0 ? 1 : dt * 3.4)));
     const summa = mangd.reduce((a, n) => a + n, 0), jamnt = (platt.value = klam(summa - tippar.length + 1) ** 2);
+    g.visible &&= summa > 0.01;
     if (Math.abs(summa - sist) < 1e-3) return;
     sist = summa;
-    g.visible &&= summa > 0.01;
     for (let i = 0; i < p.count; i++) y[i] = hojd(p.getX(i), p.getZ(i), jamnt);
     for (let i = 0; i < index.count; i++) ut.setY(i, y[index.getX(i)]);
     ut.needsUpdate = true;

@@ -202,7 +202,7 @@ export class Appeltradet implements Tillagg {
     if (this.klar || h.y > 0.6 || this.stot) return null;
     const stor = this.v.typer[i].storlek === 'stor';
     if (stor) return Math.hypot(h.x - TRADET.x, h.z - TRADET.z) < A.nara ? { typ: 'egen', id: 'tradet' } : null;
-    if (this.bar === null) return Math.hypot(h.x - this.korg.x, h.z - this.korg.z) < KORGEN.r + 1.2 ? { typ: 'egen', id: 'korgen' } : null;
+    if (this.bar === null) return Math.hypot(h.x - this.korg.x, h.z - this.korg.z) < KORGEN.r + 1.2 ? { typ: 'egen', id: 'korgen', bett: { x: this.korg.x, z: this.korg.z, y: 0.5 } } : null;
     return this.bar === i && this.full && Math.hypot(h.x - TRAGET.x, h.z - TRAGET.z) < A.vidTraget ? { typ: 'egen', id: 'traget' } : null;
   }
   gor(h: HundLage, i: 0 | 1, id: string) {
