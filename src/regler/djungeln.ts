@@ -8,6 +8,7 @@ import { Gungan, type Gungplan } from './djungel/gungan';
 import { Helikoptern, type Heliplan } from './djungel/helikoptern';
 import { Jakten, type Jaktplan } from './djungel/jakten';
 import { Klattervaggar, type Vagg } from './djungel/klattervagg';
+import { Krokodilfloden, type Krokplan } from './djungel/krokodilfloden';
 import { Kranen, type Kranplan } from './djungel/kranen';
 import { Lavan, type Lavaplan } from './djungel/lavan';
 import { Lianerna, type Lianplan } from './djungel/lianerna';
@@ -40,6 +41,7 @@ export interface Djungelplan {
   rov: Rovplan;
   chili: Chiliplan;
   lian: Lianplan;
+  krok: Krokplan;
   rex: Rexplan;
   jakt: Jaktplan;
   lava: Lavaplan;
@@ -66,6 +68,7 @@ export class Djungeln implements Tillagg {
   readonly rov: Rovodlorna;
   readonly chili: Chilin;
   readonly lian: Lianerna;
+  readonly krok: Krokodilfloden;
   readonly rex: Rexen;
   readonly jakt: Jakten;
   readonly lava: Lavan;
@@ -90,6 +93,7 @@ export class Djungeln implements Tillagg {
     this.rov = new Rovodlorna(v, bygg, skutt, plan.rov);
     this.chili = new Chilin(v, bygg, skutt, plan.chili, v.bana.bredd);
     this.lian = new Lianerna(v, bygg, skutt, plan.lian);
+    this.krok = new Krokodilfloden(v, bygg, skutt, plan.krok);
     this.rex = new Rexen(v, bygg, skutt, plan.rex, v.bana.bredd);
     this.jakt = new Jakten(v, bygg, skutt, plan.jakt, v.bana.bredd);
     this.lava = new Lavan(v, bygg, skutt, plan.lava);
@@ -98,7 +102,7 @@ export class Djungeln implements Tillagg {
     this.noje = new Nojen(v, bygg, skutt, plan.noje);
     this.klatter = new Klattervaggar(v, bygg, skutt);
     this.klatter.vaggar.push(...plan.vaggar, { x: plan.kran.melon[0], z: plan.kran.halvor.at(-1)![1] - 2, b: 1.4, y0: 0.3, y1: plan.kran.topp, oppen: () => this.kran.framme });
-    this.delar = [this.kran, this.skallra, this.gunga, this.sten, this.klubba, this.ritt, this.agg, this.fall, this.rov, this.chili, this.lian, this.rex, this.jakt, this.lava, this.bonor, this.heli, this.noje, this.klatter];
+    this.delar = [this.kran, this.skallra, this.gunga, this.sten, this.klubba, this.ritt, this.agg, this.fall, this.rov, this.chili, this.lian, this.krok, this.rex, this.jakt, this.lava, this.bonor, this.heli, this.noje, this.klatter];
     for (const q of plan.hinder) bygg.rund(q.x, q.y + q.h, q.z, q.r, q.h, true);
   }
   styr(h: HundLage, i: H, s: Styrning): boolean {

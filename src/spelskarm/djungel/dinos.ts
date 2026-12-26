@@ -36,11 +36,11 @@ const fackig = (p: Skinn, s = 1, mage = -0.3, rygg = 0.55) => (x: number, y: num
   return y / s > rygg + (n - 0.5) * 0.5 ? p.mellan : p.ljus;
 };
 /** Ett stort öga med glans, och ett lock att blunda med. */
-const oga = (x: number, y: number, z: number, r: number, ut: number, upp = 0, [a, b] = [14, 12]): G[] => {
+export const oga = (x: number, y: number, z: number, r: number, ut: number, upp = 0, [a, b] = [14, 12]): G[] => {
   const d = new THREE.Vector3(Math.sin(ut) * Math.cos(upp), Math.sin(upp), Math.cos(ut) * Math.cos(upp)), q = (k: number): V3 => [x + d.x * r * k, y + d.y * r * k, z + d.z * r * k];
   return [kantad(pa(boll(r, '#fffdf4', a), x, y, z), 0.6), kantad(pa(boll(r * 0.66, '#23151f', b), ...q(0.46)), 0), kantad(pa(boll(r * 0.2, '#fffdf4', 6), q(0.98)[0] - r * 0.16, q(0.98)[1] + r * 0.26, q(0.98)[2]), 0)];
 };
-const ogonlock = (r: number, f: string): G => kantad(farga(new THREE.SphereGeometry(r * 1.12, 12, 6, 0, P * 2, 0, P / 2), f), 0.6);
+export const ogonlock = (r: number, f: string): G => kantad(farga(new THREE.SphereGeometry(r * 1.12, 12, 6, 0, P * 2, 0, P / 2), f), 0.6);
 /** En tass med tre runda klor. */
 const tass = (r: number, l: number, f: string, klo: string, n = 12): G[] => [kantad(pa(boll(r, f, n), 0, r * 0.62, l * 0.12, [0, 0, 0], [1, 0.78, 1.15])), ...[-1, 0, 1].map((k) => kantad(pa(boll(r * 0.3, klo, n < 10 ? 5 : 7), k * r * 0.56, r * 0.26, l * 0.12 + r * (1.05 - Math.abs(k) * 0.14)), 0.7))];
 
