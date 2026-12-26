@@ -170,7 +170,7 @@ test('muggarna går upp bara när vännen skäller, men för alltid när båda h
   }
 });
 test('klon bär vännen över gapet, och släpper man den där studsar den tillbaka', async () => {
-  const { v, f } = await vid(1), h = v.hundar[K];
+  const { v, f } = await vid(1, 'lak1', 'lak2'), h = v.hundar[K];
   stall(v, E, ...f.klo.dorr, 3);
   stall(v, K, 0.6, -142.6, 3);
   kor(v, 1.6, (n) => [n % 30 ? STILLA : SKALL, STILLA]);
@@ -431,7 +431,7 @@ test('allt godis går att nå: det ligger på golv, band och grädde, eller i v�
   expect(iLuften.length).toBe(18);
   const r = await spela({ sparat: skal(2), till: (w) => w.hundar.every((h) => h.z < -392) });
   expect(iLuften.filter((i) => bana.godis[i].scen === 2 && !r.v.godis.has(i))).toEqual([]);
-  const klo = await vid(1), kl = klo.f.klo;
+  const klo = await vid(1, 'lak1', 'lak2'), kl = klo.f.klo;
   for (const i of iLuften.filter((k) => bana.godis[k].scen === 1 && bana.godis[k].z !== data.ballong.z)) {
     const g = bana.godis[i];
     Object.assign(kl.kula, { inne: true, nr: g.z > -153 ? 0 : 1 });

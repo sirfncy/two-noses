@@ -68,7 +68,7 @@ export const INST = {
     lakrits: {
       drag: 2.6, tid: 1, racker: 0.6,
       /** Luckorna i de två murarna: hur länge var och en är öppen och hur länge allt är stängt innan nästa öppnas. */
-      oppen: [1.5, 0.8], stangd: [1.5, 0.75],
+      oppen: [1.2, 0.65], stangd: [1.5, 0.75],
       /** Flygturen. Ett släpp räknas om luckan är öppen någon gång under tiden. */
       flyg: { hojd: 0.85, tid: 0.75 }, studs: { hojd: 1.1, tid: 0.6 },
       /** Siktet: meter i sekunden vid muren, hur långt ut det går och hur nära en lucka det räcker att sikta. */
@@ -90,13 +90,13 @@ export const INST = {
     lopband: { upp: 0.13, ner: 0.7 },
     skopor: { upp: 2.4, ner: 1.5, avst: 2.3, tid: 9 },
     /** Gripklon: farten åt sidan, ner och upp, hur nära vännen den tar tag, hur högt den hänger över kulans golv, och kulans fart på skenan. */
-    klo: { fart: 9, ner: 12, upp: 8, tar: 2.6, tak: 5.4, skena: 9, hang: 1.95, /** Sekunder mellan två tryck, så långt måste vännen flyttas innan hon ställs ner, och så mycket längre når klon efter varje miss. */ paus: 0.35, kvar: 2.2, latt: 0.25 },
+    klo: { fart: 9, ner: 12, upp: 8, tar: 2.2, tak: 5.4, skena: 9, hang: 1.95, /** Sekunder mellan två tryck, så långt måste vännen flyttas innan hon ställs ner, och så mycket längre når klon efter varje miss. */ paus: 0.35, kvar: 2.2, latt: 0.25 },
     /** Glaskulornas lock går upp så här många sekunder innan hunden hoppar ut. */
     lock: 0.32,
     /** Pressen: hur många formar i sekunden bordet snurrar förbi, och hur lång tid figuren är i luften. */
-    press: { varv: 1.3, stannar: 0.5, flyger: 0.8, /** Så mycket längre stannar rätt form efter varje fel form. */ latt: 0.3 },
+    press: { varv: 1.45, stannar: 0.42, flyger: 0.8, /** Så mycket längre stannar rätt form efter varje fel form. */ latt: 0.3 },
     /** Spritsen: sekunder för att fylla en klick, munstyckets fart till nästa och sekunder för hissen upp. */
-    sprits: { klick: 1.15, flytt: 7, hiss: 2.6 },
+    sprits: { klick: 1.15, flytt: 7, hiss: 1.9 },
     /** Sockerklibbet: hur många meter den lilla och den stora kommer innan de sitter fast, hur snabbt den stora sjunker i när hon står still, och hur stor del av farten som är kvar till slut. */
     klibb: {
       langd: { liten: 2.6, stor: 0.9 }, sjunker: 0.3, fart: 0.28,
@@ -114,6 +114,8 @@ export const INST = {
     /** Sockerruset: sekunder för att dra upp den tunga vikten, för den att falla och för nästa tag. Släpps den över `racker` slår den ändå. */
     socker: {
       lyft: 0.9, faller: 0.16, sjunker: 0.8, vilar: 0.35, racker: 0.65,
+      /** Så många meter backar hon med repet i munnen. Vikten går dubbelt så långt. */
+      backar: 1.3,
       /** Så länge är en stor topp sprucken, och så fort växer en ny upp. Bitens tid i luften, hur nära fatet man äter, hur länge man tuggar och hur länge ett tomt fat väntar på nästa bit. */
       sprucken: 1.15, ny: 0.9, flyger: 0.6, nar: 1.45, ater: 0.45, fyller: 1.3,
       /** Sekunder med rus i benen, och hur många gånger fortare det går. */
@@ -122,16 +124,16 @@ export const INST = {
       dropp: { mellan: 1.75, sida: 0.95, r: 0.9, faller: 0.4 },
       /** Bron av rån: sekunder från första tassen tills den rasar, och hur fort det går. Utan rus hinner ingen över. Springer båda faller den så här nära bakom den sista. Sedan sekunder tills nya rån kommer, och för att lägga dem. */
       bro: { vantar: 1, fart: 14, halar: 1.4, ny: 1.1, laggs: 0.8 },
-      /** Efter två missar: sekunder till med rus, glesare med klibb, och en bro som väntar längre. */
-      latt: { rus: 0.9, mellan: 2, vantar: 1.3, fart: 16 },
+      /** För varje miss: sekunder till med rus, glesare med klibb, en bro som väntar längre, och sprickor som är öppna längre. */
+      latt: { rus: 0.45, mellan: 0.5, vantar: 0.12, sprucken: 0.15 },
     },
-    /** Krafterna i godiset. Efter två missar på samma ställe räcker de så många sekunder till, och när stället är klart är kraften slut efter en liten stund. */
+    /** Krafterna i godiset. För varje miss på samma ställe räcker de så många sekunder till, och när stället är klart är kraften slut efter en liten stund. */
     krafter: {
-      latt: 4, efter: 0.7,
+      latt: 2, efter: 0.7,
       /** Vågen som öppnar luckan i muren: sekunder ner och upp. Sedan grinden som vännen drar upp på andra sidan, och hur fort den sjunker om hon släpper. */
       byte: { vag: 0.35, lucka: 0.3, grind: 1.1, sjunker: 3 },
       /** Kuddarna som blåser upp tuggummibubblan: så djupt måste hunden falla för att det ska bli ett riktigt tryck, sekunder för luften över till vännens kudde, och så många tryck det tar. Vilar de för länge läcker den. */
-      pump: { fall: 1.85, luft: 0.24, tryck: 6, latt: 4, /** Så många tryck går förlorade när någon landar på en tom kudde. */ pyser: 0.5, vantar: 2.2, lacker: 0.1, lyft: 1.2 },
+      pump: { fall: 1.85, luft: 0.24, tryck: 6, minst: 3, /** Så många tryck går förlorade när någon landar på en tom kudde. */ pyser: 0.5, vantar: 2.2, lacker: 0.1, lyft: 1.2 },
       /** Gungbrädan: den höga ändens höjd, fallet som krävs på den, den krympta hundens flykt upp i hinken, och hinkens väg ner. */
       kast: { hog: 0.9, fall: 1.38, nar: 1.15, flykt: { hojd: 2.1, tid: 0.8, varv: 1 }, vaxer: 0.35, ner: 1.2 },
     },
@@ -144,11 +146,11 @@ export const INST = {
     /** Grytan med godis: skuttet in över kanten, hur länge den lilla rotar runt, när den hittar benet och skuttet ut igen, i sekunder. */
     gryta: { in: 0.62, rota: 1.25, ben: 0.72, ut: 0.7 },
     /** Degmaskinen: hur länge degen sitter kvar på stolpen, hur länge man håller för att den ska stelna, och hur ofta den hickar. */
-    maskin: { kladd: 5.5, haller: 1.2, hicka: 4.4, flyger: 1.45, traff: 1.15, vit: 2.6, mullrar: 2, rapar: 3, regn: 2.9 },
+    maskin: { kladd: 4, haller: 1.2, hicka: 4.4, flyger: 1.45, traff: 1.15, vit: 2.6, mullrar: 1.4, rapar: 2.6, regn: 1.9, /** Så mycket längre sitter degen kvar efter varje gång den har lossnat. */ latt: 0.7 },
     /** Chokladkanan, kapitlets final. */
     kanan: {
       /** Maskinens händer: radien, sekunder upp, skuttet ner i rännan och hur långt ner i den man landar. Chokladen rinner fram i m/s. */
-      hand: 1.25, lyft: 3, skutt: 0.62, start: 1.4, rinner: 16,
+      hand: 1.25, lyft: 2.4, skutt: 0.62, start: 1.4, rinner: 16,
       /** Farten på det flata och som mest, hur mycket fortare det går i en backe, hur snabbt det tar fart, och farten med repet i svansen. Så många meter före räknas som lika, och så många får den ena vara. */
       fart: [6.6, 11], lut: 18, trog: 1.8, dra: 4.2, lika: 2, fore: 7,
       /** Åt sidan: spakens kraft, hur mycket kurvorna trycker utåt och hur långt ut man kommer. Farten uppåt i ett skutt. */
@@ -159,6 +161,8 @@ export const INST = {
       upp: 0.4, faller: 0.9, sjalv: 3.5,
       /** Virveln: skuttet i, farten runt i radianer per sekund, hur långt från mitten, hur nära sin sak man måste vara i radianer, och hur nära varandra de måste göra sitt i sekunder. */
       plums: 0.55, virvel: 1.5, rho: 5.2, fonster: 0.6, samtidigt: 0.6,
+      /** För varje miss: så mycket saktare i rännan och i virveln, så mycket bredare fönster (radianer, som mest `brettast`) och längre emellan (sekunder), och så mycket kortare tills en lucka öppnar sig själv. */
+      latt: { fart: 0.035, virvel: 0.045, fonster: 0.12, brettast: 1.35, samtidigt: 0.12, sjalv: 0.06 },
       /** Ut genom hålet: sekunder dit, sekunder i luften och hur högt. Sedan höjden där de slår i grädden, och sekunder i den. */
       sug: 0.9, flyger: 1.9, hogt: 4.2, igradden: 0.95, graddtid: 1.45,
     },
