@@ -338,6 +338,9 @@ export class Vy {
       const [mx, mz] = maskin.mal().dit, mot = (d: number, max: number) => Math.max(-max, Math.min(max, d * 0.4));
       mal.set((mix(maskin.forr.x, maskin.x, andel) + mot(mx - maskin.x, 3)) * 0.85, 0.6, mix(maskin.forr.z, maskin.z, andel) + mot(mz - maskin.z, 2.5));
       bort = maskin.m.typ === 'traktor' ? 4.5 : 5.5;
+      // Ankorna i vägen ska synas bredvid lastaren, aldrig bakom den.
+      const ankor = maskin.blickar;
+      if (ankor) (mal.x = ankor[0] - 0.7), (mal.z = Math.max(mal.z, ankor[1] + 6) - 1);
     }
     if (rullar) {
       mal.y = 3.4;

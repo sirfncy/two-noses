@@ -130,6 +130,7 @@ export function sjovy(vy: Varldsvy, K: Chokladkanan, { klockor, trissor, linor, 
     const visa = pagar && !vy.film, blir = (r: 0 | 1) => visa && K.akare[r ? stor : liten].lage === 'sjo';
     blaring.rita(t, dt, { visa: blir(0), nara: K.inom(0) });
     gulring.rita(t, dt, { visa: blir(1), nara: K.inom(1), haller: hall });
-    return { skall: blir(0) ? { p: [mun.x + 0.5, mun.y + 2.3, mun.z], nara: K.inom(0) } : null, klibb: blir(1) ? { p: [hem.x, hem.y + 2.3, hem.z], nara: K.inom(1) } : null };
+    // Ringarna syns hela tiden, men knappen kommer först när den egna hunden är nästan framme.
+    return { skall: blir(0) && K.snart(0) ? { p: [mun.x + 0.5, mun.y + 2.3, mun.z], nara: K.inom(0) } : null, klibb: blir(1) && K.snart(1) ? { p: [hem.x, hem.y + 2.3, hem.z], nara: K.inom(1) } : null };
   };
 }

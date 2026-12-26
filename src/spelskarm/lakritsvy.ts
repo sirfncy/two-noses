@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import type { Fabriken } from '../regler/fabriken';
 import { HAL, STOLPE } from '../regler/lakritssnoret';
+import { hjulform } from './ballongvy';
 import { hoppain } from './fabriksband';
 import { kexmur } from './fabrikshall';
 import { gele, klam, mjuk, P, polkaror, Skara, synsVid, TON, vitt } from './fabriksform';
@@ -11,9 +12,11 @@ import { Slang } from './slang';
 import { Tamp } from './tamp';
 import type { Pensel, Varldsvy } from './varldsvy';
 
-/** Lakritssnöret i bild: stolparna och snöret med öglan, muren med luckorna och lamporna ovanför dem, och grinden bredvid. */
+/** Lakritssnöret i bild: stolparna och snöret med öglan, grinden, den första muren med luckan och lamporna ovanför, och den andra med hålet som åker fram och tillbaka i en rem. */
 const F = INST.fabrik.lakrits, BLA = VEMFARG.skall, GUL = VEMFARG.klibb, V3 = THREE.Vector3;
 const MURH = 1.95, N = 30, M = 18;
+/** Remmen med hålet: så brett är varje led, så långt utanför hålet börjar de, och så stora är kugghjulen som drar den. */
+const LED = 0.42, KANT = HAL.b + 0.17, KUGG = 0.46;
 /** En grind av polkagrisar, en meter hög. Den dras ner i golvet, så att den aldrig skymmer. b är halva bredden. */
 export const polkagrind = (b: number) => ihop([...[-0.95, -0.48, 0, 0.48, 0.95].map((x) => polkaror([[(x * b) / 1.35, 0, 0], [(x * b) / 1.35, 1, 0]], 0.13, { sidor: 10, steg: 0.2 })), ...[0.3, 0.75].map((y) => pa(lada(b * 2, 0.09, 0.16, TON.citron, 0.04), 0, y, 0))]);
 export const grindstolpar = (x: number, y: number, z: number, b: number) => [-1, 1].flatMap((s) => [polkaror([[x + s * (b + 0.2), y, z], [x + s * (b + 0.2), y + 2.3, z]], 0.2, { sidor: 14 }), pa(boll(0.3, TON.citron, 14), x + s * (b + 0.2), y + 2.46, z), pa(gele(0.46, 0.32, TON.mint), x + s * (b + 0.2), y, z)]);
@@ -23,10 +26,18 @@ export function lakritsvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
   const { v } = vy, L = f.lakritsen, { topp: T, steg } = L.d, FARG = ['#c7a4ea', '#efe2ff'] as const;
   steg.forEach((g, n) => {
     // Muren: kex med hål i, och en ram av godis runt varje lucka.
-    const kanter = [...g.luckor.map((x) => [x - HAL.b - 0.2, x + HAL.b + 0.2]), [g.grind - g.b - 0.4, g.grind + g.b + 0.4]].sort((a, b) => a[0] - b[0]);
+    const w = HAL.b + (g.aker ?? 0), kanter = [...g.luckor.map((x) => [x - w - 0.2, x + w + 0.2]), [g.grind - g.b - 0.4, g.grind + g.b + 0.4]].sort((a, b) => a[0] - b[0]);
     let x0 = -13.6;
     for (const [i, [a, b]] of [...kanter, [13.6, 0]].entries()) { stort(g.mur, ...kexmur(x0, a, g.mur, MURH, 41 + n * 9 + i, FARG).map((q) => q.translate(0, T, 0))); x0 = b; }
-    for (const x of g.luckor) {
+    for (const x of g.luckor) if (g.aker) {
+      // Ett långt fönster med låga kex under och en skena över. Stolparna i kanterna är så breda att lederna försvinner in bakom dem.
+      const my = T + (HAL.upp + HAL.ner) / 2, h = HAL.upp - HAL.ner;
+      stort(g.mur, ...kexmur(x - w - 0.2, x + w + 0.2, g.mur, HAL.ner + 0.06, 83, FARG).map((q) => q.translate(0, T, 0)),
+        ...[-1, 1].map((s) => pa(lada(0.62, h + 0.62, 1.1, BLA, 0.14), x + s * (w + 0.26), my + 0.1, g.mur)),
+        pa(lada(w * 2 + 0.4, 0.3, 0.8, '#e8ba78', 0.1), x, T + HAL.upp + 0.17, g.mur), pa(lada(w * 2 + 0.4, 0.14, 0.9, TON.gradde, 0.06), x, T + HAL.upp + 0.36, g.mur),
+        // Axlarna som kugghjulen sitter på.
+        ...[-1, 1].map((s) => pa(cyl(0.1, 0.1, 0.7, TON.gradde, 10), x + s * (w - 0.5), T + HAL.upp + 0.3, g.mur + 0.4, [P / 2, 0, 0])));
+    } else {
       const h = HAL.upp - HAL.ner, my = T + (HAL.upp + HAL.ner) / 2;
       stort(g.mur, pa(lada(HAL.b * 2 + 0.5, HAL.ner, 0.9, '#e8ba78', 0.08), x, T + HAL.ner / 2, g.mur), pa(lada(HAL.b * 2 + 0.5, 0.4, 0.9, '#e8ba78', 0.1), x, T + HAL.upp + 0.2, g.mur),
         // Ramen, och skenan som halvorna glider i.
@@ -43,13 +54,17 @@ export function lakritsvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
   });
 
   // ---------- Det som rör sig ----------
-  const antal = steg.reduce((s, q) => s + q.luckor.length, 0);
+  const antal = steg.reduce((s, q) => s + (q.aker ? 0 : q.luckor.length), 0);
   const halva = new Skara(vy, ihop([pa(lada(HAL.b + 0.06, HAL.upp - HAL.ner, 0.16, '#ff9bb6', 0.05), 0, 0, 0), ...[-0.5, 0, 0.5].map((y) => pa(lada(HAL.b - 0.08, 0.2, 0.06, '#fff0f4', 0.03), 0, y, 0.08)), pa(cyl(0.09, 0.09, 0.12, TON.gradde, 12), 0, 0, 0.12, [P / 2, 0, 0])]), antal * 2);
   const lampor = new Skara(vy, ihop([pa(boll(0.19, '#ffffff', 14), 0, 0, 0)]), antal * 3, { farger: true, skugga: false });
   const grind = new Skara(vy, polkagrind(steg[0].b), 2);
-  const prickar = new Skara(vy, boll(0.13, '#7dbdf5', 12), 14, { kant: 0.03, skugga: false });
+  const prickar = new Skara(vy, boll(0.13, '#ffffff', 12), 14, { kant: 0.03, skugga: false, farger: true });
+  // Remmen: leder av godis, ramen runt hålet, kugghjulen som drar den och siktet på den.
+  const hojd = HAL.upp - HAL.ner, leder = new Skara(vy, ihop([pa(lada(LED - 0.05, hojd, 0.16, '#ffffff', 0.07), 0, 0, 0), ...[-0.42, 0.42].map((y) => pa(boll(0.07, '#fff6ea', 8), 0, y, 0.09))]), 2 * Math.ceil((HAL.b + 2 * Math.max(...steg.map((q) => q.aker ?? 0))) / LED), { farger: true, skugga: false });
+  const ram = new Skara(vy, ihop([...[-1, 1].map((s) => pa(lada(0.2, hojd + 0.1, 0.34, BLA, 0.08), s * (HAL.b + 0.06), 0, 0)), ...[-1, 1].map((s) => pa(lada(HAL.b * 2 + 0.3, 0.13, 0.34, BLA, 0.06), 0, s * (hojd / 2 - 0.02), 0))]), 1);
+  const hjul = new Skara(vy, hjulform('#ffbf4a', '#fff1cc'), 2), sikte = new Skara(vy, ihop([ring(0.62, 0.085, '#ffffff'), ...[0, 1, 2, 3].map((k) => pa(lada(0.3, 0.12, 0.12, '#ffffff', 0.04), Math.cos((k * P) / 2) * 0.62, Math.sin((k * P) / 2) * 0.62, 0, [0, 0, (k * P) / 2]))]), 1, { farger: true, skugga: false });
   const mork = new THREE.Color(TON.lakrits), rand = new THREE.Color('#e63f52'), farg = (_i: number, j: number) => (j % 4 === 0 ? rand : mork);
-  const ANG = new THREE.Color(GUL), SLACKT = new THREE.Color('#8d72a8'), GRON = new THREE.Color('#7fe08a');
+  const ANG = new THREE.Color(GUL), SLACKT = new THREE.Color('#8d72a8'), GRON = new THREE.Color('#7fe08a'), PRICK = new THREE.Color('#7dbdf5'), LEDER = [new THREE.Color('#ff9bb6'), new THREE.Color('#ffd0dc')];
   const snoren = steg.map((g, n) => {
     const allt = vitt(vy, g.z + 1, 10), band = new Slang(N, 8, farg, 0.03), [ax, az] = L.anden(n), tamp = new Tamp(vy, 'klibb', [ax, T, az], 0.085, [TON.lakrits, '#e63f52']);
     allt.add(band.g);
@@ -63,7 +78,7 @@ export function lakritsvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
   const B = new THREE.Color(), V = new V3();
 
   vy.uppdatera.push((t, dt) => {
-    const alla = [halva, lampor, grind, prickar];
+    const alla = [halva, lampor, grind, prickar, leder, ram, hjul, sikte];
     for (const s of alla) s.borja();
     steg.forEach((g, n) => {
       const q = L.snoren[n], S = snoren[n], syns = synsVid(vy, g.mur, 44, 14), [ox, oy, oz] = L.ogla(n), haller = q.halls;
@@ -94,12 +109,18 @@ export function lakritsvy(vy: Varldsvy, f: Fabriken, { stort }: Pensel) {
       S.bit.rita(t, dt, { visa: nara && !vy.film, nara });
       // Prickarna visar vart den lilla kommer att flyga, och de blir fler ju mer det är spänt.
       if (q.vem !== null && !vy.film) {
-        const k = L.siktad(n), mx = k >= 0 ? g.luckor[k] : g.x + q.sikt, antalet = Math.round(2 + 5 * klam(spand / F.racker));
-        const fram = L.andel(n);
-        for (let i = 1; i <= antalet; i++) { const w = i / 7, u = w * fram; prickar.satt(ox + (mx - ox) * w, oy + 0.35 - 0.35 * u + 4 * F.flyg.hojd * u * (1 - u), oz + (g.mur + 0.5 - oz) * w, [0, 0, 0], 1 - i * 0.055 + (k >= 0 ? Math.sin(t * 6 - i) * 0.1 : -0.2)); }
+        // Vid hålet som åker blir de gröna, och siktet på remmen med dem, när ett släpp leder rakt igenom.
+        const nu = !!g.aker && spand > F.racker && L.gar(n), mx = g.x + q.sikt, antalet = Math.round(2 + 5 * klam(spand / F.racker)), fram = L.andel(n);
+        if (g.aker) sikte.satt(mx, T + (HAL.upp + HAL.ner) / 2, g.mur + 0.62, [0, 0, 0], nu ? 1.16 : 1, nu ? GRON : PRICK);
+        for (let i = 1; i <= antalet; i++) { const w = i / 7, u = w * fram; prickar.satt(ox + (mx - ox) * w, oy + 0.35 - 0.35 * u + 4 * F.flyg.hojd * u * (1 - u), oz + (g.mur + 0.5 - oz) * w, [0, 0, 0], 1 - i * 0.055 + Math.sin(t * 6 - i) * 0.1, nu ? GRON : PRICK); }
       }
-      // Luckorna glider isär, och lamporna fylls en i taget strax innan.
-      g.luckor.forEach((x, k) => {
+      if (g.aker) {
+        const mitt = g.x + L.halet(n), w = HAL.b + g.aker, my = T + (HAL.upp + HAL.ner) / 2, skak = L.sedan.duns < 0.35 ? Math.sin(t * 60) * 0.03 : 0;
+        ram.satt(mitt + skak, my, g.mur + 0.05);
+        for (const s of [-1, 1]) for (let j = 0; j * LED < w + g.aker - HAL.b; j++) { const x = mitt + s * (KANT + (j + 0.5) * LED); if (Math.abs(x - g.x) < w + 0.3) leder.satt(x + skak, my, g.mur, [0, 0, 0], 1, LEDER[j % 2]); }
+        for (const s of [-1, 1]) hjul.satt(g.x + s * (w - 0.5), T + HAL.upp + 0.3, g.mur + 0.66, [0, 0, (s * 0.2) - (mitt - g.x) / KUGG], KUGG);
+      } else g.luckor.forEach((x, k) => {
+        // Luckorna glider isär, och lamporna fylls en i taget strax innan.
         const oppen = L.ute[n] >= 1 ? 1 : L.luckor[n][k], skak = L.sedan.duns < 0.35 ? Math.sin(t * 60) * 0.03 : 0, tand = L.ute[n] >= 1 ? 0 : L.lampa(n, k) * 3;
         for (const s of [-1, 1]) halva.satt(x + s * (HAL.b * 0.5 + 0.02 + oppen * (HAL.b + 0.06)) + skak, T + (HAL.upp + HAL.ner) / 2, g.mur + 0.62);
         for (let i = 0; i < 3; i++) lampor.satt(x + (i - 1) * 0.55, T + HAL.upp + 0.42, g.mur + 0.66, [0, 0, 0], 1 + (tand >= 3 ? 0.18 : 0), tand >= 3 ? GRON : B.copy(SLACKT).lerp(ANG, klam((tand - i) * 3)));

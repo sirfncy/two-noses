@@ -388,6 +388,11 @@ export class Chokladkanan implements Tillagg {
   inom(r: Ranna) {
     return Math.abs(this.vidSaken(r)) < this.fonster && !this.gjort;
   }
+  /** Är den nästan framme vid sin sak, och vännen vid sin? Först då syns knappen, för den betyder tryck nu. När den har tryckt, eller när de har åkt förbi, är den borta till nästa varv. */
+  snart(r: Ranna) {
+    const f = this.vidSaken(r);
+    return Math.abs(kort(f - this.vidSaken(r ? 0 : 1))) < F.takt && f > -this.fonster - F.snart && f < this.fonster && !(this.gjort && f > -this.fonster) && (r ? this.virvel.drag : this.virvel.skall) > 1;
+  }
   private slar(vad: 'skall' | 'drag', h: HundLage) {
     const v = this.virvel, { bygg } = this.rum, annan = vad === 'skall' ? v.drag : v.skall;
     v[vad] = 0;
@@ -495,7 +500,7 @@ export class Chokladkanan implements Tillagg {
     v.ryck += DT;
     v.fart += (F.virvel * (v.traff && !v.missar ? 1.12 : 1) * (1 - this.hjalp * F.latt.virvel) - v.fart) * Math.min(1, DT * 2);
     // Trumman räknar in: tre slag, och så nu.
-    const takt = f > -2.2 && f < 0.05 && Math.abs(kort(f - this.vidSaken(1))) < 0.7 ? Math.min(3, Math.floor((f + 2.1) / 0.7)) : -1;
+    const takt = f > -2.2 && f < 0.05 && Math.abs(kort(f - this.vidSaken(1))) < F.takt ? Math.min(3, Math.floor((f + 2.1) / 0.7)) : -1;
     if (takt !== v.takt && takt >= 0) bygg.hand('fabrik:trumma', this.d.sjo.x, 3, this.d.sjo.z, undefined, takt);
     v.takt = takt;
     if (f > bred + 0.15 && f < 1.6) {

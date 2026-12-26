@@ -12,7 +12,7 @@ import type { Pensel, Varldsvy } from './varldsvy';
 /** Tuggummiballongen i bild: automaten med spaken, bubblan i sin långa tråd, kugghjulen på sina stänger, hyllan med knappen och grinden. */
 const BLA = VEMFARG.skall, TUGG = '#ff8fb4', V3 = THREE.Vector3, N = 26;
 /** Ett kugghjul av godis med radien 1, vänt mot kameran. */
-function hjulform(farg: string, ljus: string): G {
+export function hjulform(farg: string, ljus: string): G {
   const kuggar = Array.from({ length: 11 }, (_, i) => { const a = (i / 11) * 2 * P; return pa(lada(0.22, 0.2, 0.26, farg, 0.05), Math.cos(a) * 0.93, Math.sin(a) * 0.93, 0, [0, 0, a - P / 2]); });
   return ihop([pa(cyl(0.88, 0.88, 0.26, farg, 34), 0, 0, 0, [P / 2, 0, 0]), pa(cyl(0.68, 0.68, 0.06, ljus, 30), 0, 0, 0.14, [P / 2, 0, 0]), ...Array.from({ length: 5 }, (_, i) => { const a = (i / 5) * 2 * P; return pa(boll(0.12, farg, 10), Math.cos(a) * 0.44, Math.sin(a) * 0.44, 0.16, [0, 0, 0], [1, 1, 0.5]); }), pa(boll(0.2, TON.citron, 14), 0, 0, 0.18, [0, 0, 0], [1, 1, 0.6]), ...kuggar]);
 }
