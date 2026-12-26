@@ -205,7 +205,7 @@ test('den som alltid börjar styra för sent i luften kommer över till slut, oc
   for (const sent of [0.45, 0.55, 0.65]) {
     let luft = 0, flest = 0;
     const { q, klar } = await kor({ sek: 300, varje: (v) => void (flest = Math.max(flest, hopp(v).forsok)), echo: (s, _q, v) => { luft = v.hundar[0].paMarken ? 0 : luft + 1; return luft && luft < sent / INST.steg ? { ...s, x: 0, z: 0 } : s; } });
-    expect({ sent, klar, natt: q.natt, svart: flest > 1, flest: flest <= I.vidare ? 'ok' : flest }).toEqual({ sent, klar: true, natt: HOPP.length, svart: true, flest: 'ok' });
+    expect({ sent, klar, natt: q.natt, svart: flest > 2, flest: flest <= I.vidare ? 'ok' : flest }).toEqual({ sent, klar: true, natt: HOPP.length, svart: true, flest: 'ok' });
   }
 });
 test('hjälpen i luften växer först efter tre missar, och bara mot nästa sten', async () => {
