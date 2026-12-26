@@ -9,6 +9,8 @@ import { LAG, S, Slarvig, forbi, starter, vid, type Lag, type Satt } from './fab
 const FALL: [string, Lag[], Satt[]][] = [
   // Den som höll knappen nere hela tiden tog ett nytt tag i samma snöre, och vännen satt kvar bakom muren.
   ['lak1', LAG, ['haller', 'segK']],
+  // Hålet i den andra muren står aldrig stilla, så den som alltid är sen måste få mer och mer tid på sig.
+  ['lak2', LAG, ['haller', 'mosar', 'klocka', 'segE', 'segK', 'segast', 'hoppar', 'slapper']],
   // Den som skällde hela tiden lät aldrig det första av de två banden gå framåt.
   ['ner2', LAG, ['mosar', 'haller', 'klocka']],
   // Den stora sprang in under trappan när hon gick tillbaka, och blev stående där.
@@ -34,6 +36,8 @@ const FALL: [string, Lag[], Satt[]][] = [
   ['armen som lyfter', LAG, ['haller', 'mosar', 'segE', 'segK', 'segast', 'hoppar']],
   // Den som alltid är för sen kommer genom kanan ändå.
   ['kanan', ['mm', 'mK'], ['segast']],
+  // Händerna väntade tills båda stod stilla, och den som skuttar på stället gör aldrig det.
+  ['kanan', ['mm'], ['hoppar']],
 ];
 test('ingen fastnar för att den trycker för sent, för ofta eller på fel saker', async () => {
   const st = await starter(), fast: string[] = [];

@@ -8,14 +8,15 @@ import type { HundLage } from './varld';
 /**
  * Lakritssnöret. Den lilla sitter i en ögla mitt på snöret och siktar med spaken, och den stora tar änden i munnen och backar.
  * I muren framför dem öppnas och stängs luckor. Den stora släpper när luckan är öppen, och då flyger den lilla igenom och biter av snöret som håller uppe grinden.
- * Den första muren har en lucka rakt fram. Den andra har två som turas om, och de är öppna kortare tid.
- * Är luckan stängd studsar den lilla mjukt tillbaka på samma sida. För varje miss är luckorna öppna längre.
+ * Den första muren har en lucka rakt fram som öppnas och stängs. Den andra har ett hål som åker fram och tillbaka hela tiden:
+ * där siktar den lilla på en plats i dess väg, och den stora släpper så att de möts. Vid ändarna vänder hålet, och där är det lättast.
+ * Är det stängt studsar den lilla mjukt tillbaka på samma sida. För varje miss är luckan öppen längre, och hålet åker saktare och behöver inte träffas lika rätt.
  */
 const F = INST.fabrik.lakrits, DT = INST.steg;
 type H = 0 | 1;
 export interface Lakritsdata {
   topp: number;
-  steg: { /** Mitt emellan de två stolparna. */ x: number; z: number; mur: number; /** Luckornas mitt i sidled. */ luckor: number[]; /** Där den lilla landar. */ till: number; /** Grindens mitt och halva bredd. */ grind: number; b: number; /** Kilen där snöret som håller uppe grinden sitter, bakom muren. */ kil: [x: number, z: number] }[];
+  steg: { /** Mitt emellan de två stolparna. */ x: number; z: number; mur: number; /** Luckornas mitt i sidled. */ luckor: number[]; /** Så långt åt var sida åker hålet. Utan är det en lucka som öppnas och stängs. */ aker?: number; /** Där den lilla landar. */ till: number; /** Grindens mitt och halva bredd. */ grind: number; b: number; /** Kilen där snöret som håller uppe grinden sitter, bakom muren. */ kil: [x: number, z: number] }[];
 }
 /** Hålet i muren: halva bredden, nederkanten och överkanten, räknat från golvet. */
 export const HAL = { b: 0.86, ner: 0.45, upp: 1.85 };
@@ -34,6 +35,10 @@ export class Lakritsen implements Tillagg {
   readonly loss: boolean[];
   /** Den som flyger: genom vilken mur, om den träffar och vilken lucka. */
   flykt: { n: number; i: H; lucka: number; traff: boolean; t: number } | null = null;
+  /** Hur långt remmen med hålet har kommit, i radianer. */
+  varv = 0;
+  /** Skulle ett släpp just nu leda igenom hålet? Då klingar det till. */
+  private rakt = false;
   /** Sekunder sedan det senaste släppet och den senaste träffen i muren, för bilden. */
   readonly sedan = { slapp: 99, duns: 99 };
   private tid = 0;
@@ -53,31 +58,35 @@ export class Lakritsen implements Tillagg {
     this.missar = d.steg.map(() => 0);
     for (const q of d.steg) for (const s of [-1, 1]) bygg.rund(q.x + s * STOLPE, d.topp + 1.5, q.z, 0.24, 1.5, true);
     this.grindar = d.steg.map((q, n) => { const g = bygg.block({ x: q.grind, topp: d.topp + 5, z: q.mur, b: q.b * 2, h: 5.5, d: 0.7, typ: 'mur' }); g.form.setEnabled(!this.ute[n]); return g; });
-    this.lock = d.steg.map((q) => q.luckor.map((x) => bygg.block({ x, topp: d.topp + HAL.upp, z: q.mur, b: HAL.b * 2, h: HAL.upp - HAL.ner, d: 0.4, typ: 'hylla' })));
+    this.lock = d.steg.map((q) => q.luckor.map((x) => bygg.block({ x, topp: d.topp + HAL.upp, z: q.mur, b: (HAL.b + (q.aker ?? 0)) * 2, h: HAL.upp - HAL.ner, d: 0.4, typ: 'hylla' })));
   }
   private id = (n: number) => `lak${n + 1}`;
   /** Är hunden förbi muren? */
   over = (n: number, h: { z: number }) => h.z < this.d.steg[n].mur - 0.3;
   private hjalp = (n: number) => Math.min(INST.fabrik.mest, this.missar[n]);
-  private oppen = (n: number) => F.oppen[n] + this.hjalp(n) * F.latt.oppen;
+  private oppen = (n: number) => F.oppen + this.hjalp(n) * F.latt.oppen;
   /** Hur många sekunder det är kvar tills luckan öppnas (positivt) eller hur länge den har varit öppen (negativt, eller noll). */
   tills(n: number, k: number) {
-    const antal = this.d.steg[n].luckor.length, tur = this.oppen(n) + F.stangd[n], hela = tur * antal, t = (((this.tid - k * tur) % hela) + hela) % hela;
+    if (this.d.steg[n].aker) return 0;
+    const antal = this.d.steg[n].luckor.length, tur = this.oppen(n) + F.stangd, hela = tur * antal, t = (((this.tid - k * tur) % hela) + hela) % hela;
     return t < this.oppen(n) ? -t : hela - t;
   }
   arOppen = (n: number, k: number) => this.tills(n, k) <= 0;
   /** Hur nära det är att luckan öppnas, 0–1. Lamporna ovanför fylls så. */
   lampa(n: number, k: number) {
     const q = this.tills(n, k);
-    return q <= 0 ? 1 : Math.max(0, 1 - q / F.stangd[n]);
+    return q <= 0 ? 1 : Math.max(0, 1 - q / F.stangd);
   }
-  /** Luckan som siktet pekar på, eller -1. */
-  siktad(n: number) {
-    const { luckor, x } = this.d.steg[n], nara = F.sikt.nara + this.hjalp(n) * F.latt.sikt, { sikt } = this.snoren[n];
-    if (luckor.length < 2) return 0;
-    let bast = -1;
-    luckor.forEach((l, k) => { const a = Math.abs(l - x - sikt); if (a < nara && (bast < 0 || a < Math.abs(luckor[bast] - x - sikt))) bast = k; });
-    return bast;
+  private period = (n: number) => F.hal.tid * (1 + this.hjalp(n) * F.latt.tid);
+  /** Så långt från mitten är hålet, eller kommer det att vara om så här många sekunder. */
+  halet(n: number, om = 0) {
+    return Math.sin(this.varv + (om * 2 * Math.PI) / this.period(n)) * (this.d.steg[n].aker ?? 0);
+  }
+  /** Så långt ifrån siktet är hålet när den lilla är framme vid muren, om den stora släpper nu. */
+  private bredvid = (n: number) => Math.abs(this.halet(n, F.flyg.tid * this.andel(n)) - this.snoren[n].sikt);
+  /** Kommer den lilla igenom om den stora släpper nu? En lucka räknas om den är öppen någon gång från släppet tills den lilla är framme. */
+  gar(n: number) {
+    return this.d.steg[n].aker ? this.bredvid(n) < F.hal.nara + this.hjalp(n) * F.latt.nara : this.tills(n, 0) <= F.flyg.tid * this.andel(n) + 0.05;
   }
   /** Där öglan är. Den dras bakåt, och åt andra hållet mot dit den siktar. */
   ogla(n: number): P3 {
@@ -130,7 +139,8 @@ export class Lakritsen implements Tillagg {
         rum.kasta(i, [x - 2.4, d.topp, z + 1.4], { hojd: 0.7, tid: 0.4 });
         return true;
       }
-      if (d.steg[n].luckor.length > 1) q.sikt = Math.max(-F.sikt.ut, Math.min(F.sikt.ut, q.sikt + s.x * F.sikt.fart * DT));
+      const ut = d.steg[n].aker ?? 0;
+      q.sikt = Math.max(-ut, Math.min(ut, q.sikt + s.x * F.hal.sikte * DT));
       const [ox, y, oz] = this.ogla(n);
       Object.assign(h, { x: ox, y, z: oz, vx: 0, vz: 0, vy: 0, ombord: 'oglan', paMarken: false });
       const mot = Math.PI - Math.atan2(q.sikt, z - d.steg[n].mur) - h.vinkel;
@@ -169,10 +179,9 @@ export class Lakritsen implements Tillagg {
       this.missar[n]++;
       return rum.kasta(i, [g.x - 1.9, d.topp, g.z + 1.6], { hojd: 0.8, tid: 0.45 });
     }
-    // Luckan räknas om den är öppen någon gång från släppet tills den lilla är framme vid muren.
-    const k = this.siktad(n), fram = this.andel(n), traff = k >= 0 && this.tills(n, k) <= F.flyg.tid * fram + 0.05, x = k >= 0 ? g.luckor[k] : g.x + q.sikt;
-    this.flykt = { n, i, lucka: k, traff, t: 0 };
-    if (traff) this.lock[n][k].form.setEnabled(false);
+    const fram = this.andel(n), traff = this.gar(n), x = g.x + (traff ? this.halet(n, F.flyg.tid * fram) : q.sikt);
+    this.flykt = { n, i, lucka: 0, traff, t: 0 };
+    if (traff) this.lock[n][0].form.setEnabled(false);
     // Genom luckan rakt på andra sidan, annars bara fram till muren.
     const [ox] = this.ogla(n);
     if (traff) rum.kasta(i, [ox + (x - ox) / fram, d.topp, g.till], F.flyg);
@@ -186,11 +195,18 @@ export class Lakritsen implements Tillagg {
     const fl = this.flykt, nu = d.steg.map((q, n) => q.luckor.map((_, k) => this.arOppen(n, k)));
     // Klockan väntar inte på någon, men luckan stängs aldrig framför nosen på den som är på väg igenom.
     this.tid += DT;
+    d.steg.forEach((q, n) => {
+      if (!q.aker || this.ute[n] >= 1) return;
+      this.varv += (2 * Math.PI * DT) / this.period(n);
+      const forr = this.rakt, { halls, drag, vem } = this.snoren[n];
+      this.rakt = vem !== null && halls && drag > F.racker && this.gar(n);
+      if (this.rakt && !forr) bygg.hand('fabrik:luckoppnas', q.x + this.halet(n), d.topp + 1.3, q.mur, undefined, 0);
+    });
     if (fl) {
       fl.t += DT;
       if (!rum.flyger(fl.i)) {
         this.flykt = null;
-        this.lock[fl.n][Math.max(0, fl.lucka)].form.setEnabled(true);
+        this.lock[fl.n][fl.lucka].form.setEnabled(true);
         const h = v.hundar[fl.i], g = d.steg[fl.n];
         if (fl.traff) {
           bygg.hand('fabrik:igenom', h.x, d.topp + 0.2, h.z, fl.i);
@@ -231,7 +247,7 @@ export class Lakritsen implements Tillagg {
     });
   }
   glider(): Glid[] {
-    return [[this.ute, ['0', '1']], ...this.luckor.map((q): Glid => [q, q.map((_, k) => `${k}`)]), ...this.snoren.map((q): Glid => [q, ['drag', 'sikt']]), ...medKlocka(this.sedan, ['slapp', 'duns'])];
+    return [[this.ute, ['0', '1']], [this, ['varv']], ...this.luckor.map((q): Glid => [q, q.map((_, k) => `${k}`)]), ...this.snoren.map((q): Glid => [q, ['drag', 'sikt']]), ...medKlocka(this.sedan, ['slapp', 'duns'])];
   }
   losta() {
     return this.ute.flatMap((q, n) => (q >= 1 ? [this.id(n)] : []));
@@ -253,13 +269,13 @@ export class Lakritsen implements Tillagg {
     if (n < 0) return null;
     const q = this.snoren[n], g = this.d.steg[n];
     if (i === this.E) {
-      // Den siktar på en lucka och håller kvar siktet där, så att vännen vet vilken det gäller.
-      const x = g.luckor[g.luckor.length > 1 ? this.missar[n] % 2 : 0] - g.x - q.sikt;
-      return { ...s, x: g.luckor.length > 1 && Math.abs(x) > 0.15 ? Math.max(-1, Math.min(1, x)) : 0, z: 0, hopp: 0, formaga: 0 };
+      // Den siktar nära platsen där hålet vänder och håller kvar siktet där, så att vännen bara har en sak att vänta på.
+      const x = g.aker ? (this.missar[n] % 2 ? -1 : 1) * (g.aker - 0.6) - q.sikt : 0;
+      return { ...s, x: Math.abs(x) > 0.15 ? Math.max(-1, Math.min(1, x)) : 0, z: 0, hopp: 0, formaga: 0 };
     }
     q.vantat += DT;
-    const k = this.siktad(n), t = k < 0 ? 9 : this.tills(n, k), bra = k >= 0 && (t <= 0 ? -t < this.oppen(n) - 0.2 : t < 0.2);
-    // Siktar vännen aldrig rätt släpper den ändå till slut, och då blir siktet lättare.
+    const t = this.tills(n, 0), bra = g.aker ? this.bredvid(n) < 0.5 : t <= 0 ? -t < this.oppen(n) - 0.2 : t < 0.2;
+    // Håller vännen aldrig siktet stilla släpper den ändå till slut, och då blir det lättare.
     return { ...s, x: 0, z: 0.6, hopp: 0, hallerFormaga: q.vem !== null && !(q.drag >= 1 && (bra || q.vantat > 9)) };
   }
 }

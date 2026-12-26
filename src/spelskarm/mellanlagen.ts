@@ -8,6 +8,7 @@ function rorligt(v: Varld): [sak: object, tal: readonly string[]][] {
     ...v.tunga.flatMap((q): [object, readonly string[]][] => [[q, ['x', 'z', 'over']], [q.bat, ['sida', 'lut']], ...(q.fallet ? [[q.fallet, ['y']] as [object, string[]]] : []), ...(q.snigel ? [[q.snigel, ['inne', 'sjunk']] as [object, string[]]] : [])]),
     ...v.blommor.map((q): [object, readonly string[]] => [q, ['dx']]),
     ...v.vippor.map((q): [object, readonly string[]] => [q, ['lut']]),
+    ...v.maskiner.flatMap((q) => (q.ankor?.djur ?? []).map((d): [object, readonly string[]] => [d, ['x', 'z', 'vinkel']])),
     ...v.morotter.map((q): [object, readonly string[]] => [q, ['vuxen']]),
     ...(v.egna.glider?.() ?? []),
   ];

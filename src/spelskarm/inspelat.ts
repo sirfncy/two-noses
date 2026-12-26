@@ -184,5 +184,3 @@ export function slingorna(styrka: number) {
     igang.delete(namn);
   }
 }
-/** Vilka ljud som är hämtade. Används av testerna. */
-export const hamtade = () => [...bank].map(([namn, v]) => [namn, v.length] as const);

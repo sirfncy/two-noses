@@ -197,10 +197,13 @@ export function maskinerna(vy: Varldsvy) {
       const d = q.nu;
       if (redo && d && 'x' in d && !q.framme()) visa(q.kor, d.x, MALHOJD[d.gor], d.z);
       vantat = redo && mal.nere !== q.nere ? vantat + dt : 0;
-      const den = knappar[q.kor ? 0 : 1], [rx, ry, rz] = q.plats(q.kor ? 0 : 1);
-      den.g.position.set(rx, ry + 2.45, rz);
-      den.rita(t, dt, vantat > 0.12);
-      knappar[q.kor].rita(t, dt, false);
+      // Ligger ankorna i vägen är det i stället den som kör som ska trycka, för att tuta.
+      const trycks = [vantat > 0.12, redo && q.tutas];
+      ([q.kor ? 0 : 1, q.kor] as const).forEach((i, n) => {
+        const [x, y, z] = q.plats(i);
+        knappar[i].g.position.set(x, y + 2.45, z);
+        knappar[i].rita(t, dt, trycks[n]);
+      });
     };
   });
   const flockar = [hjul, lins, pupill, lock, kolvar, plattor, ...pilar];

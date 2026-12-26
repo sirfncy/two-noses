@@ -29,7 +29,7 @@ function vidare(v: Varld, klar: () => boolean, k = [new Kompis(true), new Kompis
 
 // Den ena är över, och den andra har ramlat i och är tillbaka vid starten.
 test.each([
-  ['blommorna', TRADGARDEN, 'blommorna', -24.6, -14], ['bågen', TRADGARDEN, 'bagen', -51, -35], ['pumpblommorna', AKERN, 'pumpblommorna', -244.6, -231],
+  ['blommorna', TRADGARDEN, 'blommorna', -24.6, -14], ['bågen', TRADGARDEN, 'bagen', -51, -35], ['bågen, ytterst på kanten', TRADGARDEN, 'bagen', -51, -36.2], ['pumpblommorna', AKERN, 'pumpblommorna', -244.6, -231],
 ] as const)('%s: den som är kvar kommer också över', async (_, bana, id, over, kvar) => {
   for (const i of [0, 1] as const) {
     const { v, m } = await vid(bana, id);
@@ -161,5 +161,26 @@ test('den stora hämtas aldrig dit där bara den lilla kommer därifrån', async
     const [a, b] = v.hundar;
     expect({ id, kvar: Math.hypot(a.x - x, a.z - z) < 1, inne: Math.hypot(b.x - x, b.z - z) < 4.4 && b.y > y - 1, framme: b.z < bana.skalar[skal].z - 12, bubbla: b.bubbla, paMarken: b.paMarken })
       .toEqual({ id, kvar: true, inne: false, framme: true, bubbla: 0, paMarken: true });
+  }
+});
+
+test('den som kilar fast i luften mellan en rund klippa och världens kant bärs tillbaka', async () => {
+  // Toppen av Norrskensfjället: Kåda springer ut över den runda kanten, vänder sent och försöker hoppa tillbaka.
+  const bana = kapitel('norrskensfjallet')!, skal = bana.skalar.length - 1, { skapa, vidSkal } = spelare(bana), sparat = vidSkal(skal, lostaFore(bana, skal));
+  for (const sent of [1, 3, 6]) {
+    const v = await skapa(sparat), h = v.hundar[1];
+    v.ensam = 1;
+    v.auto[1] = false;
+    stall(v, 0, -4, -1128.4, 24.05);
+    stall(v, 1, -8, -1129.2, 24.05);
+    let ute = 0, n = 0, langst = 0, still = 0, fore = [h.x, h.y, h.z];
+    for (; n < 600; n++) {
+      if (!ute && h.x < -13) ute = n;
+      v.steg([STILLA, ute && n > ute + sent ? { ...STILLA, x: 0.77, z: -0.64, hopp: (n - ute) % 30 === 29 ? 1 : 0 } : { ...STILLA, x: -1 }]);
+      still = !h.paMarken && !h.bubbla && Math.hypot(h.x - fore[0], h.y - fore[1], h.z - fore[2]) < 0.002 ? still + INST.steg : 0;
+      langst = Math.max(langst, still);
+      fore = [h.x, h.y, h.z];
+    }
+    expect({ sent, ute: ute > 0, iLuften: langst < 2, loss: h.x > -10 }).toEqual({ sent, ute: true, iLuften: true, loss: true });
   }
 });

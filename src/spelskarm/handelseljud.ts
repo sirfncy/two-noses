@@ -126,6 +126,9 @@ export const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> 
   // ---------- Maskinerna ----------
   motor: () => ({ in: [['motor-start', 0.7, 0, { fran: 0.75, fart: 1.12 }]], annars: () => [0, 0.23, 0.42].forEach((om, i) => (tonen(46 + i * 13, 77 + i * 22, 0.24, { typ: 'sawtooth', styrka: 0.22, om }), brus(0.22, 520, 0.7, om))), ton: () => toner([392, 494, 659], 0.13, 0.7, 0.11, 0.2) }),
   tuta: () => ({ ton: ljud.tuta }),
+  // Ankorna lägger sig i vägen och kvackar, och när någon tutar flaxar de undan över vattnet.
+  kvackar: () => ({ ton: () => ljud.kvack(2) }),
+  flaxar: () => ({ in: [['plask', 0.34, 0.1, { fart: 1.35, langd: 0.7 }], ['svep', 0.26, 0.05, { fart: 1.5 }], ['svep', 0.22, 0.25, { fart: 1.6 }], ['svep', 0.18, 0.45, { fart: 1.7 }]], annars: () => [0.05, 0.2, 0.35, 0.5].forEach((om) => brus(0.1, 1900, 0.3, om)), ton: () => ljud.kvack(3) }),
   byt: () => ({ in: [['tra-duns', 0.35], ['tra-duns', 0.3, 0.16]], ton: () => toner([440, 587, 740], 0.16, 0, 0.09, 0.14) }),
   nekad: () => ({ ton: () => (tonen(196, 174, 0.16, { styrka: 0.16 }), tonen(174, 156, 0.2, { styrka: 0.16, om: 0.18 })) }),
   skop: () => ({ in: [['skopa', 0.34], ['jordras', 0.6, 0.06, { fart: 1.3, langd: 0.9 }], ['hydraulik', 0.26, 0.05, { langd: 0.8 }]], annars: () => (brus(0.32, 480, 0.8), brus(0.2, 1300, 0.3, 0.2)), ton: () => tonen(90, 60, 0.3, { typ: 'sine', styrka: 0.3 }) }),
