@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { INST } from '../src/installningar';
 import { lostaFore } from '../src/regler/bana';
 import { Kompis } from '../src/regler/kompis';
+import { kant } from '../src/regler/kusten';
 import { iSkogen } from '../src/regler/skogen';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
@@ -39,7 +40,7 @@ test('den som håller spaken framåt i bubblan landar på stranden, inte i vattn
     stall(v, i ? LITEN : STOR, -6, -60);
     stall(v, i, x, ROTEN.kant + 0.8);
     v.steg([STILLA, STILLA]);
-    ramlaI(v, i, x, ROTEN.kant - 0.9);
+    ramlaI(v, i, x, ROTEN.kant - kant(bokskogen, ROTEN.kant, x) - 0.6);
     const fram = { ...STILLA, z: -1 };
     let sett = false;
     const s = kor(v, () => (sett ||= h.bubbla > 0) && !h.bubbla && h.paMarken, () => (i ? [STILLA, fram] : [fram, STILLA]), 12);
@@ -163,7 +164,8 @@ test('står de i vägen för varandra vid mössan ylar de ändå', async () => {
 });
 
 test('Vid mossarnas kanter och bland tonsvamparna tar datorns hund sig alltid därifrån', async () => {
-  for (const [x, z, skal, losta, van] of [[5.6, -88.6, 0, ['lianen', 'stigen'], -93], [13.4, -68.2, 0, ['lianen', 'stigen'], -64], [12.3, -214.9, 2, ['lianen', 'stigen', 'leden', 'stam1', 'stam2', 'lyktor1'], -222]] as const)
+  // Längst ut på stranden vid två mossar, och en plats mitt på ön.
+  for (const [x, z, skal, losta, van] of [[5.6, ROTEN.over + kant(bokskogen, ROTEN.over, 5.6) - 0.1, 0, ['lianen', 'stigen'], -93], [13.4, ROTEN.kant - kant(bokskogen, ROTEN.kant, 13.4) + 0.1, 0, ['lianen', 'stigen'], -64], [12.3, -214.9, 2, ['lianen', 'stigen', 'leden', 'stam1', 'stam2', 'lyktor1'], -222]] as const)
     for (const i of [LITEN, STOR]) for (const s of [-3, 3]) {
       const v = await skapa(vidSkal(skal, [...losta])), dator = new Kompis(), jag = i ? LITEN : STOR;
       v.ensam = jag;

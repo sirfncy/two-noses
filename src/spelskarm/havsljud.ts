@@ -161,6 +161,18 @@ export const HAVSLATER: Record<string, (h: Handelse, liten: boolean) => Later> =
   trycks: () => ({ in: [dovt('gnissel', 0.3, 0, { fart: 0.7, langd: 0.6 }), dovt('tra-knak', 0.3, 0.25, { fart: 0.8 })], annars: () => knarr(110, 0, 0.12), ton: () => tonen(196, 294, 0.7, { typ: 'triangle', styrka: 0.08 }) }),
   uppigen: () => ({ in: [dovt('tra-duns', 0.6), dovt('tra-knak', 0.36, 0.05), dovt('svep', 0.36, 0.1, { fart: 0.8, dovt: 1300 })], annars: () => brus(0.4, 700, 0.3), ton: () => tonen(330, 196, 0.4, { typ: 'triangle', styrka: 0.1, om: 0.08 }) }),
   lugnt: (h) => ({ in: [dovt('svep', 0.4, 0, { fart: 0.42, dovt: 900 }), ...porl(4, 0.28, 0.2, 0.9)], annars: () => brus(0.9, 480, 0.35), ton: () => toner([[392, 523.25, 659.26], [440, 587.33, 783.99], [523.25, 659.26, 783.99, 1046.5]][(h.nr ?? 0) % 3], 0.7, 0.15, 0.1, 0.1, 'triangle') }),
+  // Jättekrabban vaknar i öppningen: skalet knakar, och klorna klapprar två gånger.
+  krabban: () => ({ in: [dovt('sten-rullar', 0.36, 0, { fart: 0.8, langd: 0.8 }), dovt('tra-knak', 0.4, 0.1, { fart: 0.6 }), ...[0.75, 0.87, 1.1, 1.22].map((om): Rad => ['klick', 0.6, om, { fart: 0.5, dovt: 2600 }])], annars: () => (knarr(80, 0, 0.12), [0.75, 0.87, 1.1, 1.22].forEach((om) => brus(0.05, 1800, 0.6, om))), ton: () => [130.81, 196, 185].forEach((q, i) => tonen(q, q * 0.94, 0.4, { typ: 'triangle', styrka: 0.15, om: i * 0.2 })) }),
+  // Klon åker upp: en ton som stiger, så att man hinner titta efter skuggan.
+  klolyft: () => ({ in: [dovt('svep', 0.34, 0, { fart: 0.7, dovt: 1300 }), dovt('tra-knak', 0.22, 0.05, { fart: 0.8 })], annars: () => brus(0.35, 800, 0.25), ton: () => tonen(196, 392, 0.5, { typ: 'triangle', styrka: 0.11 }) }),
+  kloslag: () => ({ in: [dovt('sten-duns', 0.72, 0, { fart: 0.75 }), ['klafs', 0.36, 0.03, { fart: 0.8 }], ['bubblor', 0.26, 0.08]], annars: () => brus(0.25, 420, 0.9), ton: () => tonen(110, 48, 0.24, { typ: 'sine', styrka: 0.4 }) }),
+  kloloss: () => ({ in: [['klafs', 0.4, 0, { fart: 1.1 }], dovt('svep', 0.32, 0.04, { fart: 1.1, dovt: 1700 })], annars: () => brus(0.25, 1100, 0.35), ton: () => tonen(294, 196, 0.28, { typ: 'triangle', styrka: 0.11 }) }),
+  kloklapp: () => ({ in: [['klick', 0.34, 0, { fart: 0.62, dovt: 3000 }], ['klick', 0.26, 0.09, { fart: 0.74, dovt: 3000 }]], annars: () => (brus(0.03, 2600, 0.4), brus(0.03, 2600, 0.3, 0.09)) }),
+  klonk: () => ({ in: [['plopp', 0.45, 0, { fart: 0.85 }], dovt('skal-duns', 0.4, 0), ['bubblor', 0.28, 0.06]], annars: () => (brus(0.1, 700, 0.6), bubblor(4, 480, 0.05, 0.1)), ton: () => tonen(330, 165, 0.2, { styrka: 0.16 }) }),
+  // Skallet under magen: den hoppar högt, och tonerna stiger för varje gång.
+  krabbhopp: (h) => ({ in: [['studs', 0.5, 0, { fart: 0.75 }], ['klick', 0.5, 0.12, { fart: 0.6 }], ['klick', 0.42, 0.22, { fart: 0.75 }], ...porl(5, 0.32, 0.05, 0.6)], annars: () => bubblor(8, 420, 0.02, 0.1), ton: () => (tonen(262, 1046, 0.3, { typ: 'sine', styrka: 0.2 }), toner([[392, 523.25, 659.26], [440, 587.33, 783.99], [523.25, 659.26, 783.99, 1046.5]][(h.nr ?? 0) % 3], 0.5, 0.17, 0.12, 0.08, 'triangle')) }),
+  // Benen släpper, och strömmen tar den.
+  krabbsug: () => ({ in: [dovt('svep', 0.6, 0.35, { fart: 0.45, dovt: 1400 }), ['klick', 0.4, 0, { fart: 0.7 }], ['klick', 0.4, 0.12, { fart: 0.8 }], ['klick', 0.4, 0.24, { fart: 0.9 }], ['plopp', 0.6, 0.5, { fart: 0.55 }], ...porl(8, 0.36, 0.5, 1.2)], annars: () => (brus(1.1, 700, 0.6, 0.3), bubblor(12, 300, 0.5, 0.12)), ton: () => (tonen(784, 131, 0.9, { typ: 'sine', styrka: 0.2, om: 0.4 }), toner([523.25, 659.26, 783.99, 1046.5], 0.9, 0.16, 1.2, 0.1, 'triangle')) }),
   ...HAJLATER,
 };
 

@@ -129,8 +129,8 @@ void main(){float r=length(vP);if(r>1.)discard;float a=(pow(1.-r,2.2)+.35*pow(1.
   }
 
   private rita(vy: Varldsvy, dt: number) {
-    const m = new THREE.Matrix4(), [a, b] = vy.v.hundar, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2, nara = 24, borta = 58;
-    vy.v.hundar.forEach((h, i) => { const { hojd } = vy.v.typer[i].kropp; this.hund.value[i].set(h.x, h.y + hojd * 0.52, h.z, hojd * 0.72); });
+    const m = new THREE.Matrix4(), [a, b] = vy.hundpa, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2, nara = 24, borta = 58;
+    vy.hundpa.forEach((h, i) => { const { hojd } = vy.v.typer[i].kropp; this.hund.value[i].set(h.x, h.y + hojd * 0.52, h.z, hojd * 0.72); });
     let g = 0, l = 0;
     const basta: [number, Kalla][] = [];
     for (const k of this.alla) {

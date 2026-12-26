@@ -1,6 +1,7 @@
 import { INST } from '../installningar';
 import { Draken, type Drakplan } from './draken';
 import { Forsen, type Forsplan } from './forsen';
+import { Jattekrabba, type Krabbplan } from './jattekrabban';
 import type { Block } from './bana';
 import type { Hajplan } from './hajen';
 import { Havshyss, type Hyssplan } from './havshyss';
@@ -41,6 +42,8 @@ export interface Havsplan {
   maneter: Manetplats[];
   /** Den lilla blir rund som en ballong och slår loss nätet över den stora maneten. */
   blas?: Blasplan;
+  /** Jättekrabban som sitter i öppningen till strömmen. */
+  krabba?: Krabbplan;
   /** Strömmen genom revet, där de åker. */
   fors?: Forsplan;
   /** Jätterockan som bär dem genom dalen och över kammen. */
@@ -223,6 +226,7 @@ export class Revet {
   readonly ogon: boolean[];
   readonly maneter: Manet[];
   readonly blas?: Uppblast;
+  readonly krabban?: Jattekrabba;
   readonly fors?: Forsen;
   readonly rockan?: Rockan;
   readonly hyss?: Havshyss;
@@ -244,6 +248,7 @@ export class Revet {
     this.maneter = plan.maneter.map((p, i) => new Manet(p, i, this));
     if (plan.blas) this.blas = new Uppblast(plan.blas, this.maneter, v, bygg, simning);
     if (plan.drake) this.draken = new Draken(plan.drake, v, bygg, simning);
+    if (plan.krabba) this.krabban = new Jattekrabba(plan.krabba, v, bygg, simning);
     if (plan.fors) this.fors = new Forsen(plan.fors, v, bygg, simning);
     if (plan.rocka) this.rockan = new Rockan(plan.rocka, v, bygg, simning);
     if (plan.port) {
@@ -283,7 +288,7 @@ export class Revet {
   }
 
   steg() {
-    for (const q of [...this.spon, this.propp, this.ankare, this.jatte, this.bat, ...this.snackor, ...this.maneter, this.blas, this.draken, this.fors, this.rockan, this.hyss]) q?.steg();
+    for (const q of [...this.spon, this.propp, this.ankare, this.jatte, this.bat, ...this.snackor, ...this.maneter, this.blas, this.draken, this.krabban, this.fors, this.rockan, this.hyss]) q?.steg();
     for (let i = 0; i < this.rap.length; i++) this.rap[i] += DT;
     this.portsteg();
   }
@@ -311,6 +316,7 @@ export class Revet {
   skall(h: HundLage) {
     for (const q of [...this.spon, ...this.snackor]) q.skall(h);
     this.draken?.skall(h);
+    this.krabban?.skall(h);
     this.hyss?.skall(h);
     this.plan.lockbeten.forEach(([x, y, z], i) => {
       if (Math.hypot(h.x - x, h.z - z) > INST.forma.radie || this.rap[i] < 1.4) return;
@@ -320,7 +326,7 @@ export class Revet {
   }
   grepp(): Handtag[] {
     return [
-      ...this.spon.flatMap((q) => q.grepp()), ...(this.propp?.grepp() ?? []), ...(this.jatte?.grepp() ?? []),
+      ...this.spon.flatMap((q) => q.grepp()), ...(this.propp?.grepp() ?? []), ...(this.jatte?.grepp() ?? []), ...(this.krabban?.grepp() ?? []),
       ...this.snackor.flatMap((q) => (q instanceof Tung && !q.tagen && q.vaken > 0 ? [{ id: q.p.id, ...q.p.hall!, r: P.nara, y: q.p.y }] : [])),
     ];
   }
@@ -338,7 +344,7 @@ export class Revet {
   }
   losta() {
     return [
-      ...(this.draken && !this.draken.nu ? ['draken'] : []), ...(this.propp?.borta ? ['proppen'] : []), ...(this.ankare?.los ? ['ankaret'] : []), ...(this.bat?.loss ? ['baten'] : []), ...this.snackor.filter((q) => q.tagen).map((q) => q.p.id), ...(this.blas?.fas === 'klar' ? ['uppblast'] : []), ...(this.fors?.fas === 'klar' ? ['strommen'] : []), ...(this.rockan?.fas === 'klar' ? ['rockan'] : []),
+      ...(this.draken && !this.draken.nu ? ['draken'] : []), ...(this.propp?.borta ? ['proppen'] : []), ...(this.ankare?.los ? ['ankaret'] : []), ...(this.bat?.loss ? ['baten'] : []), ...this.snackor.filter((q) => q.tagen).map((q) => q.p.id), ...(this.blas?.fas === 'klar' ? ['uppblast'] : []), ...(this.krabban?.fas === 'borta' ? ['krabban'] : []), ...(this.fors?.fas === 'klar' ? ['strommen'] : []), ...(this.rockan?.fas === 'klar' ? ['rockan'] : []),
     ];
   }
 }
