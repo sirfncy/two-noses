@@ -69,7 +69,7 @@ test('ingen kommer över den heta sanden själv, hur bra den än springer', asyn
     alla = utforska(v, [[x, z]], (t) => klam(fran + Math.max(0, t - N.vantar) * N.hem, visare.till, visare.fran), 4.5);
     expect({ fran: +fran.toFixed(2), on: nadde(alla, pa), bortom: nadde(alla, (a, b) => (a < 5 ? b < bortom - 0.3 : b < vag.till - 0.3)) }).toEqual({ fran: +fran.toFixed(2), on: false, bortom: false });
   }
-}, 60000);
+});
 
 // ---------- Den lösa sanden ----------
 type Par = [Partial<Styrning>, Partial<Styrning>];
@@ -111,7 +111,7 @@ test('i den lösa sanden kommer den lilla bara till första pelaren själv, och 
     kor(v, 14, vidare);
   }
   expect(langst).toEqual([1, 0]);
-}, 60000);
+});
 test('den som sitter fast far upp av ett skall, men bara när bubblan är stor', async () => {
   const { v, q } = await fast(S, 0, A[0] + 0.6, LOS.z0 - 2.6);
   stall(v, L, A[0], A[1], LOS.topp);

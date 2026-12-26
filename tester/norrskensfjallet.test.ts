@@ -37,7 +37,7 @@ test('en hund ensam klarar ingen av scenerna', async () => {
 test('samma spel ger exakt samma resultat', async () => {
   const [a, b] = await Promise.all([spela({ sekunder: 70 }), spela({ sekunder: 70 })]), bild = (v: Varld) => JSON.stringify([v.hundar, f(v).isen.block, f(v).slunga.boll, f(v).sken.bagar.map((q) => q.bitar)]);
   expect(bild(a.v)).toBe(bild(b.v));
-}, 20000);
+});
 test('varje vattenskål går att spara vid och fortsätta från', async () => {
   const spar: Sparat[] = [];
   let sist = 0;
@@ -139,7 +139,7 @@ test('den som har hamnat på fel sida hämtas till vännen av en bubbla, men ald
     const bubbla = v.handelser.some((q) => q.typ === 'bubbla' && q.hund === i), hos = Math.hypot(h.x - van.x, h.z - van.z) < 3 && Math.abs(h.y - van.y) < 0.2;
     expect({ n, i, fran: [x, y, z], bubbla, hos }).toEqual({ n, i, fran: [x, y, z], bubbla: ska, hos: ska });
   }
-}, 20000);
+});
 test('båda kommer upp på släden, var de än börjar runt den', async () => {
   const S = FJALL.slade, fel: string[] = [];
   for (const i of [0, 1] as const) for (let n = 0; n < 12; n++) {
@@ -160,7 +160,7 @@ test('båda kommer upp på släden, var de än börjar runt den', async () => {
   v.steg([{ ...STILLA, formaga: 1 }, STILLA]);
   for (let q = 0; q < 60; q++) v.steg([STILLA, STILLA]);
   expect({ fel, uppe: v.hundar[0].ombord }).toEqual({ fel: [], uppe: 'slade' });
-}, 20000);
+});
 test('datorns hund går runt isblocket och den höga drivan, och bubblan släpper aldrig någon i en stam', async () => {
   const { R2 } = HOJD, tid = (v: Varld, klar: () => boolean, k: Kompis[], hogst = 15) => { let t = 0; for (; t < hogst && !klar(); t += INST.steg) v.steg([k[0].las(v, 0), k[1].las(v, 1)]); return t; };
   // Båda står bakom isblocket som ska skjutas, så den stora måste runt det för att kunna ta emot.
@@ -188,7 +188,7 @@ test('datorns hund går runt isblocket och den höga drivan, och bubblan släppe
   stall(v, 1, 10.5, -20, 1.9), stall(v, 0, gran[0] - 1.8, gran[2], HOJD.A);
   for (let q = 0; q < 6 / INST.steg; q++) v.steg([STILLA, STILLA]);
   expect({ hos: Math.hypot(h.x - v.hundar[0].x, h.z - v.hundar[0].z) < 2, fritt: Math.hypot(h.x - gran[0], h.z - gran[2]) > 1.3 }).toEqual({ hos: true, fritt: true });
-}, 20000);
+});
 test('släpper den stora taget mitt i en sving landar den lilla mjukt, kommer upp och kommer över', async () => {
   const utfall: unknown[] = [], efter = [0.2, 0.4, 0.6, 0.7];
   // Svingen över varje klyfta i den första scenen: det som redan är löst och var den lilla ska landa. Den stora släpper olika sent.

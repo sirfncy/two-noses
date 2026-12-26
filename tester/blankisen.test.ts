@@ -73,7 +73,7 @@ test.each<[string, Spel, Spel, number, (0 | 1)?]>([
   // Sedan går de på den som vanligt mark, och ingen är kvar på isen.
   for (let n = 0; n < 60; n++) v.steg([STILLA, STILLA]);
   expect(v.hundar.map((h) => h.ombord)).toEqual(['', '']);
-}, 20000);
+});
 
 test('den som bara provar sig fram får se pilen, och gör den som pilen säger kommer de över', async () => {
   const v = await borja(), q = isen(v);
@@ -93,7 +93,7 @@ test('den som bara provar sig fram får se pilen, och gör den som pilen säger 
   }
   expect(forst).toBeGreaterThan(8);
   expect(q.losta()).toEqual(BLANKA.map((d) => d.id));
-}, 20000);
+});
 
 test('curlingstenen knuffar tillbaka den som är i vägen, och för varje gång går den långsammare', async () => {
   const v = await skapa(vidSkal(1, [...FORRUT, BLANKA[0].id])), q = isen(v), rum = q.rum[1], c = rum.curling!, kol = 3, farter: number[] = [];
@@ -118,7 +118,7 @@ test('curlingstenen knuffar tillbaka den som är i vägen, och för varje gång 
   }
   expect(farter.length).toBeGreaterThan(2);
   farter.slice(1).forEach((f, k) => expect(f).toBeLessThan(farter[k]));
-}, 20000);
+});
 
 test('istappen faller aldrig på en hund, och ett skall från snön bakom når inte fram', async () => {
   const v = await skapa(vidSkal(1, FORRUT)), q = isen(v), { b, tappar } = q.rum[0], n = b.tappar[0], [r, c] = [Math.floor(n / b.w), n % b.w];

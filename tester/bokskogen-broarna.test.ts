@@ -269,4 +269,4 @@ test('datorns hund gör sin del när spelaren gör sin, båda vägarna', async (
     for (; n < 60 * 60 && !m.klar(v); n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
     expect({ id, dator, klar: m.klar(v) }).toEqual({ id, dator, klar: true });
   }
-}, 30000);
+});

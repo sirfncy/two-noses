@@ -138,7 +138,7 @@ test('i rummet går ingen in i någon annan, i kassen eller i golvet', async () 
     }
   }
   expect(v.over(lagom)).toEqual([]);
-}, 60000);
+});
 
 /** Hur långt en punkt är från en yta, i världens mått. Minus när den är innanför. */
 function fran(m: THREE.Mesh, punkt: THREE.Vector3) {
@@ -171,7 +171,7 @@ test('mattes passerkort byter hals, och remmen går aldrig in i något huvud', a
   }
   passerkort.nu = null;
   expect(v.over(() => 0)).toEqual([]);
-}, 60000);
+});
 
 test('paraplyet skymmer ingens ansikte, varken i kassen eller i luften', async () => {
   const { r, vy, bild, steg } = await scenen(), { husse, matte, barnet } = r.familjen, v = new Varst(), blick = new THREE.Raycaster();
@@ -191,7 +191,7 @@ test('paraplyet skymmer ingens ansikte, varken i kassen eller i luften', async (
     }
   }
   expect(v.over(() => 0)).toEqual([]);
-}, 60000);
+});
 
 test('i bilen och i hallen ligger och står hundarna intill varandra, men inte i varandra', async () => {
   const { r, steg } = await scenen(), v = new Varst();
@@ -212,7 +212,7 @@ test('i bilen och i hallen ligger och står hundarna intill varandra, men inte i
   mat(r.morgonen.o.hundar.map((h) => h.f), 1, true, 4);
   expect(r.slut).toBe(true);
   expect(v.over(() => 0.1)).toEqual([]);
-}, 60000);
+});
 
 test('delarna kommer i ordning, och kameran åker utan klipp i var och en', async () => {
   const { r, bild, steg } = await scenen(), varit: string[] = [], plats = new V(), blick = new V(), forra = new V(), forraBlick = new V();
@@ -245,7 +245,7 @@ test('delarna kommer i ordning, och kameran åker utan klipp i var och en', asyn
   expect(film.nu).toBe(r);
   r.stang();
   expect(film.nu).toBeNull();
-}, 60000);
+});
 
 test('ingen knapp hoppar över något i slutet, och lugna rörelser slipper springet och bilfärden', async () => {
   const { r, steg } = await scenen();
@@ -278,7 +278,7 @@ test('ingen knapp hoppar över något i slutet, och lugna rörelser slipper spri
   expect(lugnt.r.del).toBe('segern');
   for (let n = 0; lugnt.r.del === 'segern' && n < 60 * 20; n++) lugnt.steg();
   expect(lugnt.r.del).toBe('morgonen');
-}, 60000);
+});
 
 test('segerskärmen räknar allt godis, och trycken häller fortare', async () => {
   const alla = Object.fromEntries(KAPITEL.map((b) => [b.id, b.godis.length + b.ben.length * INST.guldben])), av = KAPITEL.length * INST.fullt;
@@ -321,7 +321,7 @@ test('segerskärmen räknar allt godis, och trycken häller fortare', async () =
   expect(s.alla).toBe(true);
   r.hoppa();
   expect([r.del, saker()]).toEqual(['hemat', utan.map((n) => n + 1)]);
-}, 60000);
+});
 
 test('familjen ritas med samma svarta linjer som allt annat, och deras skugga väger mycket mindre än det som syns', async () => {
   const { r } = await scenen(), [kropp, linje] = r.familjen.skinn.children as THREE.Mesh[], { attributes: a, drawRange } = kropp.geometry, k = a.kontur;

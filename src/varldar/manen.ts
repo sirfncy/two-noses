@@ -143,7 +143,7 @@ const rymd: Rymddata = {
     // Stjärnans tre väckningar: spegeln, proppen och den som vill uppåt.
     { id: 'spegeln', nar: 0, x: SPEGEL[0], z: SPEGEL[1], r: 0.95, plats: inne(7.8, -1.2), sta: inne(9.7, -2.9), mot: [1.1, 2.1, KRATERN.z - 2.2] },
     { id: 'proppen', nar: 1, x: PROPP[0], z: PROPP[1], r: 1.05, plats: runt(-1.75, 11), sta: inne(-10.3, -0.5) },
-    { id: 'ballongen', nar: 2, x: BALLONG[0], z: BALLONG[1], r: 0.9, ballong: [4.7, 1.05], mot: HOGT },
+    { id: 'ballongen', nar: 2, x: BALLONG[0], z: BALLONG[1], r: 0.9, ballong: [4.7, 1.05], sliter: true, mot: HOGT },
     // Under den här hänger ett guldben.
     { id: 'gommer', x: HANGER[0], z: HANGER[1], r: 1, ballong: [7.6, 5.65] },
   ],
