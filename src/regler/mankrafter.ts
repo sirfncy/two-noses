@@ -204,7 +204,9 @@ export class Mankrafter {
       const f = q.t / K.komet.tid, [dx, dz] = q.dit, sida = klam(-s.x * dz + s.z * dx, -1, 1) * K.komet.sida;
       q.sida += (sida - q.sida) * Math.min(1, DT * 8);
       const y = q.fran[1] + Math.sin(Math.min(1, f) * Math.PI * 0.8) * K.komet.hojd, m = bygg.glid(i, (dx * K.komet.fart - dz * q.sida) * DT, y - h.y, (dz * K.komet.fart + dx * q.sida) * DT);
-      (h.x = klam(h.x + m.x, -13, 13)), (h.y += m.y), (h.z += m.z);
+      // Började han längre ut än så glider han in mjukt.
+      const kant = Math.max(13, Math.abs(h.x) - 3 * DT);
+      (h.x = klam(h.x + m.x, -kant, kant)), (h.y += m.y), (h.z += m.z);
       mot = Math.atan2(dx - (dz * q.sida) / K.komet.fart, dz + (dx * q.sida) / K.komet.fart);
       if (i === this.r.kada && this.spracker(h, i)) return true;
       if (f >= 1) {
