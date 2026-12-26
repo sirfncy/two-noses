@@ -50,6 +50,8 @@ export function rorposten({ vy, pensel, k, liten, stor }: Scen): Del {
       ringar.push((ande ? ring(r + 0.05, 0.1, farg, P * 2, [8, 30]) : ring(r + 0.02, 0.045, STAL, P * 2, [6, 26])).applyMatrix4(o.matrix));
     }
   });
+  // När hundarna har landat på andra sidan muren är ringarna mellan dem och kameran. Därför försvinner de då.
+  for (const g of ringar) g.userData.slapps = true;
   pensel.smatt(-166, ...ringar);
   // Trattarna där man sugs in.
   const tratt = (r: number, f: string): G => svarv([[r + 0.02, 0.34], [r + 0.08, 0.2], [r + 0.2, 0], [r + 0.27, 0.05], [r + 0.14, 0.26], [r + 0.1, 0.4]], f, 36);

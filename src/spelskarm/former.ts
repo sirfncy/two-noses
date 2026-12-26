@@ -322,9 +322,11 @@ const LANGT = 9, SKIVA = 4;
 /**
  * Var formen är på riktigt längs banan, i skivor om den är lång. Det som inte syns släcks efter den platsen.
  * Säger någon fel plats, eller är en stock så lång att ena änden syns när mitten är förbi, skulle den annars försvinna mitt i bilden.
+ * Det som med flit ska försvinna tidigare, för att det annars skymmer hundarna, har `userData.slapps` och följer platsen det fick.
  * `linje` är sant för det som ska ha en kontur. Den räknas ut för hela formen, så att den inte spricker mellan skivorna.
  */
 export function dela(g: G, z: number, linje = false): { z: number; g: G }[] {
+  if (g.userData.slapps) return [{ z, g }];
   g.computeBoundingBox();
   const { min, max } = g.boundingBox!;
   if (max.z - min.z <= LANGT) return [{ z: THREE.MathUtils.clamp(z, min.z, max.z), g }];
