@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { brus } from '../../karaktarer/pals';
 import { DJUNGEL, HYLLOR, KLIPPA, OAR, SIDOHYLLA } from '../../varldar/djungeln';
+import { bortom } from '../../regler/djungel/stenarna';
 import { utanSkugga } from '../former';
 import type { Varldsvy } from '../varldsvy';
 import { gyttjefarg, lavafarg, markfarg, vattenfarg } from './farg';
@@ -18,11 +19,15 @@ export const RAVINER = [
 ];
 /** Gropen dit den första stenen rullar. */
 const GROP = R.hinder.flatMap((h) => (h.typ === 'sten' ? [[R.spar[0], h.grop] as const] : []))[0];
-export const VATTEN: [number, number][] = [[KLIPPA.a, KLIPPA.b0], [KLIPPA.b1, KLIPPA.c0], [KLIPPA.c1, KLIPPA.d], [G.stockar.z0, G.land]];
+/** Krokodilfloden: vattnet mellan stränderna står högre än annat vatten, så att ryggarna precis sticker upp. */
+export const FLODEN = DJUNGEL.krok.strander.slice(0, 3).map((s, n): [number, number] => [s[1], DJUNGEL.krok.strander[n + 1][0]]), FLODYTA = -0.34;
+/** Ravinen som de flyger genom: mycket djupare än allt annat, med en fors längst ner. */
+export const RAVIN: [number, number] = [-468, -624], RAVINDJUP = -9;
+export const VATTEN: [number, number][] = [...FLODEN, RAVIN, [KLIPPA.a, KLIPPA.b0], [KLIPPA.b1, KLIPPA.c0], [KLIPPA.c1, KLIPPA.d], ...DJUNGEL.sten.rum.map((r): [number, number] => [r.kant, bortom(r)]), [G.stockar.z0, G.land]];
 const GYTTJA: [number, number] = [L.plan[0].z1, L.plan[3].z0], LAVA0 = OAR[0][1];
 export const LAVAYTA = -0.5;
 /** Höjden längs banan där det är lika högt tvärs över. */
-const NIVA: [z0: number, z1: number, y: number][] = [[KLIPPA.b0, KLIPPA.b1, KLIPPA.b], [KLIPPA.c0, KLIPPA.c1, KLIPPA.c], ...VATTEN.map(([a, b]): [number, number, number] => [a, b, DJUPT])];
+const NIVA: [z0: number, z1: number, y: number][] = [[KLIPPA.b0, KLIPPA.b1, KLIPPA.b], [KLIPPA.c0, KLIPPA.c1, KLIPPA.c], ...VATTEN.map(([a, b]): [number, number, number] => [a, b, a === RAVIN[0] ? RAVINDJUP : DJUPT])];
 const HYLLKANT = HYLLOR.map((_, n) => (n ? 6 : 10));
 /** Raderna där marken har en skarp kant. */
 const KANTZ = [...NIVA.flatMap(([a, b]) => [a, b]), GYTTJA[0], GYTTJA[1], ...L.plan.slice(1, 3).flatMap((p) => [p.z0, p.z1]), LAVA0, ...HYLLOR.flatMap((h) => [h.z0, h.z1])];
@@ -57,13 +62,13 @@ export function yta(x: number, z: number) {
 }
 /** Stigen, gyttjan, askan och skuggan i en punkt. */
 function slag(x: number, z: number): [number, number, number, number] {
-  const n = brus(x * 0.4, 6, z * 0.4) - 0.5, a = Math.abs(x), aska = mjuk(z, -474, -496);
+  const n = brus(x * 0.4, 6, z * 0.4) - 0.5, a = Math.abs(x), aska = mjuk(z, -803, -825);
   // Stigen ringlar fram dit man ska. I ritten är den två hjulspår av dinosauriefötter.
   let mitt = Math.sin(z * 0.09) * 1.6, bredd = 2.5;
-  if (z < -92 && z > -281) (mitt = 5), (bredd = 1.9);
-  else if (z < -291 && z > -316) { const v = G.vag; let i = 0; while (i < v.length - 2 && z < v[i + 1][1]) i++; const [p, q] = [v[i], v[i + 1]]; mitt = p[0] + ((q[0] - p[0]) * klam((p[1] - z) / (p[1] - q[1]))); }
-  else if (z < -503 && z > LAVA0) (mitt = -2.2), (bredd = 3.6);
-  const dit = z < -92 && z > -281 ? Math.abs(a - mitt) : Math.abs(x - mitt), stig = 1 - mjuk(dit + n * 1.6, bredd - 0.9, bredd + 0.9);
+  if (z < -176 && z > -365) (mitt = 5), (bredd = 1.9);
+  else if (z < -375 && z > -400) { const v = G.vag; let i = 0; while (i < v.length - 2 && z < v[i + 1][1]) i++; const [p, q] = [v[i], v[i + 1]]; mitt = p[0] + ((q[0] - p[0]) * klam((p[1] - z) / (p[1] - q[1]))); }
+  else if (z < -832 && z > LAVA0) (mitt = -2.2), (bredd = 3.6);
+  const dit = z < -176 && z > -365 ? Math.abs(a - mitt) : Math.abs(x - mitt), stig = 1 - mjuk(dit + n * 1.6, bredd - 0.9, bredd + 0.9);
   const strand = VATTEN.some(([p, q]) => (z > p && z < p + 1.4) || (z < q && z > q - 1.4)) || (z < GYTTJA[0] + 1.6 && z > GYTTJA[1] - 1.6) ? 0.75 : 0;
   const djup = golvet(klam(x, -KANT, KANT), z);
   return [Math.max(stig, strand * 0.8) * (djup > -0.5 ? 1 : 0.4), djup < -0.6 ? 0.9 : z < GYTTJA[0] + 1 && z > GYTTJA[1] - 1.2 ? 0.55 : 0, aska, klam((djup < -0.6 ? 0.35 : 0) + (a > KANT ? mjuk(a, 15, 26) * 0.55 : 0))];
@@ -118,7 +123,9 @@ export function marken(vy: Varldsvy) {
     vy.rot.add(m);
     vy.bitar.push({ g: m, z: z - BIT / 2, d: BIT });
   }
-  for (const [a, b] of VATTEN) plan(vy, vattenfarg, a + 0.1, b - 0.1, -1.15);
+  for (const [a, b] of VATTEN) plan(vy, vattenfarg, a + 0.1, b - 0.1, a === RAVIN[0] ? RAVINDJUP + 1.2 : FLODEN.some((q) => q[0] === a) ? FLODYTA : -1.15);
+  const annars = vy.vattenyta;
+  vy.vattenyta = (x, z) => (FLODEN.some(([a, b]) => z < a + 0.4 && z > b - 0.4) ? FLODYTA : annars(x, z));
   for (const r of RAVINER) plan(vy, vattenfarg, r.z + r.d + 0.6, r.z - r.d - 0.6, -1.3, 20);
   plan(vy, gyttjefarg, GYTTJA[0] + 0.1, GYTTJA[1] - 0.1, -1.05);
   plan(vy, lavafarg, LAVA0 + 0.1, HYLLOR[0].z0 + 0.5, LAVAYTA, 44);

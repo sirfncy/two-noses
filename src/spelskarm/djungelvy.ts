@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { iDjungeln } from '../regler/djungeln';
 import { agget } from './djungel/aggvy';
 import { aningar } from './djungel/aningar';
+import { avskedet } from './djungel/avskedet';
 import { chilin } from './djungel/chilivy';
 import type { Del, Fast, Scen } from './djungel/del';
 import { musiken, slingorna, spelaDjungeln, underlaget } from './djungel/djungelljud';
@@ -16,6 +17,11 @@ import { rex } from './djungel/rexvy';
 import { ritten } from './djungel/rittvy';
 import { himlen, kameran, ljuset } from './djungel/stamning';
 import { skrap } from './djungel/skrapvy';
+import { klubban } from './djungel/klubbvy';
+import { flygodlorna } from './djungel/flygvy';
+import { krokodilfloden } from './djungel/krokvy';
+import { rovodlorna } from './djungel/rovvy';
+import { ruinen } from './djungel/stenvy';
 import { spillror } from './djungel/spillror';
 import { unge } from './djungel/ungvy';
 import { malat } from './former';
@@ -35,7 +41,7 @@ export const djungelvy: Kapitelvy = {
     const s: Scen = { vy, pensel, d: iDjungeln(vy.v), liten: vy.v.med('skall') as 0 | 1, stor: vy.v.med('klibb') as 0 | 1, fast };
     himlen(vy);
     marken(vy);
-    delar = [langhalsarna(s), ritten(s), agget(s), chilin(s), lianerna(s), rex(s), jakt(s), aningar(s), lava(s), unge(s), helikoptern(s), skrap(s), spillror(s)];
+    delar = [langhalsarna(s), ruinen(s), klubban(s), ritten(s), agget(s), flygodlorna(s), rovodlorna(s), chilin(s), lianerna(s), krokodilfloden(s), rex(s), jakt(s), aningar(s), lava(s), unge(s), helikoptern(s), avskedet(s), skrap(s), spillror(s)];
     lunden(s);
     Object.values(fast).forEach((q: Stilla) => q.bygg(vy));
   },

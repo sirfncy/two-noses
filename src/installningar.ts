@@ -781,7 +781,7 @@ export const INST = {
      */
     boll: { hor: 5.4, flyger: 0.4, hem: 0.9, stark: 3.6, skala: 1.3, tonar: 0.35, fart: 1.9, glider: 0.1, tillbaka: 3, spricker: 0.6, ras: [0.3, 0.6, 1, 1.4] },
     /** Solpingisen: så länge flyger bollen i varje del, och i början och slutet av duellen. Returerna i första och sista delen, sekunder före och efter som räknas som träff, så länge den stora orkar hålla kvar den, hur fort hon vrider spegeln och hur nära lampan hon måste sikta. */
-    ping: { flyg: [1.25, 1.1, 0.95, 0.6], faller: 1.7, viaLampa: 1.4, rakt: 4, duell: 6, fore: 0.26, efter: 0.36, halls: 4.5, sikte: 1.05, traff: 0.13, studs: 1.5, stiger: 0.9, smalter: 0.9 },
+    ping: { flyg: [1.25, 1.1, 0.95, 0.6], faller: 1.7, viaLampa: 1.4, rakt: 4, duell: 6, fore: 0.26, efter: 0.36, halls: 4.5, sikte: 1.05, traff: 0.13, studs: 1.5, stiger: 0.9, smalter: 0.9, svavar: 1.5 },
     /** Mumien: hur fort den går och hur länge den tittar. */
     mumie: { fart: 1.5, tittar: 2.4 },
     /** Timglaset: hur fort sanden stiger och läcker, sekunder som gonggongen håller luckan öppen, hur länge man kan stå still utan att begravas, hur nära repet den stora måste stå och hur fort glaset snurrar. */
@@ -799,6 +799,18 @@ export const INST = {
     skallra: { sjunker: [0.42, 0.55, 0.68, 0.8], lyft: 1.7, dit: 0.9, lagst: 0.2, hogst: 2.7 },
     /** Halsen som gunga: sekunder för ett varv, hur fort den stannar, hur mycket det ger att luta sig ihop, och hur långt ut de måste vara. */
     gunga: { varv: 3.4, broms: 0.22, lutar: 0.37, ut: 0.72 },
+    /**
+     * Stenpusslet: sidan på en ruta, stenens radie, hur långt in från kanten rad 0 ligger, farten (från och till) och hur fort den ökar, och hur länge den stora trycker innan stenen släpper.
+     * Ute i vattnet: hur långt från kanten den första stenen lägger sig, avståndet mellan dem, tiden för ett skutt och höjden på stenens mitt där. Pelarens höjd, så länge den står kvar när den lilla går, och hur nära plattan, veven och snöret hon måste stå.
+     * Datorns hund väntar `vantar` sekunder innan den gör något som spelaren inte har börjat med. `ledtrad`: sekunder utan framsteg innan stenen vickar, och innan det syns åt vilket håll.
+     */
+    // Rovödlorna: burens radie, hur nära stammen man måste stå, hur fort de springer, hur länge de nosar under varje bur och lyssnar före den andra, och hur fort en hund får gå utan att höras. `ropet` är m/s genom stammen, `hoppar` när var och en når brädan.
+    rov: { r: 1.55, nar: 1.6, fart: 8.5, nosar: [1.7, 1.35, 2.4], lyssnar: 0.7, tyst: 1.4, ropet: 14, hissar: 0.7, faller: 0.28, vantar: 3, hoppar: [2.7, 2.1, 1.3] },
+    // Krokodilfloden: hur nära gapet den lilla måste vara, sekunder det hålls stängt, sekunder de bär den stora och är under vattnet, sekunder att dra fram den i mitten och för den att driva bort, och de två raderna: ett varv i sekunder och hur långt isär de simmar.
+    krok: { nar: 3.6, stangt: 3, sjunker: 1.25, dyker: 1.4, drar: 1.6, driver: 2.2, varv: 10, simmar: 2.3 },
+    // Pansarödlan: klubbans radie, vinkeln den vilar i, och för varje slag hur länge den laddar och hur fort den far (radianer per sekund). `over` är hur högt man måste hoppa och `kvar` hur länge stenen ligger i skålen när ingen håller i den.
+    klubba: { r: 0.8, langd: 5.4, vilar: 0.8, halvt: 2.2, laddar: [1, 0.8, 0.65], fart: [5.6, 5.8, 6.6], retar: 3.4, nar: 1.6, over: 0.42, nara: 0.12, kvar: 0.55, vantar: 3, puttar: 3.4, tillbaka: 2.2, upp: 0.1, flyger: 0.55, kommer: 0.8 },
+    sten: { ruta: 2.3, r: 1, fram: 2.5, fart: [2.6, 7.2], okar: 9, trycker: 0.26, kast: 2.6, mellan: 2.7, skutt: 0.5, nere: -0.86, stolpe: 1.15, kvar: 0.35, platta: 0.95, nar: 1.25, hem: 0.9, pekar: 2.8, vantar: 4.5, ledtrad: [45, 62] },
     /** Ritten: farten till fots och i galopp, hur långt åt sidan man kan styra, hur långt och hur fort trehorningen stångar, stenen som rullar, stocken som läggs, hur länge stockarna flyger och när de går att fånga. */
     ritt: { fart: 5.2, galopp: 8.8, sida: 2, stang: [0.55, 11.5], rullar: 1.3, lagger: 0.8, flyger: [1.7, 2.1, 2.1], fangas: 0.74, marginal: 0.3, tatt: 0.95, fonster: [1.2, 8], snubbel: 0.75 },
     /** Ägget: farten med bladet, hur långt isär de får vara, hur mycket ägget rullar när någon ligger efter, hur mycket det bromsas, vad ett skall gör och vad tjuvarna drar med. Så länge är det yrt när det har trillat, och så länge kläcks det. */
@@ -806,6 +818,8 @@ export const INST = {
     /** Chilin: hur länge den bränner, hur mycket fortare den lilla springer, hur långt elden når, hur länge riset brinner, hur långt gejsern når och hur länge busken böjs tillbaka. Den tonar ut i tre steg. */
     chili: { tid: 6.5, fart: 1.45, eld: 5.2, brinner: 0.9, gejser: 2.3, bojs: 0.6, tonar: 0.5, mer: 1.6 },
     /** Lianerna: tyngdkraften, hur fort de stannar, vad det ger att luta sig i takt, hur långt de når som mest (rad), hur nära knoppen man får tag, och hur långt fel man får landa. Trapetsen: hur nära den stora fångar, och hur länge den lilla flyger. */
+    /** Flygödlorna: farten i varje del (m/s), i sidled och hur trögt, hur nära mitten och hur långt ut de kommer, och hur smal porten är. Så lång är lianen och så långt isär måste de vara för att den ska vara spänd. Hur högt de flyger och hur högt man sitter. Så långt före pelaren går det att släppa, så långt efter den väntar de på kastet, så att den inte skymmer, så nära i tid ska man fånga änden, och så länge och fort svänger de tillbaka när lianen fastnar. Så långt framför stenen svävar de, och så länge och långt bak drar varje ryck. */
+    odla: { fart: [6.2, 7, 7.8, 7.8], sida: 7, trog: 5, mitt: 1.5, ute: 8.5, port: 3, lian: 11, spand: 5, hojd: 4.6, rygg: 0.56, slapp: 10, efter: 11, fanga: 0.26, fastnar: 1, tillbaka: 9, framfor: 6.4, rycker: 0.9, back: 1.3 },
     lian: { g: 14, broms: 0.1, takt: 0.95, mest: 0.95, tag: 1.7, landar: 1.3, tillbaka: 0.75, fangar: 4.2, flyger: 0.55, tom: 0.62 },
     /** Tyrannosaurien: vila mellan stampen, tiden för ett stamp, hur fort ringen går och hur bred den är, hur länge den lyfter efter ett skall, och hur länge den stora drar. */
     rex: { vilar: 1.5, stamp: 0.9, ring: 8.5, bred: 0.55, lyft: 2.7, drar: 1.15, yr: 0.85, takt: 0.75, marginal: 0.27 },

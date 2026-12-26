@@ -19,7 +19,7 @@ import { Soluren, type Solurplan } from './oken/soluren';
 import { Tidsmaskin, type Tidsplan } from './oken/tidsmaskin';
 import { Timglaset, type Glasplan } from './oken/timglaset';
 import { Vilkamelerna, type Vilplan } from './oken/vilkameler';
-import { ga } from './samspel';
+import { ga, PaRyggen } from './samspel';
 import type { Styrning } from './styrning';
 import type { Byggare, Egna, Tillagg } from './tillagg';
 import type { Handling, HundLage, Varld } from './varld';
@@ -207,8 +207,9 @@ export class Oknen implements Tillagg {
   kompis(i: 0 | 1, s: Styrning, ledare: boolean, tarExtra: boolean): Styrning | null {
     if (this.skutt.nu[i]) return s;
     const [mx, mz] = this.plan.mumie.marke, van = this.v.hundar[i ? 0 : 1], h = this.v.hundar[i], vill = !this.v.ben.has(2) && h.y > 5 && h.z < this.plan.sal.dorr.z - 1.4 && (ledare ? tarExtra && this.ping.klar && Math.abs(h.z - mz) < 12 : Math.hypot(van.x - mx, van.z - mz) < 3);
-    return this.solur.kompis(i, s) ?? this.saft.kompis(i, s, ledare) ?? this.grotta.kompis(i, s) ?? this.kameler.kompis(i, s, ledare) ?? this.kamelerna(i, s, ledare, tarExtra) ?? this.los.kompis(i, s, ledare) ?? this.orm.kompis(i, s) ?? this.boll.kompis(i, s, ledare) ?? this.ping.kompis(i, s, ledare) ?? this.mumie.kompis(i, s, vill) ?? this.glas.kompis(i, s, ledare) ?? this.matta.kompis(i, s, ledare);
+    return this.solur.kompis(i, s) ?? this.saft.kompis(i, s, ledare) ?? this.grotta.kompis(i, s) ?? this.kameler.kompis(i, s, ledare) ?? this.kamelerna(i, s, ledare, tarExtra) ?? this.rygg.kompis(this.v, i, s) ?? this.los.kompis(i, s, ledare) ?? this.orm.kompis(i, s) ?? this.boll.kompis(i, s, ledare) ?? this.ping.kompis(i, s, ledare) ?? this.mumie.kompis(i, s, vill) ?? this.glas.kompis(i, s, ledare) ?? this.matta.kompis(i, s, ledare);
   }
+  private rygg = new PaRyggen();
   /** Datorns hund vid de vilande kamelerna och i karavanen. Den är med när spelaren är det, och släpper dadlarna när spelaren har gått vidare. */
   private kamelerna(i: 0 | 1, s: Styrning, ledare: boolean, tarExtra: boolean): Styrning | null {
     const { v, karavan } = this, h = v.hundar[i], van = v.hundar[i ? 0 : 1], { dadel, hylla } = this.plan.vila, tagna = (nara: (g: { x: number; y: number; z: number }) => boolean) => v.bana.godis.every((g, n) => g.egen || !nara(g) || v.godis.has(n));
