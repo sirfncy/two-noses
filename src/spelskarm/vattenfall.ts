@@ -6,7 +6,7 @@ import { sten } from './klippor';
 import { tassmarke } from './ringar';
 import { flyttblock } from './rotter';
 import { Handlingsknapp } from './symbol';
-import { lys, lysmalat, vaken, type Sken } from './skogsljus';
+import { lys, lysmalat, ritaBaraISikte, vaken, type Sken } from './skogsljus';
 import { rotform, type P3 } from './skogsform';
 import { mjukVag } from './strangar';
 import { Tamp } from './tamp';
@@ -91,9 +91,11 @@ gl_FragColor=vec4(mix(f,df,smoothstep(dn,dl,vD)),.88);
   rorligt.add(stock, hall);
   vy.rot.add(rorligt);
   vy.bitar.push({ g: rorligt, z, d: 5 });
+  ritaBaraISikte(vy, rorligt, true, (syns) => syns(px + ax, STOLPE - 0.6, pz + az, LANG + 0.6));
 
   // Repet hänger från stockens spets, och den lösa änden ligger på marken en bit bort.
   const tampen = new Tamp(vy, 'klibb', [rep.x, 0, rep.z], 0.055), fast = new THREE.Vector3();
+  ritaBaraISikte(vy, tampen.g, true, (syns) => syns((rep.x + rep.mun[0]) / 2, 3.3, (rep.z + rep.mun[1]) / 2, 4.6));
   const hallring = vy.ring(0.8, 'klibb', 'hall', rep.x, 0.05, rep.z), knapp = new Handlingsknapp('klibb', 0.75), tass = vy.lagg(new THREE.Mesh(vaken(lys(tassmarke('skall', 1.5), 0), 0), lysmalat), x, 0.05, z + 2.6);
   vy.lagg(knapp.g, rep.x, 2.6, rep.z);
   let o = 0, fart = 0;

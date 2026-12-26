@@ -178,3 +178,23 @@ test('Vid mossarnas kanter och bland tonsvamparna tar datorns hund sig alltid d�
       v.frigor();
     }
 });
+
+test('står datorns hund snett bakom öppningen vid eldflugorna, så långt från spelaren som det går, tar den steget bakåt och går igenom', async () => {
+  // Den stod still för alltid: vägen till öppningen går först en bit bort från vännen.
+  for (const [dator, x, van] of [[STOR, -1.9, -4.7], [STOR, -1.9, -2.6], [STOR, -1.9, 0], [LITEN, 1.9, 0], [LITEN, 1.9, 3.2], [LITEN, 1.9, 6]] as const) {
+    const { v } = await vid('lyktor2', 2), jag = dator ? LITEN : STOR, ai = new Kompis(), z = -204.9, bort = z - Math.sqrt((INST.isarMax + 0.05) ** 2 - (van - x) ** 2), h = v.hundar[dator];
+    v.ensam = jag;
+    v.auto[jag] = false;
+    let bad = 0;
+    const kompis = (): [Styrning, Styrning] => { const s = ai.las(v, dator); bad += +!!s.hamtas; return dator ? [STILLA, s] : [s, STILLA]; };
+    // De har börjat med lyktorna, och sedan har datorns hund hamnat på fel sida om porten.
+    stall(v, jag, van, bort);
+    stall(v, dator, x, -215);
+    for (let n = 0; n < 180; n++) v.steg(kompis());
+    stall(v, jag, van, bort);
+    stall(v, dator, x, z);
+    const s = kor(v, () => h.z < -209, kompis, 10);
+    expect({ dator, van, klar: s.klar, bad }, `${h.x.toFixed(1)}, ${h.z.toFixed(1)}`).toEqual({ dator, van, klar: true, bad: 0 });
+    v.frigor();
+  }
+});
