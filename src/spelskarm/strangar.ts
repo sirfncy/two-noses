@@ -37,8 +37,8 @@ export class Strangar {
     this.g.add(kropp, linje);
     vy.rot.add(this.g);
     ritaBaraISikte(vy, this.g, skugga, (syns) => this.klot.some((q) => syns(...q)));
-    // De som ligger bakom kameran eller långt bort ritas inte.
-    vy.uppdatera.push(() => { const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2; kropp.visible = linje.visible = this.z.some(([bortre, hitre]) => bortre < z + 22 && hitre > z - 62); });
+    // De som ligger bakom kameran eller långt bort ritas inte. I diset är konturen och skuggan för små för att synas, precis som i `Klunga`.
+    vy.uppdatera.push(() => { const z = (vy.v.hundar[0].z + vy.v.hundar[1].z) / 2; const finns = (langst: number) => this.z.some(([bortre, hitre]) => bortre < z + 22 && hitre > z - langst); kropp.visible = finns(62); linje.visible = finns(40); kropp.castShadow = skugga && linje.visible; });
   }
 
   /** Lägger rör k längs punkterna. r är tjockleken i varje ring. */

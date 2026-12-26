@@ -190,7 +190,7 @@ export function slackUtanfor(vy: Varldsvy, kam: THREE.Camera) {
     // De flesta grupper står i världens mitt, men svamparna i pälsen följer med hunden.
     const vaxt = q.g.matrix.getMaxScaleOnAxis();
     // Något högt som står strax utanför kan ändå kasta sin skugga in i bilden. Solen står snett bakom kameran.
-    const syns = q.g.parent !== vy.rot || q.nagon((x, y, z, r) => { klot.center.set(x, y, z).applyMatrix4(q.g.matrix); klot.radius = r * vaxt + 1 + (q.skugga ? Math.max(0, y) * 0.7 : 0); return kon.intersectsSphere(klot); });
+    const syns = q.g.parent !== vy.rot || q.nagon((x, y, z, r) => { klot.center.set(x, y, z).applyMatrix4(q.g.matrix); klot.radius = r * vaxt + 0.2 + (q.skugga ? 0.3 + Math.max(0, y) * 0.7 : 0); return kon.intersectsSphere(klot); });
     for (const o of q.delar) o.layers.mask = +syns;
   }
 }
