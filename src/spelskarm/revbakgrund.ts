@@ -22,7 +22,8 @@ const DJUR = [
   { slag: 'stim', l: 15, y: 12, z: -119.4, fart: 2.4, fas: 170 },
   { slag: 'stim', l: 20, y: 31, z: -125.5, fart: -1.9, fas: 215 },
 ] as const;
-const HALV = 150, { sin, cos, abs, max, min, PI } = Math;
+/** Tornen fördelas på HALV meter åt varje håll och fortsätter likadant ut till UT. Lagren böjs i en båge runt hundarna, så att änden aldrig syns när kameran vrider sig. */
+const HALV = 150, UT = 188, { sin, cos, abs, max, min, PI } = Math;
 
 export function revbakgrund(vy: Varldsvy) {
   const lage: number[] = [], ton: number[] = [], farg: number[] = [], vaj: number[] = [], djur: number[] = [], index: number[] = [], c = new THREE.Color();
@@ -30,12 +31,12 @@ export function revbakgrund(vy: Varldsvy) {
   const horn = (x: number, y: number, z: number, t: number, v = 0, d: readonly [number, number] = [0, 0]) => (lage.push(x, y, z), farg.push(c.r, c.g, c.b), ton.push(t), vaj.push(v), djur.push(...d), lage.length / 3 - 1);
   LAGER.forEach(({ z, torn, topp, bred, krona, tang }, n) => {
     c.set(krona);
-    const alla = Array.from({ length: torn }, (_, k) => ({ x: -HALV + (2 * HALV * (k + 0.5 + (slump(k, n + 21) - 0.5) * 0.9)) / torn, r: bred[0] + slump(k, n + 25) * (bred[1] - bred[0]), t: topp[0] + slump(k, n + 29) * (topp[1] - topp[0]) }));
+    const alla = Array.from({ length: torn + 6 }, (_, i) => i - 3).map((k) => ({ x: -HALV + (2 * HALV * (k + 0.5 + (slump(k, n + 21) - 0.5) * 0.9)) / torn, r: bred[0] + slump(k, n + 25) * (bred[1] - bred[0]), t: topp[0] + slump(k, n + 29) * (topp[1] - topp[0]) }));
     // Runda axlar med hyllor på sidorna, och en rufsig kant av koraller överst.
     const hojd = (x: number) => max(-4, ...alla.map((q) => { const d = abs(x - q.x) / q.r, steg = d + 0.09 * sin(d * 9 + q.t); return q.t - (1.6 + q.t * 0.11) * steg * steg - (9 + q.t * 0.6) * max(0, steg - 0.62) ** 1.7; })) + (brus(x * 0.55, n * 7 + 3, 2) - 0.5) * 2.2 + abs(sin(x * 1.1 + n)) * 0.5;
-    const N = 260, bas = lage.length / 3, K = TON.length + 1;
+    const N = 320, bas = lage.length / 3, K = TON.length + 1;
     for (let i = 0; i <= N; i++) {
-      const x = -HALV + (2 * HALV * i) / N, h = hojd(x);
+      const x = -UT + (2 * UT * i) / N, h = hojd(x);
       for (const [ner, t] of TON) horn(x, h - ner, z, t);
       horn(x, min(h - 16, -6), z, 0);
       if (i) for (let k = 0; k < K - 1; k++) { const a = bas + (i - 1) * K + k, b = a + K; index.push(a, a + 1, b, b, a + 1, b + 1); }
@@ -88,6 +89,7 @@ export function revbakgrund(vy: Varldsvy) {
     vertexShader: `attribute vec3 color;attribute float ton,vaj;attribute vec2 djur;uniform float tid;varying vec3 vF;varying float vT;void main(){vF=color;vT=ton;vec3 p=position;
 if(djur.x!=0.){float f=-vaj-1.;p.y+=sin(tid*.9-f*2.6+djur.y)*(.12+.75*f*f)+sin(tid*.21+djur.y)*1.4;p.x+=mod(djur.y+tid*djur.x,340.)-170.;}
 else p.x+=sin(tid*.55+position.x*.13+position.y*.1)*vaj;
+float R=-p.z,b=p.x/R;p.x=R*sin(b);p.z=-R*cos(b);
 gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
     fragmentShader: `uniform vec3 df;varying vec3 vF;varying float vT;void main(){gl_FragColor=vec4(mix(df,vF,vT),1.);
 #include <colorspace_fragment>
