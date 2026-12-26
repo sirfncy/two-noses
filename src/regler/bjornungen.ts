@@ -489,6 +489,7 @@ export class Bjornungen {
   /** Den stora går hem med ungen: upp på bryggan, och under valven bara när snön är nere. */
   private barhem(h: HundLage): Mal {
     const { d } = this, { kant, stock } = d, fot = kant.z[0] + stock.langd;
+    // Står den bredvid bryggan går den tillbaka till foten. Annars trycker den mot kanten i all evighet.
     if (h.z > kant.z[0] + 0.1) return this.stock < 1 || Math.abs(h.x - stock.x) > (h.z > fot - 0.4 ? 0.35 : stock.b / 2 + 0.1) ? { x: stock.x, z: fot + 0.7, nara: 0.25 } : { x: stock.x, z: kant.z[0] - 1, nara: 0.3 };
     const nu = d.valv.findIndex((z) => h.z > z - 0.7);
     if (nu < 0) return { x: d.hem[0], z: d.hem[1], nara: 0.3 };
