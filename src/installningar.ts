@@ -650,11 +650,11 @@ export const INST = {
   kontor: {
     /** Två tryck är samtidiga när de kommer så här nära varandra. Efter så många missar i rad går allt så många gånger lugnare. Ett tryck som kommer så här långt efter en miss hör till den. Datorns hund svarar så lång tid efter spelaren, och två datorer trycker när båda har varit redo så länge. */
     /** Finalen: plattorna som byter storlek, stämplarna i bläcket, rullbandet och jalusin. Sekunder, gånger och meter per sekund. */
-    blacket: { uppe: [0.8, 0.62, 0.5], varv: [2.2, 1.8, 1.5], /** Så länge håller haken stämpeln uppe innan den slinter, och hur mycket längre när det har gått fel två gånger. */ haller: [1.15, 0.88, 0.7], lugnare: 1.7,
+    blacket: { uppe: [0.75, 0.57, 0.45], varv: [2.2, 1.8, 1.5], /** Så länge håller haken stämpeln uppe innan den slinter, och hur mycket längre när det har gått fel två gånger. */ haller: [1.1, 0.83, 0.65], lugnare: 1.7,
       /** Vågen när stämpeln slår ner: farten, hur högt han måste hoppa, så långt sköljs han bakåt, så länge efter att hon har släppt räknas det ändå, hur mycket lugnare den går efter två missar, och efter så många gör den ingenting mer. */ vag: { fart: 4.6, hojd: 0.35, bort: 2.2, nad: 0.2, lugnare: 1.5, sista: 5 },
       efter: 0.8, tid: 26, jatte: 2.2, pytte: 0.6, storjatte: 1.7, sits: 0.86, bla: 4 },
-    jalusin: { kaffe: 6, fart: 6, upp: 0.3, uppe: 0.48, ner: 0.35, lugnare: 1.5,
-      /** Pennorna på bandet: så långt är det mellan två, så lång tid tar det för en att falla ner från hyllan, så tjocka är de, och efter så många missar kommer det inga fler. Sekunder och meter. */ pennor: { mellan: 1.05, faller: 0.5, tjock: 0.42, sista: 4 } },
+    jalusin: { kaffe: 6, fart: 6, upp: 0.3, uppe: 0.44, ner: 0.35, lugnare: 1.5,
+      /** Pennorna på bandet: så långt är det mellan två, så lång tid tar det för en att falla ner från hyllan, så tjocka är de, och efter så många missar kommer det inga fler. Sekunder och meter. */ pennor: { mellan: 0.92, faller: 0.5, tjock: 0.42, sista: 4 } },
     ihop: { fonster: 0.35, efter: 2, lugnare: 1.8, /** Så mycket lugnare till för varje miss efter det, högst så många gånger. */ vaxer: 0.6, flest: 5, sent: 0.5, svarar: 0.12, datorer: 0.45 },
     /** Kontorsstolsracet. Meter, sekunder och meter per sekund. */
     stolsrace: {

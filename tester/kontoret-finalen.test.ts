@@ -152,7 +152,8 @@ test('en studs mot jalusin kostar några meter, och efter två räcker allt län
   plattor(v, 1), kor(v, 1.4), stall(v, 1, HANDTAGET.x, HANDTAGET.z + 2);
   const uppe = () => { let t = 0; kor(v, 1.5); kor(v, 6, STILLA, HALL, () => { t += j.oppen > 0.5 ? DT : 0; return false; }); return t; };
   const forst = uppe();
-  for (let n = 0; n < 2; n++) { k.krafter.drick(0, 6), stall(v, 0, 0, BAND.z0 + 1), kor(v, 5, hoppar(v), STILLA, () => j.missar > n); expect(j.missar).toBe(n + 1); kor(v, 0.7); expect(v.hundar[0].z).toBeLessThan(JALUSI.z + 9); kor(v, 3); }
+  // Den som står kvar på bandet efteråt kan få en penna på sig. Därför räknas varje studs för sig.
+  for (let n = 0; n < 2; n++) { const fore = j.missar; k.krafter.drick(0, 6), stall(v, 0, 0, BAND.z0 + 1), kor(v, 5, hoppar(v), STILLA, () => j.missar > fore); expect(j.missar).toBe(fore + 1); expect(v.handelser.at(-1)!.typ).not.toBe('kontor:snubblar'); kor(v, 0.7); expect(v.hundar[0].z).toBeLessThan(JALUSI.z + 9); kor(v, 3); }
   expect(uppe()).toBeGreaterThan(forst * 1.25);
   expect(v.hundar[0].y).toBeGreaterThan(-0.1);
   expect(Math.hypot(KOPPEN.x, 0)).toBeGreaterThan(BAND.b / 2);
