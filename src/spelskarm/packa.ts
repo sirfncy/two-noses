@@ -11,7 +11,7 @@ const horn = (g: G) => Object.values(g.attributes).filter((a) => !(a instanceof 
 /**
  * De flesta former är byggda av lösa trianglar, och då finns varje hörn fyra gånger. Här blir alla hörn som är precis lika ett enda, och ett index säger vilka som hör till varje triangel.
  * Trianglarna ligger kvar i samma ordning, så bilden blir exakt likadan och `setDrawRange` räknar som förut. Men minnet blir en tredjedel, och grafikkortet slipper räkna ut samma hörn flera gånger.
- * Former som redan delar hörn får vara, och de som ändras under spelet: antingen har de ändrats redan i den första bilden, eller så har listan `setUsage(THREE.DynamicDrawUsage)`.
+ * Former som redan delar nästan alla hörn får vara, och de som ändras under spelet: antingen har de ändrats redan i den första bilden, eller så har listan `setUsage(THREE.DynamicDrawUsage)`.
  */
 export function packa(rot: THREE.Object3D) {
   const sedda = new Set<G>(), grupper = new Set<G[]>(), hor = new Map<Lista, G[]>();
@@ -31,10 +31,10 @@ export function packa(rot: THREE.Object3D) {
 let plats = new Int32Array(0);
 function slaIhop(grupp: G[]) {
   const listor = [...new Set(grupp.flatMap(horn))], n = listor[0]?.count ?? 0;
-  if (n < MINST || grupp.some((g) => g.groups.length || Object.keys(g.morphAttributes).length || (g.index && g.index.count > n))) return;
-  if (listor.some((a) => a.count !== n || !(a.array instanceof Float32Array) || a.version || a.usage !== THREE.StaticDrawUsage)) return;
-  // Jämför bitarna, inte talen: bara det som är exakt lika slås ihop.
-  const bitar = listor.map((a) => new Uint32Array(a.array.buffer, a.array.byteOffset, a.array.length)), storlek = listor.map((a) => a.itemSize);
+  if (n < MINST || grupp.some((g) => g.groups.length || Object.keys(g.morphAttributes).length || (g.index && g.index.count > n * 2))) return;
+  if (listor.some((a) => a.count !== n || (a.itemSize * a.array.BYTES_PER_ELEMENT) % 4 || a.array.byteOffset % 4 || a.version || a.usage !== THREE.StaticDrawUsage)) return;
+  // Jämför bitarna, inte talen: bara det som är exakt lika slås ihop. Lederna i en figur är korta heltal, två i varje bit.
+  const bitar = listor.map((a) => new Uint32Array(a.array.buffer, a.array.byteOffset, a.array.byteLength / 4)), storlek = listor.map((a) => (a.itemSize * a.array.BYTES_PER_ELEMENT) / 4);
   const p = bitar[Math.max(0, listor.indexOf(grupp[0].attributes.position as Lista))], mask = (1 << Math.ceil(Math.log2(n * 1.5))) - 1;
   if (plats.length <= mask) plats = new Int32Array(mask + 1);
   plats.fill(-1, 0, mask + 1);
@@ -59,9 +59,9 @@ function slaIhop(grupp: G[]) {
   }
   if (antal > n * 0.8) return;
   const nya = new Map(listor.map((a, l) => {
-    const s = storlek[l], ut = new Float32Array(antal * s), fran = a.array;
+    const s = storlek[l], ut = new Uint32Array(antal * s), fran = bitar[l], Sort = a.array.constructor as Float32ArrayConstructor;
     for (let i = 0; i < antal; i++) for (let k = 0; k < s; k++) ut[i * s + k] = fran[forsta[i] * s + k];
-    return [a, new THREE.BufferAttribute(ut, s)] as const;
+    return [a, new THREE.BufferAttribute(new Sort(ut.buffer), a.itemSize, a.normalized)] as const;
   }));
   // Det sista numret i ett kort index betyder något annat, så dit får det inte räcka.
   const index = new Map<THREE.BufferAttribute | null, THREE.BufferAttribute>(), nytt = (gammalt: THREE.BufferAttribute | null) => {
