@@ -118,7 +118,7 @@ export class Lavinen {
     // Porten: den som är först väntar en kort stund på vännen.
     const p = this.nasta('port');
     if (p >= 0 && this.kvar(i, p) < N.port.nar * this.latt(p)) {
-      this.ihop.tid = N.port.ihop * this.latt(p);
+      this.ihop.bas = N.port.ihop * this.latt(p);
       this.ihop.tryck(i);
       this.bygg.hand('fjall:knakar', 0, h.y + 1, hinder[p].z, i, p);
       if (this.ihop.bada) this.ihop.glom(), this.oppna(p, i);
