@@ -132,6 +132,8 @@ export class Chokladkanan implements Tillagg {
   /** Hur många gånger någon har studsat mot en stängd lucka. För varje gång går allt lite lugnare. */
   missar = 0;
   private tva = 0;
+  /** Sekunder sedan var och en stod i sin hand. Den som skuttar på stället räknas ändå. */
+  private sedan = [9, 9];
   private gjort = true;
   private former;
   constructor(private rum: Rum, readonly d: Kandata, private lugn: () => boolean) {
@@ -223,10 +225,11 @@ export class Chokladkanan implements Tillagg {
     Object.assign(h, { vx: (x - h.x) / DT, vy: klam((y - h.y) / DT, -14, 14), vz: (z - h.z) / DT, x, y, z });
   }
   private iHanden(h: HundLage, a: Akare, r: Ranna) {
-    const [x, y, z] = this.hand(r), kvar = 1 - mjuk(a.t / 0.8);
-    this.till(h, [x + a.fran[0] * kvar, y + 0.24, z + a.fran[2] * kvar]);
+    // Den som var mitt i ett skutt landar i handen på vägen upp.
+    const [x, y, z] = this.hand(r), kvar = 1 - mjuk(a.t / 0.8), luft = Math.max(0, a.fran[1] - 14 * a.t * a.t);
+    this.till(h, [x + a.fran[0] * kvar, y + 0.24 + luft, z + a.fran[2] * kvar]);
     this.vand(h, PI, 4);
-    h.paMarken = true;
+    h.paMarken = luft === 0;
   }
   /** Ett skutt från handen ner i rännan. */
   private hoppar(h: HundLage, i: 0 | 1, a: Akare, r: Ranna) {
@@ -385,6 +388,11 @@ export class Chokladkanan implements Tillagg {
   inom(r: Ranna) {
     return Math.abs(this.vidSaken(r)) < this.fonster && !this.gjort;
   }
+  /** Är den nästan framme vid sin sak, och vännen vid sin? Först då syns knappen, för den betyder tryck nu. När den har tryckt, eller när de har åkt förbi, är den borta till nästa varv. */
+  snart(r: Ranna) {
+    const f = this.vidSaken(r);
+    return Math.abs(kort(f - this.vidSaken(r ? 0 : 1))) < F.takt && f > -this.fonster - F.snart && f < this.fonster && !(this.gjort && f > -this.fonster) && (r ? this.virvel.drag : this.virvel.skall) > 1;
+  }
   private slar(vad: 'skall' | 'drag', h: HundLage) {
     const v = this.virvel, { bygg } = this.rum, annan = vad === 'skall' ? v.drag : v.skall;
     v[vad] = 0;
@@ -447,7 +455,8 @@ export class Chokladkanan implements Tillagg {
     const { v, bygg } = this.rum, klara = this.ner >= 1;
     this.ner = Math.min(1, this.ner + DT / 1.5);
     if (!klara && this.ner >= 1) for (const q of this.former) q.form.setEnabled(true);
-    this.tva = klara && v.hundar.every((h, i) => this.pa(h, this.ranna(i as 0 | 1))) ? this.tva + DT : 0;
+    v.hundar.forEach((h, i) => { const r = this.ranna(i as 0 | 1); this.sedan[i] = this.pa(h, r) ? 0 : this.over(h, r) ? this.sedan[i] + DT : 9; });
+    this.tva = klara && this.sedan.every((q) => q < 0.9) ? this.tva + DT : 0;
     if (this.tva < 0.35) return;
     for (const q of this.former) q.form.setEnabled(false);
     this.nyfas('lyfter');
@@ -455,13 +464,16 @@ export class Chokladkanan implements Tillagg {
     v.hundar.forEach((h, i) => {
       const { ner } = this.d.hander[this.ranna(i as 0 | 1)];
       Object.assign(h, { ombord: `kanan${i}`, vx: 0, vy: 0, vz: 0, fast: '', knuffar: false });
-      Object.assign(this.akare[i], { lage: 'hand', t: 0, fran: [h.x - ner[0], 0, h.z - ner[2]] });
+      Object.assign(this.akare[i], { lage: 'hand', t: 0, fran: [h.x - ner[0], Math.max(0, h.y - 0.24), h.z - ner[2]] });
     });
   }
   /** Står hunden i sin egen hand? */
   pa(h: HundLage, r: Ranna) {
+    return h.paMarken && h.y < 0.6 && this.over(h, r);
+  }
+  private over(h: HundLage, r: Ranna) {
     const { ner } = this.d.hander[r];
-    return h.paMarken && !h.ombord && !h.bubbla && h.y < 0.6 && Math.hypot(h.x - ner[0], h.z - ner[2]) < F.hand;
+    return !h.ombord && !h.bubbla && h.y < 2.6 && Math.hypot(h.x - ner[0], h.z - ner[2]) < F.hand;
   }
   private lucka(q: LuckLage, n: number) {
     const { bygg } = this.rum, k = this.akare[this.hund(1)], e = this.akare[this.hund(0)], till = q.d.vem === 'skall' ? k : e, forr = this.oppen(q);
@@ -488,7 +500,7 @@ export class Chokladkanan implements Tillagg {
     v.ryck += DT;
     v.fart += (F.virvel * (v.traff && !v.missar ? 1.12 : 1) * (1 - this.hjalp * F.latt.virvel) - v.fart) * Math.min(1, DT * 2);
     // Trumman räknar in: tre slag, och så nu.
-    const takt = f > -2.2 && f < 0.05 && Math.abs(kort(f - this.vidSaken(1))) < 0.7 ? Math.min(3, Math.floor((f + 2.1) / 0.7)) : -1;
+    const takt = f > -2.2 && f < 0.05 && Math.abs(kort(f - this.vidSaken(1))) < F.takt ? Math.min(3, Math.floor((f + 2.1) / 0.7)) : -1;
     if (takt !== v.takt && takt >= 0) bygg.hand('fabrik:trumma', this.d.sjo.x, 3, this.d.sjo.z, undefined, takt);
     v.takt = takt;
     if (f > bred + 0.15 && f < 1.6) {

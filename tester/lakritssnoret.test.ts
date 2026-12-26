@@ -43,22 +43,40 @@ test('ingen kommer förbi på egen hand', async () => {
   }
 });
 test('släpper den stora när luckan är öppen, eller strax före, flyger den lilla igenom. Annars studsar den tillbaka på samma sida', async () => {
-  for (const [n, sikt, k] of [[0, 0, 0], [1, -3.2, 0], [1, 3.2, 1]] as const) for (const [nar, igenom] of [[0.3, true], [-0.25, true], [0.9, false]] as const) {
-    const { v, L, g } = await spant(n, sikt);
+  for (const [nar, igenom] of [[0.3, true], [-0.25, true], [0.9, false]] as const) {
+    const { v, L, g } = await spant(0);
     // nar är sekunder kvar tills den öppnas, eller negativt: så länge har den varit öppen.
-    kor(v, 8, () => [STILLA, DRAR], () => Math.abs(L.tills(n, k) - nar) < 0.02);
+    kor(v, 8, () => [STILLA, DRAR], () => Math.abs(L.tills(0, 0) - nar) < 0.02);
     kor(v, 0.05, () => [STILLA, STILLA]);
     expect(L.flykt?.traff).toBe(igenom);
     kor(v, 2.4, () => [STILLA, STILLA]);
     const h = v.hundar[E];
-    expect({ n, nar, over: h.z < g.mur - 1, y: Math.abs(h.y - V) < 0.1, fri: h.paMarken && !h.ombord, miss: L.missar[n] }).toEqual({ n, nar, over: igenom, y: true, fri: true, miss: +!igenom });
+    expect({ nar, over: h.z < g.mur - 1, y: Math.abs(h.y - V) < 0.1, fri: h.paMarken && !h.ombord, miss: L.missar[0] }).toEqual({ nar, over: igenom, y: true, fri: true, miss: +!igenom });
   }
 });
-test('det blir lättare för varje miss, och den som siktar bredvid träffar till slut', async () => {
-  const { L } = await spant(1, 0), fore = L.arOppen(1, 0);
-  expect({ fore: typeof fore, sikt: L.siktad(1) }).toEqual({ fore: 'boolean', sikt: -1 });
-  L.missar[1] = 3;
-  expect(L.siktad(1)).toBeGreaterThanOrEqual(0);
+test('i den andra muren åker hålet, och den lilla kommer igenom bara när det är framme vid siktet samtidigt som den', async () => {
+  for (const sikt of [0, 2.5, -2.5]) for (const nar of ['ratt', 'sent', 'fel'] as const) {
+    const { v, L, g } = await spant(1, sikt);
+    // Sent är just när hålet har åkt förbi, och fel är när det är långt borta.
+    kor(v, 12, () => [STILLA, DRAR], () => !L.gar(1));
+    kor(v, 12, () => [STILLA, DRAR], () => L.gar(1));
+    if (nar !== 'ratt') kor(v, 12, () => [STILLA, DRAR], () => !L.gar(1));
+    if (nar === 'fel') kor(v, 0.35, () => [STILLA, DRAR]);
+    kor(v, 0.02, () => [STILLA, STILLA]);
+    // Där den lilla är vid muren ska hålet också vara.
+    let bredvid = 9;
+    kor(v, 2.4, () => [STILLA, STILLA], () => { const h = v.hundar[E]; if (Math.abs(h.z - g.mur) < 0.12) bredvid = Math.min(bredvid, Math.abs(h.x - g.x - L.halet(1))); return false; });
+    const h = v.hundar[E], igenom = nar === 'ratt';
+    expect({ sikt, nar, over: h.z < g.mur - 1, iHalet: bredvid < 0.35, y: Math.abs(h.y - V) < 0.1, fri: h.paMarken && !h.ombord, miss: L.missar[1] }).toEqual({ sikt, nar, over: igenom, iHalet: igenom, y: true, fri: true, miss: +!igenom });
+  }
+});
+test('hålet åker saktare för varje miss, och till sist kommer den lilla igenom hur sent vännen än släpper', async () => {
+  const { v, L } = await spant(1), andel = () => { let ja = 0; kor(v, 9, () => { ja += +L.gar(1); return [STILLA, DRAR]; }); return (ja * INST.steg) / 9; }, vand = () => { const x: number[] = []; let forr = L.halet(1), at = 0; kor(v, 30, (n) => { const d = Math.sign(L.halet(1) - forr); if (d && at && d !== at) x.push(n * INST.steg); if (d) at = d; forr = L.halet(1); return [STILLA, DRAR]; }); return x[1] - x[0]; };
+  const [forst, tid] = [andel(), vand()];
+  L.missar[1] = 4;
+  const [sedan, langre] = [andel(), vand()];
+  L.missar[1] = INST.fabrik.mest;
+  expect({ svart: forst < 0.35, lattare: sedan > forst * 1.8, saktare: langre > tid * 1.2, sist: andel() }).toEqual({ svart: true, lattare: true, saktare: true, sist: expect.closeTo(1, 1) });
 });
 test('ett slappt snöre ger bara ett litet skutt, och den lilla kan hoppa ur', async () => {
   const { v, L, g } = await framfor(0);

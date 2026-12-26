@@ -25,8 +25,6 @@ export type FranTelefon =
   /** Båda hundarna vill tillbaka till den senaste vattenskålen. */
   | { t: 'tillbaka' };
 
-/** På den snabba kanalen, vid sidan av styrpaketen: ['puls'], ['ping', tid], ['pong', tid]. */
-export type Snabbt = ['puls'] | ['ping', number] | ['pong', number];
 
 export const arObjekt = (m: unknown): m is Record<string, unknown> => typeof m === 'object' && m !== null && !Array.isArray(m);
 export const arHund = (v: unknown): v is HundNr => v === 0 || v === 1;

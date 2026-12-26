@@ -449,6 +449,15 @@ test('stenen rullar åt det håll man puttar, och kan aldrig fastna', async () =
   };
   putta(0, -1, 62);
   expect(q.klar).toBe(true);
+  // När den är undan rullar den i vattnet av sig själv, så att den inte ligger kvar framför blommorna.
+  const egen = await skapa(vidSkal(1)), ivag = egen.tung('droppe');
+  stall(egen, 1, 0, -28);
+  for (let n = 0; n < 62; n++) egen.steg([STILLA, { ...STILLA, z: -1 }]);
+  expect([ivag.klar, ivag.borta]).toEqual([true, false]);
+  for (let n = 0; n < 240; n++) egen.steg([STILLA, STILLA]);
+  expect(ivag.borta).toBe(true);
+  // Resten provar en som ligger på plan mark.
+  (q.t as { sluttar?: number }) = { ...q.t, sluttar: undefined };
   for (let n = 0; n < 200; n++) v.steg([STILLA, STILLA]);
   expect(q.borta).toBe(false);
   const [x0, z0] = [q.x, q.z], [x1, z1] = putta(1, 0, 60);
@@ -871,4 +880,15 @@ test('den som har klämt sig in mellan snigelns skal och huvud går ut igen, bå
     for (; t < 12 && !snigel.radd; t += INST.steg) v.steg([k.las(v, 0), STILLA]);
     expect(t, `${ledare ? 'spelaren' : 'datorn'} från ${x}, ${z}: ${v.hundar[0].x.toFixed(2)}, ${v.hundar[0].z.toFixed(2)} vid ${v.moment()?.id}`).toBeLessThan(12);
   }
+});
+
+test('den runda stenen ligger redan i vattnet när man börjar längre fram, utan att något rullar eller plaskar', async () => {
+  const v = await skapa({ v: 2, bana: 'tradgarden', skal: 2, losta: ['droppe'], godis: [], ben: [], klar: false }), q = v.tung('droppe'), fore = [q.x, q.z], hande: string[] = [];
+  expect([q.klar, q.borta, q.fallet?.nere]).toEqual([true, true, true]);
+  for (let n = 0; n < 300; n++) {
+    v.steg([STILLA, STILLA]);
+    for (const h of v.handelser.splice(0)) hande.push(h.typ);
+  }
+  expect([q.x, q.z]).toEqual(fore);
+  expect(hande.filter((h) => ['rullar', 'kantar', 'stenplask', 'stenbotten'].includes(h))).toEqual([]);
 });

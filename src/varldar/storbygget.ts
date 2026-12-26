@@ -1,3 +1,4 @@
+import type { Ankplats } from '../regler/ankorna';
 import { akerns, appelstam, appeltradet, GRISEN, grisstaket, TRADET, TRAGET } from '../regler/appeltradet';
 import { tomBana, type Block, type Godis, type Mal, type Moment } from '../regler/bana';
 import { kantstammar } from '../regler/skogskant';
@@ -45,6 +46,8 @@ const runtBalen = (v: Varld, i: H, sida: number): Mal => (bortomHacken(v, i) && 
 const SLUT = -376;
 /** Husses stövel står till vänster om vägen, så att pumpan kan rulla förbi. */
 const STOVEL = { x: -6.6, z: -390 };
+/** Ankorna i bäcken: i det sista gruset, och till vänster om bron där de håller till annars. Lastaren kommer från höger, och de ligger så att de syns bredvid skopan. */
+const ANKORNA: Ankplats = { ivagen: [-4.9, -112.3], hemma: [-9.4, -112.4], grans: -6.3 };
 /** Konerna vid grusbron, längs vägen och vid rören. */
 const KONER: [number, number][] = [[6.2, -106.3], [7.9, -106.6], [-6.4, -106.4], [-8, -106.8], [-12.4, -87.5], [-12.6, -90.5], [13.2, -158.4], [9.6, -166.1]];
 /** Den delade pumpan ligger här, och boken som den körde in i står bakom. */
@@ -182,8 +185,9 @@ export const storbygget = tomBana({
       delar: [{ gor: 'plog', vag: FARA, borjat: 1.9, aven: [[-11.4, -36.6, 5]], stenar: [[24, 1], [44, 1]] }],
     },
     {
-      id: 'lastaren', typ: 'lastare', x: -4, z: -80, vinkel: 0.9, kor: 'skall', omr: [-11.5, 11.5, -104.6, -70], hinder: [{ x: 11, z: -96, r: 2.3 }, { x: -11, z: -73, r: 2.4 }], av: [[-4.3, -106], [-2.5, -105.1]], slut: [-9.5, -100, 0.6],
-      delar: ([-1.6, 1.6, 0] as const).flatMap((x) => [{ gor: 'lasta' as const, x: 8, z: -81 }, { gor: 'tippa' as const, x, z: -109 }]),
+      id: 'lastaren', typ: 'lastare', x: -4, z: -80, vinkel: 0.9, kor: 'skall', omr: [-11.5, 11.5, -104.6, -70], hinder: [{ x: 11, z: -96, r: 2.3 }, { x: -11, z: -73, r: 2.4 }], av: [[3.4, -106], [5, -105.1]], slut: [-9.5, -100, 0.6],
+      // Två lass. Där det andra ska ner har ankorna lagt sig.
+      delar: [{ gor: 'lasta', x: 8, z: -81 }, { gor: 'tippa', x: 2.1, z: -109 }, { gor: 'lasta', x: 8, z: -81 }, { gor: 'tippa', x: -2.4, z: -109, ankor: ANKORNA }],
       bro: { x: 0, topp: 0.1, z: -112, b: 9, h: 1.5, d: 8.4, typ: 'bro' },
     },
     {

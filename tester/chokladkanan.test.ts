@@ -118,6 +118,31 @@ test('i virveln räcker det inte med bara skallet, bara draget eller för långt
   expect(await prova(0, 0)).toEqual({ traff: 1, tryckt: [true, true] });
   expect(await prova(-0.25, 0.25)).toEqual({ traff: 1, tryckt: [true, true] });
 });
+test('knappen i virveln kommer fram strax innan den egna hunden är framme vid sin ring, och är borta resten av varvet', async () => {
+  const sedan = [0, 0], fore: number[][] = [[], []], inne = [false, false];
+  let syns = 0, steg = 0;
+  const d = dator();
+  await kor((v, i, n) => (fabrik(v).kanan.fas === 'virvlar' ? STILLA : d(v, i, n)), (k) => k.fas === 'virvlar' && k.t > 7.5, 60, (k) => {
+    if (k.fas !== 'virvlar') return;
+    for (const r of [0, 1] as const) {
+      const nu = k.snart(r), i = k.inom(r) && Math.abs(k.vidSaken(0) - k.vidSaken(1)) < F.takt;
+      steg++;
+      syns += +nu;
+      sedan[r] = nu ? sedan[r] + INST.steg : 0;
+      // Aldrig när hunden är någon annanstans, och alltid när det går att trycka och vännen också är framme.
+      if (nu) expect(Math.abs(k.vidSaken(r))).toBeLessThan(1.6);
+      if (i && !inne[r]) fore[r].push(sedan[r]);
+      if (i) expect(nu).toBe(true);
+      inne[r] = i;
+    }
+  });
+  expect(Math.min(...fore.flat())).toBeGreaterThan(0.2);
+  expect({ varv: fore.map((q) => q.length > 0), del: syns / steg < 0.45 }).toEqual({ varv: [true, true], del: true });
+  // Den som har tryckt ser den inte mer förrän nästa varv.
+  const { k } = await kor((v, i, n) => { const q = fabrik(v).kanan; return q.fas !== 'virvlar' ? ups2(v, i, n) : { ...STILLA, formaga: +(i === q.hund(0) && Math.abs(q.vidSaken(0)) < 0.03) }; }, (q) => q.fas === 'virvlar' && q.virvel.skall < 0.1, 60);
+  expect(k.snart(0)).toBe(false);
+});
+const ups2 = dator();
 test('slumpad styrning fastnar aldrig, och hundarna är aldrig utanför rännan', async () => {
   for (let fro = 1; fro <= 6; fro++) {
     const r = slump(fro), nu = [STILLA, STILLA];

@@ -307,10 +307,15 @@ export class Fabriken implements Tillagg {
       ...v.hundar.flatMap((h, i): [number, number, number][] => (h.fast ? [[h.x, h.z, v.typer[i].kropp.radie]] : [])),
     ];
   }
-  /** På löpbandet springer hunden på stället med flit, och på ett band håller den emot tills vännen vänder det. */
+  /** På löpbandet springer hunden på stället med flit, och på bandet som står på tur håller den emot tills vännen vänder det. På ett annat band kommer den ingen vart, och då får en bubbla hämta den. */
   trampar(i: 0 | 1) {
-    const h = this.v.hundar[i];
-    return this.klibbet.hund[i].fast || this.lopband.pa(h) || Math.abs(this.band.pa(h)?.fart ?? 0) > 0.3;
+    const h = this.v.hundar[i], q = this.band.pa(h);
+    return this.klibbet.hund[i].fast || this.lopband.pa(h) || (!!q && Math.abs(q.fart) > 0.3 && this.v.moment()?.id === (q.b.grupp ?? q.b.id));
+  }
+  /** Har den stora sprungit ut på de två banden innan vännen är uppe? Då behövs den vid spaken, och dit bär bubblan den. */
+  utanfor(i: 0 | 1, p: { x: number; y: number; z: number }): P3 | null {
+    const fore = this.v.typer[i].storlek === 'stor' && !this.v.hundar[i].fast && this.band.pa(p)?.b.fore, r = fore && !this.band.id(fore).klar && this.data.reglage.find((q) => q.till === fore);
+    return r ? [r.x + 1.7, r.y, r.z + 0.6] : null;
   }
   /** Framsidan på en våning, öarna, räckena och bågen: allt som är för högt för att kliva upp på. */
   vagg(i: 0 | 1, x: number, z: number) {

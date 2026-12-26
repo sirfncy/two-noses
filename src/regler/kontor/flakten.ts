@@ -54,6 +54,9 @@ export class Flakten implements Del {
   vackt = -1;
   private kropp;
   private gnallt = 0;
+  /** Så många gånger någon har blåst bort, högst fem, och sekunder tills nästa får räknas. För varje gång blir läet större, byarna mildare och vinden svagare. */
+  private missar = 0;
+  private raknar = 0;
   constructor(private r: Rum) {
     this.klar = r.bygg.lost('flakten');
     this.fart = +!this.klar;
@@ -81,7 +84,7 @@ export class Flakten implements Del {
     if (this.langs < 0) (this.langs = plats), this.r.bygg.hand('kontor:tar', h.x, 0.4, h.z, i);
     // Med svansen runt sladden drar hon sig fram, en bit i taget, åt det håll spaken pekar.
     const { rx, rz } = langsSladden(this.langs), vill = klam(s.x * rx + s.z * rz, -1, 1), gx = h.x, gz = h.z;
-    this.langs = klam(this.langs + vill * F.drar * (1 - (1 - F.by.kvar) * this.by) * DT, 0, HELA - 0.02);
+    this.langs = klam(this.langs + vill * F.drar * (1 - (1 - F.by.kvar - this.missar * F.varje[3]) * this.by) * DT, 0, HELA - 0.02);
     const q = langsSladden(this.langs), k = Math.min(1, DT * 9), mx = q.x - q.rz * -0.35, mz = q.z + q.rx * -0.35, m = this.r.bygg.glid(i, (mx - h.x) * k, 0, (mz - h.z) * k);
     h.x += m.x;
     h.z += m.z;
@@ -116,16 +119,17 @@ export class Flakten implements Del {
     this.gnallt -= DT;
     // Lä finns bakom och intill den stora när hon står fast.
     const dx = L.x - S.x, dz = L.z - S.z;
-    this.la = this.langs >= 0 && Math.abs(dx) < 1.35 && dz > -0.8 && dz < LA;
+    this.la = this.langs >= 0 && Math.abs(dx) < 1.35 + this.missar * F.varje[1] && dz > -0.8 && dz < LA + this.missar * F.varje[0];
+    this.raknar -= DT;
     for (const i of HUND) {
       const h = v.hundar[i];
       let k = h.ombord || h.bubbla ? 0 : this.vind(h.x, h.z);
       if (i === stor && this.langs >= 0) k = 0;
-      if (i === liten && this.la) k *= 0.05;
+      k *= i === liten && this.la ? 0.05 : 1 - this.missar * F.varje[2];
       this.blaser[i] += (k - this.blaser[i]) * Math.min(1, DT * 12);
       if (this.blaser[i] < 0.02) continue;
       bygg.skjuts(i, 0, this.blaser[i] * F.vind);
-      if (this.blaser[i] > 0.7 && h.vz < -3 && this.gnallt < 0) (this.gnallt = 1.6), bygg.hand('kontor:blasibort', h.x, 0.6, h.z, i);
+      if (this.blaser[i] > 0.7 && h.vz < -3 && this.gnallt < 0) (this.gnallt = 1.6), bygg.hand('kontor:blasibort', h.x, 0.6, h.z, i), this.raknar < 0 && ((this.missar = Math.min(5, this.missar + 1)), (this.raknar = 4));
     }
   }
   glider(): Glid[] { return [[this.fot, ['x', 'z']]]; }

@@ -247,7 +247,8 @@ export class Kompis {
     if (this.ledare) return null;
     if (this.trampat === steg(K.letarEfter) || (this.trampat && this.trampat % steg(K.letarEfter * 3) === 0)) (this.omvag = v.omvag(i, hit) ?? []), (this.omvagTid = steg(4));
     while (this.omvag.length && Math.hypot(this.omvag[0][0] - jag.x, this.omvag[0][1] - jag.z) < 0.3) this.omvag.shift();
-    if (this.omvagTid-- <= 0 || jag.ombord || jag.bubbla) this.omvag = [];
+    // Ligger vägen långt härifrån är den gammal: hunden har åkt eller gått vidare på något annat sätt sedan dess.
+    if (this.omvagTid-- <= 0 || jag.ombord || jag.bubbla || (this.omvag.length && Math.hypot(this.omvag[0][0] - jag.x, this.omvag[0][1] - jag.z) > 3)) this.omvag = [];
     return this.omvag.length ? { x: this.omvag[0][0], z: this.omvag[0][1], nara: 0.05 } : null;
   }
 

@@ -254,6 +254,24 @@ test('bron av skall: släpper Kåda för tidigt singlar Echo bara ner, och de ka
   kor(v, 3);
   expect(b.spand).toBeGreaterThan(0.95);
 });
+test('bron: hoppar eller går Kåda undan just när ringen är hos honom når nästa ring ändå fram', async () => {
+  for (const undan of [{ hopp: 1 }, { z: 1 }] as Partial<Styrning>[]) {
+    const v = await borja('bron', 2), b = R(v).bro;
+    stall(v, 0, 0, -117.6);
+    stall(v, 1, 0, -121.9);
+    v.hundar[0].vinkel = Math.PI;
+    const hos = () => !!(b as unknown as { ring: unknown }).ring;
+    let varit = false, skallt = 0;
+    kor(v, 3, () => tryck(skallt++ ? 0 : 1), () => (hos() ? ((varit = true), { ...STILLA, ...undan }) : STILLA), () => varit && !b.vidKanten);
+    expect(varit && !b.vidKanten).toBe(true);
+    kor(v, 6);
+    stall(v, 1, 0, -121.9);
+    // Nu gör han rätt.
+    const k = [new Kompis(true), new Kompis(true)];
+    kor(v, 12, (w) => k[0].las(w, 0), (w) => k[1].las(w, 1), () => b.lage !== 'tom');
+    expect(b.lage).not.toBe('tom');
+  }
+});
 test('bron: skällen hjälper inte om Kåda inte står beredd, och Kåda kommer inte över utan skall', async () => {
   const v = await borja('bron', 2), b = R(v).bro;
   stall(v, 0, 0, -117.6);

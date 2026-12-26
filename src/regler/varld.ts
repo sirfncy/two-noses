@@ -184,7 +184,7 @@ export class Varld {
   private readonly luftTid: number;
   private varld: RAPIER.World;
   private styrning: RAPIER.KinematicCharacterController;
-  private inre: { kropp: RAPIER.RigidBody; form: RAPIER.Collider; mitt: number; buffert: number; kant: number; vila: number; trygg: [number, number, number]; upptagen: number; mal: [number, number, number] | null; ylTid: number; drack: { skal: number; tid: number }; kvarILuft: number; tak: number; hang: number; slog: number; /** Riktningen hunden knuffar åt och en punkt mitt bakom saken. */ knuff: [number, number, number, number, number] | null; /** En sten som rullar puttar hunden framför sig. */ skjuts: [number, number]; /** Hur tungt hunden faller, under ett kast från en hoppsvamp. */ latt: number; /** Farten uppåt när gungbrädan kastade i väg hunden. Då slår den en volt på vägen. */ volt: number; /** Hoppet upp på en maskin eller ner från den: var det började, var det slutar och hur långt det är kommet. */ sprang: { fran: [number, number, number]; till: [number, number, number] | null; f: number; hojd?: number; tid?: number; varv?: number } | null; /** Har nyss släppts ur bubblan, och spaken har hållits sedan dess. */ /** Sekunder kvar som datorns hund går in från kanten. */ inat: number; /** Hållet hunden vänder sig åt medan den gräver. */ vand: number | null; /** Hur hunden senast flyttades, vad den försökte, medelvägen och hur många gånger i rad det har gått fram och tillbaka. */ gnager: { fick: [number, number]; ville: [number, number]; medel: [number, number]; antal: number }; blot: boolean | [number, number] }[];
+  private inre: { kropp: RAPIER.RigidBody; form: RAPIER.Collider; mitt: number; buffert: number; kant: number; vila: number; trygg: [number, number, number]; upptagen: number; mal: [number, number, number] | null; ylTid: number; drack: { skal: number; tid: number }; kvarILuft: number; tak: number; hang: number; kilad: number; slog: number; /** Riktningen hunden knuffar åt och en punkt mitt bakom saken. */ knuff: [number, number, number, number, number] | null; /** En sten som rullar puttar hunden framför sig. */ skjuts: [number, number]; /** Hur tungt hunden faller, under ett kast från en hoppsvamp. */ latt: number; /** Farten uppåt när gungbrädan kastade i väg hunden. Då slår den en volt på vägen. */ volt: number; /** Hoppet upp på en maskin eller ner från den: var det började, var det slutar och hur långt det är kommet. */ sprang: { fran: [number, number, number]; till: [number, number, number] | null; f: number; hojd?: number; tid?: number; varv?: number } | null; /** Har nyss släppts ur bubblan, och spaken har hållits sedan dess. */ /** Sekunder kvar som datorns hund går in från kanten. */ inat: number; /** Hållet hunden vänder sig åt medan den gräver. */ vand: number | null; /** Hur hunden senast flyttades, vad den försökte, medelvägen och hur många gånger i rad det har gått fram och tillbaka. */ gnager: { fick: [number, number]; ville: [number, number]; medel: [number, number]; antal: number }; blot: boolean | [number, number] }[];
   private baraStor = new Set<number>();
   private blomForm: (Fast | null)[];
   private tungForm: Fast[];
@@ -297,6 +297,15 @@ export class Varld {
       return { snigel: t.snigel ? new SnigelLage(k) : null, t, x, z, f: k ? 1 : 0, klar: k, knuffas: false, grodTid: null, over: k ? 1 : 0, vx: 0, vz: 0, rullat: 0, borta: false, fallet: null, sparr: k && t.fri ? this.rullmark.hacken(t.x, t.z) : [], fall: k ? FALL.length : 0, fart: 0, last: k && !!t.snigel, bat: { sida: 0, lut: 0, vill: [0, 0] } };
     });
     this.tungForm = this.tunga.map((q) => rund(q.x, this.skaltopp(q), q.z, q.t.r, q.t.h, true));
+    // Den som rullar i vattnet av sig själv ligger redan på botten när man börjar längre fram.
+    this.tunga.forEach((q, n) => {
+      if (!q.klar || !q.t.sluttar) return;
+      const f = (q.fallet = this.rullmark.over(q, q.t)), { form } = this.tungForm[n];
+      while (!f.nere) f.steg(q);
+      q.borta = true;
+      form.setRadius(0.75);
+      form.setTranslation({ x: q.x, y: Fallet.topp - q.t.h / 2, z: q.z });
+    });
     this.huvudForm = this.tunga.map((q) => (q.t.snigel ? rund(q.x + q.t.snigel.huvud[0], 2, q.z + q.t.snigel.huvud[1], HUVUD_R, 2, !q.klar) : null));
     this.broForm = bana.tunga.map((t) => (t.bro ? block(t.bro) : null));
     this.tunga.forEach((q, i) => {
@@ -379,7 +388,7 @@ export class Varld {
       const mitt = k.hojd / 2 + GLIPA;
       const kropp = v.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(lagen[i].x, sy + mitt, sz));
       const form = v.createCollider(RAPIER.ColliderDesc.capsule(Math.max(0.01, k.hojd / 2 - k.radie), k.radie), kropp);
-      return { kropp, form, mitt, buffert: 0, kant: 0, vila: 0, trygg: [lagen[i].x, sy, sz], upptagen: 0, mal: null, ylTid: -99, drack: { skal: -1, tid: 0 }, kvarILuft: 0, tak: Infinity, hang: 0, slog: 0, knuff: null, skjuts: [0, 0], latt: 1, sprang: null, volt: 0, inat: 0, blot: false, vand: null, gnager: { fick: [0, 0], ville: [0, 0], medel: [0, 0], antal: 0 } };
+      return { kropp, form, mitt, buffert: 0, kant: 0, vila: 0, trygg: [lagen[i].x, sy, sz], upptagen: 0, mal: null, ylTid: -99, drack: { skal: -1, tid: 0 }, kvarILuft: 0, tak: Infinity, hang: 0, kilad: 0, slog: 0, knuff: null, skjuts: [0, 0], latt: 1, sprang: null, volt: 0, inat: 0, blot: false, vand: null, gnager: { fick: [0, 0], ville: [0, 0], medel: [0, 0], antal: 0 } };
     });
     v.step();
   }
@@ -940,6 +949,8 @@ export class Varld {
     // En kant som bara nuddar sidan är ingen mark. Sitter hunden ändå fast får den räkna det som mark och hoppa loss.
     h.paMarken = !uppat && this.styrning.computedGrounded() && (h.paMarken || (ovanpa && Math.hypot(h.x - annan.x, h.z - annan.z) < this.typer[i].kropp.radie + vt.radie) || q.hang > 10 || this.stod(i, h.x + m.x, h.y + m.y, h.z + m.z));
     if (h.paMarken) (q.tak = Infinity), (q.latt = 1), (q.volt = 0), (q.slog = 0);
+    // Mellan en rund klippa och världens kant kan den kila fast så hårt att den varken faller eller kan dra sig upp. Då bärs den tillbaka. Den som svävar eller hålls uppe av något ska ingenstans, och räknas aldrig.
+    q.kilad = !h.paMarken && Math.abs(y) > 0.002 && Math.hypot(m.x, m.y, m.z) < 0.002 ? q.kilad + DT : 0;
     h.vy = h.paMarken ? 0 : Math.max(-25, h.vy - g * DT);
     const varv = q.volt ? klam((q.volt - h.vy) / (q.volt * 1.5), 0, 1) : 0;
     h.snurr = varv < 1 ? varv * varv * (3 - 2 * varv) * 2 * Math.PI : 0;
@@ -953,6 +964,7 @@ export class Varld {
     this.satt(h, i, n.x, n.y - q.mitt, n.z);
     if (h.paMarken && this.fastMark(h.x, h.z)) q.trygg = [h.x, h.y, h.z];
     if (h.y < DJUP) this.iBubbla(h, i);
+    else if (q.kilad > INST.bubbla.kilad) (q.kilad = 0), this.bubblan(h, i);
   }
   /** Den som går snett mot en ojämn vägg skjuts ibland fram och tillbaka några centimeter i varje steg. Då får den i stället medelvägen: är den på väg någonstans kommer den dit, annars står den still. */
   private darrar(q: { fick: [number, number]; ville: [number, number]; medel: [number, number]; antal: number }, gx: number, gz: number, m: { x: number; z: number }) {
@@ -1182,7 +1194,7 @@ export class Varld {
     // Nära platsen där den passar dras den in mot mitten, och det sista glider den själv.
     const kvar = dit ? Math.hypot(dit[0] - q.x, dit[1] - q.z) : 99, sug = gar && kvar < 3.5 && ((dit![0] - q.x) * x + (dit![1] - q.z) * z) / (l * kvar) > 0.6 ? klam((dit![0] - q.x) * 1.5, -1.2, 1.2) : 0;
     if (kvar < SUGER) q.last = true;
-    const torr = q.last ? this.glidTill(q, dit!) : this.rullmark.rulla(q, t.r, gar ? [(x / l) * F.rullFart + sug, (z / l) * F.rullFart] : null, q.sparr, hoga, !!dit), fart = Math.hypot(q.vx, q.vz);
+    const torr = q.last ? this.glidTill(q, dit!) : this.rullmark.rulla(q, t.r, gar ? [(x / l) * F.rullFart + sug, (z / l) * F.rullFart] : null, q.sparr, hoga, !!dit, q.klar ? t.sluttar : undefined), fart = Math.hypot(q.vx, q.vz);
     this.hundar.forEach((h, i) => {
       if (h.bubbla || h.ombord || h.y > t.h - 0.3) return;
       const dx = h.x - q.x, dz = h.z - q.z, d = Math.hypot(dx, dz) || 1, in_ = t.r + this.typer[i].kropp.radie + 0.02 - d;
@@ -1584,6 +1596,7 @@ export class Varld {
             this.hoppaAv(h, i, [klam(q.x + sida * c, 1 - this.bana.bredd / 2, this.bana.bredd / 2 - 1), 0, q.z - sida * s]);
           });
       }
+      q.ankorna((typ, x, z) => this.hand(typ, x, 0, z));
       const fritt = (x: number, z: number) => this.hundar.every((h) => h.ombord || Math.hypot(h.x - x, h.z - z) > 3.2 || Math.hypot(h.x - x, h.z - z) > Math.hypot(h.x - q.x, h.z - q.z));
       if (q.vila(fritt)) {
         this.maskinBro[n]?.form.setEnabled(true);
