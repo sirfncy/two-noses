@@ -55,6 +55,8 @@ export const LJUD: Record<string, Rad> = {
   nackros: () => ({ in: [['plask', 0.3], ['plopp', 0.4, 0, { fart: 0.7 }]], ton: () => glid(196, 392, 0.2, 0.14) }),
   // ---------- Ruinen med stenarna ----------
   stenrull: () => ({ in: [['sten-rullar', 0.5, 0, { fart: 0.9, langd: 1.1 }], ['grus', 0.24]], annars: () => brus(0.8, 300, 0.4), ton: () => glid(98, 147, 0.4, 0.13) }),
+  stenvagg: () => ({ in: [['sten-rullar', 0.24, 0, { fart: 0.8, langd: 0.4 }], ['sten-duns', 0.2, 0.1, { fart: 1.2 }]], ton: () => (stav(s(1), 0, 0.12, 0.2), stav(s(3), 0.16, 0.12, 0.2)) }),
+  stenloss: () => ({ in: [['sten-duns', 0.4, 0, { fart: 1.3 }]], ton: () => spel([s(3), s(6)], 0, 0.08) }),
   stenstopp: () => ({ in: [['sten-duns', 0.6, 0, { fart: 0.85 }]], annars: () => ljud.duns(0.5), ton: () => (duns(0.24, 90), stav(s(0), 0, 0.14)) }),
   stenratt: () => ({ in: [['sten-duns', 0.7, 0, { fart: 1 }], ['glitter', 0.24, 0.1]], annars: () => ljud.duns(0.5), ton: () => (duns(0.24, 98), spel([s(3), s(5), s(8)], 0.05, 0.08, 0.2)) }),
   stenfast: () => ({ in: [['sten-duns', 0.24, 0, { fart: 1.4 }]], ton: () => (stav(233, 0, 0.12, 0.2), stav(220, 0.08, 0.1, 0.2)) }),

@@ -66,6 +66,10 @@ export class Rexen extends Del {
   get sista() {
     return this.drag === 2;
   }
+  /** Så mycket av det sista draget är kvar när foten kommer ner: inget de första gångerna, hälften när det har gått fel några gånger och till sist allt. Annars kommer den som bara hinner ett skall per lyft aldrig loss. */
+  private get kvar() {
+    return this.lugnet.hjalper ? klam(0.5 + (this.lugnet.marginal - 1.66) * 0.65, 0.5, 1) : 0;
+  }
   /** Ett skall i otakt som väntar på nästa slag, i sekunder. Så blir det efter några missar. */
   private sparat = 0;
   override grepp() {
@@ -130,7 +134,7 @@ export class Rexen extends Del {
       if (this.lyft <= 0) {
         // Foten kommer ner igen, och den som höll i får släppa.
         if (stor.fast === 'tagg') stor.fast = '';
-        this.drar = 0;
+        this.drar *= this.sista ? this.kvar : 0;
         this.lugnet.miss();
         this.vila = 0.5;
         this.bygg.hand('dino:fotner', d.tagg[0], 0.3, d.tagg[1]);

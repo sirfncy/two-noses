@@ -72,9 +72,11 @@ test('snöret rullar hem stenarna, även dem i vattnet när resten inte klarar s
     const s = q.stenar[n];
     stall(v, K, s.x - x * 1.7, s.z - z * 1.7);
     if (vantar) stall(v, L, px, pz);
+    else stall(v, L, s.x + 3, s.z + 1);
     kor(v, 0.6, () => [STILLA, STILLA]);
-    const st = { ...STILLA, x, z };
-    kor(v, 1, () => (K ? [STILLA, st] : [st, STILLA]), () => q.rullar);
+    // Utan pelaren sitter stenen fast tills den lilla skäller.
+    const st = { ...STILLA, x, z }, skall = (nr: number) => ({ ...STILLA, formaga: +(!vantar && nr % 30 === 25) });
+    kor(v, 1, (nr) => (K ? [skall(nr), st] : [st, skall(nr)]), () => q.rullar);
     kor(v, 4, () => [STILLA, STILLA], () => !q.rullar);
   };
   await putta(0, -1, 0, true);
@@ -95,10 +97,11 @@ test('datorns stora hund stannar inte vid hörnet av en sten', async () => {
   const v = await vid(1), q = iDjungeln(v).sten.rum[1], L = v.med('skall') as 0 | 1, K = v.med('klibb') as 0 | 1, [sx, sz] = rutan(q.r, [2, 0]);
   const kroppar = (q as unknown as { kroppar: { form: { setTranslation(p: object): void } }[] }).kroppar;
   v.ensam = L;
-  // Den ena stenen ligger på sin nya ruta och den andra i vattnet, och den stora kommer från olika håll.
-  for (const [x, z] of [[0.3, -110.9], [sx + 2, sz], [sx, sz + 2], [sx + 1.41, sz + 1.41], [sx - 1.41, sz + 1.41], [sx - 2, sz]]) {
+  // Den ena stenen ligger på sin nya ruta och den andra i vattnet, och den stora kommer från olika håll. Från de två sista stod den kvar för alltid när hörnet räknades som nått på 0,3 meters håll.
+  for (const [x, z] of [[0.3, -110.9], [sx + 2, sz], [sx, sz + 2], [sx + 1.41, sz + 1.41], [sx - 1.41, sz + 1.41], [sx - 2, sz], [sx - 1.3, sz + 1.17], [sx + 1.3, sz + 1.17]]) {
     q.stenar.forEach((s, n) => Object.assign(s, { ruta: n ? null : [2, 0], till: null, f: 0, fart: 0, flyger: 0, hem: null, skal: n ? 0 : -1, x: sx, z: n ? q.r.kant - 3 : sz, y: n ? -0.86 : 1 }));
-    Object.assign(q, { lugn: 0, still: 0, nyckel: '', klar: false });
+    // Den lilla har just gjort sitt, så den stora går till stenen på en gång.
+    Object.assign(q, { lugn: 0, still: 0, nyckel: '', klar: false, lillas: true });
     q.stenar.forEach((s, n) => kroppar[n]?.form.setTranslation({ x: s.x, y: s.y, z: s.z }));
     stall(v, L, Math.min(12, sx + 5), q.r.kant + 9);
     stall(v, K, x, z);
@@ -119,7 +122,55 @@ test('den som står i vägen för en sten skuttar åt sidan', async () => {
   stall(v, K, s.x - 1.7, z);
   const hoger = { ...STILLA, x: 1 };
   let narmast = 9;
-  kor(v, 3, () => (K ? [STILLA, hoger] : [hoger, STILLA]), () => { const h = v.hundar[L]; narmast = Math.min(narmast, Math.hypot(h.x - s.x, h.z - s.z, h.y + 0.4 - s.y)); return false; });
+  const skall = (n: number) => ({ ...STILLA, formaga: +(n === 30) });
+  kor(v, 3, (n) => (K ? [skall(n), hoger] : [hoger, skall(n)]), () => { const h = v.hundar[L]; narmast = Math.min(narmast, Math.hypot(h.x - s.x, h.z - s.z, h.y + 0.4 - s.y)); return false; });
   expect(narmast).toBeGreaterThan(1.1);
   expect(Math.abs(v.hundar[L].z - z)).toBeGreaterThan(1.5);
+});
+
+test('stenen vaggar i sin grop tills den lilla skäller, och skallet får komma strax före eller långt efter', async () => {
+  const prova = async (nar: number, avstand: number) => {
+    const v = await vid(0), S = iDjungeln(v).sten, q = S.rum[0], L = v.med('skall') as 0 | 1, K = v.med('klibb') as 0 | 1, s = q.stenar[0];
+    stall(v, L, s.x + 1, s.z + avstand);
+    stall(v, K, s.x - 1.47, s.z);
+    let vaggade = 0;
+    const tid = kor(v, 6, (n) => { const kada = { ...STILLA, x: +(n >= 60) }, echo = { ...STILLA, formaga: +(n === 60 + Math.round(nar * 60)) }; return K ? [echo, kada] : [kada, echo]; }, () => { vaggade = Math.max(vaggade, S.vaggar?.tid ?? 0); return q.rullar; });
+    v.frigor();
+    return [tid < 6, vaggade > 1];
+  };
+  expect(await prova(0.1, 4)).toEqual([true, false]);
+  expect(await prova(3, 4)).toEqual([true, true]);
+  // För långt bort hörs det inte, och utan skall rullar den aldrig.
+  expect(await prova(3, 7)).toEqual([false, true]);
+  expect(await prova(99, 4)).toEqual([false, true]);
+});
+
+test('står den lilla på plattan rullar stenen mot pelaren utan skall, men aldrig förbi den', async () => {
+  const v = await vid(0), S = iDjungeln(v).sten, q = S.rum[0], L = v.med('skall') as 0 | 1, K = v.med('klibb') as 0 | 1, s = q.stenar[0], hoger = { ...STILLA, x: 1 };
+  stall(v, L, ...q.r.plattor[0]);
+  stall(v, K, s.x - 1.47, s.z);
+  kor(v, 0.5, () => [STILLA, STILLA]);
+  expect(kor(v, 2, () => (K ? [STILLA, hoger] : [hoger, STILLA]), () => q.rullar)).toBeLessThan(1.5);
+  kor(v, 3, () => [STILLA, STILLA], () => !q.rullar);
+  expect(s.ruta).toEqual([2, 1]);
+  // Ut mot vattnet behövs skallet igen, fast den lilla står kvar.
+  stall(v, K, s.x, s.z + 1.47);
+  const upp = { ...STILLA, z: -1 };
+  expect(kor(v, 2, () => (K ? [STILLA, upp] : [upp, STILLA]), () => q.rullar)).toBeGreaterThanOrEqual(2);
+  expect(S.vaggar).toMatchObject({ n: 0, hall: 3 });
+});
+
+test('i varje rum behövs den lilla för varje putt, och ingen väntar mer än tio sekunder', async () => {
+  for (const dator of [null, 0, 1] as const) for (const n of [0, 1, 2]) {
+    const v = await vid(n), k = ([0, 1] as const).map((i) => new Kompis(i !== dator)), q = iDjungeln(v).sten.rum[n], still = [0, 0];
+    if (dator !== null) v.ensam = dator ? 0 : 1;
+    let varst = 0;
+    kor(v, 110, () => {
+      const s: [Styrning, Styrning] = [k[0].las(v, 0), k[1].las(v, 1)];
+      s.forEach((q2, i) => { still[i] = q2.x || q2.z || q2.hopp || q2.formaga || q2.hallerFormaga ? 0 : still[i] + INST.steg; varst = Math.max(varst, still[i]); });
+      return s;
+    }, () => v.hundar.every((h) => h.z < bortom(q.r)));
+    expect([dator, n, q.klar, varst < 10], `${dator} ${n} ${varst.toFixed(1)}`).toEqual([dator, n, true, true]);
+    v.frigor();
+  }
 });
