@@ -122,6 +122,17 @@ async function bar() {
   expect(q.unge.lage).toBe('mun');
   return { v, q };
 }
+test('datorns stora hund hittar tillbaka till stockens fot när den har hamnat bredvid med ungen i munnen', async () => {
+  for (const [x, z] of [[-0.1, -323.5], [0, -326], [-2, -325], [2.9, -324], [3, -326]] as const) {
+    const { v, q } = await hem(dator(false), 90, undefined, (w) => f(w).ungen.stock >= 1 && f(w).ungen.unge.lage === 'mun');
+    expect(q.stock).toBe(1);
+    stall(v, S, x, z, d.y);
+    // Den ledande spelaren gör bara det som målet säger och ber aldrig om en bubbla, annars döljer bubblan ett mål som pekar fel.
+    const r = await hem(dator(true), 12, v, (w) => w.hundar[S].z < d.kant.z[0] - 0.5);
+    expect({ x, z, uppe: r.v.hundar[S].z < d.kant.z[0] - 0.5, snabbt: r.tid < 6 }).toEqual({ x, z, uppe: true, snabbt: true });
+  }
+});
+
 test('med ungen i munnen kommer den stora inte upp på kanten förrän stocken ligger där', async () => {
   const { v, q } = await bar();
   const upp = () => { for (let n = 0; n < 200 && v.hundar[S].z > d.kant.z[0] - 0.6; n++) { q.unge.humor = 1; v.steg([STILLA, { ...mot(v, S, d.stock.x, d.kant.z[0] - 2), hopp: n % 20 === 0 ? 1 : 0 }]); } return v.hundar[S].z; };

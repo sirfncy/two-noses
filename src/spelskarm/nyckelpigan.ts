@@ -13,7 +13,7 @@ export const PLATSER: readonly P3[] = [
   [4.6, 0, -5], [-4.6, 0, -12.2], [6.4, 0, -26.4], [-5, 0, -34], [-4.6, 0, -52.6], [5.2, 0, -57.8], [5.6, 0, -75.4], [-6.2, 0, -95.6], [-6, 0, -107],
   [5.4, 0, -142.6], [5.2, 0, -155.4], [5.4, 0, -171.8], [6.4, 4.2, -187.5], [-6.6, 4.2, -193.4],
 ];
-const NARA = 3.1, SKALL = 8, LYFTER = 0.24, FART = 8.5, STORLEK = 1.12;
+const NARA = 3.1, SKALL = 8, LYFTER = 0.24, FART = 8.5, STORLEK = 1.12, FRITT = 1.9;
 const ROD = '#ea4a30', SVART = '#2b2027', VIT = '#fff6e6';
 /** Skalet är en halv kupol på varje sida, så stor. */
 const S: P3 = [0.42, 0.43, 0.54];
@@ -74,7 +74,7 @@ export function nyckelpigan(vy: Varldsvy) {
   g.rotation.order = 'YXZ';
   vy.rot.add(g);
 
-  let n = PLATSER.findIndex((q) => q[2] < mitt() - 5), lage: 'sitter' | 'lyfter' | 'flyger' = 'flyger', tid = 0, tar = 1.7, topp = 1.2, slinga = 0, vinkel = 0, oppen = 1, sett = skallare.antalFormaga, promenad = 3;
+  let n = PLATSER.findIndex((q) => q[2] < mitt() - 5), lage: 'sitter' | 'lyfter' | 'flyger' = 'flyger', tid = 0, tar = 1.7, topp = 1.2, slinga = 0, vinkel = 0, oppen = 1, sett = skallare.antalFormaga, promenad = 3, vek = 0, vager = 0;
   if (n < 0) n = PLATSER.length - 1;
   // Första gången kommer den flygande in i bilden från sidan.
   const fran = new THREE.Vector3(PLATSER[n][0] + Math.sign(PLATSER[n][0]) * 13, PLATSER[n][1] + 5, PLATSER[n][2] + 3), till = new THREE.Vector3(...PLATSER[n]), nu = fran.clone(), forra = nu.clone();
@@ -127,7 +127,20 @@ export function nyckelpigan(vy: Varldsvy) {
     const mal = lage === 'sitter' ? (tid < 0.12 ? 1 : 0) : 1;
     oppen += (mal - oppen) * Math.min(1, dt * (mal ? 16 : 10));
     const duns = lage === 'sitter' && tid < 0.3 ? Math.sin((tid / 0.3) * P) * 0.16 : lage === 'lyfter' ? Math.sin((tid / LYFTER) * P) * 0.2 : 0, andas = Math.sin(t * 2.6) * 0.014;
+    // Kommer den emellan kameran och en hund viker den av åt sidan, så att den aldrig skymmer.
+    let undan = 0;
+    if (vy.kamera && lage !== 'sitter') {
+      const k = vy.kamera.position;
+      for (const h of v.hundar) {
+        const dx = h.x - k.x, dy = h.y + 0.4 - k.y, dz = h.z - k.z, f = klam(((nu.x - k.x) * dx + (nu.y - k.y) * dy + (nu.z - k.z) * dz) / (dx * dx + dy * dy + dz * dz), 0, 1);
+        const bort = nu.x - (k.x + dx * f), ut = FRITT * f + 0.8, l = Math.hypot(bort, nu.y - (k.y + dy * f), nu.z - (k.z + dz * f));
+        if (l < ut && f < 0.97) undan = Math.max(undan, Math.sqrt(Math.max(0, ut * ut - l * l + bort * bort)) - Math.abs(bort));
+      }
+      if (undan && !vager) vager = Math.sign(nu.x - (k.x + (v.hundar[0].x + v.hundar[1].x - 2 * k.x) * 0.25)) || 1;
+    } else vager = 0;
+    vek += (undan * vager - vek) * Math.min(1, dt * 7);
     g.position.copy(nu);
+    g.position.x += vek;
     g.position.y += kryp * Math.abs(Math.sin(t * 17)) * 0.03;
     g.rotation.set(lut, vinkel, kryp * Math.sin(t * 17) * 0.05);
     inre.scale.set(1 + duns * 0.5, 1 - duns + andas, 1 + duns * 0.4);

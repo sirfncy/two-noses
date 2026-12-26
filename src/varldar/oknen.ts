@@ -404,4 +404,3 @@ export const oken = tomBana({
   moment,
   egna: oknen(OKEN, [{ id: 'solporten', z: OKEN.port.z }, { id: 'grottan', z: inn(77) }, { id: 'ormen', z: -316 }, { id: 'vakterna', z: PYRAMID.port }, { id: 'solsalen', z: PYRAMID.dorr }, { id: 'timglaset', z: PYRAMID.glas }, { id: 'mattan', z: -420 }]),
 });
-export const vidSolen = (v: Varld) => o(v).sol;

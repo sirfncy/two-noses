@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { bage, lyktform, munform, traktorplat } from './fordon';
-import { PLOGBREDD } from '../regler/maskiner';
+import { LASTSATE, PLOGBREDD } from '../regler/maskiner';
 import { boll, cyl, farga, hud, ihop, lada, pa, ring, ror } from './former';
 
 /** Formerna till de tre maskinerna. Nosen pekar åt +z och marken är y = 0, precis som i reglerna. */
@@ -29,7 +29,8 @@ export const BOMMEN = 5, STICKAN = 4.1;
 
 /** Nitade plåtkanter: en smal ljus list längs överkanten. */
 const list = (b: number, d: number, x: number, y: number, z: number) => pa(lada(b, 0.1, d, LJUSGUL, 0.04), x, y, z);
-const sate = (x: number, y: number, z: number): G[] => [pa(lada(1.25, 0.4, 1.3, LADER, 0.14), x, y - 0.2, z), pa(lada(1.25, 0.85, 0.24, LADER, 0.14), x, y + 0.3, z - 0.74, [-0.15, 0, 0])];
+/** Sätet, med ryggen `rygg` högt. Där kameran ser föraren bakifrån är den låg, annars skymmer den hunden. */
+const sate = (x: number, y: number, z: number, rygg = 0.85): G[] => [pa(lada(1.25, 0.4, 1.3, LADER, 0.14), x, y - 0.2, z), pa(lada(1.25, rygg, 0.24, LADER, Math.min(0.14, rygg * 0.4)), x, y - 0.125 + rygg / 2, z - 0.74, [-0.15, 0, 0])];
 
 export const BYGGE: Record<'traktor' | 'lastare' | 'gravare', Bygge> = {
   traktor: {
@@ -49,9 +50,9 @@ export const BYGGE: Record<'traktor' | 'lastare' | 'gravare', Bygge> = {
       ...[-1, 1].flatMap((s) => [pa(farga(bage(1.13, 1.29, 0.82), GUL), s * 1.38 - 0.41, 1.05, -1.75), pa(cyl(0.12, 0.12, 1, MORK, 10), s * 0.95, 1.05, 1.6, [0, 0, P / 2]), pa(cyl(0.12, 0.12, 1, MORK, 10), s * 0.95, 1.05, -1.75, [0, 0, P / 2]), pa(lada(0.5, 0.12, 0.8, MORK, 0.05), s * 1.05, 1.5, -0.1),
         // Tornen som armarna sitter i.
         pa(lada(0.34, 1.3, 0.8, MORKGUL, 0.12), s * 1.1, 1.95, 0.42)]),
-      ...sate(0, 3.02, -1.55), ror([[0, 2.5, -0.35], [0, 3, -0.42], [0, 3.4, -0.55]], 0.06, MORK, 6), pa(ring(0.36, 0.065, MORK), 0, 3.46, -0.58, [-0.95, 0, 0]),
-      // En smal båge bakom sätet, med ett runt varningsljus högst upp.
-      ror([[-0.88, 2.5, -2.45], [-0.88, 3.7, -2.6], [-0.7, 4.35, -2.62], [0, 4.55, -2.62], [0.7, 4.35, -2.62], [0.88, 3.7, -2.6], [0.88, 2.5, -2.45]], 0.09, GUL, 30), pa(cyl(0.2, 0.22, 0.1, MORK, 14), 0, 4.68, -2.62), pa(boll(0.19, '#ff8a2a', 14), 0, 4.78, -2.62, [0, 0, 0], [1, 1.1, 1]),
+      ...sate(0, LASTSATE, -1.55, 0.36), pa(lada(1.05, LASTSATE - 2.8, 1, MORK, 0.08), 0, (LASTSATE + 2.3) / 2, -1.55), ror([[0, 2.5, -0.35], [0, 3.15, -0.42], [0, 3.62, -0.55]], 0.06, MORK, 6), pa(ring(0.36, 0.065, MORK), 0, 3.68, -0.58, [-0.95, 0, 0]),
+      // En låg båge bakom sätet, så att den som kör syns över den. Varningsljuset sitter på en egen stolpe vid sidan.
+      ror([[-0.88, 2.5, -2.45], [-0.88, 3.05, -2.52], [-0.72, 3.36, -2.54], [0, 3.44, -2.54], [0.72, 3.36, -2.54], [0.88, 3.05, -2.52], [0.88, 2.5, -2.45]], 0.09, GUL, 30), pa(cyl(0.06, 0.07, 1.1, MORK, 10), 0.84, 3.05, -2.05), pa(cyl(0.2, 0.22, 0.1, MORK, 14), 0.84, 3.62, -2.05), pa(boll(0.19, '#ff8a2a', 14), 0.84, 3.72, -2.05, [0, 0, 0], [1, 1.1, 1]),
       pa(cyl(0.09, 0.09, 0.9, MORK, 12), -0.62, 2.95, -2.2), pa(cyl(0.14, 0.14, 0.45, '#58505f', 12), -0.62, 2.85, -2.2),
       ...ogonhus(LASTARE, GUL), pa(munform(0.5), 0, 1.35, 2.2),
     ]),
