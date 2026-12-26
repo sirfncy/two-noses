@@ -85,7 +85,7 @@ export const VAGG = snitt();
 export function skarm(vy: Varldsvy, z: number, d: number, delar: G[], kant = 0.05, q: Snitt = VAGG): THREE.Group {
   const g = snittsak(ihop(delar), kant, q);
   vy.rot.add(g);
-  vy.bitar.push({ g, z, d, klipp: klippt(g.children[0] as THREE.Mesh, z, d) });
+  vy.bitar.push({ g, z, d, klipp: klippt(g.children[0] as THREE.Mesh, z, d, new THREE.Box3().setFromObject(g).max.y) });
   return g;
 }
 export function snittsak(form: G, kant = 0.05, q: Snitt = VAGG): THREE.Group {

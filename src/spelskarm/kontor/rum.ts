@@ -26,25 +26,46 @@ export const FONSTER: [fran: number, till: number][] = [[-14.5, -78.5], [-86.5, 
 const flisor = (skala: number, storlek: number, fro: number) => `{vec2 q=p*${skala.toFixed(2)},c=floor(q),d=fract(q)-.5;float n=h3(vec3(c,${fro}.)),a=n*6.283;d-=(vec2(h3(vec3(c,${fro + 1}.)),h3(vec3(c,${fro + 2}.)))-.5)*.5;d=mat2(cos(a),-sin(a),sin(a),cos(a))*d;d.x*=1.+.9*n;
 float r=${storlek.toFixed(2)}*(.5+h3(vec3(c,${fro + 3}.))),m=1.-smoothstep(r-.035,r,length(d)+.016*sin(atan(d.y,d.x)*3.+n*9.)+.02*sin(atan(d.y,d.x)*2.+n*5.));
 vec3 k=n<.24?${glsl('#5f97cf')}:n<.44?${glsl('#ffcf52')}:n<.6?${glsl('#ff9fb8')}:n<.76?${glsl('#7fcfae')}:${glsl('#8d94a8')};f=mix(f,k,m*step(.56,h3(vec3(c,${fro + 4}.)))*.62);}`;
+/** Snön på mattan mellan bollhavet och bergen, och skärmattan under arket. */
+const SNON = { z0: -196, z1: FLAKT.z + 0.4 }, MATTA = { z0: -216, m: -222.7, b: 11, d: 6.7 };
 export const golvfarg = malatMaterial('kontorsgolv', `
 vec2 p=vRum;float x=p.x,z=p.y;vec3 f;
 if(z>${DORR.z.toFixed(1)}){
   // Trottoaren. Längre bak, som bara syns i scenen dit, börjar gatan.
   f=z<10.4?plattor(p):stadsmark(p);
 }else if(z>${GLASDORR.z.toFixed(1)}){
-  // Receptionen: ljus terrazzo med prickar i alla färger.
+  // Receptionen: ljus terrazzo med prickar i alla färger. Den är gjuten i breda fält i bleka färger som böljar inåt rummet, med en tunn list av mässing emellan.
   f=mix(${glsl('#e8e4dc')},${glsl('#f4efe6')},n3(vec3(p*.3,4.)));
+  float vag=(x+sin(z*.17)*2.1+sin(z*.071+1.)*2.6)/5.6+20.5,falt=mod(floor(vag),4.),lp=(.5-abs(fract(vag)-.5))*5.6;
+  f*=falt<.5?${glsl('#f6dcd2')}:falt<1.5?vec3(1.):falt<2.5?${glsl('#d6e9de')}:${glsl('#f7ecd2')};
   ${flisor(1.35, 0.26, 2)}${flisor(2.9, 0.22, 11)}
-  vec2 e=abs(fract(p/7.+vec2(.5,.14))-.5)*7.;f=mix(f,${glsl('#d8b25a')},(1.-smoothstep(.025,.05,.5*7.-max(e.x,e.y)))*.0);
+  f=mix(f,${glsl('#c9a873')},(1.-smoothstep(.035,.06,lp))*.9);
 }else if(z>${(HALLEN.z0 - 1).toFixed(1)}){
   // Kontorslandskapet: en blå matta i stora mjuka vågor, med en ljusare väg som slingrar sig framåt. Där pappret ska vikas är den slut, så att arket syns tydligt.
   float v=abs(x-sin(z*.115)*2.6),v1=n3(vec3(x*.13,2.,z*.13)),v2=n3(vec3(x*.3+4.,5.,z*.3));
   f=mix(${glsl('#6d93b9')},${glsl('#82a7c9')},smoothstep(.47,.52,v1));f=mix(f,${glsl('#5f84aa')},smoothstep(.62,.66,v2)*.75);
   float k=v-2.35-(v2-.5)*.9,stig=(1.-smoothstep(-.03,.05,k))*step(${(FLAKT.z - 1).toFixed(1)},z);f=mix(f,${glsl('#b4cee2')},stig);
-  float som=(1.-smoothstep(.035,.06,abs(k+.22)))*step(.4,fract(z*.9));f=mix(f,${glsl('#ffe07a')},som);
+  float som=(1.-smoothstep(.035,.06,abs(k+.22)))*step(.4,fract(z*.9))*step(${(MATTA.z0 + 0.3).toFixed(1)},z);f=mix(f,${glsl('#ffe07a')},som);
   float lugg=n3(vec3(p*9.,3.));f*=.95+.1*lugg;
   // Små prickar i mattan, som konfetti.
   vec2 q=p*.8,c=floor(q);float n=h3(vec3(c,31.));vec2 d=fract(q)-.5-(vec2(h3(vec3(c,32.)),h3(vec3(c,33.)))-.5)*.6;f=mix(f,mix(${glsl('#ffe07a')},${glsl('#dbe8f2')},step(.5,n)),(1.-smoothstep(.075,.1,length(d)))*step(.72,h3(vec3(c,34.)))*(1.-stig));
+  // Snörummet: fläkten blåser snö över mattan. Den ligger tjockast längs väggarna och vid bergen, i långa drag åt det håll det blåser, och är tunn på vägen.
+  float sn=smoothstep(${(SNON.z1 - 0.4).toFixed(1)},${(SNON.z1 + 0.9).toFixed(1)},z)*(1.-smoothstep(${(SNON.z0 - 3.5).toFixed(1)},${(SNON.z0 + 0.5).toFixed(1)},z));
+  if(sn>0.){float drag=n3(vec3(x*.95+sin(z*.5)*.35,8.,z*.17)),korn=n3(vec3(p*2.6,12.)),kant=smoothstep(4.5,13.5,abs(x)),fot=1.-smoothstep(.4,4.2,z-(${SNON.z1.toFixed(1)}));
+    float t=drag*.62+korn*.2+kant*.34+fot*.36-stig*.2;
+    f=mix(f,${glsl('#a9c4de')},smoothstep(.5,.56,t)*sn*.75);f=mix(f,${glsl('#d3e2f0')},smoothstep(.62,.66,t)*sn);f=mix(f,${glsl('#f6f9fd')},smoothstep(.76,.8,t)*sn);
+    vec2 fl=p*4.5;f=mix(f,vec3(1.),step(.86,h3(vec3(floor(fl),21.)))*(1.-smoothstep(.16,.24,length(fract(fl)-.5)))*smoothstep(.4,.6,t)*sn*.8);}
+  // Där pappret ska vikas ligger en skärmatta: grön, med rutnät och en linjal längs kanten.
+  vec2 mq=vec2(x,z-(${MATTA.m.toFixed(2)})),mh=vec2(${MATTA.b.toFixed(2)},${MATTA.d.toFixed(2)}),md=abs(mq)-mh+.9;float ma=length(max(md,0.))+min(max(md.x,md.y),0.)-.9;
+  if(ma<.12){vec3 g=mix(${glsl('#5d9c8d')},${glsl('#6aa998')},smoothstep(.44,.56,n3(vec3(p*.28,17.))));g*=.97+.06*lugg;
+    vec2 r1=abs(fract(mq+.5)-.5),r5=abs(fract(mq/5.+.5)-.5)*5.;float inne=1.-smoothstep(-1.02,-.98,ma),sn1=1.-smoothstep(.012,.035,min(r1.x,r1.y)),sn5=1.-smoothstep(.03,.055,min(r5.x,r5.y));
+    float sned=1.-smoothstep(.03,.06,min(abs(mq.x-mq.y),abs(mq.x+mq.y))*.7071);
+    g=mix(g,${glsl('#8cc4b2')},sn1*inne*.5);g=mix(g,${glsl('#d9ecd9')},max(sn5,sned)*inne*.62);
+    g=mix(g,${glsl('#e8f3e2')},(1.-smoothstep(.03,.06,abs(ma+1.)))*.9);
+    // Linjalens streck: långa för varje hel ruta och korta emellan.
+    float langs=abs(mq.x)-mh.x>abs(mq.y)-mh.y?mq.y:mq.x,hel=1.-smoothstep(.02,.045,abs(fract(langs+.5)-.5)),fjarde=1.-smoothstep(.015,.035,abs(fract(langs*4.+.5)-.5)*.25);
+    g=mix(g,${glsl('#e8f3e2')},max(hel*step(-1.,ma)*step(ma,-.52),fjarde*step(-1.,ma)*step(ma,-.78))*.85);
+    f=mix(g,${glsl('#3f7568')},smoothstep(-.1,-.04,ma));f=mix(f,f*.72,smoothstep(.0,.04,ma));}
 }else if(z>${(HISS.z + HISS.d).toFixed(1)}){
   // Ljusgården: stora ljusa stenar med mossa emellan.
   vec2 q=p*.36,c=floor(q),e=fract(q);float md=9.,md2=9.;vec2 id=c;

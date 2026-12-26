@@ -88,9 +88,11 @@ export function flakten({ vy, pensel, k, liten, stor }: Scen): Del {
   vy.rot.add(strek);
   vy.bitar.push({ g: strek, z: -206, d: 20 });
   // Drivor längs kanterna, berg och en snögubbe av papper.
-  const drivor: G[] = [];
-  for (let i = 0; i < 34; i++) { const s = i % 2 ? 1 : -1, z = -195.5 - slump(i, 31) * 17.6, x = s * (11.6 + slump(i, 32) * 2.4 - (i % 5 === 0 ? 2.6 : 0)), r = 0.9 + slump(i, 33) * 1.1; drivor.push(pa(boll(r, i % 3 ? '#fbfcff' : '#e3ebf8', 11), x, -0.06, z, [0, i, 0], [1.25, 0.2, 0.95])); }
-  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) drivor.push(pa(boll(0.9 + slump(i, 35) * 0.5, '#fbfcff', 11), s * (3.6 + i * 1.75), -0.05, FRAM + 0.45, [0, i, 0], [1.3, 0.24, 0.7]));
+  const drivor: G[] = [], sno = new THREE.Color(), skugga = new THREE.Color('#c3d6ec');
+  // Vit uppe och blå vid kanten, med ett par vågor efter vinden.
+  const snofarg = (r: number, i: number) => (x: number, y: number, z: number) => sno.set('#fdfdff').lerp(skugga, klam((Math.hypot(x, z) / r - 0.62) * 2.2 + (y < 0 ? 0.4 : 0) + (sin(z * 5.5 / r + i + x * 1.4) > 0.35 ? 0.3 : 0), 0, 1));
+  for (let i = 0; i < 34; i++) { const s = i % 2 ? 1 : -1, z = -195.5 - slump(i, 31) * 17.6, x = s * (11.6 + slump(i, 32) * 2.4 - (i % 5 === 0 ? 2.6 : 0)), r = 0.9 + slump(i, 33) * 1.1; drivor.push(pa(boll(r, snofarg(r, i), 15), x, -0.06, z, [0, i, 0], [1.25, 0.2, 0.95])); }
+  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) drivor.push(pa(boll(0.9 + slump(i, 35) * 0.5, snofarg(1.1, i), 15), s * (3.6 + i * 1.75), -0.05, FRAM + 0.45, [0, i, 0], [1.3, 0.24, 0.7]));
   pensel.stort(-204, ...drivor);
   const hoga: G[] = [];
   // Bergen är inte bredare än sina kroppar, annars går hundarna in i foten på dem.

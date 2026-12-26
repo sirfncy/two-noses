@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { DORR } from '../../regler/kontor/dorren';
 import { boll, brada, cyl, farga, hud, ihop, kontur, konturform, malat, malatMaterial, pa, piller, ring, ror, sak, slapp, slump, svarv, utanSkugga } from '../former';
 import { klam, mjuk, type P3 } from '../kameravag';
+import { stadslinjen } from './stadslinje';
 import type { Varldsvy } from '../varldsvy';
 import { kloss, K, P, type G } from './form';
 import { GATA, STADSMARK } from './gatan';
@@ -199,7 +200,8 @@ export class Staden {
     g.add(this.moln.m);
     g.traverse((m) => { if (m instanceof THREE.Mesh) m.frustumCulled = false; });
     vy.rot.add(g);
-    // Samma kullar längst bort åt sidorna, för kameran åker runt.
+    // Samma stad längst bort åt sidorna, för kameran åker runt.
+    stadslinjen(vy);
     for (const v of [-P / 2, P / 2]) for (const m of vy.fjarran.children.slice(1)) { const q = m.clone(); q.rotation.y = v; vy.fjarran.add(q); this.kullar.push(q); }
   }
 

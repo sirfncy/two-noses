@@ -33,6 +33,7 @@ import { stolsracet } from './kontor/racvy';
 import { rummet } from './kontor/rum';
 import { Slutet } from './kontor/slutet';
 import { stadroboten } from './kontor/stadrobot';
+import { stadslinjen } from './kontor/stadslinje';
 import { kameran, ljuset, sikten } from './kontor/stamning';
 import { titta } from './kontor/snitt';
 import { trappan } from './kontor/trappvy';
@@ -65,6 +66,7 @@ export const kontorvy: Kapitelvy = {
   sikt: sikten,
   slut: (vy) => slutet!.borja(vy),
   rita(vy, bild, t, dt) {
+    stadslinjen(vy);
     ljuset(vy, bild, dt);
     slingorna(vy, dt);
     const [x, y] = bild.hundar.map((h) => h.f.g.position);

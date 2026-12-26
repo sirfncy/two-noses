@@ -65,9 +65,20 @@ function fasaden({ vy, k }: Scen): Del {
   return u;
 }
 
+/** Träden på gatan. De kan stå mellan kameran och en hund, därför har de titthål. De ritas ihop med växterna i receptionen. */
+function traden(): G[] {
+  const ut: G[] = [];
+  for (const [i, q] of [MOBLER.trad, MOBLER.tradV].entries()) {
+    ut.push(stall(svarv([[0, 0], [0.78, 0], [0.86, 0.1], [1, 1.05], [1.04, 1.1], [1.04, 1.28], [0.86, 1.28], [0.84, 1.14], [0, 1.14]], (x, y) => (y > 1.12 && Math.hypot(x) < 0.85 ? '#6b4a34' : K.bla), 28), q.x, 0, q.z), pa(ror([[0, 1, 0], [0.1, 2.4, 0], [-0.04, 3.8, 0.05]], 0.17, '#8a5f3c', 10), q.x, 0, q.z));
+    ut.push(...Array.from({ length: 9 }, (_, n) => { const a = n * 2.4 + i, r = n ? 0.95 : 0; return pa(boll(0.98 - (n % 3) * 0.12, ['#5fae58', '#7cc266', '#4d9a52'][n % 3], 13), q.x + sin(a) * r, 4.3 + (n % 4) * 0.42, q.z + cos(a) * r); }));
+    ut.push(...Array.from({ length: 14 }, (_, n) => { const a = n * 2.4 + i; return pa(boll(0.1, ['#ffd0dc', '#fff3c4', '#ff9fb8'][n % 3], 5), q.x + sin(a) * (1.2 + slump(n, 1) * 0.6), 3.9 + slump(n, 2) * 2, q.z + cos(a) * (1.2 + slump(n, 3) * 0.6)); }));
+  }
+  return ut;
+}
+
 /** Trottoaren: bilen från öppningen, träd i krukor, en cykel, en lykta och några sparvar som flyger upp på markiserna. */
 function gatan({ vy, pensel }: Scen): Del {
-  const { bil, trad, tradV } = MOBLER;
+  const { bil } = MOBLER;
   const b = bilen();
   b.g.position.set(bil.x, 0, bil.z);
   b.g.rotation.y = bil.vrid ?? 0;
@@ -82,14 +93,6 @@ function gatan({ vy, pensel }: Scen): Del {
   vy.bitar.push({ g: hylla, z: 11.4, d: 2 });
   // Rutan där bilen står.
   pensel.smatt(bil.z, ...[-1, 1].map((s) => pa(brada(0.2, 0.012, 5.2, '#fffaf0'), bil.x + s * 4, 0.012, bil.z)), pa(brada(8.2, 0.012, 0.2, '#fffaf0'), bil.x, 0.012, bil.z - 2.6));
-  // Träden kan stå mellan kameran och en hund, därför har de titthål.
-  const traden: G[] = [];
-  for (const [i, q] of [trad, tradV].entries()) {
-    traden.push(stall(svarv([[0, 0], [0.78, 0], [0.86, 0.1], [1, 1.05], [1.04, 1.1], [1.04, 1.28], [0.86, 1.28], [0.84, 1.14], [0, 1.14]], (x, y) => (y > 1.12 && Math.hypot(x) < 0.85 ? '#6b4a34' : K.bla), 28), q.x, 0, q.z), pa(ror([[0, 1, 0], [0.1, 2.4, 0], [-0.04, 3.8, 0.05]], 0.17, '#8a5f3c', 10), q.x, 0, q.z));
-    traden.push(...Array.from({ length: 9 }, (_, n) => { const a = n * 2.4 + i, r = n ? 0.95 : 0; return pa(boll(0.98 - (n % 3) * 0.12, ['#5fae58', '#7cc266', '#4d9a52'][n % 3], 13), q.x + sin(a) * r, 4.3 + (n % 4) * 0.42, q.z + cos(a) * r); }));
-    traden.push(...Array.from({ length: 14 }, (_, n) => { const a = n * 2.4 + i; return pa(boll(0.1, ['#ffd0dc', '#fff3c4', '#ff9fb8'][n % 3], 7), q.x + sin(a) * (1.2 + slump(n, 1) * 0.6), 3.9 + slump(n, 2) * 2, q.z + cos(a) * (1.2 + slump(n, 3) * 0.6)); }));
-  }
-  skarm(vy, (trad.z + tradV.z) / 2, Math.abs(trad.z - tradV.z) + 4, traden);
   // Kantstenen och gatan längst bak, som syns i scenen.
   pensel.stort(9.9, ...Array.from({ length: 15 }, (_, i) => pa(kloss(4.1, 0.34, 0.6, i % 2 ? '#c9c4d0' : '#d8d3d8', 0.1), (i - 7) * 4.2, 0.08, 10.6)));
   // Sparvarna.
@@ -194,7 +197,8 @@ function receptionen({ vy, pensel, k }: Scen): Del {
   pensel.smatt(L.z, pa(boll(0.32, '#fff6cf', 14), L.x + 0.98, 4.1, L.z + 0.33));
   // Växterna: gömmer godis och sätter liv i hörnen. De har titthål, för de står mellan kameran och den som går bakom dem.
   const vaxter = (['vaxt1', 'vaxt2', 'vaxt3', 'vaxt4'] as const).map((n) => { const q = MOBLER[n]; return stall(vaxt(q.b / 2, 2.5 + slump(q.x, q.z) * 1.1, 11, [K.vit, K.rosa, '#ffcf52', K.bla][Math.floor(slump(q.z) * 4)], undefined, q.z), q.x, 0, q.z); });
-  skarm(vy, -28.5, 24, vaxter);
+  // Träden på gatan och växterna är en enda sak, så att de kostar lika lite.
+  skarm(vy, -22.5, 38, [...traden(), ...vaxter]);
   // Lådan i korgens hörn, tejprullen bredvid soffan och högen med böcker.
   const [vx, vz, vr] = KORG.runt[0], [lx, lz] = KORG.runt[1];
   pensel.stort(vz, stall(vaxt(vr * 0.86, 3.1, 12, '#ff9fb8', undefined, 4), vx, 0, vz));
