@@ -24,8 +24,10 @@ export function varmUpp(scen: THREE.Scene, kam: THREE.Camera) {
     const nu = prov.get(sort);
     if (!nu || storlek(o) < storlek(nu)) prov.set(sort, o);
   });
-  for (const o of prov.values()) {
-    const m = o.material as THREE.Material, q = o instanceof THREE.Sprite ? new THREE.Sprite(m as THREE.SpriteMaterial) : o instanceof THREE.Points ? new THREE.Points(o.geometry, m) : o instanceof THREE.InstancedMesh ? new THREE.InstancedMesh(o.geometry, m, 1) : o instanceof THREE.SkinnedMesh ? skinnprov(o) : new THREE.Mesh(o.geometry, m);
+  // Ett material som kan få ett titthål har en tvilling, se `sikten.ts`.
+  const med = [...prov.values()].flatMap((o) => { const m = o.material as THREE.Material, { hal } = m.userData; return hal ? [[o, m], [o, hal as THREE.Material]] : [[o, m]]; }) as [Ritbar, THREE.Material][];
+  for (const [o, m] of med) {
+    const q = o instanceof THREE.Sprite ? new THREE.Sprite(m as THREE.SpriteMaterial) : o instanceof THREE.Points ? new THREE.Points(o.geometry, m) : o instanceof THREE.InstancedMesh ? new THREE.InstancedMesh(o.geometry, m, 1) : o instanceof THREE.SkinnedMesh ? skinnprov(o) : new THREE.Mesh(o.geometry, m);
     if (q instanceof THREE.InstancedMesh) Object.assign(q, { instanceMatrix: (o as THREE.InstancedMesh).instanceMatrix, instanceColor: (o as THREE.InstancedMesh).instanceColor });
     Object.assign(q, { castShadow: o.castShadow, receiveShadow: o.receiveShadow, frustumCulled: false, customDepthMaterial: o.customDepthMaterial });
     allt.add(q);

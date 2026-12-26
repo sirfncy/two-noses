@@ -122,7 +122,8 @@ export function knuffa(v: Varld, i: H, id: string, sida = 0): Mal {
   // På fel sida: gå runt först.
   const bakom = (q.x - h.x) * rx + (q.z - h.z) * rz;
   const at = Math.abs((h.x - q.x) * -rz + (h.z - q.z) * rx);
-  if (bakom < avst * 0.7) {
+  // Står den redan snett bakom glider den runt den runda formen. Skulle den gå utåt först kan en häck vara i vägen.
+  if (bakom < avst * 0.35) {
     const s = (h.x - q.x) * -rz + (h.z - q.z) * rx >= 0 ? 1 : -1;
     if (at < avst + 0.2) return { x: q.x - rz * s * (avst + 0.8) + rx * -bakom, z: q.z + rx * s * (avst + 0.8) + rz * -bakom, nara: 0.2 };
     return { x: q.x - rz * s * (avst + 0.8) - rx * (avst + 0.8), z: q.z + rx * s * (avst + 0.8) - rz * (avst + 0.8), nara: 0.3 };
