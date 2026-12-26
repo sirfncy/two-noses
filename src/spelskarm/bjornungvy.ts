@@ -234,7 +234,7 @@ export class Bjornungvy {
       m.rotation.z = Math.sin(t * 9 + k) * darr;
       m.position.y = y + 3.35 - (1 - l) * 0.35;
       // Innan det snöar på nytt dalar det lite, så att man ser att tiden är ute.
-      if (nara && !film && (snart || (l > 0 && l < 1)) && Math.floor(t * 30) % 2 === 0) { const a = Math.floor(t * 30) % 97; this.klumpar.kasta([(slump(a, 1) - 0.5) * 3, y + 5.6, z + (slump(a, 2) - 0.5) * 0.7], [(slump(a, 1) - 0.5) * 3, y + 3.3, z], 0.02, 0.4, 0.1 + slump(a, 3) * 0.1); }
+      if (igang && nara && !film && (snart || (l > 0 && l < 1)) && Math.floor(t * 15) !== Math.floor((t - dt) * 15)) { const a = Math.floor(t * 15) % 97; this.klumpar.kasta([(slump(a, 1) - 0.5) * 3, y + 5.6, z + (slump(a, 2) - 0.5) * 0.7], [(slump(a, 1) - 0.5) * 3, y + 3.3, z], 0.02, 0.4, 0.1 + slump(a, 3) * 0.1); }
     });
 
     // ---------- Så här gör man ----------

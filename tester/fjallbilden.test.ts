@@ -109,3 +109,16 @@ test('i istunnlarna står väggarna så långt ut att ingen hund kan stå halvv�
     });
   }
 });
+
+test('den som står precis bakom det sista valvet syns över snön', async () => {
+  const d = FJALL.unge, v = await skapa(vidSkal(SKALNR.blasten, [...lostaFore(bana, SKALNR.blasten), 'snokanonen', ...FJALL.bagar.map((q) => q.id), 'bjornen', d.id])), z = d.valv[1];
+  stall(v, L, -4.6, z - 2.9, d.y);
+  stall(v, S, -3.1, z - 3.2, d.y);
+  const b = await visad(v), snon = Math.max(...bana.block.filter((q) => Math.abs(q.z - z) < 1 && Math.abs(q.x + 4) < q.b / 2 + 1).map((q) => q.topp));
+  for (let n = 0; n < 5 / INST.steg; n++) v.steg([STILLA, STILLA]), b.rita();
+  for (const i of [L, S] as const) {
+    // Så högt över valvets snö går blicken från kameran till hundens hjässa.
+    const p = b.hundar[i].f.g.position, k = b.kam.position, u = (z - p.z) / (k.z - p.z), topp = p.y + v.typer[i].kropp.hojd;
+    expect(topp + (k.y - topp) * u - snon).toBeGreaterThan(0.4);
+  }
+}, 60000);

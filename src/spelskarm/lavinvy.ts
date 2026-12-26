@@ -11,7 +11,7 @@ import { paSno } from './fjalltecken';
 import { driva, istapp, klump } from './fjallvaxt';
 import { flackis } from './isflackvy';
 import { bullform } from './lavinen';
-import { farga, ihop, lada, pa, piller, ror, slump } from './former';
+import { farga, ihop, lada, ogat, pa, piller, ror, slump } from './former';
 import type { P3 } from './mjuk';
 import { VEMFARG } from './ringar';
 import { Handlingsknapp } from './symbol';
@@ -213,6 +213,7 @@ export class Lavinvy {
       K.rita(t, dt, visa, visa && q.dags(nu));
     }
     this.snohogarna(z, dt, o, Q, e);
+    if (nara && q.lage === 'vitt' && q.avst < 2) this.iSnon(dt);
     flockar.forEach((f) => f.klar());
   }
   /** Snön som ligger kvar över dem när de sticker upp huvudena, och som de skakar av sig. */
@@ -233,6 +234,15 @@ export class Lavinvy {
       this.klumpar.kasta([q.sida[i], y, hz], [q.sida[i] + Math.sin(a) * (1 + slump(k, 1)), y - 0.4, hz + Math.cos(a) * (1 + slump(k, 2))], 0.9, 0.7, 0.14 + slump(k, 3) * 0.12);
       this.rok.puff([q.sida[i], y, hz], [Math.sin(a) * 1.6, 1.2, Math.cos(a) * 1.6], 0.35, 0.7, 0.6, 2, 1.4);
     }
+  }
+  /** Mitt i snön: klumpar och rök far förbi kameran, så att det vita rör sig. */
+  private iSnon(dt: number) {
+    const { x, y, z } = ogat;
+    for (let k = 0; k < 2; k++) if (Math.random() < dt * 26) {
+      const sx = x + (Math.random() - 0.5) * 9, ut = 6 + Math.random() * 3.5, sy = y + 0.6 - Math.random() * 3.4;
+      this.klumpar.kasta([sx, sy, z + ut], [sx + (Math.random() - 0.5) * 3, sy - 2.6 - Math.random(), z + ut - 2.6], 0.5 + Math.random() * 0.8, 0.55 + Math.random() * 0.3, 0.12 + Math.random() * 0.3);
+    }
+    if (Math.random() < dt * 16) this.rok.puff([x + (Math.random() - 0.5) * 9, y - 1 - Math.random() * 2.5, z + 6 + Math.random() * 3], [(Math.random() - 0.5) * 3, 0.6, -2.4], 0.9 + Math.random() * 0.8, 0.8, 0.6, 2, 0.6);
   }
   private bommen(x: number, y: number, z: number, sida: number, upp: number, lang: number, t: number) {
     const o = new THREE.Matrix4(), gung = upp <= 0 ? Math.sin(t * 2.4) * 0.012 : 0, e = new THREE.Euler(0, sida < 0 ? P : 0, mjukt(upp) * 1.3 + gung, 'YXZ');

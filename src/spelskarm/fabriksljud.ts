@@ -243,7 +243,7 @@ export function slingor(vy: Varldsvy, f: Fabriken) {
 
 /** Moln av smått som far ut: färg, antal och kraft. */
 const MOLN: Partial<Record<string, readonly [farg: string, antal: number, kraft: number]>> = {
-  skum: ['#ffd9e2', 14, 4.5], plums: ['#fff0cf', 16, 4.5], landar: ['#fff6ea', 5, 2], over: ['#ffd257', 10, 4], korgupp: ['#ffd257', 10, 4], pod: ['#eafcff', 10, 3], podframme: ['#eafcff', 12, 3.5],
+  landar: ['#fff6ea', 5, 2], over: ['#ffd257', 10, 4], korgupp: ['#ffd257', 10, 4], pod: ['#eafcff', 10, 3], podframme: ['#eafcff', 12, 3.5],
   press: ['#ffe3ea', 22, 5], iporten: ['#ffd257', 16, 5], boing: ['#ffffff', 6, 3], portner: ['#ffd257', 26, 6], kloslapp: ['#ffffff', 6, 2.5], gradde: ['#fffaf0', 14, 4], kranframme: ['#ffd257', 10, 4],
   kexskutt: ['#e2aa66', 7, 2.6], kexstannar: ['#e2aa66', 16, 4], kexframme: ['#e2aa66', 24, 5], kexisar: ['#e2aa66', 18, 4.5], strike: ['#ffffff', 20, 6], mjukduns: ['#ffffff', 5, 2], flottplask: ['#8a5537', 22, 6], krasch: ['#e2aa66', 30, 7],
   sked: ['#ffffff', 6, 2.5], snodd: ['#ffd9e2', 14, 6], mattan: ['#ffd257', 14, 4], degpuff: ['#fff0cf', 10, 3], degplask: ['#fff0cf', 9, 3.4], traff: ['#fff6dd', 18, 5], skakar: ['#fff6dd', 20, 6], miss: ['#fff0cf', 16, 5], splat: ['#fff0cf', 18, 5], snord: ['#fff0cf', 14, 4],
@@ -264,11 +264,22 @@ export function fabrikshandelse(vy: Vy, h: Handelse, ring: Superring | null) {
   const later = LJUD[typ]?.(h, fabrik(vy.varld.v).maskin.armar.filter((q) => q.lage === 'fast').length), [a, b] = vy.varld.v.hundar;
   // Ljudet kommer från det håll där det händer.
   if (later) spelaLater(later, (h.x - (a.x + b.x) / 2) / 12);
-  if (m) {
+  if (typ === 'plums' || typ === 'skum') plumset(vy, h);
+  else if (m) {
     const kladd = typ === 'skakar' && h.hund !== undefined ? KLADD[fabrik(vy.varld.v).kladd[h.hund].vad] : m[0];
     vy.varld.puff(h.x, h.y + (typ === 'skakar' ? 0.4 : 0.25), h.z, kladd, m[1], m[2]);
   }
   if (s) vy.stot(s);
   if (typ === 'super') ring?.borja(h.x, Math.max(0, h.y - 0.5) + 0.07, h.z);
 }
+/** Någon ramlar i: en krona åt sidorna och en stråle rakt upp, i samma färg som det hunden landar i. Det rosa skummet stänker vitt, annars syns det inte. */
+function plumset(vy: Vy, h: Handelse) {
+  const i = fabrik(vy.varld!.v).data.bad.find((b) => h.z < b.fran && h.z > b.till)?.vad ?? 'skum', [mork, ljus] = STANK[i];
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * 2 * Math.PI, ut = 2.3 + (k % 3) * 0.5;
+    vy.varld!.kasta(h.x + Math.sin(a) * 0.4, h.y + 0.2, h.z + Math.cos(a) * 0.4, Math.sin(a) * ut, 3.6 + (k % 2) * 1.3, Math.cos(a) * ut, k % 3 ? mork : ljus, 1 + (k % 4) * 0.18);
+  }
+  for (let k = 0; k < 6; k++) vy.varld!.kasta(h.x, h.y + 0.2, h.z, Math.sin(k * 2.4) * 0.7, 4.6 + k * 0.5, Math.cos(k * 2.4) * 0.7, k % 2 ? ljus : mork, 1.35 - k * 0.1);
+}
+const STANK: Record<string, readonly [string, string]> = { choklad: ['#8f5a38', '#d6a47a'], deg: ['#f3dcae', '#fff6e0'], skum: ['#ffffff', '#ff9dbb'] };
 const KLADD: Record<string, string> = { deg: '#fff0cf', choklad: '#8a5537', gradde: '#fffaf0', tuggummi: '#ff8fb4', socker: '#ff5c9e' };

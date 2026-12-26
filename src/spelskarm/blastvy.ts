@@ -65,6 +65,8 @@ float t=smoothstep(.5,.86,a*.6+c*.42+e*.22-.1)*la*kraft;t*=smoothstep(${fran.toF
 vec2 n=vP.xz-hund.xz;float vall=hund.w*exp(-pow((length(n*vec2(1.,1.25))-.95)/.34,2.))*smoothstep(.5,-.5,n.y)*(.55+.45*c)*kraft;
 // Kastbyns vägg rullar fram längs marken.
 float wz=vP.z-vagg.x-.55*sin(x*.8+tid*1.3)-1.1*(a-.5),w=min(vagg.y*exp(-pow(wz/(wz>0.?1.15:2.1),2.))*(.8+.5*c)*mix(la,1.,.35),.96);
+// Där marken i bilden tar slut har den lagt sig, annars får den en rak kant.
+w*=1.-smoothstep(${(till - 3.4).toFixed(1)},${(till - 0.2).toFixed(1)},vP.z);
 // Längst fram ligger den i skugga, så att den syns mot allt det vita.
 vec3 sno=mix(vec3(.985,.995,1.),vec3(.45,.61,.92),w*smoothstep(-.1,1.3,wz)*.95);
 t=max(max(t*.86,vall*.8),w);if(t<.01)discard;gl_FragColor=vec4(mix(sno,df,smoothstep(dn,dl,vZ)*.8),t);

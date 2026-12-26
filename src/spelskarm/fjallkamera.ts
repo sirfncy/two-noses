@@ -199,7 +199,9 @@ export class Fjallkamera {
     const hog = Math.max(a.y, o.y), y = Math.max(Math.min(a.y, o.y), hog - 2.6), grop = v.hundar.find((h) => !h.ombord && h.paMarken && h.y < 13 && h.z < -234 && h.z > -244.5);
     if (grop) return { namn: 'gropen', lage: [grop.x * 0.8, 28, grop.z + 11.5], mal: [grop.x * 0.9, 13, grop.z - 1], f: 2.4, vikt };
     const bort = (17 + Math.max(0, isar - 5) * 0.8) * smal;
-    return { namn: 'himlen', lage: [x * 0.8, y + 5.7 + bort * 0.035, z + bort], mal: [x * 0.9, y + 3.5, z - 3.5], f: 3, vikt };
+    // Snön vid det sista valvet är högre än hundarna. Därför ser kameran ner bakom den tills båda har gått en bit därifrån.
+    const forbi = U.valv[1] - Math.max(a.z, o.z), ner = mjukt((forbi + 8) / 3) * mjukt((8 - forbi) / 3), avst = Math.max(11.5 * smal, 8 + isar * 0.9);
+    return { namn: 'himlen', lage: [x * 0.8, y + mot(5.7 + bort * 0.035, avst * 1.02, ner), z + mot(bort, avst * 0.84, ner)], mal: [x * 0.9, y + mot(3.5, 0.6, ner), z - mot(3.5, 1.6, ner)], f: 3, vikt };
   }
 
   /** `slade` är där släden ritades. */
