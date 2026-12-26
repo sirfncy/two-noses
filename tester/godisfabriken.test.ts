@@ -227,7 +227,7 @@ test('pressen: fel form studsar av porten, och porten går ner när alla tre hå
   expect({ klar: p.klar, ute: v.hundar[E].ombord }).toEqual({ klar: true, ute: '' });
 });
 test('grädden växer bara medan vännen trycker, och den som står där flyttas varsamt åt sidan', async () => {
-  const { v, f } = await vid(1, 'klon', 'pressen'), q = f.sprits, k0 = q.d.klickar[0];
+  const { v, f } = await vid(1, 'klon', 'pressen', 'bytet'), q = f.sprits, k0 = q.d.klickar[0];
   stall(v, K, ...q.dorr);
   kor(v, 1.4, (n) => [STILLA, n % 30 ? STILLA : SKALL]);
   expect(v.hundar[K].ombord).toBe('spritsen');
@@ -251,7 +251,7 @@ test('grädden växer bara medan vännen trycker, och den som står där flyttas
   expect(q.d.klickar.map((k, n) => Math.abs(q.hojd(n) - k.topp) < 1e-6)).toEqual([true, true, true, true, true]);
 });
 test('en färdig klick sjunker ihop efter en stund, den som inte hinner får längre tid nästa gång, och på en låg hylla kommer ingen upp', async () => {
-  const { v, f } = await vid(1, 'klon', 'pressen'), q = f.sprits, F = INST.fabrik.sprits;
+  const { v, f } = await vid(1, 'klon', 'pressen', 'bytet'), q = f.sprits, F = INST.fabrik.sprits;
   stall(v, K, ...q.dorr);
   stall(v, E, 2, -222);
   kor(v, 1.4, (n) => [STILLA, n % 30 ? STILLA : SKALL]);
@@ -267,7 +267,7 @@ test('en färdig klick sjunker ihop efter en stund, den som inte hinner får lä
   expect(q.hiss).toBe(0);
 });
 test('den som står kvar på en klick som sjunker lyfts upp igen när den stora trycker, och kan hoppa vidare', async () => {
-  const { v, f } = await vid(1, 'klon', 'pressen'), q = f.sprits, h = v.hundar[E], F = INST.fabrik.sprits, k = q.d.klickar[1];
+  const { v, f } = await vid(1, 'klon', 'pressen', 'bytet'), q = f.sprits, h = v.hundar[E], F = INST.fabrik.sprits, k = q.d.klickar[1];
   stall(v, K, ...q.dorr);
   stall(v, E, 2, -220);
   kor(v, 1.4, (n) => [STILLA, n % 30 ? STILLA : SKALL]);
@@ -631,7 +631,7 @@ test('ingen kan ta sig vidare så att vännen blir kvar', async () => {
   expect(b.v.hundar[E].ombord).toBe('');
 
   // Hissen går inte förrän trappan är klar, och så länge vännen sitter där nere rinner såsen i rutschkanan uppåt.
-  const { v, f } = await vid(1, 'klon', 'pressen'), kana = f.band.id('rutschen');
+  const { v, f } = await vid(1, 'klon', 'pressen', 'bytet'), kana = f.band.id('rutschen');
   stall(v, K, ...f.sprits.dorr);
   kor(v, 1.4, (n) => [STILLA, n % 30 ? STILLA : SKALL]);
   stall(v, E, 4.4, -231.6);

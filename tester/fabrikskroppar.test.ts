@@ -95,7 +95,7 @@ test('den som hoppar in i eller ur något gör det fritt, varifrån den än hopp
     (f.snodden as unknown as { slapp: (i: number) => void }).slapp(K);
     prova(v, E, `skuttet ${drag}`, true);
   }
-  const { v: w, f: g } = await vid(1, 'skopor', 'lak1', 'lak2');
+  const { v: w, f: g } = await vid(1, 'skopor', 'lak1', 'lak2', 'bytet');
   kor(w, 0.2);
   runtom(w, E, 'klon', data.klo.stopp[0][0], data.klo.stopp[0][2], data.klo.stopp[0][1], () => (g.klo.kula.inne = false));
   runtom(w, K, 'spritsen', data.sprits.kula.x, data.sprits.kula.z, 0, () => (g.sprits.inne = false));
