@@ -48,6 +48,8 @@ test('den stora går rakt fram till repets ände från alla håll, utan att hopp
       if (Math.hypot(v.hundar[STOR].x - x, v.hundar[STOR].z - z) > 0.1 || !v.omvag(STOR, { x: sta[0], z: sta[1] })) continue;
       fram++;
       for (let n = 0; n < 70; n++) v.steg([STILLA, mot(v, STOR, sta[0], sta[1])]);
+      // Inget osynligt står i vägen vid änden.
+      expect(Math.hypot(v.hundar[STOR].x - sta[0], v.hundar[STOR].z - sta[1]), `${rep.id} från håll ${k}`).toBeLessThan(0.35);
       tryck(v, STOR, 0.5);
       expect({ rep: rep.id, k, fast: v.hundar[STOR].fast, hojd: Math.round(v.hundar[STOR].y * 10) }).toEqual({ rep: rep.id, k, fast: rep.id, hojd: 0 });
     }
