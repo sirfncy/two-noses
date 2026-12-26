@@ -10,6 +10,7 @@ import { Glashissen } from './kontor/hissen';
 import { Hyssen } from './kontor/hyss';
 import { Jalusin } from './kontor/jalusin';
 import { Kaffet } from './kontor/kaffet';
+import { KungKatt } from './kontor/katten';
 import { Passerkortet } from './kontor/kortet';
 import { Kopian } from './kontor/kopian';
 import { Krafterna } from './kontor/krafterna';
@@ -34,9 +35,9 @@ export function kontoretsRegler(v: Varld, bygg: Byggare) {
   const krafter = new Krafterna(r), hyss = new Hyssen(r), blacket = new Blacket(r, krafter), mus = new Musen(r), flakt = new Flakten(r), vikning = new Vikningen(r, flakt), final = new Finalen(r);
   const delar = {
     bagar, dorr: new Svangdorr(r), mus, kort: new Passerkortet(r, mus), stolar: new Stolar(r), fagel: new Papegojan(r), gomt: new Gomstallena(r), halslag: new Halslagaren(r), lampor: new Lamporna(r), krafter, kaffe: new Kaffet(r, krafter), rorpost: new Rorposten(r),
-    papper: new Pappret(r), flakt, vikning, flyg: new Flygturen(r, vikning, flakt), hiss: new Glashissen(r), kopian: new Kopian(r, krafter, hyss), blacket, jalusin: new Jalusin(r, krafter, blacket), hyss, domino: new Dominon(r), final, race: new Stolsracet(r, krafter), robot: new Stadroboten(r, final), las: new Laset(r, final),
+    papper: new Pappret(r), flakt, vikning, flyg: new Flygturen(r, vikning, flakt), hiss: new Glashissen(r), kopian: new Kopian(r, krafter, hyss), blacket, jalusin: new Jalusin(r, krafter, blacket), hyss, domino: new Dominon(r), final, race: new Stolsracet(r, krafter), robot: new Stadroboten(r, final), las: new Laset(r, final), katt: new KungKatt(r),
   };
-  const lista: Del[] = [bagar, delar.dorr, mus, delar.kort, delar.fagel, delar.stolar, delar.halslag, delar.lampor, krafter, delar.kaffe, delar.rorpost, delar.papper, delar.flakt, delar.vikning, delar.flyg, delar.kopian, delar.hiss, delar.domino, blacket, delar.jalusin, delar.race, delar.las, delar.final, delar.robot, delar.hyss, delar.gomt];
+  const lista: Del[] = [bagar, delar.dorr, mus, delar.kort, delar.fagel, delar.stolar, delar.halslag, delar.lampor, krafter, delar.kaffe, delar.rorpost, delar.papper, delar.flakt, delar.vikning, delar.flyg, delar.kopian, delar.hiss, delar.domino, blacket, delar.jalusin, delar.race, delar.las, delar.final, delar.katt, delar.robot, delar.hyss, delar.gomt];
   const vagen = new Vagvisaren(r, () => lista.flatMap((d) => d.hinder?.() ?? []), () => [...delar.kaffe.bro(), ...delar.papper.bro()]);
   return { ...samman(lista), vag: (i: I, mal: { x: number; z: number }) => vagen.vag(i, mal), utanfor: (i: I, p: { x: number; y: number; z: number }) => delar.fagel.utanfor(i, p), ...delar };
 }

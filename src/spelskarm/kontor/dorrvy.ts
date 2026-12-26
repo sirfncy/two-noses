@@ -27,6 +27,8 @@ const TAVLOR: [Teckning, sida: 1 | -1, z: number][] = [['tradgard', -1, -382], [
 /** Dörren som bild. Slutscenen tar över den när den går upp. */
 export interface Dorrbild { blad: THREE.Group; handtag: THREE.Group; golvljus: { styrka: { value: number }; oppen: { value: number } }; springa: THREE.Mesh }
 export const dorrbild: { nu: Dorrbild | null } = { nu: null };
+/** Väggen och karmen runt dörren med låset. */
+export const forstaVaggen: { nu: THREE.Group | null } = { nu: null };
 
 /** Själva dörrbladet, 7,8 brett och 14,8 högt: speglar, sparkplåt, gångjärn av mässing och en teckning i barnets höjd. Låskistan sitter utanpå, se `lasvy.ts`. */
 export function dorrblad(): G {
@@ -97,14 +99,18 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
   const q = k.final;
   // ---------- Väggen, karmen och dörren ----------
   const VAGGEN = '#e7d3b8', zV = D.z - 0.4;
-  for (const s of [-1, 1]) pensel.stort(D.z, pa(lada(1.05, D.h + 0.7, 1.1, K.vit, 0.2), s * (D.b / 2 + 0.52), (D.h + 0.7) / 2, D.z - 0.12), pa(lada(9.8, 0.5, 0.9, K.vit, 0.06), s * 9.7, 0.25, zV), pa(lada(9.8, 0.16, 0.86, K.vit, 0.05), s * 9.7, 1.95, zV));
-  for (const s of [-1, 1]) pensel.smatt(D.z, pa(brada(9.9, 1.9, 0.76, '#8fa9c4'), s * 9.75, 0.95, zV));
+  // Karmen och väggen ligger för sig, för när hundarna är hos chefen står kameran i dörren och de göms.
+  const karm: G[] = [];
+  for (const s of [-1, 1]) karm.push(pa(lada(1.05, D.h + 0.7, 1.1, K.vit, 0.2), s * (D.b / 2 + 0.52), (D.h + 0.7) / 2, D.z - 0.12), pa(lada(9.8, 0.5, 0.9, K.vit, 0.06), s * 9.7, 0.25, zV), pa(lada(9.8, 0.16, 0.86, K.vit, 0.05), s * 9.7, 1.95, zV));
+  for (const s of [-1, 1]) karm.push(pa(brada(9.9, 1.9, 0.76, '#8fa9c4'), s * 9.75, 0.95, zV));
   const gavel = new THREE.Mesh(ihop([...[-1, 1].map((s) => pa(brada(9.9, 19, 0.7, VAGGEN), s * 9.75, 9.5, 0)), pa(brada(9.6, 4.4, 0.7, VAGGEN), 0, D.h + 2.4, 0)]), tapet);
   gavel.position.z = zV;
   gavel.receiveShadow = true;
-  vy.rot.add(gavel);
-  vy.bitar.push({ g: gavel, z: D.z, d: 14 });
-  pensel.stort(D.z, pa(lada(D.b + 3, 1.1, 1.3, K.vit, 0.22), 0, D.h + 0.75, D.z - 0.1), pa(lada(D.b + 3.6, 0.34, 1.6, K.vit, 0.12), 0, D.h + 1.4, D.z - 0.1), pa(lada(D.b + 0.2, 0.08, 1.1, '#e9b44c', 0.04), 0, 0.03, D.z));
+  karm.push(pa(lada(D.b + 3, 1.1, 1.3, K.vit, 0.22), 0, D.h + 0.75, D.z - 0.1), pa(lada(D.b + 3.6, 0.34, 1.6, K.vit, 0.12), 0, D.h + 1.4, D.z - 0.1), pa(lada(D.b + 0.2, 0.08, 1.1, '#e9b44c', 0.04), 0, 0.03, D.z));
+  const vaggen = new THREE.Group();
+  vaggen.add(gavel, sak(ihop(karm), 0.05));
+  vy.rot.add(vaggen);
+  vy.bitar.push({ g: vaggen, z: D.z, d: 14 });
   const blad = sak(dorrblad(), 0.06), spak = sak(handtaget(), 0.05), hela = new THREE.Group();
   // Familjen, ritad av barnet, med två hundar.
   const papper = malatMaterial('korridorteckning', 'diffuseColor.rgb=texture2D(karta,vKo).rgb;', { huvud: 'uniform sampler2D karta;varying vec2 vKo;\n', uniformer: { karta: { value: teckningsbild() } }, horn: ['varying vec2 vKo;\n', 'vKo=uv;'] });
@@ -127,6 +133,7 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
   vy.rot.add(springa, golv.m);
   vy.bitar.push({ g: springa, z: D.z, d: 14 }, { g: golv.m, z: D.z + 6.5, d: 13 });
   dorrbild.nu = { blad: hela, handtag: spak, golvljus: golv.u, springa };
+  forstaVaggen.nu = vaggen;
   // En pil till var och en: hoppa hit, samtidigt.
   const pilar = (['skall', 'klibb'] as const).map((vem, i) => { const p = new Visare(vem); p.g.position.set(H.x + (i ? 1.05 : -1.05), H.y + 2.6, H.z + 0.4); vy.rot.add(p.g); return p; });
 

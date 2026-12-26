@@ -3,7 +3,7 @@ import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
 import type { Flakten } from './flakten';
-import { avst, blanda, DT, HUND, Ihop, klam, mjuk, PI, vrid, type Del, type I, type P2, type P3, type Rum } from './grund';
+import { avst, blanda, DT, HUND, Ihop, klam, mjuk, PI, vrid, type Del, type I, type P2, type P3, type Rum, type Glid } from './grund';
 import { ARKET, NOS, type Vikningen } from './vikning';
 
 const F = INST.kontor.plan;
@@ -306,6 +306,7 @@ export class Flygturen implements Del {
     this.tid = 0;
     this.r.bygg.hand('kontor:nosdyk', REMSOR.x, 0.8, REMSOR.z);
   }
+  glider(): Glid[] { return [[this, ['x', 'y', 'z', 'roll', 'nos']]]; }
   losta() { return this.klar ? ['flygturen'] : []; }
   runt(): [number, number, number][] { return []; }
   /** Det vikta planet på golvet går de runt. */

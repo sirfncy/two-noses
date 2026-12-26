@@ -2,7 +2,7 @@ import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
-import { avst, DT, HUND, Ihop, klam, type Del, type I, type P2, type Rum } from './grund';
+import { avst, DT, HUND, Ihop, klam, type Del, type I, type P2, type Rum, type Glid } from './grund';
 import type { Krafterna } from './krafterna';
 
 const B = INST.kontor.blacket;
@@ -145,6 +145,7 @@ export class Blacket implements Del {
     this.klar = true;
     bygg.framsteg();
   }
+  glider(): Glid[] { return [[this, ['takt']], [this.bla, ['0', '1']]]; }
   losta() { return this.klar ? ['blacket'] : []; }
 
   // ---------- Datorns hund ----------

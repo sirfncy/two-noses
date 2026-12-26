@@ -1,15 +1,16 @@
+import { UTGANG } from '../../regler/kontor/kattkropp';
 import { klam, mjuk, type P3 } from '../kameravag';
 
 /**
  * Spelets sista stora ögonblick: medan hundarna springer in krymper världen omkring dem till vanlig storlek, ett ryck för varje språng.
  * Här finns bara tiden och måtten, så att bilden, kameran och testet läser samma svar. Allt räknas ut en gång, så att scenen kan hoppa till vilken tid som helst.
  */
-/** Sekunder från det att dörren släpper: dörren går, var och en hoppar av handtaget och landar, de springer, sprången, och var och en är framme i famnen. */
-export const IN = { gar: 0.15, hopp: [2.62, 2.4], luft: 0.72, blick: 3.4, spring: 4.15, sprang: [4.3, 4.85, 5.4, 5.95, 6.5], iLuften: 0.36, famn: [7.05, 6.95], klar: 7.5 } as const;
+/** Sekunder från det att dörren släpper: dörren går, var och en är inne och tvärstannar, de springer, sprången, och var och en är framme i famnen. */
+export const IN = { gar: 0.15, inne: [3.34, 3.12], blick: 3.4, spring: 4.15, sprang: [4.3, 4.85, 5.4, 5.95, 6.5], iLuften: 0.36, famn: [7.05, 6.95], klar: 7.5 } as const;
 /** Rummets skala när dörren är jättelik och när allt är som vanligt: då är hundarna 1,15 av människornas mått, precis som i öppningen. */
 export const STOR = 3.2, VANLIG = 1 / 1.15;
 /** Tröskelns mitt i världen, och var hundarna landar och var de möter familjen, i rummets mått. */
-export const TROSKEL: P3 = [0, 0, -947];
+export const TROSKEL: P3 = [UTGANG.x, 0, UTGANG.z];
 const FRAN = { x: 0, z: -2.5 }, TILL = { x: -0.05, z: -8.15 };
 const { exp, cos, log } = Math;
 
