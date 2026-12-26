@@ -55,3 +55,14 @@ test('datorns hund hittar ut från landarens ben, var den än har hamnat där', 
       v.frigor();
     }
 });
+test('hoppbanan: landar Echo på en udde vid sidan om på andra sidan rullar vagnen ändå fram', async () => {
+  for (const dator of [0, 1] as const) {
+    const v = await skapa(vidSkal(2, alla.slice(0, alla.indexOf('hoppbanan')))), hopp = R(v).hopp, k = [new Kompis(true), new Kompis(true)];
+    expect(kor(v, 90, () => [k[0].las(v, 0), k[1].las(v, 1)], () => hopp.natt === hopp.antal - 1)).toBe(true);
+    if (!dator) k[0] = new Kompis();
+    stall(v, 0, -13, RAVINEN.bak + 1.4);
+    // Den som spelar Echo själv går inte in från kanten. Datorns Echo gör det.
+    expect(kor(v, 12, () => [dator ? STILLA : k[0].las(v, 0), k[1].las(v, 1)], () => hopp.klar)).toBe(true);
+    v.frigor();
+  }
+});

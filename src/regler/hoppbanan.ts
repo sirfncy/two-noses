@@ -218,6 +218,11 @@ export class Hoppbanan {
   private under(h: HundLage) {
     return h.paMarken && h.z < this.d.kant[0] + 0.6 && h.z > this.d.kant[1] - 0.6 ? this.stenar.findIndex((q) => q.upp > 0.8 && hypot(h.x - q.x, h.z - q.z) < q.s.r + 0.32 && abs(h.y - q.y) < 0.4) : -1;
   }
+  /** Står hunden på andra sidan? Stranden där har uddar, så det räcker inte att fråga efter den raka kanten. */
+  private framme(h: HundLage) {
+    const [nara, bort] = this.d.kant;
+    return h.paMarken && !h.ombord && h.z < (nara + bort) / 2 && this.under(h) < 0;
+  }
   private landar(h: HundLage, i: H, k: number) {
     const q = this.stenar[k];
     this.pa[i] = k;
@@ -393,7 +398,7 @@ export class Hoppbanan {
     const k = this.pa[r.echo];
     if (k === this.natt + 1 && k < antal && this.stadig(k)) this.tander(k);
     // Framme på andra sidan. Hoppade Echo över den sista stenen tänds den ändå.
-    if (this.natt >= antal - 2 && this.natt < antal && echo.paMarken && !echo.ombord && echo.z < this.d.kant[1] - 0.2) while (this.natt < antal) this.tander(this.natt + 1);
+    if (this.natt >= antal - 2 && this.natt < antal && this.framme(echo)) while (this.natt < antal) this.tander(this.natt + 1);
     if (this.haller >= 0 && (this.haller < this.natt || this.natt >= antal)) this.slapp();
     if (vagn.rull < 0 && vagn.station <= this.natt && this.tand[vagn.station] > I.puls && kada.del === 'sitter') (vagn.rull = 0), bygg.hand('rymd:vagnrull', vagn.x, 0.4, vagn.z, undefined, vagn.station);
     if (vagn.rull >= 0) {
@@ -507,7 +512,7 @@ export class Hoppbanan {
     if (this.flyger[r.echo]) return s;
     if (!h.paMarken) return this.sikte >= 0 ? this.styrMot(h, s, this.sikte) : null;
     // Framme på andra sidan går han en bit in och väntar på vagnen.
-    if (pa < 0 && !this.klar && natt >= antal && h.z < kant[1] + 1) {
+    if (!this.klar && this.framme(h)) {
       this.sikte = -1;
       const dx = klam(h.x, -2.6, 0.2) - h.x, dz = kant[1] - 2.6 - h.z, l = hypot(dx, dz);
       return l > 0.3 ? { ...s, x: (dx / l) * min(1, l), z: (dz / l) * min(1, l) } : s;
