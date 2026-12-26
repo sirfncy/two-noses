@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { kanter, type Bana } from '../regler/bana';
 import { kant } from '../regler/kusten';
 import { vagen } from '../regler/skogskant';
-import { angsblomma, blomform, boll, cyl, farga, glsl, ihop, kontur, malat, malatMaterial, markkontur, pa, sak, skumfarg, skummaterial, slump, stra, utanSkugga, vajande, vattenfarg, vattenmaterial, type Farg } from './former';
+import { angsblomma, blomform, boll, cyl, dimma, farga, glsl, ihop, kontur, malat, malatMaterial, markkontur, pa, sak, skumfarg, skummaterial, slump, stra, utanSkugga, vajande, vattenfarg, vattenmaterial, type Farg } from './former';
 import { DIKE, kanalkarta, KARTAN, UTLOPP, utlopp } from './kanal';
 import { sten } from './klippor';
 import type { Pensel, Varldsvy } from './varldsvy';
@@ -147,25 +147,38 @@ function majstuva(h: number) {
   del.push(pa(stra(h * 0.18, 0.1, '#e0b458', 0.07, GUL, [3, 1]), 0, h * 0.88, 0));
   return vajande(ihop(del.map((g) => (g.deleteAttribute('vaj'), g))), h, 0.03);
 }
-/** Många likadana plantor i bitar om 20 meter, ett ritanrop för varje bit. */
+/** Många likadana plantor i ett enda ritanrop. Bara de som syns ritas: är hundarna långt ifrån varandra står kameran högt, och då är det mesta av åkern utanför bilden. */
 function utplanterat(vy: Varldsvy, form: G, platser: { x: number; z: number; s: number }[]) {
-  const bitar = new Map<number, typeof platser>(), o = new THREE.Object3D();
-  for (const p of platser) { const n = Math.floor(p.z / 20); bitar.set(n, [...(bitar.get(n) ?? []), p]); }
-  bitar.forEach((lista, n) => {
-    lista.sort((p, q) => q.z - p.z);
-    const m = new THREE.InstancedMesh(form, malat, lista.length);
-    lista.forEach(({ x, z, s }, i) => {
-      o.position.set(x, 0, z);
-      o.rotation.y = slump(x, z) * 6;
-      o.scale.setScalar(s);
-      o.updateMatrix();
-      m.setMatrixAt(i, o.matrix);
+  platser.sort((p, q) => q.z - p.z);
+  const o = new THREE.Object3D(), m = new THREE.InstancedMesh(form, malat, platser.length), alla = new Float32Array(platser.length * 16), ut = m.instanceMatrix.array as Float32Array;
+  platser.forEach(({ x, z, s }, i) => {
+    o.position.set(x, 0, z);
+    o.rotation.y = slump(x, z) * 6;
+    o.scale.setScalar(s);
+    o.updateMatrix();
+    o.matrix.toArray(alla, i * 16);
+  });
+  ut.set(alla);
+  m.receiveShadow = true;
+  m.frustumCulled = false;
+  vy.rot.add(m);
+  form.computeBoundingSphere();
+  const { center, radius } = form.boundingSphere!, klot = new THREE.Sphere();
+  vy.uppdatera.push(() => {
+    if (!vy.kamera) return;
+    const { x: kx, z: kz } = vy.kamera.position, langst = dimma.langt.value + 2;
+    let n = 0;
+    platser.forEach(({ x, z, s }, i) => {
+      if (Math.abs(z - kz) > langst || Math.hypot(x - kx, z - kz) > langst) return;
+      klot.center.set(x, center.y * s, z);
+      klot.radius = radius * s;
+      if (vy.syns(klot, 0.7 /* vinden */)) ut.set(alla.subarray(i * 16, i * 16 + 16), n++ * 16);
     });
-    m.receiveShadow = true;
-    m.computeBoundingSphere();
-    vy.rot.add(m);
-    // De bortersta plantorna i biten försvinner i dimman och ritas inte.
-    vy.bitar.push({ g: m, z: (n + 0.5) * 20, d: 20, klipp: (_fran, till) => { const forsta = lista.findIndex((p) => p.z < till); m.count = forsta < 0 ? lista.length : forsta; } });
+    m.count = n;
+    m.visible = n > 0;
+    m.instanceMatrix.clearUpdateRanges();
+    m.instanceMatrix.addUpdateRange(0, n * 16);
+    m.instanceMatrix.needsUpdate = n > 0;
   });
 }
 

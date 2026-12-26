@@ -214,16 +214,12 @@ export class Hajen {
   }
 
   // ---------- Smyga ----------
-  /** Ronden vid varje dunge. Vid den första nosar den bara och ger sig. Vid den andra stannar den kvar tills något annat låter, och vid den tredje simmar den fram och tillbaka utanför. */
+  /** Ronden vid varje dunge. Vid den första nosar den en gång och ger sig, för där lär man sig bara att stå still. Vid den andra stannar den kvar tills något annat låter, och vid den tredje simmar den fram och tillbaka utanför. */
   private ronder(n: number, soder = false): Stopp[] {
     const { dungar } = this.p, d = dungar[n], M: P2 = [d.x, d.z];
-    if (n === 0) return [{ x: 1.2, z: d.z - 32, fart: 6, vila: 0.2, mot: [0, d.z], vantar: true }, { x: 1.6, z: d.z - 11.5, fart: 7 }, { x: -0.6, z: d.z - 5.6, fart: 3.4, vila: J.fint.forst, mot: M, nosar: true }, ...this.finten(d), { x: 2.8, z: d.z - 11, fart: 4.6 }, { x: 1.2, z: d.z - 24, fart: 6.4 }];
+    if (n === 0) return [{ x: 1.2, z: d.z - 32, fart: 6, vila: 0.2, mot: [0, d.z], vantar: true }, { x: 1.6, z: d.z - 11.5, fart: 7 }, { x: -0.6, z: d.z - 5.6, fart: 3.4, vila: J.fint.forst, mot: M, nosar: true }, { x: 2.8, z: d.z - 11, fart: 4.6 }, { x: 1.2, z: d.z - 24, fart: 6.4 }];
     if (n === 1) return [...(soder ? [{ x: -2.4, z: d.z + 2, fart: 6.5 }, { x: -2.6, z: d.z - 6, fart: 5 }] : [{ x: -0.6, z: d.z - 11, fart: 6.5 }]), { x: 0, z: d.z - 5.4, fart: 3.4, vila: J.nosar, mot: M, nosar: true }, { x: -2.8, z: d.z - 10, fart: 4.6 }, { x: 0.4, z: d.z - 21, fart: 6, vila: 0.5 }];
     return [...(soder ? [{ x: 1.8, z: d.z + 8, fart: 6 }] : []), { x: 3.4, z: d.z - 0.5, fart: 5.4 }, { x: 1.4, z: d.z - 11.5, fart: 5.4, vila: 0.5 }, { x: 3.4, z: d.z - 3, fart: 5.4 }, { x: 2, z: d.z + 8.5, fart: 5.4, vila: 0.3 }];
-  }
-  /** En fint: den låtsas ge sig, vänder och luktar en gång till. Har den redan fått syn på dem två gånger låter den bli. */
-  private finten(d: Dunge): Stopp[] {
-    return this.sedda > 1 ? [] : [{ x: 2.6, z: d.z - 7.6, fart: 4.4 }, { x: 0.2, z: d.z - 5.4, fart: 4.2, vila: J.fint.sedan, mot: [d.x, d.z], nosar: true }];
   }
   private borjaRond(r: Stopp[]) {
     this.rond = r;

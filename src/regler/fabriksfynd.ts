@@ -1,7 +1,7 @@
 import { INST } from '../installningar';
 import type { P3, Rum } from './fabriken';
 import type { Styrning } from './styrning';
-import type { Tillagg } from './tillagg';
+import { medKlocka, type Glid, type Tillagg } from './tillagg';
 import type { HundLage } from './varld';
 
 /** Småsakerna i fabriken: gömställena för de tre guldbenen, två hyss och lastporten där det blåser in snö. */
@@ -61,6 +61,9 @@ export class Roret implements Tillagg {
   runt(): [number, number, number][] {
     return [[this.d.gul[0], this.d.gul[2], 0.4], [this.d.bla[0], this.d.bla[2], 0.4]];
   }
+  glider(): Glid[] {
+    return [[this, ['f', 'gul', 'bla']]];
+  }
 }
 
 export class Kroken implements Tillagg {
@@ -86,6 +89,9 @@ export class Kroken implements Tillagg {
   }
   runt(): [number, number, number][] {
     return [[this.d.rep[0], this.d.rep[1], 0.35], [this.d.kran[0], this.d.kran[1], 0.35]];
+  }
+  glider(): Glid[] {
+    return [[this, ['y']]];
   }
 }
 
@@ -163,6 +169,9 @@ export class Locket implements Tillagg {
   runt(): [number, number, number][] {
     return [[this.d.x, this.d.z, this.d.r]];
   }
+  glider(): Glid[] {
+    return [[this, ['oppet']]];
+  }
 }
 
 /** Polkagrisorgeln: spelar en ton i taget när någon skäller på den, och ett helt ackord om vännen håller i den. */
@@ -202,6 +211,9 @@ export class Orgeln implements Tillagg {
   runt(): [number, number, number][] {
     return [[this.d.x, this.d.z, 1.4]];
   }
+  glider(): Glid[] {
+    return medKlocka(this.lat, this.lat.map((_, k) => `${k}`));
+  }
 }
 
 /** Tuggummit: den ena håller in spaken så att bubblan växer, den andra skäller så att den spricker över båda. */
@@ -229,6 +241,9 @@ export class Bubblan implements Tillagg {
   }
   runt(): [number, number, number][] {
     return [[this.d.x, this.d.z, 0.85], [this.d.spak[0], this.d.spak[1], 0.3]];
+  }
+  glider(): Glid[] {
+    return this.r > 0 ? [[this, ['r']]] : [];
   }
 }
 
@@ -279,6 +294,9 @@ export class Lastporten implements Tillagg {
   runt(): [number, number, number][] {
     // Ingen får plats bakom stolpen, så gå runt den på den här sidan av väggen.
     return [[this.d.kedja[0], this.d.kedja[1], 0.35], [this.d.kedja[0], this.d.z, 0.7], [this.d.krok[0], this.d.krok[1], 0.3]];
+  }
+  glider(): Glid[] {
+    return [[this, ['oppen', 'ryck']]];
   }
   losta() {
     return this.klar ? ['porten'] : [];

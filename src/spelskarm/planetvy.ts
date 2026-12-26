@@ -255,7 +255,7 @@ vec3 hf=mix(vila,tand,glod);diffuseColor.rgb=hf*.55;totalEmissiveRadiance+=hf*(.
       q.rotation.z = -v;
     });
     p.tapp.forEach((q, i) => { const fart = abs(q[0] - tapp[i * 2]) + abs(q[1] - tapp[i * 2 + 1]); flode.value[i] = mot(flode.value[i], fart > 0.002 || (i === 2 && p.nr > 3) ? 1 : 0, dt, 6); valda.value[i] = mot(valda.value[i], n === i || (n < 0 && p.nr > 0 && p.nr - 1 === i) || p.nr > 3 ? 1 : 0, dt, 4); });
-    if (bakom.visible) (bakom.position.set(h[kada].x + sin(p.hund[kada].v) * 0.5, h[kada].y + cos(p.hund[kada].v) * 0.5, z - 0.9)), (bakstyrka.value = mot(bakstyrka.value, p.pa[kada] && !p.sprang[kada] ? 0.34 : 0, dt, p.sprang[kada] ? 12 : 3));
+    if (bakom.visible) (bakstyrka.value = mot(bakstyrka.value, p.pa[kada] && !p.sprang[kada] ? 0.34 : 0, dt, p.sprang[kada] ? 12 : 3));
     // Tassen på den tapp som gäller växer och krymper i lugn takt, tills hunden står där.
     tassar.forEach((q, i) => { const m = i >> 1, sida = (i % 2 ? kada : echo) as 0 | 1, ska = n === m && !p.vander && !(m === 1 ? h[kada].fast === 'tappen' : p.star(sida, m)); vill[i] = mot(vill[i], ska ? 1 : 0, dt, 5); q?.scale.setScalar(1 + vill[i] * (0.24 + 0.16 * sin(t * 4.2))); });
     knappar.forEach((k, i) => {
@@ -287,13 +287,17 @@ vec3 hf=mix(vila,tand,glod);diffuseColor.rgb=hf*.55;totalEmissiveRadiance+=hf*(.
       q.rita(t, dt, visa, PI - v - 1e-4);
       q.g.scale.multiplyScalar(0.72);
     });
-    const e = h[echo], fram = n === 1 && p.tapp[1][0] < 0.5 && !p.ljus;
-    skallknapp.g.position.set(e.x + sin(p.hund[echo].v) * 1.9, e.y + cos(p.hund[echo].v) * 1.9, z + 0.4);
+    const fram = n === 1 && p.tapp[1][0] < 0.5 && !p.ljus;
     skallknapp.rita(t, dt, fri && fram, p.hund[echo].hall === 1 && p.hund[echo].v < d.lampa);
+  });
+  m.efter.push(({ hundar }) => {
+    const [e, k] = [hundar[echo], hundar[kada]].map((q) => q.f.g.position), z = g.position.z;
+    bakom.position.set(k.x + sin(p.hund[kada].v) * 0.5, k.y + cos(p.hund[kada].v) * 0.5, z - 0.9);
+    skallknapp.g.position.set(e.x + sin(p.hund[echo].v) * 1.9, e.y + cos(p.hund[echo].v) * 1.9, z + 0.4);
   });
   /** Var guldbenet svävar just nu: i glaskupan, och sedan ut på baksidan genom gången. */
   return { ben: (): [number, number, number] => {
-    const v = p.vinkel, f = p.baksidan ? 1 : mjuk((v / PI - 0.4) / 0.3), x = GLUGG[0] * (1 - f), z = (SNITT + 0.22) * (1 - f) - (R + 0.42) * f;
-    return [p.x + x * cos(v) + z * sin(v), p.y + mellan(GLUGG[1] - 0.3, 0.12, f), p.z - x * sin(v) + z * cos(v)];
+    const v = inre.rotation.y, { x: px, y: py, z: pz } = g.position, f = p.baksidan ? 1 : mjuk((v / PI - 0.4) / 0.3), x = GLUGG[0] * (1 - f), z = (SNITT + 0.22) * (1 - f) - (R + 0.42) * f;
+    return [px + x * cos(v) + z * sin(v), py + mellan(GLUGG[1] - 0.3, 0.12, f), pz - x * sin(v) + z * cos(v)];
   } };
 }

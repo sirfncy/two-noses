@@ -3,7 +3,7 @@ import { INST } from '../installningar';
 import type { Klot } from '../karaktarer/typ';
 import { brus } from '../karaktarer/pals';
 import { appeltradet, GRISEN, KORGEN, TRADET, TRAGET, type Appeltradet } from '../regler/appeltradet';
-import { appeltrad, flack } from './bondgard';
+import { appeltrad, flack, KRONA } from './bondgard';
 import { boll, cyl, farga, ihop, lada, malat, pa, ring, ror, sak, slump, svarv, utanSkugga } from './former';
 import { kropp, manga, ogonen, rena } from './gardsdjur';
 import { bubbelyta } from './hund';
@@ -23,6 +23,8 @@ import type { Pensel, Varldsvy } from './varldsvy';
  */
 type G = THREE.BufferGeometry;
 const P = Math.PI, SKALA = 1.62, HY = '#f8bcb0', MORK = '#94683f', TRA = ['#b98d5c', '#a67a4c', '#c79b69'], LJUS = '#fff6e0', BLA = VEMFARG.skall, { appel: A } = INST;
+/** Så länge dröjer det innan tänderna har tag i korgen, i sekunder. */
+const HUGGET = 0.15;
 const klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mjuk = (f: number) => { const q = klam(f); return q * q * (3 - 2 * q); }, mellan = (a: number, b: number, f: number) => a + (b - a) * f;
 
 // ---------- Formerna ----------
@@ -126,6 +128,7 @@ class Akerbild {
     // Fler äpplen på sidan mot kameran, så att det syns vad det är för ett träd.
     const fram = ([[-1.75, 3.55, 1.05], [-1.15, 4.25, 1.2], [-0.45, 3.2, 1.98], [0.35, 4.05, 1.62], [0.95, 3.35, 1.75], [1.7, 4.1, 1.25], [1.95, 3.3, 0.95], [-0.25, 5.05, 1.3], [0.85, 5.1, 1.05], [-1.9, 4.45, 0.7], [-1.15, 3.1, 1.15]] as const).map(([x, y, z], i) => pa(boll(0.19, i % 4 ? '#e23b2e' : '#f0573a', 10), x, y, z, [0, 0, 0], [1, 0.92, 1]));
     this.trad = vy.lagg(sak(ihop([...appeltrad().slice(0, -3), ...fram]), 0.05), TRADET.x, 0, TRADET.z);
+    vy.skymmare.push({ x: TRADET.x, z: TRADET.z, ...KRONA });
     vy.bitar.at(-1)!.d = 4;
 
     // ---------- Suggan ----------
@@ -255,10 +258,11 @@ class Akerbild {
     this.forrSkak = q.skak;
   }
 
-  /** På marken eller på ryggen. Däremellan gör den ett skutt. */
+  /** På marken eller på ryggen. Hunden hugger i kanten med tänderna, och först när de har slagit ihop (`HUGGET`) slänger den upp korgen. */
   private korgen(hundar: Bilden['hundar'], dt: number) {
     const { q, korg } = this, bar = q.bar;
-    this.uppe = klam(this.uppe + (bar === null ? -dt : dt) / 0.32);
+    this.hugget = bar === null ? 0 : this.hugget + dt;
+    this.uppe = klam(this.uppe + (bar === null ? -dt : this.hugget > HUGGET ? dt : 0) / 0.32);
     const f = mjuk(this.uppe), vem = bar ?? this.sist, h = hundar[vem].f;
     this.sist = vem;
     korg.position.set(q.korg.x, 0, q.korg.z);
@@ -274,6 +278,7 @@ class Akerbild {
     korg.updateMatrixWorld();
   }
   private sist: 0 | 1 = 0;
+  private hugget = 0;
 
   private applena(t: number, dt: number) {
     const { q, vy, applen: { m }, o, p } = this;

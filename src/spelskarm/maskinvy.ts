@@ -86,7 +86,7 @@ export function maskinerna(vy: Varldsvy) {
   const { v } = vy, alla = v.maskiner;
   if (!alla.length) return;
   const basfarg = () => new THREE.MeshBasicMaterial({ vertexColors: true }), hjul = new Flock(hjulform(1, 1, 12), 0.045), lins = new Flock(linsform(), 0, new THREE.MeshBasicMaterial(), false), pupill = new Flock(pupillform(), 0, basfarg(), false), lock = new Flock(lockform('#ffffff'), 0.03);
-  const kolvar = new Flock(kolvform(), 0.03), plattor = new Flock(plattform(), 0.04);
+  const kolvar = new Flock(kolvform(), 0.03, malat, false), plattor = new Flock(plattform(), 0.04);
   const typer = v.typer.map((k) => k.formaga), pilar = typer.map((f) => new Flock(pilform(f, 1.5), 0, basfarg(), false));
   // Ska redskapet upp eller ner sitter actionknappen ovanför den som sköter det.
   const knappar = typer.map((f) => { const p = new Handlingsknapp(f); vy.rot.add(p.g); return p; }), rok = new Rok();

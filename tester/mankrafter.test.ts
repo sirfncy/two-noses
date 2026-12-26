@@ -71,7 +71,7 @@ test('bara den som är tung får vippan att skicka upp Echo till stjärnbarnet',
   v.hundar.forEach((h) => expect(h.y).toBeCloseTo(P, 0));
   expect(X(v).stenar[0].hem).toBe(1);
 });
-test('skäller Echo för tidigt hör stjärnbarnet inget, och efter två missar blir det lättare', async () => {
+test('skäller Echo för tidigt hör stjärnbarnet inget, och för varje miss blir det lättare', async () => {
   const v = await borja('lyktan', 1);
   for (const miss of [1, 2]) {
     stampa(v, 0);
@@ -80,7 +80,7 @@ test('skäller Echo för tidigt hör stjärnbarnet inget, och efter två missar 
     expect(vaken(v, 'lyktan')).toBe(false);
     expect(X(v).miss[0]).toBe(miss);
   }
-  expect(X(v).snall(0)).toBe(true);
+  expect(X(v).snall(0)).toBeCloseTo(2 / 6);
 });
 test('tyngden tar slut av sig själv, och stenen flyger hem även om Kåda har gått därifrån', async () => {
   const v = await borja('lyktan', 1);
@@ -88,7 +88,7 @@ test('tyngden tar slut av sig själv, och stenen flyger hem även om Kåda har g
   stall(v, 1, sx - 1.5, sz, P);
   kor(v, 0.2, undefined, en());
   expect(v.typer[1].hopphojd).toBeLessThan(v.typer[0].hopphojd);
-  kor(v, K.tung.tid + 1.2);
+  kor(v, K.tung.tid[0] + 1.2);
   expect([X(v).tung, X(v).buren, X(v).stenar[0].hem]).toEqual([0, -1, 1]);
   expect(X(v).kraft(1)).toBeNull();
 });
@@ -140,7 +140,7 @@ test('fyren kräver båda krafterna på en gång, och stjärnorna som lyser fort
   // Båda, men hon styr bara åt vänster: den första tänds.
   stoft();
   stampa(v, 1);
-  kor(v, 6, (w) => ({ ...STILLA, x: w.hundar[0].x > -2.4 ? -1 : 0 }));
+  kor(v, 6, (w) => ({ ...STILLA, x: w.hundar[0].x > -3.6 ? -1 : 0 }));
   expect(X(v).tand).toEqual([true, false, false]);
   expect(v.hundar[0].paMarken).toBe(true);
   // Hon är tillbaka, och resten tänder hon nästa gång.
