@@ -242,12 +242,14 @@ export class Isen {
     if ((q.d.hogar && !this.vilse(q)) || q.ror || (q.tryck.hall >= 0 && this.ranna(q, q.tryck.hall)) || Math.abs(dx) < 0.25 || Math.abs(dz) > 0.5 || !r || q.d.rannor.some((w) => w.axel === 'z' && Math.abs(q.x - w.vid) < 0.3)) return void (q.vilat = 0);
     const x = Math.sign(dx), halv = q.d.b / 2;
     q.vilat += DT;
-    if (q.vilat < (q.hem ? N.hem : N.hem * 3)) return;
+    // I krocken vet alla att det måste om, så där går det fort. Annars står vännen och väntar.
+    const krock = this.vilse(q);
+    if (q.vilat < (q.hem || krock ? N.hem : N.hem * 3)) return;
     if (this.v.hundar.some((h, i) => (h.x - q.x) * x > 0 && (h.x - q.x) * x < halv + this.v.typer[i].kropp.radie + 0.3 && Math.abs(h.z - q.z) < halv + this.v.typer[i].kropp.radie && Math.abs(h.y - q.d.y) < 1)) return;
     q.vilat = 0;
     q.hem = true;
     q.skak = 0.5;
-    q.vx = x * N.fart * 0.55;
+    q.vx = x * N.fart * (krock ? 0.9 : 0.55);
     this.bygg.hand('fjall:glider', q.x, q.d.y, q.z);
   }
   private glid(q: IsbitLage) {

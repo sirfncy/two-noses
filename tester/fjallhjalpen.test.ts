@@ -77,7 +77,8 @@ test('har isblocket åkt för långt går datorns Echo undan, och den som bara t
     mest = Math.max(mest, borta);
   }
   expect(mest).toBeGreaterThan(0);
-  expect(mest).toBeLessThan(6);
+  // Det börjar glida hem direkt, annars står vännen och väntar.
+  expect(mest).toBeLessThan(2.5);
   // En spelare som trycker mot blockets sida, där det inte finns någon ränna.
   const w = await skapa(vidSkal(SKALNR.vaggen, FORE_)), q = f(w).isen.hitta('lilla');
   q.x = -2.6;
