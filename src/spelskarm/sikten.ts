@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { BO } from '../regler/bana';
 import type { Varld } from '../regler/varld';
-import { BRUS, malatMaterial, type Recept } from './former';
+import { BRUS, malatMaterial, recepten } from './former';
 
 /**
  * Titthålet i Trädgården och på Traktoråkern. Hamnar en hund bakom en sten, en stubbe eller en trädkrona öppnas ett runt hål med mjuk kant i det som skymmer,
@@ -55,11 +55,13 @@ vV=(modelMatrix*vec4(position,1.)).xyz;
 /** Hundarnas plats, och i w hur öppet hålet är. */
 const [t0, t1] = [0, 1].map(() => ({ value: new THREE.Vector4(0, -99, 0, 0) }));
 
-/** Samma material, fast med hål. Det sparas i originalet, så att `varmUpp` gör i ordning båda. */
+/** Samma material, fast med hål, till varje material som kan öppnas. Lägg aldrig sådant i `userData`: `clone()` kopierar det som text, och då går kopian sönder. */
+export const tvillingar = new WeakMap<THREE.Material, THREE.Material>();
 function medHal(m: THREE.Material): THREE.Material | null {
-  if (m.userData.hal) return m.userData.hal;
+  const forr = tvillingar.get(m);
+  if (forr) return forr;
   if (m.transparent) return null;
-  const recept = m.userData.recept as Recept | undefined;
+  const recept = recepten.get(m);
   let ny: THREE.Material;
   if (recept) {
     const { namn, extra, tillagg: { huvud = '', uniformer = {}, horn = ['', ''] } } = recept, q = malatMaterial(namn, extra + OPPET, { huvud: huvud + HUVUD, uniformer: { ...uniformer, t0, t1 }, horn: [horn[0] + 'varying vec3 vV;\n', horn[1] + VAR], nyckel: `${namn}+titthål` });
@@ -76,7 +78,8 @@ function medHal(m: THREE.Material): THREE.Material | null {
       fragmentShader: BRUS + HUVUD + k.fragmentShader.replace('void main(){', 'void main(){' + OPPET),
     });
   } else return null;
-  return (m.userData.hal = ny);
+  tvillingar.set(m, ny);
+  return ny;
 }
 
 export class Sikten {
@@ -88,6 +91,7 @@ export class Sikten {
   }
   /** När allt är byggt: leta upp det som går att öppna. */
   bygg() {
+    this.rot.userData.titthal = true;
     this.rot.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh || m.userData.hel || (m as unknown as THREE.SkinnedMesh).isSkinnedMesh || Array.isArray(m.material)) return;
