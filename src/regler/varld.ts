@@ -1182,7 +1182,7 @@ export class Varld {
     // Nära platsen där den passar dras den in mot mitten, och det sista glider den själv.
     const kvar = dit ? Math.hypot(dit[0] - q.x, dit[1] - q.z) : 99, sug = gar && kvar < 3.5 && ((dit![0] - q.x) * x + (dit![1] - q.z) * z) / (l * kvar) > 0.6 ? klam((dit![0] - q.x) * 1.5, -1.2, 1.2) : 0;
     if (kvar < SUGER) q.last = true;
-    const torr = q.last ? this.glidTill(q, dit!) : this.rullmark.rulla(q, t.r, gar ? [(x / l) * F.rullFart + sug, (z / l) * F.rullFart] : null, q.sparr, hoga, !!dit), fart = Math.hypot(q.vx, q.vz);
+    const torr = q.last ? this.glidTill(q, dit!) : this.rullmark.rulla(q, t.r, gar ? [(x / l) * F.rullFart + sug, (z / l) * F.rullFart] : null, q.sparr, hoga, !!dit, q.klar ? t.sluttar : undefined), fart = Math.hypot(q.vx, q.vz);
     this.hundar.forEach((h, i) => {
       if (h.bubbla || h.ombord || h.y > t.h - 0.3) return;
       const dx = h.x - q.x, dz = h.z - q.z, d = Math.hypot(dx, dz) || 1, in_ = t.r + this.typer[i].kropp.radie + 0.02 - d;

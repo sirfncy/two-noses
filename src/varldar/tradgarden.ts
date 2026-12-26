@@ -236,7 +236,7 @@ export const tradgarden = tomBana({
   ],
   rotter: [{ id: 'rot', x: RANKAN[0], z: RANKAN[1], r: -4.2, mun: ORMBUNKEN }],
   tunga: [
-    { id: 'droppe', x: 0, z: -30, r: 1.4, h: 2.6, till: [0, -32.6], behov: 'stor', blir: 'kvar', utseende: 'sten', fri: true },
+    { id: 'droppe', x: 0, z: -30, r: 1.4, h: 2.6, till: [0, -32.6], behov: 'stor', blir: 'kvar', utseende: 'sten', fri: true, sluttar: 5.5 },
     { id: 'snigel', x: SNIGEL.x, z: SNIGEL.z, r: 1.4, h: 2.6, till: [0, -64.6], plats: SNIGEL.plats, behov: 'stor', blir: 'kvar', utseende: 'snigel', fri: true, snigel: { huvud: [1.35, 1.6], topp: SNIGEL.topp } },
     { id: 'arta', x: 4, z: -89.2, r: 0.7, h: 2, till: [4, -89.2], behov: 'skall', blir: 'bro', utseende: 'arta', groda: [[7.8, 0, -91.6], [6.5, 0.5, -90.4], [5.2, 0, -90]], bro: { x: 4, topp: 0.15, z: -83, b: 2.6, h: 0.5, d: 11, typ: 'bro' } },
     { id: 'kruka', x: 0, z: -109, r: 1.4, h: 2, till: [0, -116], behov: 'stor', blir: 'sten', utseende: 'bat', farja: [0, -134], glid: 2.6 },
