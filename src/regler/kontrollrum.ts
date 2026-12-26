@@ -56,6 +56,8 @@ export class Pressen implements Tillagg {
   hallit = 0;
   /** Fel former i porten, och rätta former som snurrade förbi. För varje gång står bordet still längre när rätt form ligger där. */
   missar = 0;
+  /** Efter en form som inte passar vilar pressen en stund, så att bordet hinner snurra vidare även för den som trycker hela tiden. */
+  private vilar = 0;
   /** Sitter vännen i kulan vid pressen? Innan dess gör det inget att formerna går förbi. */
   redo = false;
   constructor(private rum: Rum, readonly d: Pressdata) {
@@ -81,7 +83,7 @@ export class Pressen implements Tillagg {
   }
   /** Den i kulan trycker på knappen. */
   tryck() {
-    if (this.klar || this.lage !== 'uppe' || this.flyger) return;
+    if (this.klar || this.lage !== 'uppe' || this.flyger || this.vilar > 0) return;
     this.lage = 'ner';
     this.rum.bygg.hand('fabrik:pressner', this.d.bord.x, 3, this.d.bord.z);
     // Den som sitter på bordet, precis under pressen, far iväg som en blöt tvål.
@@ -98,6 +100,7 @@ export class Pressen implements Tillagg {
     if (this.klar) return void (this.sjunkit = Math.min(1, this.sjunkit + DT / 1.1));
     // Bordet går bara åt ett håll. Det stannar till vid varje form, så att man hinner släppa, och glider alltid vidare till nästa när någon släpper däremellan.
     this.hallit = this.snurrar ? this.hallit + DT : 0;
+    this.vilar = Math.max(0, this.vilar - DT);
     if (this.lage === 'uppe' && this.y < 0.1) {
       const forr = Math.floor(this.varv + 0.001), fore = this.varv;
       if (this.star > 0) this.star -= DT;
@@ -122,6 +125,7 @@ export class Pressen implements Tillagg {
     if (this.lage === 'ner' && (this.y = Math.min(1, this.y + DT / 0.16)) >= 1) {
       this.lage = 'upp';
       const form = this.under, k = form ? d.port.hal.findIndex((h, n) => h === form && !this.fyllt[n]) : -1, passar = k >= 0;
+      if (!passar) this.vilar = F.press.vilar;
       rum.bygg.hand('fabrik:press', d.bord.x + d.bord.r * 0.62, 0.7, d.bord.z);
       if (form) this.flyger = { form, t: 0, fran: [d.bord.x + d.bord.r * 0.62, 0.8, d.bord.z], till: this.halet(passar ? k : Math.floor(slumpen(Math.round(this.varv)) * d.port.hal.length)), passar, hal: k };
     } else if (this.lage === 'upp' && (this.y = Math.max(0, this.y - DT / 0.7)) <= 0) this.lage = 'uppe';
@@ -202,7 +206,8 @@ export class Klon implements Tillagg {
   /** Har vännen kommit till golvet bortom hållplatsen? */
   get over() {
     const k = this.rum.v.hundar[this.bar], nasta = this.d.golv[this.kula.nr + 1];
-    return this.kula.nr < 2 && !this.klo.har && k.paMarken && k.z < nasta.fran;
+    // Den får gärna hoppa där borta. Annars slocknade ringen vid spaken för varje hopp.
+    return this.kula.nr < 2 && !this.klo.har && !k.bubbla && !this.rum.flyger(this.bar) && k.y > nasta.y - 0.3 && k.z < nasta.fran;
   }
   /** Går det att hoppa in? Inte förrän grinden i den sista muren är öppen, för den som sitter i kulan kan inte hjälpa vännen igenom. */
   get oppen() {

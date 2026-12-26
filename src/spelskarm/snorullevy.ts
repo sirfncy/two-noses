@@ -18,7 +18,7 @@ const toning = (g: THREE.BufferGeometry, hur: (x: number, y: number, z: number) 
 /** En bit av vallen: hårdpackad snö i lager som har pressats ihop, bredare än den är djup och en enhet hög. Bitarna ligger om lott och går in i varandra. */
 const vallbit = () => toning(nat(klotfalt([
   [[-0.75, 0.12, -0.05], [0.7, 0.1, 0.1], 0.62, 0.66, 0.24], [[-0.5, 0.44, 0.12], [0.62, 0.5, -0.1], 0.5, 0.46, 0.16], [[-0.62, 0.74, -0.06], [0.2, 0.8, 0.08], 0.32, 0.36, 0.14], [[0.55, 0.2, 0.46], [0.1, 0.16, 0.52], 0.36, 0.3, 0.14], [[-0.7, 0.3, -0.42], [-0.3, 0.26, -0.5], 0.34, 0.3, 0.14],
-]), [[-1.5, -0.3, -1.1], [1.5, 1.4, 1.1]], 0.155), (x, y, z) => 0.2 + y * 0.75 + Math.sin(x * 5 + y * 13 + z * 4) * 0.16);
+]), [[-1.5, -0.3, -1.1], [1.5, 1.4, 1.1]], 0.18), (x, y, z) => 0.2 + y * 0.75 + Math.sin(x * 5 + y * 13 + z * 4) * 0.16);
 /** Bollen: rund men knölig, med fördjupningar så att det syns att den rullar. */
 const bollform = () => toning(nat((x, y, z) => Math.hypot(x, y, z) - 1 + 0.05 * Math.sin(x * 5.2 + 1) * Math.sin(y * 4.7) + 0.045 * Math.sin(z * 6.1 + x * 3), [[-1.25, -1.25, -1.25], [1.25, 1.25, 1.25]], 0.12), (x, y, z) => 0.62 + 0.55 * Math.sin(x * 4.3 + 1.7) * Math.sin(y * 3.9 + z * 3.1));
 

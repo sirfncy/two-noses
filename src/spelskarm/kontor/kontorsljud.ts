@@ -108,6 +108,9 @@ export const LJUD: Record<string, (h: Pick<Handelse, 'nr' | 'z'>, liten: boolean
   enbit: (h) => ({ in: [['plopp', 0.6, 0, { fart: 0.7 + (h.nr ?? 1) * 0.15 }], ['gnissel', 0.18, 0, { langd: 0.25 }]], ton: () => ackord([[392, 523], [523, 659]][(h.nr ?? 1) - 1], 0, 0.07) }),
   ploppupp: () => ({ in: [['plopp', 1, 0, { fart: 0.6 }], ['svep', 0.5, 0.05]], annars: () => brus(0.12, 2200, 0.4), ton: () => (sinus(180, 900, 0.2, 0.26), ackord([523, 659, 784, 1047], 0.16, 0.07)) }),
   ventilen: () => ({ in: [['svep', 0.5, 0, { fart: 1.6 }]], annars: () => brus(0.7, 4200, 0.25), ton: () => sinus(1175, 392, 0.7, 0.13) }),
+  luckoppen: (_, liten) => ({ in: [['plopp', 0.5, 0, { fart: liten ? 1.2 : 0.9 }], ['gnissel', 0.14, 0, { langd: 0.2 }]], ton: () => ackord(liten ? [523, 784] : [440, 659], 0, 0.07) }),
+  luckduns: () => ({ in: [['tra-duns', 0.6, 0, { fart: 0.8 }], ['studs', 0.4, 0.06]], annars: () => brus(0.12, 500, 0.4), ton: () => sinus(262, 131, 0.3, 0.16) }),
+  luckforbi: () => ({ in: [['svep', 0.4, 0, { fart: 1.5 }]], ton: () => ackord([659, 988], 0, 0.06) }),
   kapselsnurr: () => ({ in: [['svep', 0.25, 0, { fart: 1.5 }]], ton: () => sinus(659, 988, 0.16, 0.1) }),
   plopp: () => ({ in: [['plopp', 0.8, 0, { fart: 0.9 }], ['plums-liten', 0.3, 0.03]], annars: () => brus(0.12, 2600, 0.3), ton: () => (sinus(880, 1500, 0.07, 0.18), ackord([659, 880], 0.08, 0.07)) }),
 
