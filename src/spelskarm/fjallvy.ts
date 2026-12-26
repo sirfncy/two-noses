@@ -51,6 +51,7 @@ const guldfarg = kallt('fjallguld', 'diffuseColor.rgb*=vec3(1.,.86,.45);glod=vec
 export const snoa = (i: number) => hundarna?.snoa(i);
 export const fjallvy: Kapitelvy = {
   egenLuft: true,
+  titthal: true,
   bygg(vy, b) {
     const { m, kall, toppmoln, dolj, stammar } = bygg(vy, b);
     vy.tillDimman = true;

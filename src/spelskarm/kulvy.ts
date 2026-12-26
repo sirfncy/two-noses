@@ -119,6 +119,8 @@ export class Kulvy {
   private tassar: Golvtass[];
   private vanta = 0;
   private skakar = 0;
+  /** När huvudet sitter på kroppen kan det gömma en hund. Medan det rullar är det förbi så fort att inget titthål behövs. */
+  private skymmer = { x: 0, z: 0, r: K.r * 0.9, botten: 0, topp: 0 };
   private forr = new V3();
 
   constructor(private vy: Varldsvy, kall: Kallpensel, private klumpar: Klumpar, private rok: Snorok) {
@@ -128,6 +130,7 @@ export class Kulvy {
     this.glad = sak(ansikte(false), 0.034);
     this.huvud.add(avsno(snoboll(K.r), 0.05), this.yr, this.glad);
     vy.rot.add(this.huvud);
+    vy.skymmare.push(this.skymmer, { x: bx, z: bz, r: br * 0.92, botten: y, topp: y + bh });
     // Kroppen är en stor boll som har sjunkit ner i snön till axlarna.
     const kropp = snonat([[[0, bh - br * 1.02, 0], [0, bh - br, 0.05], br * 1.02, br, 0.3], [[-br * 0.62, bh * 0.4, 0.1], [br * 0.62, bh * 0.4, 0.1], 0.95, 0.95, 0.5]], [[-br - 0.6, -0.5, -br - 0.6], [br + 0.6, bh + 0.4, br + 0.6]], 0.16);
     kall.lagg(bz, pa(kropp, bx, y, bz), ...[[-1.7, 1.5, 1.2, 0.5], [1.5, 1.8, 1.5, 0.42], [0.1, 2.3, 1.7, 0.36], [-2.4, 0.3, 1.1, 0.5], [2.5, 0.2, 1.1, 0.46]].map(([dx, dz, b, h], i) => pa(driva(b, h, b * 0.8, i + 21), bx + dx, y, bz + dz)));
@@ -168,6 +171,7 @@ export class Kulvy {
     const { d, huvud, forr } = this, q = this.f.kulan, film = kulfilm.tid !== null, tid = kulfilm.tid ?? q.tid, hemma = film ? tid < -K.faller : q.hemma, flyger = !film && q.lost && !q.hemma;
     const l: Rullage = film ? rullar(d, tid) : q.nu();
     huvud.position.set(l.x, l.y, l.z);
+    Object.assign(this.skymmer, { x: l.x, z: l.z, botten: l.y - K.r, topp: hemma ? l.y + K.r * 0.85 : -99 });
     huvud.visible = l.z > Narflock.bak - 2 && l.z < Narflock.fram + 2;
     this.skakar = Math.max(0, this.skakar - dt * 1.6);
     // Innan det ramlar av vickar det på halsen, mer och mer. När det har kommit hem nickar det och tittar efter hundarna.

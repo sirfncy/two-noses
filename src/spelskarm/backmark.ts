@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
 import { hojdlinje } from '../regler/slade';
 import { BACKEN, FJALL } from '../varldar/norrskensfjallet';
-import type { Markbit, Slag } from './fjallmark';
+import { mattlinje, type Markbit, type Slag } from './fjallmark';
 
 /** Fjällsidan där lavinen går, dalen under molnen och backen där liften går upp: en enda yta med snövallar på sidorna. Den ligger för sig, så att den långa backen blir billig att bygga och rita. */
 const klam = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mjukt = (a: number, b: number, x: number) => { const t = klam((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -49,6 +49,8 @@ export function backbitar(slag: Slag, langd = 38): Markbit[] {
     g.setAttribute('kontur', g.attributes.normal).setAttribute('slag', new THREE.Float32BufferAttribute(S, 4)).setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(P.length).fill(1), 3));
     const kanter = new THREE.BufferGeometry().setAttribute('position', g.attributes.position).setAttribute('normal', g.attributes.normal).setAttribute('kontur', g.attributes.normal);
     kanter.setIndex(I.filter((_, q) => { const f = q - (q % 3); return [0, 1, 2].some((k) => N[I[f + k] * 3 + 1] < 0.9); }));
+    // Snövallarna på sidorna är mjuka och runda. Där blev linjen längs åsen flera lösa streck, så den tonar ut åt sidorna.
+    mattlinje(kanter, (x) => 1 - mjukt(7, 9.5, Math.abs(x)));
     ut.push({ g, kanter, z: (Z[a] + Z[b]) / 2, d: Z[a] - Z[b] });
     a = b;
   }

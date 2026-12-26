@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FJALL } from '../varldar/norrskensfjallet';
-import { glsl, malatMaterial } from './former';
+import { glsl, malatMaterial, recepten } from './former';
+import { dessutom } from './sikten';
 
 /** Där den högsta toppen börjar, bortom hoppbacken, som ett tal i målningskoden. */
 /** Öarna på norrskensvägen börjar och slutar mjukt, och bortom gondolen tar molnen vid. */
@@ -38,14 +39,21 @@ const VAG = `float vag_(vec3 p){float d=length(p.xz-skallsken.xy),r=skallsken.z*
 const DRAG = `float drag_(vec3 p){return smoothstep(.42,.72,n3(vec3(p.x*.07+p.z*.05+tid*.05,tid*.03,p.z*.035-tid*.045)));}\n`;
 
 /** De vanliga målade materialen drar allt ljust mot gult, som sol på papper. Här drar de mot blått, och delar av ytan kan lysa av sig själva: sätt `glod` i koden. */
-export function kallt(namn: string, extra: string, { huvud = '', uniformer = {}, horn = ['', ''] }: Extra = {}, hjalp = '') {
-  const m = malatMaterial(namn, `vec3 glod=vec3(0.);${extra}`, { huvud: `uniform vec4 skallsken;${huvud}\n`, uniformer: { skallsken, ...uniformer }, horn }), fore = m.onBeforeCompile;
+export function kallt(namn: string, extra: string, { huvud = '', uniformer = {}, horn = ['', ''] }: Extra = {}, hjalp = '', titthal = false) {
+  const m = malatMaterial(namn, `vec3 glod=vec3(0.);${extra}`, { huvud: `uniform vec4 skallsken;${huvud}\n`, uniformer: { skallsken, ...uniformer }, horn }), kyl = (q: THREE.MeshToonMaterial) => nedkylt(q, hjalp);
+  kyl(m);
+  // Bara det som kan gömma en hund får en kopia med titthål. Molnen, vattnet och himlen är alltid hela.
+  if (titthal) dessutom.set(m, kyl);
+  else recepten.delete(m);
+  return m;
+}
+function nedkylt(m: THREE.MeshToonMaterial, hjalp: string) {
+  const fore = m.onBeforeCompile;
   m.gradientMap = mjukramp;
   m.onBeforeCompile = (s, r) => {
     fore.call(m, s, r);
     s.fragmentShader = s.fragmentShader.replace('(1.-smoothstep(.3,.42,lit))*smoothstep(.1,.6,streck)', '(1.-smoothstep(.16,.44,lit))*(.3+.3*smoothstep(.1,.6,streck))').replace('vec3(1.,.93,.78)', 'vec3(.9,.96,1.)').replace('vec3(.62,.6,.8)', 'vec3(.7,.76,.95)').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=glod;').replace('void main()', `${VAG}${DRAG}${hjalp}void main()`);
   };
-  return m;
 }
 /** Is: lodräta räfflor som i ett fruset vattenfall, tunna skikt på längden, vita penseldrag och ljus inifrån. */
 const isfarg = (p: string) => `
@@ -77,7 +85,7 @@ sno=mix(sno,mix(${glsl('#bdd5f3')},${glsl('#cfe2f8')},sv),stig*.8);
 sno*=1.-.18*stig*(1.-stig)*2.;
 // Öarna på norrskensvägen: vit snö och mörkare berg, så att de syns mot molnen.
 float oar=smoothstep(${OAR[0]},${OAR[1]},vQ.z)*smoothstep(${KRON[0]},${KRON[1]},vQ.z);
-sno=mix(sno,vec3(1.,.975,.94),oar*.6*(1.-stig*.5));
+sno=mix(sno,vec3(1.,.975,.94),oar*.6*(1.-stig*.5)*(1.-.8*smoothstep(0.,1.,vS.y)));
 // Norrskenet drar över snön.
 float dr=drag_(vQ)*(1.-.62*oar);
 sno=mix(sno,sno*vec3(.72,1.06,.93),dr*.55);
@@ -108,12 +116,12 @@ glod=is*(isen*.26+vec3(.04,.22,.28)*inne*.6+vec3(.3,.75,.8)*v_)+(vec3(.02,.09,.0
   huvud: `varying vec4 vS;varying vec3 vNv;uniform vec3 havfarg;uniform float skenstyrka;\n`,
   uniformer: { havfarg, skenstyrka: styrka },
   horn: ['attribute vec4 slag;varying vec4 vS;varying vec3 vNv;\n', 'vS=slag;vNv=normal;'],
-});
+}, '', true);
 // Dimman på norrskensvägen: öarna är mörkblå upptill och bleknar ner mot molnen.
-{
-  const fore = marksno.onBeforeCompile;
-  marksno.onBeforeCompile = (s, r) => {
-    fore.call(marksno, s, r);
+function dis(m: THREE.MeshToonMaterial) {
+  const fore = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => {
+    fore.call(m, s, r);
     s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', `
 #ifdef USE_FOG
 float hogt_=smoothstep(${TOPPEN},${TOPPEN}-2.,vQ.z),disig=smoothstep(8.5+hogt_*5.,.2,vQ.y-10.9)*max(smoothstep(${OAR[0]},${OAR[1]},vQ.z)*smoothstep(${BORT[0]},${BORT[1]},vQ.z),hogt_);
@@ -121,6 +129,9 @@ gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(fogColor,pow(havfarg,vec3(.4545)),disi
 #endif`);
   };
 }
+dis(marksno);
+// Marken öppnas bara för klippan på norrskensvägen, som är så hög att en hund kan stå bakom den.
+dessutom.set(marksno, (m) => (nedkylt(m, ''), dis(m)));
 /** Is i block, istappar och valv. Färgen i hörnen är grunden, och ljuset inifrån syns mest där den är tunn. */
 const iskod: [string, Extra] = [`
 vec3 Nv=normalize(vNv);
@@ -139,12 +150,12 @@ vP_=(modelMatrix*vec4(position,1.)).xyz;vNv=normalize(mat3(modelMatrix)*normal);
 #endif
 `],
 }];
-export const isfargen = kallt('fjallis', ...iskod);
+export const isfargen = kallt('fjallis', ...iskod, '', true);
 /** Klar is som det syns in i. */
 export const isgenom = Object.assign(kallt('fjallis', ...iskod), { transparent: true, opacity: 0.55, depthWrite: false });
 /** Snö på granar, stenar och allt annat som inte är mark. Färgen i hörnen är grunden. */
 export const snofarg = kallt('fjallsno', `
 float sv=n3(vQ*1.7);
-diffuseColor.rgb*=.95+.1*sv;`);
+diffuseColor.rgb*=.95+.1*sv;`, {}, '', true);
 /** Snö som far genom luften. Den lyser lite inifrån, annars ser klumparna ut som stenar i skuggan. */
 export const klumpfarg = kallt('fjallklump', 'diffuseColor.rgb*=.97+.06*n3(vQ*1.7);glod=diffuseColor.rgb*vec3(.19,.22,.26);');

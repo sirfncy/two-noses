@@ -57,6 +57,8 @@ const [t0, t1] = [0, 1].map(() => ({ value: new THREE.Vector4(0, -99, 0, 0) }));
 
 /** Samma material, fast med hål, till varje material som kan öppnas. Lägg aldrig sådant i `userData`: `clone()` kopierar det som text, och då går kopian sönder. */
 export const tvillingar = new WeakMap<THREE.Material, THREE.Material>();
+/** Material som är gjorda av ett målat material med något mer på, som snön på fjället. Kopian med hål måste få samma sak på sig. */
+export const dessutom = new WeakMap<THREE.Material, (m: THREE.MeshToonMaterial) => void>();
 function medHal(m: THREE.Material): THREE.Material | null {
   const forr = tvillingar.get(m);
   if (forr) return forr;
@@ -66,6 +68,7 @@ function medHal(m: THREE.Material): THREE.Material | null {
   if (recept) {
     const { namn, extra, tillagg: { huvud = '', uniformer = {}, horn = ['', ''] } } = recept, q = malatMaterial(namn, extra + OPPET, { huvud: huvud + HUVUD, uniformer: { ...uniformer, t0, t1 }, horn: [horn[0] + 'varying vec3 vV;\n', horn[1] + VAR], nyckel: `${namn}+titthål` });
     q.color = (m as THREE.MeshToonMaterial).color;
+    dessutom.get(m)?.(q);
     // Insidan syns i hålet, men skuggan ska vara precis densamma.
     q.side = THREE.DoubleSide;
     q.shadowSide = THREE.BackSide;

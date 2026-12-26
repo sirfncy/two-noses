@@ -9,6 +9,7 @@ import { molntussar } from './fjallmoln';
 import { BACKENS, backbitar } from './backmark';
 import { bakkant, Marken, markbitar, type Slag } from './fjallmark';
 import { driva, gran, klump, LYKTA, lyktglas, lyktstolpe } from './fjallvaxt';
+import { granskymd } from './fjallsikt';
 import { glsl, kontur, pa, remsa, slump, tiden, utanSkugga } from './former';
 import type { Varldsvy } from './varldsvy';
 
@@ -35,10 +36,14 @@ const tillStig = (x: number, z: number) => {
   }
   return d;
 };
+const mjukt = (a: number, b: number, x: number) => { const t = klam((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+/** Hur blå snön är på framsidan av den låga kanten, och en bit ut på marken nedanför. */
+const kantskugga = (y: number, z: number) => (z < -327.4 ? 0 : Math.max(1.5 * mjukt(0.02, 0.3, y) * (1 - mjukt(0.75, 1.08, y)), y < 0.5 ? 0.85 * mjukt(-324.6, -326.2, z) : 0));
 const slag: Slag = (x, y, z, ny) => {
-  const is = z > -183 ? 1 : -1;
+  // Den låga snökanten före valven är bara snö, för berg i något så lågt blir en smal rand med taggar. Den är blå på framsidan och vid foten i stället.
+  const kant = z < -324 && z > -329.5, is = z > -183 ? 1 : kant ? 0 : -1;
   const niva = z > -73.2 ? 4 : z < -233.5 && z > -244.5 ? 16.1 : z < -834 && z > -1076 ? banhojd(FJALL.slade, z) + 0.05 : 99;
-  const ner = niva > 90 ? 0 : klam((niva - y - 0.1) / (z < -834 ? 1.6 : 3.8), 0, 2);
+  const ner = kant ? kantskugga(y - HOJD.I2, z) : niva > 90 ? 0 : klam((niva - y - 0.1) / (z < -834 ? 1.6 : 3.8), 0, 2);
   let varm = 0;
   for (const [lx, ly, lz, r] of LJUS) varm = Math.max(varm, 1 - Math.hypot(x - lx, (y - ly) * 1.2, z - lz) / r);
   return [is, ner, varm, ny > 0.6 && Math.abs(x) < 13 ? 1 - klam((tillStig(x, z) - 0.7) / 1.5) : 0];
@@ -194,7 +199,9 @@ export function bygg(vy: Varldsvy, b: Bana) {
     (rad && z < -836 ? bakom : kall).lagg(zz, ...gran(h, Math.abs(n), rad ? 3 : h > 5 ? 5 : 4, rad > 0).map((g) => pa(g, x, m.yta(x, zz) - 0.12, zz, [(slump(n, 5) - 0.5) * 0.08, slump(n, 6) * 6, (slump(n, 7) - 0.5) * 0.1])));
   }
   bakom.klar(vy, 0.045, false);
-  GRANAR.forEach(([x, y, z, h], i) => { kall.lagg(z, ...gran(h, i + 40).map((g) => pa(g, x, y - 0.08, z, [0, i, 0])), pa(driva(1.05, 0.26, 0.95, i), x, y, z)); });
+  // Klippan med stjärnans guldben står mellan kameran och platsen bakom den.
+  vy.skymmare.push({ x: -8.5, z: -266.5, r: 2, botten: HOJD.I2, topp: HOJD.STJARN });
+  GRANAR.forEach(([x, y, z, h], i) => { vy.skymmare.push(...granskymd(x, y, z, h)); kall.lagg(z, ...gran(h, i + 40).map((g) => pa(g, x, y - 0.08, z, [0, i, 0])), pa(driva(1.05, 0.26, 0.95, i), x, y, z)); });
   STENAR.forEach(([x, y, z, r], i) => { kall.lagg(z, pa(klump(r * 1.15, r * 1.2, r, i + 3, z > -176), x, y + r * 0.1, z, [0, i * 1.7, 0]), pa(driva(r * 1.7, r * 0.34, r * 1.3, i + 9), x + 0.1, y, z + 0.25)); });
   for (const [z0, z1] of [[14, -90], [-184, -207], [-224.6, -232]]) for (let z = z0; z > z1; z -= 5.3) for (const s of [-1, 1]) {
     // Utanför det som går att nå, så att ingen kan stå inuti en av dem.

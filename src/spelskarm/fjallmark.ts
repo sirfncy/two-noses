@@ -234,6 +234,11 @@ export type Slag = (x: number, y: number, z: number, ny: number) => [number, num
 /**
  * Bygger ytan mellan z0 (närmast) och z1 i bitar på `langd` meter. Grannbitarna räknas med lite överlapp, så att hörnen och riktningarna blir exakt desamma på båda sidor om en skarv.
  */
+/** Gör linjen runt marken tunnare på vissa ställen, ända ner till ingenting. Skuggan är kvar. */
+export function mattlinje(g: THREE.BufferGeometry, hur: (x: number, z: number) => number) {
+  const p = g.attributes.position, n = g.attributes.normal, w = Float32Array.from({ length: p.count }, (_, i) => hur(p.getX(i), p.getZ(i)));
+  if (w.some((q) => q < 1)) g.setAttribute('kontur', new THREE.BufferAttribute(Float32Array.from({ length: p.count * 3 }, (_, i) => n.array[i] * w[Math.floor(i / 3)]), 3));
+}
 /** En bit av marken. `kanter` är bara det som lutar ordentligt: platta och mjukt kuperade bitar syns varken i konturen eller i skuggan. */
 export interface Markbit { g: THREE.BufferGeometry; kanter: THREE.BufferGeometry; z: number; d: number }
 export function markbitar(m: Marken, z0: number, z1: number, y0: number, langd: number, slag: Slag, ruta = RUTA): Markbit[] {
@@ -323,6 +328,8 @@ export function markbitar(m: Marken, z0: number, z1: number, y0: number, langd: 
     const kanter = new THREE.BufferGeometry(), brant = (q: number) => nor[index[q] * 3 + 1] < 0.945;
     kanter.setAttribute('position', g.attributes.position).setAttribute('normal', g.attributes.normal).setAttribute('kontur', g.attributes.normal);
     kanter.setIndex(index.filter((_, q) => { const f = q - (q % 3); return brant(f) || brant(f + 1) || brant(f + 2); }));
+    // Backen ner från krönet där vajern brister ligger precis längs med blicken. Där blev linjen flera tunna streck, så den tonar ut.
+    mattlinje(kanter, (x, z) => (Math.abs(x) > 14 ? 1 : 1 - mjukt(-372.2, -372.8, z) * mjukt(-381.5, -380, z)));
     ut.push({ g, kanter, z: z0 - ((fran + till) / 2) * ruta, d: (till - fran) * ruta });
   }
   return ut;

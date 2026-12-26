@@ -180,7 +180,7 @@ export class Fjallkamera {
     }
     // Hos björnen ligger den högt, så att ljuset och skuggorna bakom isblocken syns. När hon jagar är den längre bak, med henne mellan sig och hundarna.
     if (!bjornen.lost && z < -270.5 && z > -366 && Math.max(a.z, o.z) < -266) {
-      const jagar = bjornen.forbi(), bred = Math.abs(a.x - o.x) / 2 + 2, bort = Math.max(jagar ? 17.5 : 15.5, bred / (0.325 * aspect)), bak = Math.max(a.z, o.z), y = bjornen.d.y;
+      const jagar = bjornen.forbi(), bred = Math.abs(a.x - o.x) / 2 + 2, bort = Math.max(jagar ? 17.5 : 15.5, bred / (0.325 * aspect)), bak = Math.max(a.z, o.z) + Math.min(2.8, Math.abs(a.z - o.z) * 0.28), y = bjornen.d.y;
       return { namn: 'bjornen', lage: [x * 0.55, y + (jagar ? 8.4 : 10.4), Math.max(z + bort, bak + 11)], mal: [x * 0.62, y + 0.7, z - (jagar ? 3 : 5.2)], f: 2.6, vikt: 1 };
     }
     // Vid sjön ser man ner på isen, så att sprickorna och rännan syns. På vägen hem ligger den lägre, och när mamman slår sönder muren syns hela hon.

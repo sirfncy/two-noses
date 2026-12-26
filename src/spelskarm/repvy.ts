@@ -5,6 +5,7 @@ import type { Repplats } from '../regler/repet';
 import { HOJD, KLYKOR, KROKAR, LYKTOR, STENAR } from '../varldar/norrskensfjallet';
 import { IS, isfargen, KONTUR, SNO } from './fjallfarg';
 import type { Kallpensel } from './fjall';
+import { bagskymd } from './fjallsikt';
 import { driva, gran, klump, svarva, MJUKA } from './fjallvaxt';
 import { boll, cyl, farga, hud, ihop, kantad, kontur, konturform, pa, ring, sak, utanSkugga } from './former';
 import type { Hund } from './hund';
@@ -202,8 +203,9 @@ export class Repvy {
   /** Det som trissorna hänger i: en båge av is över klyftan, en krok av is på väggen och en gran som lutar ut över kanten. */
   private fasten(kall: Kallpensel) {
     const A = HOJD.A, T = HOJD.T, vy = this.vy;
-    const bage = isen(isform(kedja([[-3.3, A - 0.5, -27, 0.78], [-3.35, A + 1.6, -27, 0.56], [-2.7, 8.3, -26.7, 0.5], [-0.9, 10.2, -25.9, 0.44], [1.2, 10.86, -25.3, 0.42], [3.6, 10.2, -25.9, 0.44], [5.8, 8.4, -27, 0.5], [6.75, A + 1.6, -27.6, 0.58], [6.7, A - 0.5, -27.6, 0.82]], 0.5), [[-4.6, A - 1.2, -29], [8, 11.8, -24.2]]));
+    const bagen: [number, number, number, number][] = [[-3.3, A - 0.5, -27, 0.78], [-3.35, A + 1.6, -27, 0.56], [-2.7, 8.3, -26.7, 0.5], [-0.9, 10.2, -25.9, 0.44], [1.2, 10.86, -25.3, 0.42], [3.6, 10.2, -25.9, 0.44], [5.8, 8.4, -27, 0.5], [6.75, A + 1.6, -27.6, 0.58], [6.7, A - 0.5, -27.6, 0.82]], bage = isen(isform(kedja(bagen, 0.5), [[-4.6, A - 1.2, -29], [8, 11.8, -24.2]]));
     vy.lagg(bage, 0, 0, 0);
+    vy.skymmare.push(...bagskymd(bagen));
     Object.assign(vy.bitar.at(-1)!, { z: -26, d: 6 });
     const [kx, kz] = KROKAR.rep2, krok = isen(isform(kedja([[kx, T - 0.6, kz, 0.86], [kx - 0.3, T + 1.4, kz + 0.1, 0.6], [kx + 0.3, 13.3, kz + 0.5, 0.5], [kx + 1.6, 14.3, -72.3, 0.42], [0.3, 14.3, -71.2, 0.34], [0.95, 13.72, -70.75, 0.26]], 0.4), [[-4.4, T - 0.8, -75.4], [2, 15.4, -70]], 0.14));
     vy.lagg(krok, 0, 0, 0);

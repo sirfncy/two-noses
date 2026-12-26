@@ -7,6 +7,7 @@ import type { Kallpensel } from './fjall';
 import { type Klumpar, Narflock } from './fjallflock';
 import type { Snorok } from './fjallhund';
 import { paSno } from './fjalltecken';
+import { bagskymd } from './fjallsikt';
 import { driva, klump, svarva } from './fjallvaxt';
 import { farga, ihop, pa, piller, ring, ror, slump } from './former';
 import { flackis } from './isflackvy';
@@ -71,7 +72,9 @@ export class Blankisvy {
       // Isen som inte går att flytta på: armarna som istapparna hänger i, och valvet.
       const is = [...b.valv.map((n) => { const [x, z] = plats(n); return valvform(x, y, z); }), ...rum.tappar.map(({ x, z }) => {
         const s = Math.sign(x), rot = y + ROT;
-        return isform(kedja([[s * 11, y + 0.7, z - 0.7, 0.85], [s * 10.2, y + 2.3, z - 0.5, 0.66], [s * 9.3, rot + 0.2, z - 0.2, 0.5], [s * 8.2, rot + 0.52, z, 0.4], [x, rot + 0.24, z, 0.34]], 0.42), [[Math.min(s * 12.2, x - 0.6), y - 0.2, z - 1.8], [Math.max(s * 12.2, x + 0.6), rot + 1.3, z + 0.9]], 0.15);
+        const arm: [number, number, number, number][] = [[s * 11, y + 0.7, z - 0.7, 0.85], [s * 10.2, y + 2.3, z - 0.5, 0.66], [s * 9.3, rot + 0.2, z - 0.2, 0.5], [s * 8.2, rot + 0.52, z, 0.4], [x, rot + 0.24, z, 0.34]];
+        vy.skymmare.push(...bagskymd(arm));
+        return isform(kedja(arm, 0.42), [[Math.min(s * 12.2, x - 0.6), y - 0.2, z - 1.8], [Math.max(s * 12.2, x + 0.6), rot + 1.3, z + 0.9]], 0.15);
       })];
       if (is.length) {
         vy.lagg(isen(ihop(is), 0.045), 0, 0, 0);
