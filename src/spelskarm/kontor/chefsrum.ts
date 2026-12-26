@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CHEFEN, HORNEN, PEKAREN, STOLEN, UTGANG } from '../../regler/kontor/kattkropp';
+import { CHEFEN, HORNEN, PEKAREN, UTGANG } from '../../regler/kontor/kattkropp';
 import { TEJPEN } from '../../regler/kontor/tassarna';
 import { boll, brada, cyl, farga, ihop, lada, malat, malatMaterial, markkontur, pa, piller, prick, ring, ror, sak, svarv, utanSkugga } from '../former';
 import { VEMFARG } from '../ringar';
@@ -140,4 +140,3 @@ export const pekarroret = (): G[] => [
   pa(cyl(0.3, 0.36, 0.2, VEMFARG.skall, 18), 0, 1.02, 1.2), pa(cyl(0.2, 0.2, 0.06, '#fff6e2', 14), 0, 1.14, 1.2), ...[-1, 1].map((s) => pa(lada(0.24, 0.3, 3, '#4a4460', 0.08), s * 0.46, 0.15, 0.2)),
 ];
 export const pekarkulan = (): G[] => [boll(0.46, '#4a4460', 18), pa(cyl(0.24, 0.32, 0.4, GULD, 16), 0, 0, -0.4, [P / 2, 0, 0]), pa(cyl(0.18, 0.18, 0.06, '#ff5a52', 14), 0, 0, -0.62, [P / 2, 0, 0])];
-export const STOLSMITT = STOLEN.sits;
