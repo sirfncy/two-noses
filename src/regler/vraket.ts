@@ -579,8 +579,11 @@ export class Ubat {
     if (this.stim < 1 && this.punkt >= 2 && this.punkt < 5) (u = STIM.u), (v = STIM.v);
     else if (this.punkt >= 3 && this.punkt < 5 && this.u < MURANA.u + 0.6 && this.murana < 1) (u = MURANA.u), (v = MURANA.v);
     else if (this.blackfisk < 1 && this.u < -7.5 && this.v > 6) (u = BLACKFISK.u), (v = BLACKFISK.v);
-    // En arm som just har kommit fram hinner den inte se på en gång.
-    else if (this.haller) ({ u, v } = this.tittut.ute >= 0 && this.tittut.tid > U.armar.svar ? ARMAR[this.tittut.ute] : { u: this.u + Math.cos(this.lampa) * 3, v: this.v + Math.sin(this.lampa) * 3 });
+    // En arm som just har kommit fram hinner den inte se på en gång. Så länge ligger lampan still.
+    else if (this.haller) {
+      if (this.tittut.ute < 0 || this.tittut.tid < U.armar.svar) return s;
+      ({ u, v } = ARMAR[this.tittut.ute]);
+    }
     // Luckan i taket får vänta tills de är under den, annars ser den som styr ingenting framåt.
     else if (q && q.d < U.ekolod && (q.nr !== 1 || Math.abs(LUCKOR[1].u - this.u) < 1.8)) (u = LUCKOR[q.nr].u), (v = LUCKOR[q.nr].v);
     const [x, y] = this.ut(u, v), dx = x - this.pos.x, dy = y - this.pos.y, l = Math.hypot(dx, dy) || 1;

@@ -44,7 +44,7 @@ ljus*=vagg(a.y,b.y,5.8,g1.x,${f(LUCKOR[1].u)},2.9,dorr.y)*vagg(a.y,b.y,11.4,0.,9
 vec2 k=p-kup.xy;float langs=dot(k,kup.zw),bred=length(k-kup.zw*clamp(langs,-.85,.85)),hel=length(k-kup.zw*clamp(langs,-2.6,2.1)+vec2(0.,.55));
 float sken=max(1.-smoothstep(.85,2.,bred),.62*(1.-smoothstep(.95,2.1,hel)));
 // Bläckfiskens arm lyser själv, från dörren ut till spetsen.
-vec2 ar=spets.xy-rot,av=p-rot;sken=max(sken,.92*spets.z*(1.-smoothstep(.4,1.3,length(av-ar*clamp(dot(av,ar)/max(dot(ar,ar),.01),0.,1.)))));
+vec2 ar=spets.xy-rot,av=p-rot;sken=max(sken,.92*spets.z*(1.-smoothstep(.55,1.6,length(av-ar*clamp(dot(av,ar)/max(dot(ar,ar),.01),0.,1.)))));
 gl_FragColor=vec4(.001,.004,.011,dunkel*.985*(1.-max(ljus,sken)));
 #include <colorspace_fragment>
 }`,

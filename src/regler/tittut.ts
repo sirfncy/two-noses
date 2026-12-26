@@ -48,7 +48,10 @@ export class Tittut {
       this.vila = nara ? this.vila - DT : Math.max(this.vila, A.vila * 0.5);
       if (this.vila > 0) return null;
       const forra = this.nr ? ORDNING[(this.nr - 1) % ORDNING.length] : -1;
-      do this.ute = ORDNING[this.nr++ % ORDNING.length]; while (this.slappt[this.ute] >= 0 || (this.ute === forra && this.kvar > 1));
+      const gar = (i: number) => this.slappt[i] < 0 && (i !== forra || this.kvar === 1);
+      // Helst där lampan inte redan lyser, så att den alltid måste flyttas.
+      const mork = ARMAR.some(({ u, v }, i) => gar(i) && !lyser(u, v));
+      do this.ute = ORDNING[this.nr++ % ORDNING.length]; while (!gar(this.ute) || (mork && lyser(ARMAR[this.ute].u, ARMAR[this.ute].v)));
       this.tid = this.lyst = 0;
       return 'fram';
     }

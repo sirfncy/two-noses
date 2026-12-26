@@ -16,7 +16,7 @@ const mjuk = (v: number) => { const q = Math.max(0, Math.min(1, v)); return q * 
 const KANT = [10.1, 8.7, 7.2] as const, U0 = -6;
 
 /** Armarna lyser svagt av sig själva, annars syns de inte i mörkret. */
-const sjalvlysande = havsmaterial('vrakarm', 'diffuseColor.rgb*=vec3(1.25,1.12,1.35);');
+const sjalvlysande = havsmaterial('vrakarm', 'diffuseColor.rgb*=vec3(3.1,2.7,3.);');
 
 export class Armvy {
   private armar: Knippe;
@@ -65,7 +65,7 @@ export class Armvy {
         if (lyst) p.y += sin(t * 60 + k) * 0.03;
       });
       const smal = 1 - borta;
-      armar.satt(i, this.rad[i], (k) => (0.24 * (1 - k / (LED + 1.5)) + 0.04 + (k === LED - 1 ? 0.03 : 0)) * Math.max(0.02, smal));
+      armar.satt(i, this.rad[i], (k) => (0.36 * (1 - k / (LED + 2)) + 0.05 + (k === LED - 1 ? 0.03 : 0)) * Math.max(0.02, smal));
       const s = fram * (1.15 + 0.12 * sin(t * 6)) * (1 - borta);
       sken.setMatrixAt(i, m.makeScale(Math.max(s, 1e-3), Math.max(s, 1e-3), 1).setPosition(x, y, z + 0.2));
       if (i === q.ute) this.forra = i;
