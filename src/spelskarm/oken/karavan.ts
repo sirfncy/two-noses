@@ -131,9 +131,9 @@ export function karavanen(s: Scen): Del {
       } else { munklase.position.set(mur.klase[0], MUR.topp + 0.86, mur.klase[1]); munklase.rotation.set(0, 0, 0.5); }
 
       // ---------- Vem som ska vart ----------
-      ta.rita(t, dt, q.led === null && !q.uppe(L) && q.nya <= 0 && hypot(S.x - STOLPE[0], S.z - STOLPE[1]) < 8 && !vy.v.ben.has(1), hypot(S.x - STOLPE[0], S.z - STOLPE[1]) < 2.4);
+      ta.rita(t, dt, !S.ombord && q.led === null && !q.uppe(L) && q.nya <= 0 && hypot(S.x - STOLPE[0], S.z - STOLPE[1]) < 8 && !vy.v.ben.has(1), hypot(S.x - STOLPE[0], S.z - STOLPE[1]) < 2.4);
       const paVag = o.ritt.pa[liten] !== null && o.ritt.pa[liten]!.kamel >= q.forsta;
-      knapp.rita(t, dt, q.led === null && !q.uppe(L) && q.nya <= 0 && (paVag || hypot(S.x - STOLPE[0], S.z - STOLPE[1]) < 3.6) && !vy.v.ben.has(1), hypot(S.x - STOLPE[0], S.z - STOLPE[1]) < 2.4);
+      knapp.rita(t, dt, !S.ombord && q.led === null && !q.uppe(L) && q.nya <= 0 && (paVag || hypot(S.x - STOLPE[0], S.z - STOLPE[1]) < 3.6) && !vy.v.ben.has(1), hypot(S.x - STOLPE[0], S.z - STOLPE[1]) < 2.4);
       const uppe = q.uppe(L) && !q.mun && !q.uppe(S);
       biter.rita(t, dt, uppe, hypot(L.x - mur.klase[0], L.z - mur.klase[1]) < 1.7);
       bett.rita(t, dt, uppe, hypot(L.x - mur.klase[0], L.z - mur.klase[1]) < 1.7);

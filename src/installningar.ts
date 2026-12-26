@@ -714,6 +714,11 @@ export const INST = {
     },
     /** Kamelloppet: hur länge de reser sig, farten, hur mycket mer man kan trycka fram, vad varje slag i takt ger och hur fort det försvinner. Sekunder mellan slagen och marginalen. Medvinden: som mest, och så mycket för varje meter efter. Farten upp i ett hopp och hur länge ett snubbel varar. */
     kamel: { reser: 1.5, fart: 6.2, extra: 2.6, knuff: 0.85, avtar: 0.9, takt: 0.56, marginal: 0.17, medvind: [0.35, 0.05], hopp: 6.8, snubbel: 0.7 },
+    /**
+     * Ritten genom oasen: hur länge kamelen reser sig, farten, hur mycket fortare den kan gå, vad varje skall och ryck ger och hur fort det försvinner.
+     * Hur långt före linan man kan säga till, var den tar sats, hoppet (längden, höjden och tiden) och hur långt varje steg är.
+     */
+    oasritt: { reser: 1.3, fart: 5.8, extra: 2.4, knuff: 0.9, avtar: 0.8, zon: 5, ansats: 3.4, hopp: [6.8, 2.3, 1.05], steg: 3.2 },
     /** Kameler att stå på: farten på ryggen, hur mycket man glider när den lutar, hur långt under ryggen man ändå får tag, hur länge man trycker utåt innan man kliver av, fjädringen när någon landar, och hur halsen lutar (radianer) som brygga och när den duckar. */
     rygg: { fart: 4.4, glider: 2.4, under: 0.42, av: 0.28, fjader: [130, 10], hals: 0.85, duck: 1.3 },
     /** De vilande kamelerna: hur länge de reser sig och lägger sig, hur mycket längre under den som är tung, hur länge de står efter dadlarna och efter ett skall, hur långt skallet når, hur långt från korgen man tar dadlarna, och antal skall innan den spottar. */

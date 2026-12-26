@@ -252,6 +252,8 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Solen i bild är samma sol som i reglerna. Het sand är farlig bara där det är sol, så inget annat än stolparna i reglerna får kasta skugga på den.
 - Krafterna är kaktussaften (fart, `kaktussaft.ts`) och skarabén (styrka, `bollen.ts`). Glansen runt hunden är `Kraftglans` i `src/spelskarm/oken/krafter.ts`.
 - Bilden börjar i `src/spelskarm/oknvy.ts`, med en `Del` per pussel i `src/spelskarm/oken/`. `mark.ts` är hela sanden: fråga `yta(x, z)`. `stamning.ts` är ljuset och kamerans lägen, `himmel.ts` den målade himlen, `form.ts` och `tempel.ts` formerna, och `Stilla` lägger ihop allt som står still.
+- Kamelritten genom oasen (`oasritten.ts`, bilden `oasrittvy.ts`, `INST.oken.oasritt`): båda sitter på den vita kamelen, och vid varje lina ska Echo skälla och Kåda rycka i tygeln på en gång. Säger bara en till stannar den och väntar. Den är frivillig: den som går förbi till fots kommer lika långt.
+- Det som rör sig och som bilden läser rakt av skrivs in i `glid.ts` i kapitlets mapp under `src/regler/` (`glider()` i `tillagg.ts`), så att det glider mellan stegen. Det som bilden redan jämnar ut själv ska inte stå där. `tester/oken-djungel-glider.test.ts` provar kapitel 8 och 9.
 - I grottan är det mörkt på riktigt: Kåda bär facklan i svansen, och det som lyser går genom `lyktor`. Nollställ dem när grottan är slut.
 - Tidsmaskinen (`tidsmaskin.ts`, `Kabin`) kommer upp på taket efter ylet. Där börjar nästa scen, därför är `slutEfter` längre än i andra kapitel.
 - Varje händelse `oken:…` har en rad i `LJUD` i `okenljud.ts`, det testas. Alla ben syns från början och går att ta, det testas i `tester/oknenbenen.test.ts`.

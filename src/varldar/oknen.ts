@@ -110,6 +110,10 @@ export const OKEN: Okenplan = {
     mitt: [SJO.x, SJO.z], rx: 9, rz: 17, spar: 1.2, start: -0.42, varv: 1.5,
     hinder: [{ vinkel: 0.75, spar: 1, typ: 'kaktus' }, { vinkel: 0.95, spar: -1, typ: 'kruka' }, { vinkel: 1.7, spar: -1, typ: 'kaktus' }, { vinkel: 1.9, spar: 1, typ: 'kruka' }, { vinkel: 3.6, spar: 1, typ: 'kaktus' }, { vinkel: 3.8, spar: -1, typ: 'kaktus' }, { vinkel: 4.6, spar: -1, typ: 'kruka' }, { vinkel: 4.75, spar: 1, typ: 'kruka' }],
   },
+  oasritt: {
+    k: 1.45, sjo: SJO, vag: [[1.6, -192], [1.7, -198], [0.9, -205], [-0.4, -213], [-1.2, -221], [-1.1, -228], [1.4, -234], [4.4, -239.6], [5.8, -245], [6, -251], [5.8, -256]],
+    linor: [{ z: -207, stolpar: [[-5.5, -207], [5.5, -207]], h: 1.65 }, { z: -219.5, stolpar: [[-5.6, -219.5], [5.3, -219.5]], h: 1.65 }, { z: -235, stolpar: [[-2.6, -236.4], [6.4, -233.6]], h: 1.65 }],
+  },
   oas: { stand: [-10.6, -189.5], kamel: [10.4, -193], hagring: [[-10.6, -266], [-3.4, -270.5], [-11.2, -272.4], [-6.4, -268]] },
   boll: {
     x: 10.2, r: 2.2, z: -263.6, fot: DRIVA.fot, kron: DRIVA.kron, topp: DRIVA.topp, vid: RAMUR.z + RAMUR.d / 2 + 2.05,
@@ -258,6 +262,8 @@ const godis: Godis[] = [
 ];
 
 const o = iOknen;
+/** Bredvid den vita kamelen. Har vännen gått förbi den till fots är det inget att vänta på. */
+const pavita = (v: Varld, i: 0 | 1): Mal | null => { const { kropp } = o(v).oasritt, van = v.hundar[i ? 0 : 1], [x, z] = o(v).oasritt.uppstig(i); return !van.ombord && van.z < kropp.z - 5 ? null : { x, z, nara: 0.5, gor: 'skall' }; };
 const sadeln = (v: Varld, i: 0 | 1): Mal => { const [x, z] = o(v).kameler.uppstig(i); return { x, z, nara: 0.5, gor: 'skall' }; };
 /** Är alla ben tagna som man når från kamelen vid z? */
 const benen = (v: Varld, z: number) => godis.every((g, n) => g.egen || g.y < 3.5 || Math.abs(g.z - z) > 3 || v.godis.has(n));
@@ -352,6 +358,10 @@ const moment: Moment[] = [
     skall: (v, i) => paHyllan(v, i) ?? { x: 8.8, z: -227.6, nara: 0.5 }, klibb: (v, i) => paHyllan(v, i) ?? { x: 7.4, z: -231, nara: 0.5 },
   },
   { id: 'karavanen', scen: 2, x: STOLPE[0], z: STOLPE[1], extra: true, klar: (v) => v.ben.has(1), skall: () => ({ x: STOLPE[0] - 1.8, z: STOLPE[1] + 1.8, nara: 0.6 }), klibb: () => ({ x: STOLPE[0] + 0.6, z: STOLPE[1] + 1.4, nara: 0.6 }) },
+  {
+    // Båda upp på den vita kamelen. Vid linorna skäller den lilla och den stora rycker i tygeln, på en gång. Den som hellre går kan gå.
+    id: 'oasritten', scen: 2, x: 1.6, z: -194, klar: (v) => o(v).oasritt.over, skall: pavita, klibb: pavita,
+  },
   {
     // Den lilla är jättestark en kort stund, och den stora håller emot medan hon hämtar mer kraft.
     id: 'skaraben', scen: 2, x: 10.2, z: -266, direkt: true, klar: (v) => over(v, RAMUR.z - RAMUR.d / 2), skall: (v, i) => o(v).boll.dit(i), klibb: (v, i) => o(v).boll.dit(i),

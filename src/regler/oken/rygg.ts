@@ -39,6 +39,8 @@ export const nyKamel = (x: number, z: number, vinkel: number, k: number, star = 
 const RYGG: [number, number][] = [[-1.02, 0.36], [-0.7, 0.84], [-0.4, 0.64], [0.05, 0.64], [0.42, 0.6], [0.86, 0.4], [1.1, 0.17], [1.45, 0.14], [1.82, 0.43], [1.98, 0.6], [2.22, 0.56]];
 /** Så långt fram går ryggen för alla, och så långt når den som är liten när halsen är en brygga. */
 export const BOG = 0.86, MULE = 2.14;
+/** Ryggens höjd över mitten av kroppen, så här långt fram. */
+export const ryggen = (u: number) => over(u);
 const over = (u: number) => {
   const i = Math.max(1, RYGG.findIndex(([z]) => z >= u)), [a, b] = [RYGG[i - 1], RYGG[u > RYGG.at(-1)![0] ? RYGG.length - 1 : i]];
   return a[1] + (b[1] - a[1]) * klam((u - a[0]) / (b[0] - a[0] || 1), 0, 1);
