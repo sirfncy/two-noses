@@ -270,8 +270,9 @@ export class Kompis {
     }
     if (framme && mal.gor === 'hall') s.hallerFormaga = true;
     // Så långt ifrån vännen som de får vara står den still och väntar, i stället för att springa på stället.
-    const van = v.hundar[i ? 0 : 1], ux = jag.x - van.x, uz = jag.z - van.z;
-    if (!this.ledare && !van.ombord && !jag.ombord && Math.hypot(ux, uz) > INST.isarMax - 0.6 && s.x * ux + s.z * uz > 0.75 * Math.hypot(s.x, s.z) * Math.hypot(ux, uz)) s.x = s.z = 0;
+    // Men bara om målet ligger ännu längre bort. Går vägen dit först en bit bakåt, som när den ska ställa sig framför en öppning, måste den få gå, annars står den där för alltid.
+    const van = v.hundar[i ? 0 : 1], ux = jag.x - van.x, uz = jag.z - van.z, isar = Math.hypot(ux, uz), langre = Math.hypot(hit.x - van.x, hit.z - van.z) > isar;
+    if (!this.ledare && !van.ombord && !jag.ombord && isar > INST.isarMax - 0.6 && langre && s.x * ux + s.z * uz > 0.75 * Math.hypot(s.x, s.z) * isar) s.x = s.z = 0;
     return s;
   }
 
