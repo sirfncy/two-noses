@@ -8,7 +8,8 @@ import { Visare } from '../pilar';
 import { tassmarke, VEMFARG } from '../ringar';
 import { darr, klam, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { K, kartong, P, stall, vaxt, type G } from './form';
-import { tapet } from './rum';
+import { TAPETKOD } from './rum';
+import { snitt, snittsak } from './snitt';
 import { stund } from './stamning';
 import { teckning, teckningsbild, type Teckning } from './teckningar';
 
@@ -28,7 +29,9 @@ const TAVLOR: [Teckning, sida: 1 | -1, z: number][] = [['tradgard', -1, -382], [
 export interface Dorrbild { blad: THREE.Group; handtag: THREE.Group; golvljus: { styrka: { value: number }; oppen: { value: number } }; springa: THREE.Mesh }
 export const dorrbild: { nu: Dorrbild | null } = { nu: null };
 /** Väggen och karmen runt dörren med låset. */
-export const forstaVaggen: { nu: THREE.Group | null } = { nu: null };
+export const forstaVaggen: { nu: THREE.Group | null; /** Böckerna och hyllorna framför dörren, där kameran står sedan. */ bocker: THREE.Object3D | null } = { nu: null, bocker: null };
+/** Väggen och karmen har egna titthål, som öppnas helt när båda har gått in. Annars står kameran kvar bakom väggen och ser bara den. */
+export const gavelsnitt = { tapet: snitt(TAPETKOD, 'gavelsnitt'), karm: snitt() };
 
 /** Själva dörrbladet, 7,8 brett och 14,8 högt: speglar, sparkplåt, gångjärn av mässing och en teckning i barnets höjd. Låskistan sitter utanpå, se `lasvy.ts`. */
 export function dorrblad(): G {
@@ -103,12 +106,12 @@ export function sistaDorren({ vy, pensel, k, liten, stor }: Scen): Del {
   const karm: G[] = [];
   for (const s of [-1, 1]) karm.push(pa(lada(1.05, D.h + 0.7, 1.1, K.vit, 0.2), s * (D.b / 2 + 0.52), (D.h + 0.7) / 2, D.z - 0.12), pa(lada(9.8, 0.5, 0.9, K.vit, 0.06), s * 9.7, 0.25, zV), pa(lada(9.8, 0.16, 0.86, K.vit, 0.05), s * 9.7, 1.95, zV));
   for (const s of [-1, 1]) karm.push(pa(brada(9.9, 1.9, 0.76, '#8fa9c4'), s * 9.75, 0.95, zV));
-  const gavel = new THREE.Mesh(ihop([...[-1, 1].map((s) => pa(brada(9.9, 19, 0.7, VAGGEN), s * 9.75, 9.5, 0)), pa(brada(9.6, 4.4, 0.7, VAGGEN), 0, D.h + 2.4, 0)]), tapet);
+  const gavel = snittsak(ihop([...[-1, 1].map((s) => pa(brada(9.9, 19, 0.7, VAGGEN), s * 9.75, 9.5, 0)), pa(brada(9.6, 4.4, 0.7, VAGGEN), 0, D.h + 2.4, 0)]), 0, gavelsnitt.tapet);
   gavel.position.z = zV;
-  gavel.receiveShadow = true;
+  gavel.children[0].castShadow = false;
   karm.push(pa(lada(D.b + 3, 1.1, 1.3, K.vit, 0.22), 0, D.h + 0.75, D.z - 0.1), pa(lada(D.b + 3.6, 0.34, 1.6, K.vit, 0.12), 0, D.h + 1.4, D.z - 0.1), pa(lada(D.b + 0.2, 0.08, 1.1, '#e9b44c', 0.04), 0, 0.03, D.z));
   const vaggen = new THREE.Group();
-  vaggen.add(gavel, sak(ihop(karm), 0.05));
+  vaggen.add(gavel, snittsak(ihop(karm), 0.05, gavelsnitt.karm));
   vy.rot.add(vaggen);
   vy.bitar.push({ g: vaggen, z: D.z, d: 14 });
   const blad = sak(dorrblad(), 0.06), spak = sak(handtaget(), 0.05), hela = new THREE.Group();

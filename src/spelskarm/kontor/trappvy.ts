@@ -7,6 +7,7 @@ import { VEMFARG } from '../ringar';
 import { Rep } from '../slang';
 import { darr, klam, knappover, lagg, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { liggparm } from './dominovy';
+import { forstaVaggen } from './dorrvy';
 import { bok, K, kartong, P, type G, type V3 } from './form';
 import { MARKEN } from './marken';
 import { VAGG } from './snitt';
@@ -65,6 +66,7 @@ export function trappan({ vy, pensel, k, liten, stor }: Scen): Del {
     sagobok(3.8, TRAPPAN[4].topp, 2.7, '#5a56a8', '#484489', 6, 2.3), sagobok(TRAPPAN[5].b, TRAPPAN[5].topp, TRAPPAN[5].d, '#c2475c', '#9c3549', 9, 3.2),
     vagnen(), ...[0, 1, 2, 3].map(hjulet),
   ], -931, 26, 0.05, VAGG);
+  forstaVaggen.bocker = stel.g;
   // Var var och en står från början, var den landar och när den släpper och landar.
   interface Fall { nr: number; fran: Pose; till: Pose; t0: number; t1: number; hopp: number; hylla: 'V' | 'B' | 'O' }
   const S = TRAPPAN, FALL: Fall[] = [
