@@ -492,6 +492,7 @@ export const INST = {
       nara: 0, snackR: 1.25, vaken: 12, spott: 7, // den tunga snäckan: hur länge den är vaken och hur hårt den spottar, och radien på dem som bara rapar
       kittlaDrag: 0.9, kittlaAntal: 6, kittlaEmot: 0.72, kittlaMinns: 3, skrattTid: 0.75, // den kittliga: hur långt ett drag är i meter, hur många som behövs, hur starkt den drar som inte har turen, och hur länge den fnissar
       skuttTid: 0.42, skuttLangd: 2.6, skuttVila: 0.5, skuttTrott: 0.13, skuttMycket: 7, radd: 2.9, // rymlingen: skutten, vilan mellan dem och hur mycket längre den blir för varje skutt
+      knip: { glant: 0.6, mer: 0.16, mest: 9, hal: 0.55, fore: 0.18 }, // … hur länge den står på glänt, hur mycket längre för varje gång den har smällt igen (och högst hur många), hur länge svansen halkar av, och hur tidigt skallet får komma
       fangst: 2.5, fangstPlats: 1.8, fangstTid: 0.8, // … och hur nära hundarna ska vara för att stänga in den, och hur länge
       parlaTid: 0.95, portSer: 14, portNara: 9.5, ogaVila: 0.45, portTid: 2.6, // pärlans väg till slangen, och porten som ser ljuset långt bort, slår upp ett öga i taget och öppnar sig när det är nära
       batPustar: 4, batVila: 0.3, batSkillnad: 0.5, batRinner: 0.6, batFri: 3.4, // roddbåten: antal pustar per ände, hur snett den får fyllas och hur högt den ska upp innan öppningen är fri
@@ -505,10 +506,12 @@ export const INST = {
       styr: 1.5, mitten: 0.4, kast: 0.3, vidd: 0.78, vajTakt: 1.5, // draken: hur fort den svänger, hur mycket den dras mot mitten och kastas, och hur långt ut den kommer
       oppnasMer: 4, oppnasMest: 2, // i den sista strömmen orkar luckorna hålla emot så mycket längre för varje gång de har tryckts upp, och efter så många gånger ligger de kvar
       lange: 4, langeMer: 0.04, // och efter så här många sekunder i slangen räcker det att ligga lite sämre för varje sekund
-      sikt: 0.2, siktMer: 0.07, fonster: [0.9, 0.7, 0.55], fonsterMer: 0.3, fonsterMest: 3, // så rätt ska den ligga och så tätt ihop ska skallet och släppet komma, i varje ström, och hur mycket lättare det blir för varje miss
+      sikt: 0.2, siktMer: 0.07, fonster: [0.8, 0.6, 0.45], fonsterMer: 0.3, fonsterMest: 3, // så rätt ska den ligga och så tätt ihop ska skallet och släppet komma, i varje ström, och hur mycket lättare det blir för varje miss
       fram: 0.3, ryck: 0.5, biter: 0.95, lucka: 0.35, lugnar: 1.1, // vägen till ruskan, rycket i den, luckan som faller och strömmen som stannar
       missTid: 0.5, vantar: 1.6, svar: 0.12, // hur länge den är ute efter en miss, hur länge den hänger kvar innan den stora tar tag igen, och hur snabbt datorn svarar
     },
+    /** Pärlljuset som väcker porten: sekunder för varje steg uppåt när det är en, två och tre pärlor kvar, hur länge den översta flammar, hur mycket längre för varje miss (och högst hur många), hur tidigt skallet får komma i pärlor räknat, pausen efter ett skall, hur fort det slocknar, pärlans väg in i porten, hur snabbt datorn svarar och hur långt ut den stora når kulan. */
+    portljus: { steg: [0.4, 0.46, 0.52], fonster: 0.6, mer: 0.2, mest: 12, tidigt: 0.2, tidigtMer: 0.25, vila: 0.5, slocknar: 0.15, flyger: 0.8, svar: 0.14, grepp: 0.95 },
     /** Jättekrabban i öppningen till strömmen. Meter, sekunder och radianer. */
     krabba: {
       vaknar: 7.4, reser: 0.9, kropp: 1.6, nar: [3.7, 5.2, 3.2], // hur nära de är när den vaknar, hur länge den reser sig första gången, kroppens radie, och hur nära, långt fram och långt ut åt sidan klon når
@@ -564,6 +567,7 @@ export const INST = {
       glommer: 0.05, // så mycket av ljuset glömmer fiskarna per sekund, så att det räcker att svepa över dem några gånger
       kistDrag: 9, kistBroms: 0.7, kistR: 1.25, // kistan som glider när vraket rullar: hur fort, hur trögt och hur bred den är
       muranaIn: 0.45, muranaUt: 0.9, muranaVantar: 1.1, // muränan: hur fort den drar in huvudet i ljuset, kommer ut igen, och hur länge den väntar med det
+      armar: { hit: -0.6, nara: 0.6, strom: 1.2, vaxer: 0.35, fonster: [1.15, 1, 0.85], mer: 0.3, mest: 20, traff: 0.09, halv: 0.26, vila: 0.5, knuff: 5, svar: 0.3 }, // bläckfisken som håller igen dörren: så långt fram kommer ubåten, hur nära den ska vara, strömmen den måste gasa mot, hur fort armen växer, hur länge den är framme (första, andra och tredje), hur mycket längre för varje miss, hur länge och hur rätt ljuset ska ligga, pausen mellan armarna, hur hårt den puttar och hur fort datorns hund svarar
       gung: 5, // grader som vraket vaggar när ubåten har kommit upp på det övre däcket
       tar_: 2, // m från ubåtens mitt som den når godiset
       sits: [[1.12, 0.34], [-0.52, 0.1]], // m framför och bakom mitten sitter den lilla och den stora

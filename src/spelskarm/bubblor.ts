@@ -30,10 +30,10 @@ gl_FragColor=vec4(f,a*(1.-smoothstep(dn*1.2,dl,vD))*smoothstep(3.,6.5,vD));
     this.g.frustumCulled = false;
     this.g.renderOrder = 4;
   }
-  /** En bubbla med radien r. kraft är hur mycket den far iväg åt sidan först. */
-  ny(x: number, y: number, z: number, r: number, kraft = 0.3, upp = 1) {
+  /** En bubbla med radien r. kraft är hur mycket den far iväg åt sidan först, och driv farten i sidled när det strömmar. */
+  ny(x: number, y: number, z: number, r: number, kraft = 0.3, upp = 1, driv = 0) {
     const a = Math.random() * 7;
-    this.alla[this.nasta] = { x, y, z, vx: Math.cos(a) * kraft * Math.random(), vy: upp * (0.7 + Math.random() * 0.8), vz: Math.sin(a) * kraft * Math.random(), r, liv: 1.6 + Math.random() * 1.8 + r * 6, tid: 0, vag: Math.random() * 7 };
+    this.alla[this.nasta] = { x, y, z, vx: driv + Math.cos(a) * kraft * Math.random(), vy: upp * (0.7 + Math.random() * 0.8), vz: Math.sin(a) * kraft * Math.random(), r, liv: 1.6 + Math.random() * 1.8 + r * 6, tid: 0, vag: Math.random() * 7 };
     this.nasta = (this.nasta + 1) % N;
   }
   /** En bubbla som far i en båge från en punkt till en annan och tar slut där. Målet får röra sig under tiden. */
