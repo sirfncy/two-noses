@@ -265,8 +265,12 @@ const godis: Godis[] = [
 ];
 
 const o = iOknen;
-/** Bredvid den vita kamelen. Har vännen gått förbi den till fots är det inget att vänta på. */
-const pavita = (v: Varld, i: 0 | 1): Mal | null => { const { kropp } = o(v).oasritt, van = v.hundar[i ? 0 : 1], [x, z] = o(v).oasritt.uppstig(i); return !van.ombord && van.z < kropp.z - 5 ? null : { x, z, nara: 0.5, gor: 'skall' }; };
+/** Bredvid den vita kamelen. Har vännen gått förbi den till fots är det inget att vänta på, och har båda gjort det går de resten av vägen på egna tassar. */
+const pavita = (v: Varld, i: 0 | 1): Mal | null => {
+  const { kropp } = o(v).oasritt, van = v.hundar[i ? 0 : 1], [x, z] = o(v).oasritt.uppstig(i), forbi = (h: Varld['hundar'][number]) => !h.ombord && h.z < kropp.z - 5;
+  if (!forbi(van)) return { x, z, nara: 0.5, gor: 'skall' };
+  return forbi(v.hundar[i]) ? { x: i ? 5.6 : 3.4, z: OKEN.oasritt.linor.at(-1)!.z - 6, nara: 1 } : null;
+};
 const sadeln = (v: Varld, i: 0 | 1): Mal => { const [x, z] = o(v).kameler.uppstig(i); return { x, z, nara: 0.5, gor: 'skall' }; };
 /** Är alla ben tagna som man når från kamelen vid z? */
 const benen = (v: Varld, z: number) => godis.every((g, n) => g.egen || g.y < 3.5 || Math.abs(g.z - z) > 3 || v.godis.has(n));
