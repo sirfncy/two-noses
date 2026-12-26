@@ -37,7 +37,7 @@ export class Ihop {
   missar = 0;
   /** Kommer trycket strax efter att vännen slutade vänta hör det till samma miss, och räknas inte en gång till. Nästa tryck efter det är ett nytt försök. */
   private sent = [false, false];
-  constructor(private bas: number) {}
+  constructor(public bas: number) {}
   /** Så länge väntar den första på den andra. */
   get tid() {
     return Math.max(this.bas, Math.min(1.2, this.bas + 0.13 * (this.missar - 1)));

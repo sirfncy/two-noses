@@ -135,6 +135,9 @@ function flock(vy: Varldsvy, art: Art, ruta: Ruta, storlekar: number[], farger?:
     const skall = skallare.antalFormaga !== sett;
     sett = skallare.antalFormaga;
     if (!g.visible) return;
+    // Står de utanför bilden når inte heller deras skuggor in i den.
+    k.m.castShadow = vy.syns(klot, 3);
+    if (h) h.m.castShadow = k.m.castShadow;
     tyst -= dt;
     djur.forEach((d, i) => {
       const nara = v.hundar.reduce((a, b) => (Math.hypot(a.x - d.x, a.z - d.z) < Math.hypot(b.x - d.x, b.z - d.z) ? a : b)), avst = Math.hypot(nara.x - d.x, nara.z - d.z);

@@ -314,7 +314,7 @@ export class Stjarnan {
     this.tand.forEach((q, n) => q >= 0 && (this.tand[n] = q + DT));
     this.d.ringar.forEach(([x, y, z, r], n) => {
       if (this.tand[n] >= 0 || forr < z || this.z >= z) return;
-      const [a, b] = [this.hanger(0), this.hanger(1)], stor = r * (this.missat > 1 ? 1 + S.vidare : 1);
+      const [a, b] = [this.hanger(0), this.hanger(1)], stor = r * (1 + S.vidare * Math.max(0, this.missat - 1));
       if (Math.hypot((a[0] + b[0]) / 2 - x, (a[1] + b[1]) / 2 - y) > stor) return void this.missat++;
       (this.tand[n] = 0), (this.missat = 0);
       this.r.bygg.framsteg();

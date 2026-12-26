@@ -10,7 +10,7 @@ import { HOPP, manen, RAVINEN } from '../src/varldar/manen';
 import { mot, spelare, stall } from './spela';
 
 /** Hoppbanan: Echo hoppar på stenarna, Kåda åker bredvid i vagnen och håller fast dem som snurrar och driver bort. */
-const { skapa, vidSkal } = spelare(manen), I = INST.rymd.hopp, hopp = (v: Varld) => (v.egna as Rymd).hopp, SNURRAR = HOPP.findIndex((s) => s.snurrar), DRIVER = HOPP.findIndex((s) => s.driver);
+const { skapa, vidSkal } = spelare(manen), I = INST.rymd.hopp, hopp = (v: Varld) => (v.egna as Rymd).hopp, SNURRAR = HOPP.findIndex((s) => s.snurrar), DRIVER = HOPP.findLastIndex((s, k) => !!s.driver && k < HOPP.length - 1), GLIDER = HOPP.findIndex((s) => s.glid);
 type Bot = (s: Styrning, q: Hoppbanan, v: Varld, n: number) => Styrning;
 const rakt: Bot = (s) => s, still: Bot = () => STILLA;
 interface Prov { echo?: Bot; kada?: Bot; spelar?: 0 | 1; sek?: number; losta?: string[]; till?: (q: Hoppbanan, v: Varld) => boolean; varje?: (v: Varld, nya: string[], tid: number) => boolean | void }
@@ -70,6 +70,17 @@ test('ingen av dem väntar länge: det händer något för båda minst var tiond
   expect(langst[0]).toBeLessThan(6);
   expect(langst[1]).toBeLessThan(6);
 });
+test('Kåda har något att hålla i redan vid den andra stenen, och sitter aldrig länge utan att göra något', async () => {
+  let sist = 0, langst = 0, forst = -1;
+  await kor({ varje: (v, nya, tid) => {
+    const q = hopp(v);
+    if (q.kada.del !== 'sitter' || q.haller >= 0 || nya.includes('rymd:stenfangad')) sist = tid;
+    if (q.haller >= 0 && forst < 0) forst = q.haller;
+    if (!q.klar && q.natt < HOPP.length) langst = Math.max(langst, tid - sist);
+  } });
+  expect(forst).toBe(1);
+  expect(langst).toBeLessThan(8);
+});
 describe('datorns hund klarar båda platserna med en spelare som inte är så van', () => {
   test.each([['en ivrig Echo', 0, () => ivrig, () => rakt], ['en seg Kåda', 1, () => rakt, seg]] as const)('%s', async (_namn, spelar, echo, kada) => {
     const r = await kor({ spelar, echo: echo(), kada: kada(), sek: 120 });
@@ -86,9 +97,9 @@ describe('ingen kommer förbi ensam', () => {
     const r = await kor({ echo: still, sek: 25 });
     expect([r.klar, r.q.natt, r.q.vagn.station]).toEqual([false, -1, 0]);
   });
-  test('håller Kåda aldrig i stenarna tar det stopp vid den som snurrar', async () => {
+  test('håller Kåda aldrig i stenarna tar det stopp redan vid den andra, som driver bort', async () => {
     const r = await kor({ kada: (s, q) => (q.kada.del === 'sitter' ? STILLA : s), spelar: 0, echo: ivrig, sek: 45 });
-    expect([r.klar, r.q.natt]).toEqual([false, SNURRAR - 1]);
+    expect([r.klar, r.q.natt]).toEqual([false, HOPP.findIndex((s) => s.driver || s.snurrar) - 1]);
   });
   test('den som håller hoppknappen inne hoppar inte förbi en sten, för nästa sover fortfarande', async () => {
     const r = await kor({ spelar: 0, echo: (s, q, v, n) => ({ ...ivrig(s, q, v, n), hallerHopp: true, z: -1 }), sek: 30, varje: (v, nya) => { if (nya.includes('rymd:hoppton')) expect(hopp(v).natt).toBeLessThanOrEqual(hopp(v).vagn.station + 1); } });
@@ -112,13 +123,13 @@ describe('ett misstag kostar bara en sten', () => {
     expect(tid).toBeLessThan(4.5);
   });
   test('efter tre missar på samma sten rör den sig långsammare', async () => {
-    const { v, q, k } = await ramlar(1), nasta = q.stenar[2];
-    const fall = () => { stall(v, 0, q.stenar[1].x - 3.4, q.stenar[1].z, 0.6); v.hundar[0].paMarken = false; for (let n = 0; n < 60 * 5 && !(n > 30 && q.pa[0] === 1); n++) v.steg([STILLA, k[1].las(v, 1)]); };
+    const { v, q, k } = await ramlar(GLIDER), nasta = q.stenar[GLIDER + 1];
+    const fall = () => { stall(v, 0, q.stenar[GLIDER].x - 3.4, q.stenar[GLIDER].z, 0.6); v.hundar[0].paMarken = false; for (let n = 0; n < 60 * 5 && !(n > 30 && q.pa[0] === GLIDER); n++) v.steg([STILLA, k[1].las(v, 1)]); };
     fall();
     fall();
     expect(nasta.missar).toBe(3);
     for (let n = 0; n < 60 * 4; n++) v.steg([STILLA, k[1].las(v, 1)]);
-    expect(q.stenar[1].takt).toBeCloseTo(I.snall, 1);
+    expect(q.stenar[GLIDER].takt).toBeCloseTo(I.snall, 1);
   });
   test('släpper Kåda den som snurrar kastar den av Echo, bort från rälsen, och han är snart tillbaka', async () => {
     const r = await kor({ till: (q) => q.pa[0] === SNURRAR && q.natt === SNURRAR }), { v, q } = r;

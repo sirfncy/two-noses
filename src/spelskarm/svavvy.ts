@@ -203,12 +203,16 @@ function spaprickar(m: Man, echo: 0 | 1) {
   const { r, vy } = m, rad = new Prickrad(), knapp = new Handlingsknapp('skall', 0.7);
   vy.rot.add(rad.g, knapp.g);
   let syns = 0;
-  vy.uppdatera.push((t, dt) => {
-    const h = vy.v.hundar[echo], kadas = vy.v.hundar[r.kada];
-    const redo = h.paMarken && !h.ombord && !vy.film && (r.stenar.some((q) => q.stilla && (q.s.mot || q.s.nar !== undefined) && hypot(q.x - h.x, q.z - h.z) < 15 && r.gar(q)) || (r.bro.beredd && hypot(kadas.x - h.x, kadas.z - h.z) < 13));
+  m.efter.push(({ hundar }, t, dt) => {
+    const h = vy.v.hundar[echo], kadas = vy.v.hundar[r.kada], { x, y, z } = hundar[echo].f.g.position;
+    const redo = h.paMarken && !h.ombord && !vy.film && (r.stenar.some((q) => q.stilla && (q.s.mot || q.s.nar !== undefined) && hypot(q.x - h.x, q.z - h.z) < 15 && r.gar(q)) || (r.bro.vidKanten && hypot(kadas.x - h.x, kadas.z - h.z) < 13));
     syns = mot(syns, redo && !r.ringar.some((q) => !q.slut && q.t < I.ring.tid) ? 1 : 0, dt, 9);
-    knapp.g.position.set(h.x, h.y + 1.95, h.z);
+    // Vid bron står Kåda rakt framför. Då sitter knappen bredvid honom, så att den inte skymmer.
+    const bredvid = r.bro.vidKanten ? 1.15 : 0;
+    knapp.g.position.set(x - bredvid, y + 1.95 - bredvid * 0.6, z);
     knapp.rita(t, dt, syns > 0.5);
+    // Prickarna räknas från hunden i reglerna, men hunden i bilden är mitt emellan två steg.
+    rad.g.position.set(x - h.x, y - h.y, z - h.z);
     rad.rita(t, syns > 0.03 ? r.spa(h) : [], syns);
   });
 }

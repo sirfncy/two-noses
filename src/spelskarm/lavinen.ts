@@ -15,6 +15,20 @@ type Klot = Parameters<typeof klotfalt>[0][number];
 /** Så många rader bullar och så många i varje. */
 const RADER = 4, BREDD = 15;
 
+/** En bulle av snö. Lavinen i backen och den efter släden är gjorda av samma form. */
+let bullen: THREE.BufferGeometry | null = null;
+export function bullform(): THREE.BufferGeometry {
+  if (bullen) return bullen;
+  // Varje bulle är många små klot som sitter ihop, som en snöboll som har rullat sig stor. Då syns det att den snurrar.
+  const f = klotfalt([[[0, 0, 0], [0, 0, 0], 0.7, 0.7, 0.1], ...Array.from({ length: 9 }, (_, i): Klot => {
+    const y = 1 - ((i + 0.5) / 9) * 2, a = i * 2.4, r = Math.sqrt(1 - y * y) * 0.62, s = 0.3 + slump(i, 91) * 0.16, p: P3 = [Math.cos(a) * r, y * 0.6, Math.sin(a) * r];
+    return [p, p, s, s, 0.09];
+  })]);
+  const g = nat(f, [[-1.2, -1.2, -1.2], [1.2, 1.2, 1.2]], 0.2), p = g.attributes.position, c = new Float32Array(p.count * 3), ljus = new THREE.Color('#ffffff'), mork = new THREE.Color('#a9c6f0');
+  for (let i = 0; i < p.count; i++) mork.clone().lerp(ljus, klam((Math.hypot(p.getX(i), p.getY(i), p.getZ(i)) - 0.66) * 5)).toArray(c, i * 3);
+  return (bullen = g.setAttribute('color', new THREE.BufferAttribute(c, 3)));
+}
+
 /** Lavinen: en bullrig våg av snö som rullar runt, runt. En snögubbe och en gran surfar på den. */
 export class Lavinen {
   private flock: Narflock;
@@ -25,14 +39,7 @@ export class Lavinen {
   /** Sekunder sedan den slog in i hoppbacken, eller 0. */
   private slog = 0;
   constructor(private vy: Varldsvy, private yta: (x: number, z: number) => number, private rok: Snorok) {
-    // Varje bulle är många små klot som sitter ihop, som en snöboll som har rullat sig stor. Då syns det att den snurrar.
-    const f = klotfalt([[[0, 0, 0], [0, 0, 0], 0.7, 0.7, 0.1], ...Array.from({ length: 9 }, (_, i): Klot => {
-      const y = 1 - ((i + 0.5) / 9) * 2, a = i * 2.4, r = Math.sqrt(1 - y * y) * 0.62, s = 0.3 + slump(i, 91) * 0.16, p: P3 = [Math.cos(a) * r, y * 0.6, Math.sin(a) * r];
-      return [p, p, s, s, 0.09];
-    })]);
-    const g = nat(f, [[-1.2, -1.2, -1.2], [1.2, 1.2, 1.2]], 0.2), p = g.attributes.position, c = new Float32Array(p.count * 3), ljus = new THREE.Color('#ffffff'), mork = new THREE.Color('#a9c6f0');
-    for (let i = 0; i < p.count; i++) mork.clone().lerp(ljus, klam((Math.hypot(p.getX(i), p.getY(i), p.getZ(i)) - 0.66) * 5)).toArray(c, i * 3);
-    this.flock = new Narflock(vy, [{ g: g.setAttribute('color', new THREE.BufferAttribute(c, 3)), kant: 0.05, skugga: false }], RADER * BREDD);
+    this.flock = new Narflock(vy, [{ g: bullform(), kant: 0.05, skugga: false }], RADER * BREDD);
     const figur = (form: THREE.BufferGeometry) => {
       const q = new THREE.Group(), m = new THREE.Mesh(form, snofarg);
       m.castShadow = true;
@@ -47,7 +54,7 @@ export class Lavinen {
 
   /** `z` är där släden är. Vågen rullar in i bilden bakifrån först när kameran har kommit över kanten. */
   rita(t: number, dt: number, z: number) {
-    const s = (this.vy.v.egna as Fjallet).slade, igang = (s.lage === 'aker' && z < -291) || (s.lage === 'hoppar' && s.tid < 2.4), sista = s.d.hopp.fran[2] + 9;
+    const s = (this.vy.v.egna as Fjallet).slade, igang = (s.lage === 'aker' && z < -789) || (s.lage === 'hoppar' && s.tid < 2.4), sista = s.d.hopp.fran[2] + 9;
     const front = Math.max(sista, z + s.lavin), slut = s.lage === 'hoppar';
     if (slut && !this.slog) this.slar(sista);
     this.slog = slut ? this.slog + dt : 0;

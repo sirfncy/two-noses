@@ -1,7 +1,7 @@
 import { INST } from '../installningar';
 import type { P3, Rum } from './fabriken';
 import type { Styrning } from './styrning';
-import type { Kroppen, Tillagg } from './tillagg';
+import type { Glid, Kroppen, Tillagg } from './tillagg';
 import type { HundLage } from './varld';
 
 /** Ett löpande band längs banan, från det som är närmast kameran till det som är längst bort. Det kan luta. */
@@ -89,6 +89,9 @@ export class Banden implements Tillagg {
       if (forr < 0 !== q.fart < 0) bygg.hand('fabrik:vand', q.b.x, this.yta(q.b, (q.b.fran[0] + q.b.till[0]) / 2), (q.b.fran[0] + q.b.till[0]) / 2, undefined, +(q.fart > 0));
     }
   }
+  glider(): Glid[] {
+    return this.lage.map((q): Glid => [q, ['gatt', 'fart']]);
+  }
   losta() {
     return [...new Set(this.lage.filter((q) => q.b.vem && q.klar).map((q) => q.b.grupp ?? q.b.id))];
   }
@@ -148,6 +151,9 @@ export class Skopverk implements Tillagg {
       this.klar = true;
       this.rum.bygg.framsteg();
     }
+  }
+  glider(): Glid[] {
+    return [[this, ['gatt', 'fart']], ...this.rid.flatMap((r): Glid[] => (r ? [[r, ['f']]] : []))];
   }
   losta() {
     return this.klar ? [this.d.id] : [];
@@ -270,5 +276,8 @@ export class Lopbandet implements Tillagg {
   }
   runt(): [number, number, number][] {
     return [[this.d.korg.x, this.d.korg.z, 0.9], [this.d.x, this.d.z - this.d.l / 2 - 0.1, this.d.b / 2 + 0.2]];
+  }
+  glider(): Glid[] {
+    return [[this, ['gatt', 'fart', 'y']]];
   }
 }

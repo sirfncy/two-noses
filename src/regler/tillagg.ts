@@ -1,4 +1,5 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
+import { INST } from '../installningar';
 import type { Block, Mal } from './bana';
 import type { Styrning } from './styrning';
 import type { Handelse, Handling, HundLage, Varld } from './varld';
@@ -53,10 +54,14 @@ export interface Tillagg {
   /** Kraften hunden har just nu, som sockerrus eller jättestorlek. Frågas i varje steg. Utan svar är den som vanligt. */
   kraft?(i: 0 | 1): Kraft | null;
   /** Det som flyttar sig och som bilden ritar rakt av: saken och vilka av dess tal som ska glida mellan stegen, så att det inte hackar på en snabb skärm. */
-  glider?(): [sak: object, tal: string[]][];
+  glider?(): Glid[];
   /** Hundarna ylade ihop vid den hittade saken. Falskt när kapitlet inte är slut än. */
   yl?(): boolean;
 }
+/** En sak som flyttar sig, och vilka av dess tal som glider. */
+export type Glid = [sak: object, tal: string[]];
+/** En rad i `glider` för en sak som har klockor: sekunder som räknar uppåt och börjar om från noll. Steget då en klocka börjar om glider inget, annars syns saken mitt emellan slutet och början. */
+export const medKlocka = (sak: object, klockor: string[], tal: string[] = []): Glid[] => (klockor.some((n) => (sak as Record<string, number>)[n] < INST.steg * 1.5) ? [] : [[sak, [...tal, ...klockor]]]);
 /** Banans egna regler, och vilka pussel de har. z säger vilka som är lösta när man börjar vid en skål. */
 export interface Egna {
   skapa: (v: Varld, bygg: Byggare) => Tillagg;

@@ -113,7 +113,7 @@ test('den som trycker för tidigt vid fönstret får vänta en halv sekund, och 
   expect({ lampor: l.lampor, hittat: l.hittat }).toEqual({ lampor: 0, hittat: 0 });
   expect(kor(v, 2, undefined, vrider(0.22), () => l.lampor === 4)).toBeLessThan(0.6);
   // Efter några försök till lyser den femte också, fast den inte pekar bättre.
-  for (let n = 0; n < 3; n++) kor(v, 0.7, () => tryck(), vrider(0.22), () => false), kor(v, 0.8, undefined, vrider(0.2));
+  for (let n = 0; n < 3; n++) kor(v, 0.7, () => tryck(), vrider(0.22), () => false), kor(v, 0.8, undefined, vrider(INST.rymd.landare.tal * 1.5));
   expect(l.lampor).toBe(5);
 });
 test('ingen hund får liv i landaren på egen hand, och ingen blir fast där', async () => {

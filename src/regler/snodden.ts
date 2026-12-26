@@ -1,12 +1,12 @@
 import { INST } from '../installningar';
 import type { P3, Rum } from './fabriken';
 import type { Styrning } from './styrning';
-import type { Tillagg } from './tillagg';
+import type { Glid, Tillagg } from './tillagg';
 import type { HundLage } from './varld';
 
 /**
  * Lakritssnodden, en slangbella. Den lilla sätter sig i skeden, den stora tar snodden i svansen och backar, och när den släpper far vännen iväg över floden.
- * På andra sidan ligger en matta av lakrits hoprullad. Ett skall i tratten där rullar ut den till den som blev kvar.
+ * På andra sidan ligger en matta av lakrits hoprullad med ett band om. Den lilla biter av bandet, och då rullar mattan ut till den som blev kvar.
  */
 const F = INST.fabrik.snodd, DT = INST.steg;
 export interface Snoddata {
@@ -33,13 +33,15 @@ export class Snodden implements Tillagg {
   klar = false;
   /** Ett språng genom luften, för bilden: sekunder sedan någon for iväg. */
   sedan = 99;
+  /** Är bandet om mattan avbitet? */
+  loss = false;
   private fart = 0;
   private halls = false;
   private form;
   /** Den hoprullade mattan står i vägen tills den rullar iväg. */
   private rulle;
   constructor(private rum: Rum, readonly d: Snoddata) {
-    this.klar = rum.bygg.lost('snodden');
+    this.klar = this.loss = rum.bygg.lost('snodden');
     this.ute = +this.klar;
     const { matta: m } = d, stor = 2 * rullens(m.till - m.fran - RULLE.framme);
     for (const sida of [-1, 1]) rum.bygg.rund(d.x + sida * F.bredd, 2.2, d.z, 0.24, 2.2, true);
@@ -60,10 +62,23 @@ export class Snodden implements Tillagg {
   get dragarens(): [number, number] {
     return [this.d.x, this.d.z + 1.75 + Math.max(0, this.drag) * F.drag];
   }
+  /** Knuten på bandet, vid rullens högra ände där den syns. */
+  get knuten(): P3 {
+    const { x, matta: m } = this.d;
+    return [x + m.b / 2 + 0.1, rullens(m.till - m.fran - RULLE.framme), m.fran + RULLE.framme];
+  }
   handling(h: HundLage, i: 0 | 1) {
-    return this.vem === null && !this.halls && this.rum.v.typer[i].storlek === 'liten' && Math.abs(h.y) < 0.6 && Math.hypot(h.x - this.d.x, h.z - this.d.z - 0.3) < 1.9 ? ({ typ: 'egen', id: 'skeden' } as const) : null;
+    const [kx, ky, kz] = this.knuten;
+    if (!this.loss && this.rum.v.typer[i].storlek === 'liten' && Math.abs(h.y) < 0.6 && h.x > kx - 0.6 && Math.hypot(h.x - kx, h.z - kz) < 1.6) return { typ: 'egen', id: 'mattknuten', bett: { x: kx, z: kz, y: ky } } as const;
+    // Även när vännen redan drar i snodden går det att sätta sig.
+    return this.vem === null && this.rum.v.typer[i].storlek === 'liten' && Math.abs(h.y) < 0.6 && Math.min(Math.hypot(h.x - this.d.x, h.z - this.d.z - 0.3), Math.hypot(h.x - this.sked[0], h.z - this.sked[2])) < 1.9 ? ({ typ: 'egen', id: 'skeden' } as const) : null;
   }
   gor(_h: HundLage, i: 0 | 1, id: string) {
+    if (id === 'mattknuten') {
+      this.loss = true;
+      this.rum.bygg.hand('fabrik:snoretav', ...this.knuten, i);
+      this.rum.bygg.framsteg();
+    }
     if (id !== 'skeden') return;
     this.vem = i;
     this.rum.kasta(i, this.sked, { hojd: 0.8, tid: 0.38 });
@@ -128,7 +143,7 @@ export class Snodden implements Tillagg {
       this.drag = Math.max(-0.55, Math.min(1, this.drag + this.fart * DT));
       if (Math.abs(this.drag) < 0.002 && Math.abs(this.fart) < 0.05) this.drag = this.fart = 0;
     }
-    if (this.klar || (this.ute === 0 && !rum.drivs('mattan'))) return;
+    if (this.klar || !this.loss) return;
     if (this.ute === 0) {
       this.rulle.form.setEnabled(false);
       rum.bygg.hand('fabrik:matta', d.x, 0.6, d.matta.fran);
@@ -142,7 +157,8 @@ export class Snodden implements Tillagg {
   }
   /** Den går att ta i när den har slutat svänga. */
   grepp() {
-    return this.rum.v.hundar.some((h) => h.fast === 'snodden') || Math.hypot(this.drag, this.fart / 20) < 0.05 ? [{ id: 'snodden', x: this.d.x, z: this.d.z + 1.15 }] : [];
+    // Ligger mattan ute behövs den inte mer. Då ska den som håller knappen nere på väg förbi inte fastna i den.
+    return this.rum.v.hundar.some((h) => h.fast === 'snodden') || (!this.klar && Math.hypot(this.drag, this.fart / 20) < 0.05) ? [{ id: 'snodden', x: this.d.x, z: this.d.z + 1.15 }] : [];
   }
   /** Datorns hund drar tills det är spänt och släpper sedan. Fick den tag i den fast ingen sitter i skeden släpper den direkt, så att vännen kan sätta sig. Sitter den själv i skeden när mattan redan är ute kliver den ur och går över den. */
   kompis(i: 0 | 1, s: Styrning) {
@@ -154,6 +170,9 @@ export class Snodden implements Tillagg {
   }
   runt(): [number, number, number][] {
     return [-1, 1].map((sida) => [this.d.x + sida * F.bredd, this.d.z, 0.24]);
+  }
+  glider(): Glid[] {
+    return [[this, ['drag', 'ute']]];
   }
   losta() {
     return this.klar ? ['snodden'] : [];

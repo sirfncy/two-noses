@@ -178,7 +178,7 @@ gl_FragColor=vec4(f,(inne*.8+vall*.55)*syns);
 
 /** Så högt över tassarnas plats i reglerna sitter svansens fäste på den som hänger i repet. */
 const HANG = 0.99;
-type Typ = '' | 'halkar' | 'blasten' | 'repet' | 'lyfts' | 'vinschen' | 'kana' | 'moln' | 'slungan' | 'slade' | 'halsduken';
+type Typ = 'liften' | '' | 'halkar' | 'blasten' | 'repet' | 'lyfts' | 'vinschen' | 'kana' | 'moln' | 'slungan' | 'slade' | 'halsduken';
 /** Hundarnas egna ställningar på fjället, tassavtrycken efter dem, andedräkten i kylan och snön som blir liggande på nosen. */
 export class Fjallhundar {
   readonly rok = new Snorok();
@@ -255,7 +255,7 @@ export class Fjallhundar {
     const { v } = this.vy, { f } = this, X = new V3(1, 0, 0), Z = new V3(0, 0, 1);
     hundar.forEach((hund, i) => {
       const h = v.hundar[i], q = this.lage[i], stor = v.typer[i].formaga === 'klibb', d = hund.f, R = v.typer[i].kropp;
-      const typ: Typ = f.moln[i] ? 'moln' : h.snurr ? '' : h.ombord === 'repet' ? (stor ? 'lyfts' : f.rep.gor === 'sving' ? 'repet' : '') : (['kana', 'slungan', 'slade', 'halsduken', 'vinschen'] as const).find((k) => k === h.ombord) ?? (f.flackar.nu[i] ? 'halkar' : f.blast.tar[i] > 0.12 && !f.skutt.nu[i] ? 'blasten' : '');
+      const typ: Typ = f.moln[i] ? 'moln' : h.snurr ? '' : h.ombord === 'repet' ? (stor ? 'lyfts' : f.rep.gor === 'sving' ? 'repet' : '') : (['kana', 'liften', 'slungan', 'slade', 'halsduken', 'vinschen'] as const).find((k) => k === h.ombord) ?? (f.flackar.nu[i] ? 'halkar' : f.blast.tar[i] > 0.12 && !f.skutt.nu[i] ? 'blasten' : '');
       if (typ && typ !== q.typ) (q.typ = typ), (q.w = Math.min(q.w, 0.35));
       q.w = typ ? Math.min(1, q.w + dt * 8) : Math.max(0, q.w - dt * 7);
       // Framben som har sträckt sig efter veven är vanliga igen så fort hunden hoppar därifrån.
@@ -349,6 +349,21 @@ export class Fjallhundar {
           d.svans.rotation.y = mot(d.svans.rotation.y, Math.sin(t * 15) * 0.7, w);
           this.oron(hund, w, 0.75, -0.4, t, 0.12);
           this.glad(hund, w * 0.85);
+          break;
+        }
+        case 'liften': {
+          // Bygeln trycker mot baken: hunden står emot med tassarna i spåret och lutar sig som bygeln. Under grenarna trycker den sig ner, och tippar allt åker den på magen.
+          const q_ = f.lift, n = stor ? 1 : 0, ner = Math.max(q_.ner[n], q_.lage === 'kanar' ? 1 : 0), luften = q_.upp[n] > 0.03 ? 1 : 0, bas = d.g.position.clone(), fram = new V3(Math.sin(nos), 0, Math.cos(nos)), sned = klam(-h.vx * 0.05, -0.16, 0.16);
+          const gar = q_.lage === 'aker' ? 1 : 0, skak = Math.sin(t * 19 + i * 2) * 0.03 * gar;
+          d.kropp.position.y -= (d.kropp.userData.mage as number) * w * (0.1 + ner * 0.76);
+          this.kring(hund, bas, hoger, (0.16 * gar * (1 - ner) - (luften ? klam(h.vy * 0.05, -0.2, 0.2) : 0)) * w);
+          this.kring(hund, bas, fram, (q_.lut * (n ? 0.9 : 0.9) + sned + skak * 0.3) * w);
+          this.ben(hund, w, (fram_, sida) => luften ? { x: fram_ > 0 ? -0.75 : 0.85, z: 0.12, ner: 0.45 } : { x: mot(fram_ > 0 ? -0.34 : -0.2, fram_ > 0 ? -1.3 : 1.25, ner) + skak * sida, z: 0.1 + ner * 0.16, ner });
+          d.huvud.rotation.x = mot(d.huvud.rotation.x, 0.04 - 0.22 * ner, w);
+          const small = klam(1 - q_.snopen[n] / 0.7);
+          if (small > 0) d.huvud.rotation.z += Math.sin(t * 30) * 0.22 * small;
+          this.oron(hund, w, 0.3 + 0.25 * ner, -0.35, t, 0.1);
+          this.glad(hund, w * (0.75 - 0.6 * small));
           break;
         }
         case 'kana': case 'moln': case 'slungan': {

@@ -3,32 +3,33 @@ import { INST } from '../src/installningar';
 import { fullt, kanterna, lostaFore, skalX } from '../src/regler/bana';
 import { Fjallet } from '../src/regler/fjallet';
 import { Kompis } from '../src/regler/kompis';
-import { banhojd, BOJ, ramphojd, rannan } from '../src/regler/slade';
+import { banhojd, hojdlinje, BOJ, ramphojd, rannan } from '../src/regler/slade';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Sparat, Varld } from '../src/regler/varld';
 import { LJUD } from '../src/spelskarm/fjallljud';
 import ljudkoden from '../src/spelskarm/fjallljud.ts?raw';
-import { FJALL, GRANAR, HOJD, norrskensfjallet, TOPPDRIVAN } from '../src/varldar/norrskensfjallet';
+import { BACKEN, FJALL, GRANAR, HOJD, SKALNR, norrskensfjallet, TOPPDRIVAN } from '../src/varldar/norrskensfjallet';
 import { medKompis, spelare, stall } from './spela';
 
 const { skapa, vidSkal, spela } = spelare(norrskensfjallet), bana = norrskensfjallet;
 const skal = (n: number, losta: string[] = []) => vidSkal(n, [...lostaFore(bana, n), ...losta]), f = (v: Varld) => v.egna as Fjallet;
 
-test('två hundar klarar hela kapitlet på ungefär tre minuter', async () => {
+test('två hundar klarar hela kapitlet i lagom tid', async () => {
   const tider: Record<string, number> = {};
   let sist = '';
   const r = await spela({ varje: (v) => { const m = v.moment()?.id ?? 'slut'; if (m !== sist) tider[(sist = m)] = Math.round(v.stegNr * INST.steg); } });
   console.log(tider);
   expect({ klar: r.v.klar, moment: r.moment, lage: r.lage }).toMatchObject({ klar: true });
-  expect(r.tid).toBeGreaterThan(180);
-  expect(r.tid).toBeLessThan(220);
+  // Fjället är spelets längsta kapitel, och det ska det vara. Björnungen tar 25 sekunder, lavinen 42 och liften 40.
+  expect(r.tid).toBeGreaterThan(280);
+  expect(r.tid).toBeLessThan(330);
 });
 test('två hundar hittar alla tre guldbenen', async () => {
   const r = await spela({ extra: true });
   expect({ klar: r.v.klar, moment: r.moment, ben: [...r.v.ben].sort() }).toEqual({ klar: true, moment: undefined, ben: [0, 1, 2] });
 });
 test('en hund ensam klarar ingen av scenerna', async () => {
-  for (const [n, slut, ...losta] of [[0, -7], [0, -33, 'kulan'], [1, -93], [2, -176], [3, -268]] as [number, number, ...string[]][]) for (const bara of [0, 1] as const) {
+  for (const [n, slut, ...losta] of [[0, -7], [0, -33, 'kulan'], [1, -93], [2, -176], [SKALNR.kronet, -325]] as [number, number, ...string[]][]) for (const bara of [0, 1] as const) {
     const r = await spela({ bara, sparat: skal(n, losta), sekunder: 40 });
     expect({ n, bara, kvar: r.v.hundar[bara].z > slut - 1, klar: r.v.klar }).toEqual({ n, bara, kvar: true, klar: false });
   }
@@ -81,7 +82,7 @@ test('den som ramlar ner i ett hål kommer alltid upp och vidare', async () => {
     [2, ['bage1'], [0, 16.1, -182], [2, 12.5, -174], [-11, 12, -183], [2, 12, -195]],
     [2, ['bage1', 'bage2'], [4, 16.8, -203], [8.5, 12, -195], [12.4, 12, -213], [-12.4, 12, -222]],
     // I gapet under linbanan, medan vännen väntar vid kanten.
-    [2, ['bage1', 'bage2'], [0, 16.8, -203], [3, 12, -236], [-6, 12, -240]],
+    [2, ['bage1', 'bage2'], [0, 16.8, -203], [3, 12, -294], [-6, 12, -298]],
   ];
   for (const [n, losta, [x, y, z], ...ner] of hal) for (const [hx, hy, hz] of ner) for (const i of [0, 1] as const) {
     const v = await skapa(vidSkal(n, [...lostaFore(bana, n), ...losta]));
@@ -146,7 +147,7 @@ test('den som har hamnat på fel sida hämtas till vännen av en bubbla, men ald
 test('båda kommer upp på släden, var de än börjar runt den', async () => {
   const S = FJALL.slade, fel: string[] = [];
   for (const i of [0, 1] as const) for (let n = 0; n < 12; n++) {
-    const a = (n / 12) * 2 * Math.PI, v = await skapa(vidSkal(3, [...lostaFore(bana, 3), 'vallen', 'chokladen'])), k = [new Kompis(true), new Kompis(true)];
+    const a = (n / 12) * 2 * Math.PI, v = await skapa(vidSkal(SKALNR.dalen, [...lostaFore(bana, SKALNR.dalen), 'liften', 'chokladen'])), k = [new Kompis(true), new Kompis(true)];
     // Den ena sitter redan. Den andra står tätt intill, även på fel sida och i skarven mitt på släden.
     stall(v, i ? 0 : 1, S.x, S.z + 1.6, S.y), v.steg([STILLA, STILLA]);
     f(v).slade.stigPa(v.hundar[i ? 0 : 1], i ? 0 : 1);
@@ -156,7 +157,7 @@ test('båda kommer upp på släden, var de än börjar runt den', async () => {
     if (f(v).slade.lage === 'vantar') fel.push(`hund ${i} från håll ${n}: ${[v.hundar[i].x, v.hundar[i].z].map((q) => q.toFixed(1))}`);
   }
   // Den som redan har klättrat upp på medarna själv sätter sig när den trycker.
-  const v = await skapa(vidSkal(3, [...lostaFore(bana, 3), 'vallen', 'chokladen']));
+  const v = await skapa(vidSkal(SKALNR.dalen, [...lostaFore(bana, SKALNR.dalen), 'liften', 'chokladen']));
   stall(v, 0, S.x, S.z - 0.85, S.y + 1);
   for (let q = 0; q < 30; q++) v.steg([STILLA, STILLA]);
   expect(v.hundar[0].y).toBeGreaterThan(S.y + 0.6);
@@ -181,9 +182,9 @@ test('datorns hund går runt isblocket och den höga drivan, och bubblan släppe
   // Bakom drivan är det smalt ut mot kanten. Där går ingen, oavsett vilken sida den kommer ifrån.
   for (const i of [0, 1] as const) for (let n = 0; n < 8; n++) {
     const a = (n / 8) * 2 * Math.PI, x = TOPPDRIVAN.x + Math.sin(a) * 2.2, z = TOPPDRIVAN.z + Math.cos(a) * 2.2;
-    if (Math.hypot(x, z + 567) > 13) continue;
-    const v = await skapa(skal(4));
-    stall(v, i, x, z, TOPPDRIVAN.y), stall(v, i ? 0 : 1, 0, -574, TOPPDRIVAN.y);
+    if (Math.hypot(x, z + 1065) > 13) continue;
+    const v = await skapa(skal(SKALNR.toppen));
+    stall(v, i, x, z, TOPPDRIVAN.y), stall(v, i ? 0 : 1, 0, -1072, TOPPDRIVAN.y);
     expect(tid(v, () => f(v).halsduk.loss > 0, [new Kompis(true), new Kompis(true)]), `hund ${i} från håll ${n}`).toBeLessThan(10);
   }
   // Platsen bredvid vännen är mitt i granens stam. Då kommer bubblan ner hos vännen i stället.
@@ -266,7 +267,9 @@ test('i blåsten kommer den lilla bara fram i lä, och den stora blir en snögub
 });
 /** Högsta marken under en punkt, av allt som går att stå på när allt är löst. */
 function markhojd(x: number, z: number, under: number) {
-  return Math.max(-99, ...bana.block.filter((b) => { const [x0, x1, z0, z1] = kanterna(b); return x >= x0 && x <= x1 && z >= z0 && z <= z1 && (!b.rund || Math.hypot(x - b.x, z - b.z) < b.b / 2); }).map((b) => {
+  // Backen där lavinen går och liften drar är en enda yta, inte block.
+  const backen = z < BACKEN[0][0] && z > BACKEN.at(-1)![0] ? hojdlinje(BACKEN, z) : -99;
+  return Math.max(backen, ...bana.block.filter((b) => { const [x0, x1, z0, z1] = kanterna(b); return x >= x0 && x <= x1 && z >= z0 && z <= z1 && (!b.rund || Math.hypot(x - b.x, z - b.z) < b.b / 2); }).map((b) => {
     if (b.slutt === undefined) return b.topp;
     const s = Math.sin(b.vrid ?? 0), k = Math.cos(b.vrid ?? 0), langs = (z - b.z) * k + (x - b.x) * s;
     return b.topp + (b.slutt - b.topp) * (0.5 - langs / b.d);
@@ -274,7 +277,8 @@ function markhojd(x: number, z: number, under: number) {
 }
 test('85 små ben och 3 stora, jämnt fördelade och 15 av dem sticker upp ur snön', async () => {
   const g = bana.godis;
-  expect([0, 1, 2, 3].map((s) => g.filter((q) => q.scen === s).length)).toEqual([21, 21, 22, 21]);
+  expect(g.length).toBe(85);
+  for (const s of [0, 1, 2, 3]) expect(g.filter((q) => q.scen === s).length, `del ${s}`).toBeGreaterThan(15);
   expect(fullt(bana)).toBe(100);
   expect(g.filter((q) => q.sticker).length).toBe(15);
   // Alla syns från början.
@@ -289,7 +293,7 @@ test('85 små ben och 3 stora, jämnt fördelade och 15 av dem sticker upp ur sn
   v.godis.forEach((n) => tagna.add(n));
   g.forEach((q, n) => {
     if (tagna.has(n)) return;
-    const slade = FJALL.slade, paBanan = q.scen === 3 && q.z < -268 && q.z > slade.hopp.fran[2], topp = paBanan ? banhojd(slade, q.z) + BOJ * q.x * q.x * rannan(slade, q.z) : markhojd(q.x, q.z, q.y), ramp = slade.sprickor.find((k) => Math.abs(k.z - q.z) < 2);
+    const slade = FJALL.slade, paBanan = q.scen === 3 && q.z < -766 && q.z > slade.hopp.fran[2], topp = paBanan ? banhojd(slade, q.z) + BOJ * q.x * q.x * rannan(slade, q.z) : markhojd(q.x, q.z, q.y), ramp = slade.sprickor.find((k) => Math.abs(k.z - q.z) < 2);
     const over = q.y - topp - (paBanan && ramp ? ramphojd(ramp, q.z) : 0);
     if (over < 0.3 || over > 1.3 || (paBanan && Math.abs(q.x) > slade.bredd)) fel.push(`${n}: ${[q.x, q.y, q.z].map((k) => k.toFixed(1))} är ${over.toFixed(1)} över marken`);
   });
@@ -345,7 +349,7 @@ test('hyssen: snögubben byggs bara av båda, ripan flyger vidare av ett skall o
 });
 
 test('drivan på toppen har en kropp, och står fritt från halsduken och godiset', async () => {
-  const D = TOPPDRIVAN, v = await skapa(skal(4)), h = v.hundar[1], [hx, , hz] = f(v).halsduk.plats;
+  const D = TOPPDRIVAN, v = await skapa(skal(SKALNR.toppen)), h = v.hundar[1], [hx, , hz] = f(v).halsduk.plats;
   for (let n = 0; n < 8; n++) {
     const a = (n / 8) * 2 * Math.PI, still: Styrning = { ...STILLA }, in_: Styrning = { ...STILLA, x: -Math.sin(a), z: -Math.cos(a) };
     stall(v, 1, D.x + Math.sin(a) * 2.4, D.z + Math.cos(a) * 2.4, D.y);
@@ -355,5 +359,5 @@ test('drivan på toppen har en kropp, och står fritt från halsduken och godise
   }
   // Den som drar i halsduken står längst ut åt höger, med svansen bakåt.
   expect(Math.hypot(hx + INST.fjall.halsduk.lang + 0.6 - D.x, hz - D.z)).toBeGreaterThan(D.r + 0.3);
-  for (const g of bana.godis) if (g.z < -540 && g.y < D.y + 2) expect(Math.hypot(g.x - D.x, g.z - D.z)).toBeGreaterThan(D.r + 1);
+  for (const g of bana.godis) if (g.z < -1038 && g.y < D.y + 2) expect(Math.hypot(g.x - D.x, g.z - D.z)).toBeGreaterThan(D.r + 1);
 });

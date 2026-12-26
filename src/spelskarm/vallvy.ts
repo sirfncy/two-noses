@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../installningar';
 import { HOTAPP, hoplats } from '../regler/hogar';
 import type { Vallning } from '../regler/vallning';
-import { appeltrad, flack } from './bondgard';
+import { appeltrad, flack, KRONA } from './bondgard';
 import { angsblomma, boll, brada, cyl, farga, ihop, kantad, kontur, konturform, lada, malat, markfarg, pa, ring, sak, slump, stra, utanSkugga } from './former';
 import { far, farben, manga, rena } from './gardsdjur';
 import { hohog, losa } from './halm';
@@ -66,6 +66,7 @@ function marken(vy: Varldsvy, { stort, smatt, vaxt }: Pensel, { v }: Vallning) {
     else smatt(z, ...[-1, 0, 1].map((k) => pa(stra(0.32 + slump(i, k + 20) * 0.3, k * 0.14, '#6ab040', 0.05, undefined, [3, 3]), x + k * 0.09, 0, z, [0, slump(i, 4) * 3, 0])));
   }
   stort(z0 + 1.6, ...appeltrad().map((d) => pa(d, x1 - 6.4, 0, z0 + 1.6, [0, 1, 0])));
+  vy.skymmare.push({ x: x1 - 6.4, z: z0 + 1.6, ...KRONA });
   // Höet på vägen som de står och äter av.
   vaxt(hz, flytta({ stort: [], halm: HOTAPP.map(([x, z, r, h, n]) => hohog(r, h, n).translate(x, 0, z)), smatt: [...losa(1.3, 0.5, 4, 46), ...losa(0.62, 0.2, 9, 16).map((g) => g.translate(-1.15, 0, 0.5)), ...losa(1.75, 0, 3, 24)] }, hx, hz));
 }
@@ -136,6 +137,7 @@ function fargrinden(vy: Varldsvy, { stort }: Pensel, q: Vallning) {
   stort(g.z, ...[-1, 1].flatMap((s) => [
     pa(lada(0.42, BALK, 0.44, VIT, 0.05), g.x + s * S, BALK / 2 - 0.04, g.z), pa(lada(0.6, 0.3, 0.62, '#b3aaa0', 0.09), g.x + s * S, 0.08, g.z), pa(lada(0.16, 0.95, 0.16, GUL, 0.04), g.x + s * (S - 0.42), BALK - 0.5, g.z, [0, 0, s * 0.78]),
   ]), pa(lada(2 * S + 0.9, 0.3, 0.34, GUL, 0.05), g.x, BALK, g.z), ...taket(2 * S + 1.5).map((d) => pa(d, g.x, BALK + 0.2, g.z)));
+  vy.skymmare.push(...[-1, 0, 1].map((k) => ({ x: g.x + k * S, z: g.z, r: 0.9, botten: BALK, topp: BALK + 0.9 })));
   // Spaken sitter i en stock med en skåra, mellan två järn.
   stort(rep.z, pa(cyl(0.3, 0.34, 0.42, (_x, y) => (y > 0.19 ? '#dcb384' : '#8a5a34'), 16), rep.x, 0.17, rep.z), ...[-1, 1].map((s) => pa(lada(0.07, 0.3, 0.3, JARN, 0.03), rep.x + s * 0.13, 0.46, rep.z)));
   // Grinden i ett stycke: fyra brädor, en ram, en sned bräda och en skylt med ett får.
