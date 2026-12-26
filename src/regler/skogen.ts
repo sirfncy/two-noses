@@ -11,7 +11,8 @@ import { bort, hjalpen, Ljuset, NattgangLage, type Lyktdata, type LyktLage, type
 import { Vagnat, type Sten } from './skogsvag';
 import { iLuften, KORG, langsVagen, UgglaLage, type Uggla } from './ugglan';
 export { iKorgen, iLuften, KORG, langsVagen, UgglaLage, type Uggla } from './ugglan';
-import type { Styrning } from './styrning';
+import { STILLA, type Styrning } from './styrning';
+import { Tummen } from './tummen';
 import type { Byggare, Egna, Kroppen, Tillagg } from './tillagg';
 import type { Handling, HundLage, Varld } from './varld';
 import { FallLage, type Fall } from './vattenfallet';
@@ -302,7 +303,10 @@ export class Skogen implements Tillagg {
   /** I en bubbla, eller på väg ner ur den. */
   private faller: [boolean, boolean] = [false, false];
   /** Trycken på handlingsknappen: hur många tätt i rad, sekunder sedan den var nere, och är den nere nu? */
-  private readonly tryck = [0, 1].map(() => ({ antal: 0, uppe: 9, nere: false }));
+  readonly egnaTummar = true as const;
+  private readonly tummar = [new Tummen(), new Tummen()] as const;
+  /** Det tummarna gör i det här steget, med hamrandet räknat. */
+  private readonly hallen: Styrning[] = [STILLA, STILLA];
   /** Så många gånger någon har ramlat i. Efter två gånger är svamparna vakna längre. */
   plums = 0;
   readonly lov: LovLage;
@@ -451,7 +455,7 @@ export class Skogen implements Tillagg {
     if (this.lab.vidGrepp(h) || this.trad.hanger) return null;
     const l = this.ljuset.vid(h, i);
     // Den som trycker om och om igen tar inte ner lyktan som hon just har hängt upp.
-    if (l && !(l.lage === 'hanger' && l.tid < S.tryck.hanger && this.hamrar(i))) return { typ: 'egen', id: 'lykta' };
+    if (l && !(l.lage === 'hanger' && l.tid < S.hanger && this.tummar[i].hamrar)) return { typ: 'egen', id: 'lykta' };
     if (this.narLianen(h)) return { typ: 'egen', id: this.d.lian.id };
     if (this.rot.ute(i)) return { typ: 'egen', id: 'gunga' };
     const stam = this.vidStam(h);
@@ -485,7 +489,7 @@ export class Skogen implements Tillagg {
   /** Hur länge den har stått på sin väns rygg och velat därifrån. */
   private readonly rygg = [0, 1].map(() => ({ x: 0, z: 0, tid: 0 }));
   spaken(h: HundLage, i: H, s: Styrning) {
-    if (!this.ljuset.vidKrok(h, i)) s = this.stadig(i, s);
+    if (!this.ljuset.vidKrok(h, i)) s = { ...s, hallerFormaga: this.hallen[i].hallerFormaga };
     // Den som släpps ur bubblan landar först och går sedan. Med spaken framåt far den annars rakt ut i vattnet igen, om och om igen.
     if (this.faller[i]) return { ...s, x: 0, z: 0 };
     // Att smyga går långsamt, och ingen hoppar.
@@ -498,24 +502,9 @@ export class Skogen implements Tillagg {
   trampar(i: H) {
     return this.gangar.some((g) => g.pa[i]) || this.boj.kast?.i === i;
   }
-  /** Den som trycker om och om igen i stället för att hålla knappen inne håller också. Anropas en gång per steg och hund. */
-  private raknaTryck(i: H, s: Styrning) {
-    const q = this.tryck[i];
-    if (s.hallerFormaga && !q.nere) q.antal = q.uppe < S.tryck.glapp ? q.antal + 1 : 1;
-    q.nere = s.hallerFormaga;
-    q.uppe = q.nere ? 0 : q.uppe + DT;
-  }
-  private hamrar(i: H) {
-    const q = this.tryck[i];
-    return q.antal >= S.tryck.antal && q.uppe < S.tryck.glapp;
-  }
-  private stadig(i: H, s: Styrning): Styrning {
-    return !s.hallerFormaga && this.hamrar(i) ? { ...s, hallerFormaga: true } : s;
-  }
   styr(h: HundLage, i: H, s: Styrning): boolean {
     const u = this.uggla;
-    this.raknaTryck(i, s);
-    s = this.stadig(i, s);
+    s = this.hallen[i] = this.tummar[i].las(s);
     h.smyg = 0;
     if (u.lage === 'vaknar' || u.lage === 'flyger') return this.aker(h, i);
     if (u.lage === 'hoar' && u.blaser(h, i)) return true;

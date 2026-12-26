@@ -21,6 +21,7 @@ export const INST = {
     rankan: [0.15, 0.2], // s innan den första blomman på en ranka öppnas, och sedan mellan varje
   },
   samtidigt: 1, // s, värld 1–5
+  tryck: { antal: 3, glapp: 0.45 }, // så många tryck tätt i rad på handlingsknappen räknas som att hålla den inne, och s mellan dem
   /** Bubblan bär tillbaka den som har ramlat i och spricker så fort den är framme, dock aldrig före minst (s). fart och bar är hur snabbt den åker. Den som har hamnat på fel sida om något hämtas till vännen efter hamtar (s), i en båge så här högt (m). Sitter vännen på något som inte har åkt längre än sitter (m) väntar det, och då bärs hunden dit. */
   bubbla: { minst: 0.4, fart: 5, hamtar: 3, bar: 2.8, hojd: 4.4, sitter: 6.5, /** s som en hund får hänga fastkilad i luften innan den bärs tillbaka */ kilad: 1.2 },
   isarMax: 22, // m mellan hundarna
@@ -230,7 +231,7 @@ export const INST = {
   },
   /** Lysande bokskogen, kapitel 3. Sekunder, meter och meter per sekund. */
   skog: {
-    tryck: { antal: 3, glapp: 0.45, hanger: 3 }, // så många tryck tätt i rad på handlingsknappen räknas som att hålla den inne, och s mellan dem
+    hanger: 3, // s som en lykta på sin krok hänger kvar för den som hamrar på knappen
     vaken: 4, // s som svamparna är vakna efter ett skall
     vakenMer: 0.8, // s längre för varje steg av hjälpen, när någon har ramlat i två gånger
     ljusfart: 30, // m/s som ljuset rinner i trådarna från klocksvampen

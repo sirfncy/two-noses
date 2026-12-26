@@ -10,6 +10,7 @@ import { MaskinLage, PLOGSTEN, PROPP, SLAG, type MaskinHandelse } from './maskin
 import { SnigelLage } from './snigel';
 import { bitarna, inne } from './strand';
 import type { Styrning } from './styrning';
+import { Tummen } from './tummen';
 import { Frukterna } from './frukter';
 import type { Kraft, Byggare, Tillagg } from './tillagg';
 import { Vallning, type VallHandelse } from './vallning';
@@ -148,6 +149,7 @@ export const hamtaMotorn = (): Promise<void> =>
 export class Varld {
   readonly hundar: [HundLage, HundLage];
   stegNr = 0;
+  private readonly tummar = [new Tummen(), new Tummen()] as const;
   /** Hoppar själv vid kanter och hinder. Bara datorns hund gör det, spelarna hoppar själva. */
   readonly auto: [boolean, boolean] = [false, false];
   handelser: Handelse[] = [];
@@ -472,7 +474,8 @@ export class Varld {
   }
 
   /** Ett fast steg på 1/60 sekund. */
-  steg(styr: readonly [Styrning, Styrning]) {
+  steg(tryck: readonly [Styrning, Styrning]) {
+    const styr = this.egna.egnaTummar ? tryck : ([this.tummar[0].las(tryck[0]), this.tummar[1].las(tryck[1])] as const);
     this.stegNr++;
     for (const q of this.maskiner) q.minns();
     this.frukt.steg();
