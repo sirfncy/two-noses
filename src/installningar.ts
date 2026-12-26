@@ -389,6 +389,8 @@ export const INST = {
       r: 3.2, fart: 4.9, lop: 5.4, hopp: 1.35, hoppTid: 0.8, resa: 2.8, tapp: 0.8, lyft: 1.65, stig: 0.55, vrid: 1.5, visar: 2.1, langt: 15, lockas: 3,
       skutt: { sats: 0.26, tid: [1.45, 1.35], hojd: [3, 2.6], ner: [2.6, 1.6], ut: 0.9, stot: [1.1, 3], framme: 0.68 },
     },
+      /** Den sista tappen: så länge håller fjädern den som står där ensam (första gången och efter sex missar), så fort studsar den upp honom, och så länge väntar datorns hund innan den visar hur man gör. */
+      hjarta: { haller: [0.9, 3], kastar: 5.4, vantar: 6 },
     /** Tefatet: storleken, hur högt det svävar, knuffen av varje skall och hur fort det glider hem när ingen håller i. */
     tefat: { r: 1.7, topp: 0.35, hojd: 0.45, knuff: 4.2, max: 7.5, broms: 0.9, hem: 4, hemfart: 3.4, sida: 3.4, bred: 3.6 },
     /** Stenarna som lyser: hur länge nästa väntar på vännen, först och efter många missar, och hur fort de stiger och sjunker. För varje miss når stenen `hjalp` meter längre, och vid nummer `vidare` bär virveln hunden till nästa. Datorns hund: tiden i luften, hur långt den hoppar och hur länge den väntar på fel sten. */

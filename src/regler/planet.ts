@@ -1,12 +1,13 @@
 import { INST } from '../installningar';
 import type { Rymd } from './rymd';
-import { klam, mjuk, vrid, type H, type P3 } from './rymdtal';
+import { klam, latt, mjuk, snallt, vrid, type H, type P3 } from './rymdtal';
 import type { Styrning } from './styrning';
 import type { HundLage } from './varld';
 
 /**
  * Den lilla planeten i genomskärning. Echo går på ovansidan och Kåda upp och ner på undersidan, med tassarna mot mitten.
  * Tre tappar går rakt igenom den: det som trycks in hos den ena sticker upp hos den andra. Efter varje pussel svävar den en bit till.
+ * Den sista fjädrar. Hoppar bara den ena upp på den studsar den av igen, så de måste landa nästan samtidigt.
  * Vinklarna räknas från toppen och medurs i bilden.
  */
 const { rymd: I, steg: DT } = INST, P = I.planet, PI = Math.PI;
@@ -67,6 +68,9 @@ export class Planet {
   private fri = 0;
   baksidan = false;
   private tryckt = 0;
+  /** Hur länge någon har stått ensam på den sista tappen, och hur många gånger den har studsat av. */
+  private ensam = 0;
+  missar = 0;
   private vantat = 0;
 
   constructor(private r: Rymd, readonly d: Planetdata) {
@@ -250,11 +254,14 @@ export class Planet {
     this.vantat = n < 0 ? 0 : this.vantat + DT;
     // Vad varje tapp vill just nu: hur långt den sticker ut upptill och nertill.
     const e = this.star(echo, 2) && n === 2, k = this.star(kada, 2) && n === 2, tryck = n === 0 && this.star(echo, 0), dras = n === 1 && this.r.v.hundar[kada].fast === 'tappen';
+    this.fjadra(e, k);
+    // Den som står ensam på fjädern sjunker först och pressas sedan upp igen, tills den studsar av.
+    const nere = 0.4 + 0.3 * this.spand, uppe = P.tapp + 0.35 * (1 - this.spand);
     const mal: [number, number][] = [
       n === 0 ? (tryck ? [0.08, P.lyft] : [P.tapp, 0.06]) : [0, 0],
       // Muren står uppe från början, så att Echo alltid kommer till den från samma sida.
       this.nr < 3 ? (dras ? [0.04, 1.2] : [1.75, 0.3]) : [0, 0],
-      n === 2 ? (e && k ? [0.06, 0.06] : e ? [0.4, P.tapp + 0.35] : k ? [P.tapp + 0.35, 0.4] : [P.tapp, P.tapp]) : [0, 0],
+      n === 2 ? (e && k ? [0.06, 0.06] : e ? [nere, uppe] : k ? [uppe, nere] : [P.tapp, P.tapp]) : [0, 0],
     ];
     this.tapp.forEach((q, i) => [0, 1].forEach((s) => (q[s] += klam(mal[i][s] - q[s], -6 * DT, (i === 0 && tryck ? 5.5 : 3.2) * DT))));
     // 1: Echo tynger ner sin ände, och Kåda lyfts till lyktan. 2: skallet når lampan. 3: båda trycker från var sitt håll.
@@ -263,6 +270,20 @@ export class Planet {
     if (n === 2 && e && k && this.tapp[2][0] < 0.12 && this.tapp[2][1] < 0.12) this.lost(0, -P.r);
     this.baksida(n);
     this.samla();
+  }
+  /** Hur mycket fjädern har samlat sig, 0 till 1. */
+  get spand() {
+    return klam(this.ensam / snallt(P.hjarta.haller, latt(this.missar)), 0, 1);
+  }
+  private fjadra(e: boolean, k: boolean) {
+    this.ensam = e !== k ? this.ensam + DT : 0;
+    if (this.spand < 1) return;
+    const i = e ? this.r.echo : this.r.kada, q = this.hund[i];
+    this.ensam = 0;
+    this.missar++;
+    q.upp = P.hjarta.kastar;
+    q.hojd += 0.02;
+    this.r.bygg.hand('rymd:tappstuds', ...this.punkt(q.v, q.hojd), i);
   }
   private springer(n: number) {
     const q = this.ljus!, forr = q.v;
@@ -344,7 +365,12 @@ export class Planet {
     // Står vännen redan på sin ände är tappen för hög att komma upp på. Då väntar Kåda intill den tills den sjunker.
     if (n === 0 && !echo && !this.star(i, 0) && this.tapp[0][1] > P.hopp - 0.08) return this.langs(q.v, mal) < 0.8 ? s : ga(mal + Math.sign(vrid(mal, q.v)) * 0.22);
     if (n === 0) return echo ? (this.star(van, 0) ? ga(mal) : ga(mal + 0.42)) : ga(mal);
-    if (n === 2) return ga(mal);
+    if (n === 2) {
+      // Den hoppar upp när vännen gör det. Den som leder väntar in vännen först, och dröjer spelaren visar den hur man gör.
+      const dar = this.hund[van], vid = this.langs(dar.v, this.tappvinkel(2, van));
+      if (this.star(i, 2) || this.star(van, 2) || (vid < 1 && dar.hojd > 0.3) || (ledare && vid < 1.3) || this.vantat > P.hjarta.vantar) return ga(mal);
+      return ga(mal + (vrid(mal, q.v) < 0 ? -1 : 1) * 0.28);
+    }
     if (!echo) return this.langs(q.v, mal + 0.32) < 0.35 ? { ...s, hallerFormaga: true } : ga(mal + 0.32);
     if (this.tapp[1][0] > 0.4 || this.ljus) return ga(mal - 0.75);
     return q.hall === 1 && Math.abs(q.fart) < 1 && this.langs(q.v, mal - 0.6) < 1.4 ? { ...s, formaga: 1 } : ga(mal - 0.5);
