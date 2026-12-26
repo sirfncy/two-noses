@@ -106,3 +106,21 @@ test('ingen kommer tillbaka upp över kammen när rockan har simmat sin väg, f�
     expect({ hopp, x, over: langst > PLATS.kam }).toEqual({ hopp, x, over: false });
   }
 });
+
+test('datorns Echo som vill upp på rockan ber inte om en bubbla när Kåda har stannat och slangen är sträckt', async () => {
+  const v = await redo(), ai = new Kompis(), jag = new Kompis(true), [, k] = v.hundar;
+  v.ensam = 1;
+  // Kåda går med en bit och stannar sedan fyra och en halv meter ifrån.
+  let bad = 0, strackt = 0;
+  stall(v, 1, 2.6, ROCKAN.z + 5);
+  for (let n = 0; n < 60 * 20; n++) {
+    const s = ai.las(v, 0);
+    v.steg([s, STILLA]);
+    if (s.hamtas) bad++;
+    if (havet(v)!.simning.spand > 0.8) strackt++;
+  }
+  expect([bad, strackt > 60 * 8, k.bubbla]).toEqual([0, true, 0]);
+  // Och när Kåda kommer efter åker de.
+  for (let n = 0; n < 60 * 20 && rocka(v).fas === 'vantar'; n++) v.steg([ai.las(v, 0), jag.las(v, 1)]);
+  expect(rocka(v).fas).toBe('simmar');
+});

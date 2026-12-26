@@ -351,6 +351,21 @@ export class Kompis {
     return this.plats;
   }
 
+  /** Var hunden stod när den senast kom någonstans på väg tillbaka till vännen, hur länge sedan det är, och var vännen var när den gav upp. */
+  private aterVag = { x: 0, z: 0, steg: 0, van: null as { x: number; z: number } | null };
+  /** Är hunden längre fram än vännen och kommer inte tillbaka? Då står den still tills vännen har rört på sig ordentligt. */
+  private vantarHar(jag: HundLage, van: HundLage): boolean {
+    const q = this.aterVag;
+    if (q.van) {
+      if (jag.z < van.z - 3 && Math.hypot(van.x - q.van.x, van.z - q.van.z) < K.vantarHar) return true;
+      q.van = null;
+      q.steg = 0;
+    }
+    if (jag.z > van.z - 3 || Math.hypot(jag.x - q.x, jag.z - q.z) > 0.4) return (q.x = jag.x), (q.z = jag.z), (q.steg = 0), false;
+    if (++q.steg > steg(K.gerUpp)) q.van = { x: van.x, z: van.z };
+    return !!q.van;
+  }
+
   private folj(v: Varld, i: 0 | 1, s: Styrning): Styrning {
     const jag = v.hundar[i], van = v.hundar[i ? 0 : 1];
     // Härmar kompisen en liten stund efteråt, som ett syskon.
@@ -383,6 +398,8 @@ export class Kompis {
       if (bro) return this.gor(v, i, bro, s);
       const fart = this.springer ? Math.min(1, 0.35 + (d - K.stannaVid) / 2.5) : d < K.gorPlats ? -0.5 : 0;
       const dit = this.springer ? this.forbi(v, i, this.genomHalet(v, i, this.runt(v, i, van))) : van, tx = dit.x - jag.x, tz = dit.z - jag.z, l = Math.hypot(tx, tz) || 1;
+      // Den som redan är längre fram och inte kommer tillbaka, för att det är vatten emellan, väntar där den är.
+      if (this.springer && this.vantarHar(jag, van)) return s;
       s.x = (tx / l) * fart;
       s.z = (tz / l) * fart;
     }

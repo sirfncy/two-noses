@@ -289,6 +289,8 @@ export class Simning {
     this.vinkel.set(k.id, kortast(this.varv));
     this.slapp();
   }
+  /** Är slangen sträckt till en vän som har stannat? Då har hunden inte kört fast, den väntar bara på den som inte följer med. */
+  vantar(i: H2) { return this.spand > 0.8 && Math.hypot(...this.sim[i ? 0 : 1].vill) < 0.2; }
   /** Så länge håller kroken emot åt det håll som hunden vill, i sekunder. */
   haller(i: H2) {
     const [x, z] = this.sim[i].vill;

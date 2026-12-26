@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
 import { INST } from '../src/installningar';
+import { lostaFore } from '../src/regler/bana';
+import { Kompis } from '../src/regler/kompis';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
 import { tradgarden } from '../src/varldar/tradgarden';
@@ -133,4 +135,21 @@ test('datorns hund gör sin del, vilken hund spelaren än har', async () => {
     // Ingen står och väntar länge.
     expect(langst.snigeln).toBeLessThan(16);
   }
+});
+test('datorns Echo som redan är över bäcken väntar lugnt på den som har stannat vid muren', async () => {
+  const v = await skapa(vidSkal(2, [...lostaFore(tradgarden, 2), 'snigel'])), ai = new Kompis(), jag = new Kompis(true), [e, k] = v.hundar;
+  v.ensam = 1;
+  stall(v, 0, 1.4, -88.2);
+  stall(v, 1, 0.3, -66.1);
+  let bad = 0, trampade = 0;
+  for (let n = 0; n < 10 * 60; n++) {
+    const s = ai.las(v, 0), fore = [e.x, e.z];
+    v.steg([s, STILLA]);
+    if (s.hamtas || e.bubbla) bad++;
+    if (Math.hypot(s.x, s.z) > 0.3 && Math.hypot(e.x - fore[0], e.z - fore[1]) < 0.01) trampade++;
+  }
+  expect({ bad, trampade: trampade > 60 }).toEqual({ bad: 0, trampade: false });
+  // Och när vännen kommer efter fortsätter de.
+  for (let n = 0; n < 60 * 60 && v.moment()?.id === 'snigeln'; n++) v.steg([ai.las(v, 0), jag.las(v, 1)]);
+  expect([v.moment()?.id, k.z < -72]).toEqual(['artskidan', true]);
 });

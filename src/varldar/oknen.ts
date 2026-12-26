@@ -304,17 +304,21 @@ function tillDynen(v: Varld, i: 0 | 1, sida: number): Mal | null {
 const vidKistan = (v: Varld, sida: number): Mal => (o(v).mumie.oppen ? { x: OKEN.mumie.kista[0] + sida * 0.7, z: OKEN.mumie.kista[1] + 1.6, nara: 0.4 } : { x: OKEN.mumie.marke[0] + sida * 0.8, z: OKEN.mumie.marke[1] + 1 });
 const utanfor = (n: 0 | 1): Mal => ({ x: OKEN.glas.in[n][0], z: OKEN.glas.in[n][2], nara: 0.4, gor: 'skall' });
 const tofsen = (n: 0 | 1): Mal => ({ x: OKEN.matta.tofsar[n][0], z: OKEN.matta.tofsar[n][1], nara: 0.4 });
+/** Den som redan har kommit nästan över den heta sanden vid soluret går framåt och ut, inte hela vägen tillbaka till visaren. */
+const nastanOver = (h: { x: number; z: number }) => (h.x > DAMM.x1 - 1 && h.z < -29 ? { x: h.x, z: SAND.h1 - 1.4 } : null);
 const moment: Moment[] = [
   {
     id: 'visaren', scen: 0, x: VISARE.x, z: VISARE.z, nara: 16, klar: (v) => o(v).solur.framme || over(v, SAND.h1),
     // Den lilla går i skuggan, nästan längst ut.
     skall: (v, i) => {
       const [ax, az, bx, bz] = o(v).sol.skuggan(OBELISK), f = 0.93, h = v.hundar[i];
+      const ut = nastanOver(h);
+      if (ut) return ut;
       // Står den på vännens sida av dammen går den runt hörnet först.
       if (h.x > DAMM.x1 - 1 && h.z < DAMM.z0 + 0.6) return { x: DAMM.x1 + 0.9, z: DAMM.z0 + 1.6, nara: 0.4 };
       return { x: ax + (bx - ax) * f, z: az + (bz - az) * f, nara: 0.35 };
     },
-    klibb: (v) => { const [x, z] = o(v).solur.spets(0.4); return { x, z, nara: 0.5, gor: 'hall' }; },
+    klibb: (v, i) => { const [x, z] = o(v).solur.spets(0.4); return nastanOver(v.hundar[i]) ?? { x, z, nara: 0.5, gor: 'hall' }; },
   },
   {
     id: 'timmarna', scen: 0, x: O[0], z: O[1], nara: 26, direkt: true, klar: (v) => o(v).solur.forbi,

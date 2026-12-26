@@ -65,6 +65,8 @@ const moment: Moment[] = [
     // Först upp på skalet, sedan upp på muren och till sist ner för slänten på andra sidan, en i taget.
     const upp = (v: Varld, i: H, sida: number): Mal => {
       const h = v.hundar[i], van = v.hundar[i ? 0 : 1], [x, z] = SNIGEL.plats, pa = (q: { y: number; z: number }) => q.y > SNIGEL.topp - 0.2 && q.z > MUR.fram;
+      // Är den redan över bäcken kommer den inte tillbaka. Då väntar den där på vännen, som har stannat eller gått tillbaka.
+      if (h.z < -87.6) return { x: h.x, z: h.z };
       if (h.y > MUR.topp - 0.3 || h.z < MUR.bak) return { x: sida * 1.5, z: MUR.slut - 1 };
       if (pa(h)) return { x, z: MUR.bak + 0.5, nara: 0.2 };
       if (pa(van)) return { x: x + sida * 1.4, z: z + 3 };
