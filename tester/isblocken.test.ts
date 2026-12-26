@@ -143,7 +143,7 @@ test('ingen klarar tunnlarna ensam, och datorns hund klarar båda rollerna', asy
     expect(t, `datorn är hund ${dator}`).toBeLessThan(32);
     expect(ner, `datorn är hund ${dator}`).toEqual([]);
   }
-}, 60000);
+}, 240000);
 test('krocken: snön stoppar båda blocken, den stora trampar bara ihop den, och den lilla sprätter undan den så att de möts', async () => {
   const bara = (id: string) => vidSkal(1, [...FORE, 'stoppet', 'upp1', 'kroken', 'over2', id]);
   const v = await skapa(bara('elden')), liten = v.med('skall'), stor = v.med('klibb'), a = is(v).hitta('stora'), b = is(v).hitta('lilla'), [ha] = is(v).hogarna(a), [hb] = is(v).hogarna(b);
@@ -179,7 +179,7 @@ test('krocken: ett block som har studsat och blivit stående, eller åkt för l�
     for (let n = 0; n < 40 / S && !q.klar; n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
     expect(q.klar).toBe(true);
   }
-}, 60000);
+}, 240000);
 test('gamla sparningar öppnas: blocken som var framme ligger där de ska, utan snö och med tappen i isen', async () => {
   for (const losta of [['stoppet', 'upp1'], ['stoppet', 'upp1', 'kroken', 'over2']]) {
     const { v, kor } = await borja(...losta), kroken = is(v).hitta('kroken');

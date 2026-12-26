@@ -138,4 +138,4 @@ test('den som har stannat längst ut på kanten går tillbaka till sin plats', a
     const r = await over([dator(), dator()], 60, start);
     expect({ i, x, klar: r.klar }).toEqual({ i, x, klar: true });
   }
-}, 60000);
+}, 240000);

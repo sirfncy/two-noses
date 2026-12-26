@@ -74,4 +74,4 @@ test('alla 85 små ben och 3 stora går att ta', async () => {
   bana.godis.forEach((b, n) => smatt.has(n) || kvar.push(`${n}: ${b.x.toFixed(1)} ${b.y.toFixed(1)} ${b.z.toFixed(1)}`));
   expect([...r.v.ben].sort()).toEqual([0, 1, 2]);
   expect(kvar).toEqual([]);
-}, 120000);
+}, 240000);

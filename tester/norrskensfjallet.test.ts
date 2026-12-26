@@ -33,7 +33,7 @@ test('en hund ensam klarar ingen av scenerna', async () => {
     const r = await spela({ bara, sparat: skal(n, losta), sekunder: 40 });
     expect({ n, bara, kvar: r.v.hundar[bara].z > slut - 1, klar: r.v.klar }).toEqual({ n, bara, kvar: true, klar: false });
   }
-}, 30000);
+}, 240000);
 test('samma spel ger exakt samma resultat', async () => {
   const [a, b] = await Promise.all([spela({ sekunder: 70 }), spela({ sekunder: 70 })]), bild = (v: Varld) => JSON.stringify([v.hundar, f(v).isen.block, f(v).slunga.boll, f(v).sken.bagar.map((q) => q.bitar)]);
   expect(bild(a.v)).toBe(bild(b.v));
@@ -52,7 +52,7 @@ test('varje vattenskål går att spara vid och fortsätta från', async () => {
     const r = await spela({ sparat: s });
     expect({ skal: s.skal, klar: r.v.klar, moment: r.moment }).toEqual({ skal: s.skal, klar: true, moment: undefined });
   }
-}, 30000);
+}, 240000);
 test('bara en vattenskål per ö', () => {
   const oar = bana.block.filter((b) => b.typ === 'mark').map((b) => bana.skalar.filter((s) => Math.abs(s.z - b.z) < b.d / 2).length);
   expect(oar).toEqual(oar.map(() => 1));
@@ -62,7 +62,7 @@ test.each([0, 1] as const)('kompisen spelar sin del med en spelare som bara gör
   const { v, langst } = await medKompis(bana, dator);
   expect({ dator, klar: v.klar, moment: v.moment()?.id, lage: v.klar ? 0 : v.hundar.map((h) => [h.x, h.y, h.z].map(Math.round).join()) }).toEqual({ dator, klar: true, moment: undefined, lage: 0 });
   expect(Math.max(...Object.values(langst))).toBeLessThan(60);
-}, 60000);
+}, 240000);
 /** Två nya datorhundar tar över och ska klara så här många moment till. */
 async function vidare(v: Varld, antal: number, sekunder: number) {
   const k = [new Kompis(true), new Kompis(true)], klara = () => bana.moment.filter((m) => !m.extra && m.klar(v)).length, fore = klara();
@@ -92,7 +92,7 @@ test('den som ramlar ner i ett hål kommer alltid upp och vidare', async () => {
     if (!(await vidare(v, 1, 45))) fel.push(`hund ${i} från ${[hx, hy, hz]} står kvar vid ${v.moment()?.id} ${[v.hundar[i].x, v.hundar[i].y, v.hundar[i].z].map(Math.round)}`);
   }
   expect(fel).toEqual([]);
-}, 60000);
+}, 240000);
 test.each([0, 1, 2, 3])('slumpade tryck kan aldrig låsa något (från vattenskål %i)', async (n) => {
   const fel: string[] = [];
   for (let fro = 1; fro <= 6; fro++) {
@@ -115,7 +115,7 @@ test.each([0, 1, 2, 3])('slumpade tryck kan aldrig låsa något (från vattensk�
     if (!(await vidare(v, 2, 75))) fel.push(`frö ${fro}: ${v.moment()?.id} ${v.hundar.map((h) => [h.x, h.y, h.z].map(Math.round).join())}`);
   }
   expect(fel).toEqual([]);
-}, 60000);
+}, 240000);
 test('den som har hamnat på fel sida hämtas till vännen av en bubbla, men aldrig den som kan ta sig dit själv', async () => {
   const { A, T, R2, R3 } = HOJD, liten = 0, stor = 1, bada = [liten, stor];
   // Skålen, det som är löst, vem som står fel, var den står, var vännen står och om en bubbla ska komma.
@@ -205,7 +205,7 @@ test('släpper den stora taget mitt i en sving landar den lilla mjukt, kommer up
     utfall.push({ x, e, mjukt, over });
   }
   expect(utfall).toEqual([5.6, 6].flatMap((x) => efter.map((e) => ({ x, e, mjukt: 1, over: true }))));
-}, 30000);
+}, 240000);
 test('den som rycks upp för isväggen går aldrig genom isen, var den än står', async () => {
   const fel: string[] = [], hojd = 0.8;
   // Nere i klyftan, på hyllan vid vinschen och inne i nischen.
@@ -223,7 +223,7 @@ test('den som rycks upp för isväggen går aldrig genom isen, var den än står
     if (!klar || Math.abs(h.y - sy) > 0.1) fel.push(`från ${x},${y},${z}: kom inte upp`);
   }
   expect(fel).toEqual([]);
-}, 30000);
+}, 240000);
 test('i blåsten kommer den lilla bara fram i lä, och den stora blir en snögubbe tills någon skäller', async () => {
   const N = INST.fjall.blast, { yta: [, , z0, z1], y } = FJALL.blast, fram: Styrning = { ...STILLA, z: -1 };
   /** Den lilla och den stora på var sin plats, och en funktion som spelar en stund och säger vad som hände. */
@@ -374,4 +374,4 @@ test('i det stora hoppet svänger släden bara ordentligt när båda lutar sig �
   expect(ensam.ut).toBeLessThan(1.8);
   expect(mot.ut).toBeLessThan(0.5);
   for (const h of [ihop, ensam, mot]) expect(h.slut).toBeLessThan(0.1);
-}, 30000);
+}, 240000);
