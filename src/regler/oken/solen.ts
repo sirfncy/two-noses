@@ -30,7 +30,7 @@ function pavag(a: P3, b: P3, steg: number): P3 {
 export class Solen {
   /** Riktningen till solen, och dit den är på väg med så här många radianer i sekunden. */
   dir: P3 = solvektor(0, INST.oken.sol.hojd);
-  private mal: P3 = this.dir;
+  private mal: P3 = [...this.dir];
   /** Far skuggorna hemåt för att ingen håller i visaren? Då går det inte att skutta tillbaka in i dem. */
   hemat = false;
   private fart = 1;
@@ -58,7 +58,7 @@ export class Solen {
   flytta(till: P3, fart = 0) {
     this.mal = till;
     this.fart = fart;
-    if (!fart) this.dir = till;
+    if (!fart) this.dir = [...till];
   }
   get framme() {
     return this.dir.every((q, k) => Math.abs(q - this.mal[k]) < 1e-3);
@@ -151,7 +151,8 @@ export class Solen {
   }
 
   steg() {
-    this.dir = pavag(this.dir, this.mal, this.fart * DT);
+    // Samma lista hela tiden, så att ljuset kan glida mellan stegen i bild.
+    Object.assign(this.dir, pavag(this.dir, this.mal, this.fart * DT));
     this.v.hundar.forEach((h, i) => this.kann(h, i as 0 | 1));
   }
   private kann(h: HundLage, i: 0 | 1) {
