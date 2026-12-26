@@ -240,7 +240,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - En kamera i kapitlet som står långt från hundarna måste säga var den tittar (`kamera(v)` i `kapitelvy.ts`), annars ritas inte marken närmast.
 - Allt i kapitlet som rör sig glider mellan stegen (`Glid`, listan sist i konstruktorn i `fjallet.ts`). Lägg nya saker där, det testas i `tester/fjallglid.test.ts`.
 - Kapitlet har fått fler skålar. `forrSkalar` i banan översätter gamla sparningar.
-- Isbjörnen ser den som är i det ljusa på snön. Den som har rullat sig i snö syns inte, och hundarna lockar henne åt varandra. Den som blir sedd blåses tillbaka ett steg. Efter två missar blir hon lugnare.
+- Isbjörnen ser den som är i det ljusa på snön. Den som har rullat sig i snö syns inte, och hundarna lockar henne åt varandra. Den som blir sedd blåses tillbaka ett steg. För varje miss får man längre tid på sig, och hälften av hjälpen är kvar till nästa bit (`talamod`).
 - På toppen står en hög driva med något under (`toppdriva.ts`, platsen är `TOPPDRIVAN` i banfilen). Lite av snön rasar när hundarna ylar.
 - Scenen dit börjar på kajen där kapitel 5 slutar. `lastporten.ts` bygger den av Godisfabrikens egna former (`portform`, `kajform`, `kassen`), så ändras kajen där ändras den också här. Kör då `tester/linbaneresan.test.ts`.
 - Krafterna: Kåda rullar ihop sig till en snöboll som växer i högarna och slår igenom vallen (`snorullen.ts`), och Echo dricker varm choklad och smälter loss släden medan Kåda drar i repet med munnen (`chokladen.ts`, `kraft` i `tillagg.ts`). Bilderna är `snorullevy.ts` och `termosvy.ts`. Efter två missar blir båda lättare.

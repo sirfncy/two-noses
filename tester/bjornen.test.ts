@@ -95,16 +95,18 @@ test('en miss kostar bara ett steg: den som blir upptäckt rullar tillbaka till 
     expect(b(v).lost).toBe(true);
   }
 });
-test('efter två missar i rad blir björnen långsammare, och det går över när någon kommer vidare', async () => {
+test('för varje miss får man längre tid på sig vid björnen, och hälften av hjälpen är kvar när någon kommer vidare', async () => {
   const { v, liten } = await borja();
-  for (let n = 0; n < 2; n++) {
+  let forr = b(v).talamod;
+  for (let n = 0; n < 6; n++) {
     stall(v, liten, 0, -276.8, y);
-    for (let t = 0; t < 12 && !(b(v).missar > n && b(v).lage === 'vaktar'); t += S) v.steg([STILLA, STILLA]);
-    expect({ n, missar: b(v).missar, lugn: b(v).lugn }).toEqual({ n, missar: n + 1, lugn: n > 0 });
+    for (let t = 0; t < 20 && !(b(v).missar > n && b(v).lage === 'vaktar'); t += S) v.steg([STILLA, STILLA]);
+    expect({ n, missar: b(v).missar, mer: b(v).talamod > forr }).toEqual({ n, missar: n + 1, mer: true });
+    forr = b(v).talamod;
   }
   stall(v, liten, ...(D.skydd[0][0] as [number, number]), y);
   for (let n = 0; n < 5; n++) v.steg([STILLA, STILLA]);
-  expect(b(v).lugn).toBe(false);
+  expect(b(v).missar).toBe(3);
 });
 test('ensam kommer ingen förbi björnen, vare sig den kan eller bara springer på', async () => {
   for (const i of [0, 1] as const) for (const hur of ['kan', 'springer', 'hoppar'] as const) {
