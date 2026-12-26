@@ -5,11 +5,11 @@ import { skenet } from './rymdform';
 /** Rymden: stjärnor, ett målat stjärnstråk och jorden som en blågrön kula. */
 const { sin, cos, PI } = Math;
 
-/** Stjärnor på insidan av en kula. De tindrar långsamt, var och en i sin egen takt. `bara` begränsar dem till det håll kameran tittar. */
+/** Stjärnor på insidan av en kula. De tindrar långsamt, var och en i sin egen takt. `bara` begränsar dem till det håll kameran tittar, ovanför horisonten: längre ner lyste de fram mellan kullarna och marken. */
 export function stjarnor(antal: number, r: number, bara = false) {
   const g = new THREE.BufferGeometry(), lage: number[] = [], farg: number[] = [], hur: number[] = [], c = new THREE.Color(), hojd = { value: 1080 }, matt = new THREE.Vector2();
   for (let i = 0; i < antal; i++) {
-    const v = bara ? (slump(i, 1) - 0.5) * 2.5 : slump(i, 1) * PI * 2, upp = bara ? -0.06 + slump(i, 2) ** 1.25 * 1.5 : Math.asin(slump(i, 2) * 2 - 1), stor = slump(i, 3);
+    const v = bara ? (slump(i, 1) - 0.5) * 2.5 : slump(i, 1) * PI * 2, upp = bara ? 0.02 + slump(i, 2) ** 1.25 * 1.42 : Math.asin(slump(i, 2) * 2 - 1), stor = slump(i, 3);
     lage.push(-sin(v) * cos(upp) * r, sin(upp) * r, -cos(v) * cos(upp) * r);
     c.set(['#ffffff', '#e4e9ff', '#ffffff', '#ffe9a0', '#cfdcff', '#ffd9b8'][Math.floor(slump(i, 4) * 6)]).toArray(farg, i * 3);
     // De flesta är små prickar, och några få har strålar.

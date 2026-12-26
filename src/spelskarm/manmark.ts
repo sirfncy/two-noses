@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Bana, Block } from '../regler/bana';
 import { kant } from '../regler/kusten';
 import { daly, iGrop, type Daldata } from '../regler/dalen';
-import { glsl, malatMaterial, slump } from './former';
+import { dimma, glsl, malatMaterial, slump } from './former';
 
 /**
  * Månens mark: en enda sammanhängande yta med kratrar, klippan och kullarna utanför vägen. Inga kanter syns på sidorna.
@@ -162,7 +162,9 @@ export class Manmark {
       for (let q = 0; q < s - r; q++) for (let c = 0; c < n - 1; c++) { const i = q * n + c; I.push(i, i + 1, i + n, i + n, i + 1, i + n + 1); }
       const bild = (av: { z: number; y: number; k: number; m: number }[][], nor: Float32Array) => { const del = av.slice(r, s + 1); return [new Float32Array(del.flatMap((rad) => rad.flatMap((p, c) => [X[c], p.y, p.z]))), nor.slice(r * n * 3, (s + 1) * n * 3), new Float32Array(del.flatMap((rad) => rad.flatMap((p) => [p.k, p.m])))]; };
       const [P, Q, M] = bild(rader, N), g = new THREE.BufferGeometry(), andras = nya.slice(r, s + 1).some(Boolean);
-      g.setAttribute('position', new THREE.BufferAttribute(P, 3)).setAttribute('normal', new THREE.BufferAttribute(Q, 3)).setAttribute('color', new THREE.BufferAttribute(new Float32Array(P.length).fill(1), 3)).setAttribute('man', new THREE.BufferAttribute(M, 2)).setIndex(I);
+      // Så mycket högre än vägen är kullarna bredvid den. Se `kullfarg`.
+      const kant = [X.findIndex((x) => x > -13.6), X.findLastIndex((x) => x < 13.6)], lyft = new Float32Array(rader.slice(r, s + 1).flatMap((rad) => rad.map((p, c) => max(0, p.y - rad[max(kant[0], min(kant[1], c))].y))));
+      g.setAttribute('position', new THREE.BufferAttribute(P, 3)).setAttribute('normal', new THREE.BufferAttribute(Q, 3)).setAttribute('color', new THREE.BufferAttribute(new Float32Array(P.length).fill(1), 3)).setAttribute('man', new THREE.BufferAttribute(M, 2)).setAttribute('lyft', new THREE.BufferAttribute(lyft, 1)).setIndex(I);
       if (andras) for (const namn of ['position', 'normal', 'man']) (g.attributes[namn] as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
       ut.push({ g, z: (z0 + rader[s][n >> 1].z) / 2, d: z0 - rader[s][n >> 1].z, ...(andras && { sen: { fran: [P, Q, M].map((q) => q.slice()), till: bild(sedan, N2), sten: this.dal!.nya[0].sten } }) });
       r = s;
@@ -184,7 +186,7 @@ export class Manmark {
 }
 
 /** Stoftet: silvergrått i breda penseldrag, med små målade kratrar, en ljus kant och ett tunt mörkt streck där det bär av neråt. */
-export const manfarg = malatMaterial('man', `
+const STOFT = `
 float drag=n3(vec3(vQ.x*.32+vQ.z*.14,3.+vQ.y*.4,vQ.z*1.2))*.6+n3(vec3(vQ.x*1.3,7.,vQ.z*3.1))*.4;
 vec3 yta=mix(${glsl('#a9acc6')},${glsl('#cfd2e3')},smoothstep(.2,.78,n3(vec3(vQ.xz*.15,5.).xzy)*.62+drag*.38));
 float plan=1.-smoothstep(.02,.2,vMan.y),langt=smoothstep(.5,1.2,-vMan.x);
@@ -212,7 +214,10 @@ yta=mix(yta,${glsl('#34305a')},(1.-smoothstep(.035,.07,abs(vMan.x-.05)))*.85);
 diffuseColor.rgb=yta;
 // Ljuset delas i tre toner. På en jämn sluttning blir gränsen mellan två av dem en rak linje, därför följer den penseldragen.
 vec3 vMjuk=vNormal+(viewMatrix*vec4((drag-.5)*.34,0.,0.,0.)).xyz;
-#define vNormal vMjuk`, { huvud: 'varying vec2 vMan;\n', horn: ['attribute vec2 man;varying vec2 vMan;\n', 'vMan=man;'] });
+#define vNormal vMjuk`, HUVUD = 'varying vec2 vMan;\n';
+export const manfarg = malatMaterial('man', STOFT, { huvud: HUVUD, horn: ['attribute vec2 man;' + HUVUD, 'vMan=man;'] });
+/** Marken i kapitlet. Kullarna bredvid vägen reser sig mjukt ur mörkret längst bort, annars dyker de upp en hel bit i taget som svarta kilar framför horisonten. */
+export const kullfarg = malatMaterial('manmark', STOFT, { huvud: HUVUD, uniformer: { bort: dimma.langt }, horn: ['attribute vec2 man;attribute float lyft;uniform float bort;' + HUVUD, 'vMan=man;transformed.y-=lyft*smoothstep(bort-10.,bort-1.5,-(modelViewMatrix*vec4(position,1.)).z);'] });
 /** Alltid samma små skillnader mellan sakerna. */
 export const olika = (n: number, k: number, fran: number, till: number) => fran + slump(n, k) * (till - fran);
 export { cos, klam, mellan, mjuk };

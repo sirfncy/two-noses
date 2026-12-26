@@ -17,7 +17,7 @@ import { krafterna } from './kraftvy';
 import { landaren, stovelspar } from './landarvy';
 import { LANDSKAP } from './landskap';
 import { blaset, bollen, flaggan, osten, varelserna } from './manliv';
-import { manfarg, Manmark, type Krater } from './manmark';
+import { kullfarg, Manmark, type Krater } from './manmark';
 import { nat, smalt, type Falt } from './mjuk';
 import { bron, ljusstenarna, tefatet } from './overfart';
 import { planeten } from './planetvy';
@@ -69,7 +69,11 @@ function kulle(r: number, h: number, nr: number): G {
     for (const [kx, ky, kz, kr] of knolar) d = smalt(d, hypot(x - kx, y - ky, z - kz) - kr, 0.7);
     return max(d, -y - h - 0.4);
   };
-  return utanFot(malad(nat(falt, [[-r * 1.75, -h - 0.6, -r * 1.75], [r * 1.75, 0.4, r * 1.75]], 0.15), (x, y, z) => { const a = hypot(x, z) / r; return manton(y > -0.2 ? (a > 0.66 ? -0.6 : 1.1) : -0.1 - (y / h) * 1.05, x, y, z, new THREE.Color()); }), -h + 0.1, -h + 1.5);
+  const g = utanFot(malad(nat(falt, [[-r * 1.75, -h - 0.6, -r * 1.75], [r * 1.75, 0.4, r * 1.75]], 0.15), (x, y, z) => { const a = hypot(x, z) / r; return manton(y > -0.2 ? (a > 0.66 ? -0.6 : 1.1) : -0.1 - (y / h) * 1.05, x, y, z, new THREE.Color()); }), -h + 0.1, -h + 1.5);
+  // Ovanpå är den nästan platt. Där skulle konturen sticka upp i svarta strimmor, så linjen går bara runt kanten. Bort från kameran börjar den längre in, för där är det den höjda kanten som syns mot himlen.
+  const p = g.attributes.position, k = g.attributes.kontur;
+  for (let i = 0; i < p.count; i++) if (p.getY(i) > -0.2) { const f = mjuk((hypot(p.getX(i), p.getZ(i)) / r - 0.8 + 0.3 * mjuk(-p.getZ(i) / r - 0.1)) / 0.14); k.setXYZ(i, k.getX(i) * f, k.getY(i) * f, k.getZ(i) * f); }
+  return g;
 }
 
 /** Porten ner till dalen: en stor båge av månsten som vädret aldrig har rört. Benen står utanför bilens väg, och under bågen är det högt i tak. */
@@ -106,7 +110,7 @@ function bygg(vy: Varldsvy, b: Bana, pensel: Pensel) {
   mark.hur = (sten) => mjuk(r.bilen.slog[sten] / 0.25);
   const bitar = mark.bygg();
   for (const { g, z, d } of bitar) {
-    const yta = new THREE.Mesh(g, manfarg);
+    const yta = new THREE.Mesh(g, kullfarg);
     yta.receiveShadow = true;
     vy.rot.add(yta);
     vy.bitar.push({ g: yta, z, d });
