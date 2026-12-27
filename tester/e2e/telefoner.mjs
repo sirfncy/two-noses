@@ -640,6 +640,19 @@ const DELAR = {
     await s.screenshot({ path: `${bilder}16-pek-avbrott.png` });
     await s.tap('#vidare');
     kolla('och går vidare med datorn', (await tills(async () => (await fram()) && (await styr()).dator === 0, 5000)) !== null);
+    // Läggs sidan på hemskärmen väljer telefonen själv bland ikonerna. Alla ska vara hundarna, fyrkantiga och utan genomskinliga hörn.
+    for (const sida of ['', 'kontroll.html']) {
+      await s.goto(new URL(sida, bas).href);
+      const ikoner = await s.evaluate(() => Promise.all([...document.querySelectorAll('link[rel*=icon]')].map(async (l) => {
+        const b = new Image(), c = document.createElement('canvas'), g = c.getContext('2d');
+        b.src = l.href;
+        await b.decode();
+        c.width = c.height = b.naturalWidth;
+        g.drawImage(b, 0, 0);
+        return { rel: l.rel, png: /\.png$/.test(l.href), b: b.naturalWidth, h: b.naturalHeight, sagd: l.sizes.value, tat: g.getImageData(0, 0, c.width, c.height).data.every((q, n) => n % 4 !== 3 || q === 255) };
+      })));
+      kolla(`${sida || 'spelet'} har hundarna som ikon överallt`, ikoner.length === 3 && ikoner.every((q) => q.png && q.tat && q.b === q.h && q.sagd === `${q.b}x${q.h}`) && ikoner.some((q) => q.rel === 'apple-touch-icon' && q.b >= 180), JSON.stringify(ikoner));
+    }
     // En dator får aldrig knappar på skärmen.
     const d = await skarm();
     kolla('en dator har inga knappar på skärmen', await d.evaluate(() => !window.tvaNosar.pek && !document.getElementById('pek') && !document.documentElement.classList.contains('telefon')));

@@ -159,7 +159,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Esc under spelet pausar och frågar om ni vill avsluta (`#avsluta`, en `<dialog>`). Esc igen spelar vidare. En surfplatta har ingen Esc: den som rör skärmen eller musen får fram bakåtknappen (`#ut`) i några sekunder (`INST.skarm`), och sedan är bilden ren igen.
 - Versionen står nere till höger på startskärmen (`#version` i `index.html`). Höj den vid varje uppladdning.
 - Rekorden på korten sparas under `tva-nosar-rekord` (`SKATT` i `sparning.ts`). De nollställdes 26 december 2026 genom att nyckeln fick ett nytt namn.
-- Ikonen för hemskärmen (`src/spelskarm/ikon.png`) är hundarna från startskärmen. Därifrån öppnas spelet utan flikar.
+- Ikonen för hemskärmen (`src/spelskarm/ikon.png`, 192 px, aldrig genomskinlig) och för fliken (`flikikon.png`, 48 px) är hundarna från startskärmen, på både `index.html` och `kontroll.html`. Alla ikoner i sidhuvudet ska visa samma bild, för en telefon kan välja vilken som helst av dem. Därifrån öppnas spelet utan flikar.
 - Telefonen används bara liggande. Den ber först om att vridas. En telefon som redan har en hund går direkt till kontrollen, och en som kommer tillbaka får sin gamla hund (`forr` i `platser.ts`). En hund som någon styr med tangenterna går inte att ta (`upptagen`). Handlingsknappen har hundens färg.
 - Medan spelskärmen bygger en värld svarar den inte. Den säger till telefonerna först (`bygger` i `protokoll.ts`), och då väntar de lugnt i stället för att tro att kontakten är borta.
 - Ingen knapp hoppar över en scen, och skärmen med telefonerna visas aldrig mellan en scen och spelet. Webbläsartesterna går vidare med `window.tvaNosar.hoppaOver()`.
