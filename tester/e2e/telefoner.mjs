@@ -10,7 +10,7 @@ mkdirSync(bilder, { recursive: true });
 const DEL = process.argv[2], TALAMOD = +(process.env.TALAMOD ?? 1);
 let bas = process.argv[3], server;
 if (!bas) {
-  server = await preview({ preview: { port: +(process.env.PORTAR ?? 4190) + 1 + ['styrning', 'avbrott', 'reserv', 'matning', 'tidig', 'dator', 'oppning', 'varld1', 'varld2', 'varld3', 'varld4', 'varld5', 'varld6', 'varld7', 'varld8', 'varld9', 'varld10'].indexOf(DEL), strictPort: true, host: '127.0.0.1' } });
+  server = await preview({ preview: { port: +(process.env.PORTAR ?? 4190) + 1 + ['styrning', 'avbrott', 'reserv', 'matning', 'tidig', 'dator', 'oppning', 'varld1', 'varld2', 'varld3', 'varld4', 'varld5', 'varld6', 'varld7', 'varld8', 'varld9', 'varld10', 'pek'].indexOf(DEL), strictPort: true, host: '127.0.0.1' } });
   bas = server.resolvedUrls.local[0];
 }
 const chrome = await chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=user-gesture-required'] });
@@ -579,6 +579,71 @@ const DELAR = {
     kolla('en telefon som var först ansluter snabbt när skärmen kommer', tid < 5, `${tid.toFixed(1)} s`);
   },
 
+  // Spelet öppnat på en telefon: spaken och knapparna ligger på spelskärmen, och en vän kan ta den andra hunden med sin telefon.
+  async pek() {
+    const s = await telefon(), fram = () => s.evaluate(() => document.getElementById('pek').classList.contains('fram')), styr = () => s.evaluate(() => ({ ...window.tvaNosar.pek.styr, hund: window.tvaNosar.pek.hund, dator: window.tvaNosar.dator })), en = (i) => s.locator('#koppla .en').nth(i);
+    await s.goto(bas);
+    await s.tap('#nytt');
+    await s.locator('#kapitel .kort > *').nth(0).tap();
+    await s.waitForSelector('#vidare:visible');
+    kolla('den som spelar på telefonen har den stora hunden från början', (await en(1).innerText()).includes('Du spelar') && (await en(0).innerText()).includes('Byt till'));
+    await en(0).tap();
+    kolla('ett tryck på den andra hunden byter', (await tills(async () => (await en(0).innerText()).includes('Du spelar') && (await styr()).dator === 1, 3000)) !== null);
+    await s.screenshot({ path: `${bilder}14-pek-valj.png` });
+    // Vännen tar just den hund som var vald. Då får den som spelar på skärmen den andra.
+    const van = await telefon();
+    await anslut(van, await s.evaluate(() => window.tvaNosar.adress), 0);
+    kolla('tar vännen samma hund får man den andra', (await tills(async () => (await en(1).innerText()).includes('Du spelar') && (await en(0).innerText()).includes('Telefon kopplad'), 15000)) !== null);
+    await s.tap('#vidare');
+    await tills(() => s.evaluate(() => !!window.tvaNosar.oppning), 15000);
+    await vanta(1500);
+    kolla('inga knappar syns i en scen', !(await fram()));
+    await hoppaOver(s);
+    await tills(fram, 25000);
+    await s.locator('#rubrik').waitFor({ state: 'hidden' });
+    kolla('båda hundarna har en spelare', (await styr()).dator === null);
+    const f = await fingrar(s), v = await fingrar(van), fore = [await hund(s, 0), await hund(s, 1)];
+    await Promise.all([f.ner(1, 120, 250), v.ner(1, 150, 180)]);
+    await Promise.all([f.dra(1, 120, 190), v.dra(1, 150, 120)]);
+    await vanta(700);
+    const efter = [await hund(s, 0), await hund(s, 1)];
+    kolla('båda styr var sin hund samtidigt', fore[0].z - efter[0].z > 1 && fore[1].z - efter[1].z > 1, `${(fore[0].z - efter[0].z).toFixed(1)} och ${(fore[1].z - efter[1].z).toFixed(1)} m`);
+    await v.upp(1);
+    // Hoppet går medan spaken hålls, och släpps för sig.
+    await f.ner(2, 690, 240);
+    const hojd = await tills(async () => (await hund(s, 1)).y > efter[1].y + 0.4, 1500);
+    await s.screenshot({ path: `${bilder}15-pek-spel.png` });
+    await f.upp(2);
+    const kvar = await styr();
+    kolla('hoppet går med spaken framåt, och spaken är kvar när hoppknappen släpps', hojd !== null && !kvar.hallerHopp && kvar.z < -0.9, JSON.stringify(kvar));
+    // Vrids telefonen medan tummen ligger kvar väntar spelet och hunden stannar.
+    await s.setViewportSize({ width: 342, height: 750 });
+    await vanta(400);
+    const vriden = await hund(s, 1);
+    await vanta(400);
+    kolla('en stående telefon visar hur man vrider den, och då väntar spelet', (await s.locator('#vrid').isVisible()) && !(await fram()) && (await styr()).z === 0 && Math.abs((await hund(s, 1)).z - vriden.z) < 0.01);
+    await f.upp(1);
+    await s.setViewportSize({ width: 750, height: 342 });
+    kolla('och sedan går det vidare', (await tills(fram, 3000)) !== null && !(await s.locator('#vrid').isVisible()));
+    const a = await s.evaluate(() => { const q = (e) => document.querySelector(e).getBoundingClientRect(), u = q('#ut'), h = q('#pek .hem'), n = q('#skatt'); return { ut: [u.x, u.right, u.width], hem: [h.x, h.width], skatt: n.right }; });
+    kolla('de små knapparna ligger bredvid varandra och är stora nog för en tumme', a.ut[1] < a.hem[0] && a.ut[2] >= 40 && a.hem[1] >= 40 && a.skatt <= 750, JSON.stringify(a));
+    // En hund bakom en knapp syns genom den.
+    const vajer = () => s.evaluate(() => document.querySelector('#pek .hopp').classList.contains('vajer')), innan = await vajer();
+    await s.evaluate(() => { const { vy } = window.tvaNosar, q = document.querySelector('#pek .hopp').getBoundingClientRect(); vy.riktig = vy.iBild; vy.iBild = () => [q.x + 30, q.y + 30]; });
+    await vanta(400);
+    kolla('knappen blir genomskinlig när en hund hamnar under den', !innan && (await vajer()));
+    await s.evaluate(() => { const { vy } = window.tvaNosar; vy.iBild = vy.riktig; });
+    // Vännens telefon försvinner: samma skärm som på tv:n, och sedan tar datorn hunden.
+    await van.context().close();
+    kolla('försvinner vännen frågar spelet', (await tills(() => s.locator('#avbrott #vidare').isVisible(), 20000)) !== null && !(await fram()));
+    await vanta(500);
+    await s.screenshot({ path: `${bilder}16-pek-avbrott.png` });
+    await s.tap('#vidare');
+    kolla('och går vidare med datorn', (await tills(async () => (await fram()) && (await styr()).dator === 0, 5000)) !== null);
+    // En dator får aldrig knappar på skärmen.
+    const d = await skarm();
+    kolla('en dator har inga knappar på skärmen', await d.evaluate(() => !window.tvaNosar.pek && !document.getElementById('pek') && !document.documentElement.classList.contains('telefon')));
+  },
   // Från fingertryck till att reglerna har flyttat hunden, allt på samma dator. Körs ensam.
   async matning() {
     const { s, b } = await tva();

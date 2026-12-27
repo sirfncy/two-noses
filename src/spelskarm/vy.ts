@@ -332,8 +332,11 @@ export class Vy {
     this.hallen(o);
   }
 
+  /** Så många bildpunkter på höjden ska alltid finnas kvar, hur trögt det än går. På en telefon räcker färre. */
+  minst = INST.skarpa.minst;
+
   private storleken() {
-    const w = innerWidth, h = innerHeight, full = Math.min(2, devicePixelRatio), skarp = full * Math.max(this.skarpa.andel, Math.min(1, INST.skarpa.minst / (h * full))), s = `${w} ${h} ${skarp}`;
+    const w = innerWidth, h = innerHeight, full = Math.min(2, devicePixelRatio), skarp = full * Math.max(this.skarpa.andel, Math.min(1, this.minst / (h * full))), s = `${w} ${h} ${skarp}`;
     if (s === this.storlek) return false;
     this.storlek = s;
     tathet.value = skarp;

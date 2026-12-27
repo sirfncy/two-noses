@@ -1,0 +1,32 @@
+/* Kontrollen. Hela halvorna tar emot tryck, det som ritas ligger en bit in från kanten.
+   Allt är byggt av samma trä och brickor som i spelet, och varje linje är --k tjock, även i bilderna. */
+.kontroll { position: absolute; inset: 0; color: var(--ink); touch-action: none; }
+.kontroll svg :not(.halsband) { vector-effect: non-scaling-stroke; }
+.kula svg :not(.halsband) { stroke-width: var(--k); }
+.halva { position: absolute; top: 0; bottom: 0; width: 50%; touch-action: none; }
+.vanster { left: 0; }
+.hoger { right: 0; display: grid; place-items: center; padding: env(safe-area-inset-top) calc(env(safe-area-inset-right) + 8px) env(safe-area-inset-bottom) 0; }
+/* Två lika stora knappar som överlappar lite, handlingen snett under hoppet. De ligger på en träplatta, precis som spaken. */
+.knappar { --d: min(23vw, 47dvh, 220px); --s: 0.62; --p: 15px; position: relative; width: calc(var(--d) * (1 + var(--s))); height: calc(var(--d) * (1 + var(--s))); }
+.knappar .platta { position: absolute; left: 50%; top: 50%; width: calc(var(--d) * (1 + var(--s) * 1.4142) + var(--p) * 2); height: calc(var(--d) + var(--p) * 2); border-radius: 999px; transform: translate(-50%, -50%) rotate(-45deg); background: var(--tra); box-shadow: inset 0 0 0 calc(var(--k) * 0.55) var(--linje), calc(var(--k) * -0.78) calc(var(--k) * 0.78) 0 rgb(58 34 13 / 0.35); }
+.falt { position: absolute; width: var(--d); height: var(--d); display: grid; place-items: center; border-radius: 50%; pointer-events: none; }
+.falt.formaga { left: 0; bottom: 0; background: linear-gradient(var(--ljus), var(--farg) 60%); }
+.falt.hopp { right: 0; top: 0; }
+.falt svg { width: 72%; height: 72%; }
+.falt.nere { background: #fff3d6; transform: translateY(4px) scale(0.96); box-shadow: inset 0 0 0 calc(var(--k) * 2) var(--farg); }
+/* Styrspaken: mörk träplatta med fyra pilar och en kula. Den vilar i mitten och flyttar sig dit tummen landar. */
+.spak { position: absolute; left: 50%; top: 50%; width: min(42vw, 76dvh, 280px); aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; }
+.spak .platta { position: absolute; inset: 0; border-radius: 50%; }
+.spak .platta svg { position: absolute; inset: 0; }
+.spak .kula { position: absolute; inset: 23%; padding: 5px; border-radius: 50%; background: var(--ljus); }
+/* Den lilla knappen tillbaka till vattenskålen. Den är tillräckligt stor för en tumme, men ligger där ingen tumme vilar. */
+.hem { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 12px); width: 58px; height: 58px; margin-left: -29px; padding: 9px; border-radius: 50%; display: grid; }
+.hem[hidden] { display: none; }
+.hem svg { width: 100%; height: 100%; }
+.hem:active { background: #fff3d6; transform: translateY(3px) scale(0.95); }
+.hem:disabled { opacity: 0.45; }
+/* Bilden som visar att telefonen ska vridas. */
+.vrid { width: min(230px, 60vw); aspect-ratio: 1; flex: 0 1 auto; min-height: 0; }
+.vrids { transform-origin: 100px 100px; animation: vrid 2.6s cubic-bezier(0.5, 0, 0.3, 1) infinite; }
+@keyframes vrid { 0%, 22% { transform: none; } 55%, 88% { transform: rotate(90deg); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .vrids { animation: none; transform: rotate(90deg); } }

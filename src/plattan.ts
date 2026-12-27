@@ -1,16 +1,29 @@
-import { ansikte, handlingBild, hoppBild, pausBild, spakBild, tillbakaBild } from '../bilder';
-import { INST } from '../installningar';
-import type { Karaktar } from '../karaktarer';
-import type { Klient } from '../natverk/klient';
-import type { Ikon } from '../natverk/protokoll';
-import { hallVaken } from '../vaken';
-import { blipp, vackLjud } from './ljud';
+import { ansikte, handlingBild, hoppBild, pausBild, spakBild, tillbakaBild } from './bilder';
+import { INST } from './installningar';
+import type { Karaktar } from './karaktarer';
+import type { Ikon } from './natverk/protokoll';
+import { hallVaken } from './vaken';
+
+/** Den som tar emot spaken och knapparna: förbindelsen till spelskärmen, eller spelet självt när det körs på en telefon. */
+export interface Mottagare {
+  readonly styr: { x: number; z: number; hopp: number; formaga: number; haller: boolean; hallerHopp: boolean };
+  skicka(): void;
+  /** Båda hundarna hoppar tillbaka till den senaste vattenskålen. */
+  tillbaka(): void;
+}
+/** Hur kontrollen svarar när någon trycker. I spelet hörs hunden, så där behövs inget blipp. */
+export interface Svar {
+  ner?(): void;
+  blipp?(hz: number, uppat: boolean, styrka?: number): void;
+  /** Hur långt tummen ska dras för full fart, i css-pixlar. */
+  radie?: number;
+}
 
 /** Lyssnarna på hela sidan, som slutar gälla när en ny kontroll byggs. */
 let forra: AbortController | null = null;
 
 /** Själva kontrollen: spak till vänster, två lika stora knappar till höger. Uppe i mitten, dit ingen tumme når av misstag, sitter en liten knapp för den som har kört fast: då hoppar båda hundarna tillbaka till den senaste vattenskålen. */
-export function byggPlatta(vy: HTMLElement, k: Karaktar, klient: Klient) {
+export function byggPlatta(vy: HTMLElement, k: Karaktar, klient: Mottagare, svar: Svar = {}) {
   const s = klient.styr;
   Object.assign(s, { x: 0, z: 0, haller: false, hallerHopp: false });
   const falt = (typ: 'hopp' | 'formaga', bild: string, namn: string) => `<div class="falt bricka ${typ}" data-typ="${typ}" role="button" aria-label="${namn}">${bild}</div>`;
@@ -19,10 +32,10 @@ export function byggPlatta(vy: HTMLElement, k: Karaktar, klient: Klient) {
     <div class="halva hoger"><div class="knappar"><div class="platta tra"></div>${falt('formaga', handlingBild, 'Handling')}${falt('hopp', hoppBild, 'Hopp')}</div></div>
     <button class="hem bricka" aria-label="Tillbaka till vattenskålen">${tillbakaBild}</button><div class="paus bricka" hidden>${pausBild}</div></div>`;
   const hitta = <T extends HTMLElement>(q: string) => vy.querySelector<T>(q)!;
-  const spak = hitta('.spak'), knopp = hitta('.kula');
+  const vanster = hitta('.vanster'), spak = hitta('.spak'), knopp = hitta('.kula');
 
   const ner = () => {
-    vackLjud();
+    svar.ner?.();
     void hallVaken();
   };
 
@@ -30,11 +43,12 @@ export function byggPlatta(vy: HTMLElement, k: Karaktar, klient: Klient) {
   // Glider tummen längre bort än spaken räcker följer spaken med. Annars måste man dra hela vägen tillbaka innan hunden vänder.
   let finger: number | null = null, x0 = 0, y0 = 0;
   const flytta = () => {
-    spak.style.left = `${x0}px`;
-    spak.style.top = `${y0}px`;
+    const q = vanster.getBoundingClientRect();
+    spak.style.left = `${x0 - q.left}px`;
+    spak.style.top = `${y0 - q.top}px`;
   };
   const styr = (e: PointerEvent) => {
-    const { radie, dodzon } = INST.spak;
+    const { dodzon } = INST.spak, radie = svar.radie ?? INST.spak.radie;
     let x = (e.clientX - x0) / radie, y = (e.clientY - y0) / radie;
     const l = Math.hypot(x, y);
     if (l > 1) {
@@ -51,10 +65,10 @@ export function byggPlatta(vy: HTMLElement, k: Karaktar, klient: Klient) {
     s.z = y * styrka;
     klient.skicka();
   };
-  const vanster = hitta('.vanster');
   const slappSpak = () => {
     if (finger === null) return;
     finger = null;
+    spak.classList.remove('nere');
     s.x = s.z = 0;
     spak.style.left = spak.style.top = knopp.style.transform = '';
     klient.skicka();
@@ -62,6 +76,7 @@ export function byggPlatta(vy: HTMLElement, k: Karaktar, klient: Klient) {
   // Den senaste tummen gäller. Telefonen glömmer ibland att säga till när en tumme lyfts, och då får den gamla inte hålla spaken kvar.
   vanster.onpointerdown = (e) => {
     finger = e.pointerId;
+    spak.classList.add('nere');
     vanster.setPointerCapture(e.pointerId);
     [x0, y0] = [e.clientX, e.clientY];
     flytta();
@@ -93,7 +108,7 @@ export function byggPlatta(vy: HTMLElement, k: Karaktar, klient: Klient) {
     f.classList.add('nere');
     ner();
     // Handlingsknappen svarar svagare, för strax därefter hörs hundens skall.
-    blipp(hopp ? k.ton * 1.5 : k.ton, hopp, hopp ? 0.25 : 0.12);
+    svar.blipp?.(hopp ? k.ton * 1.5 : k.ton, hopp, hopp ? 0.25 : 0.12);
   };
   const slappKnapp = (id: number) => {
     const f = nere.get(id);
@@ -127,7 +142,7 @@ export function byggPlatta(vy: HTMLElement, k: Karaktar, klient: Klient) {
   const hem = hitta<HTMLButtonElement>('.hem');
   hem.onclick = () => {
     ner();
-    blipp(k.ton * 0.75, false);
+    svar.blipp?.(k.ton * 0.75, false);
     klient.tillbaka();
     // Ett tryck räcker. Knappen vilar medan hundarna är på väg.
     hem.disabled = true;
@@ -135,6 +150,8 @@ export function byggPlatta(vy: HTMLElement, k: Karaktar, klient: Klient) {
   };
 
   return {
+    /** Släpper spaken och knapparna, när kontrollen göms medan någon håller i den. */
+    slapp: slappAllt,
     ikon(i: Ikon) {
       hem.hidden = i === 'paus';
       const p = hitta('.paus');

@@ -5,8 +5,8 @@ import type { Ikon } from '../natverk/protokoll';
 import { arRumskod, slumpkod } from '../natverk/rum';
 import type { HundNr } from '../regler/platser';
 import { hallVaken } from '../vaken';
-import { hamtaSkall, skall, vackLjud } from './ljud';
-import { byggPlatta } from './plattan';
+import { blipp, hamtaSkall, skall, vackLjud } from './ljud';
+import { byggPlatta } from '../plattan';
 
 const vy = document.getElementById('vy')!;
 const kod = location.hash.slice(1);
@@ -75,7 +75,7 @@ function borja() {
     if (lage.typ === 'spel') {
       if (platta && plattaFor === lage.hund) return;
       plattaFor = lage.hund;
-      platta = byggPlatta(vy, HUNDAR[lage.hund], klient);
+      platta = byggPlatta(vy, HUNDAR[lage.hund], klient, { ner: vackLjud, blipp });
       platta.ikon(ikon);
       return;
     }

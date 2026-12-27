@@ -47,6 +47,19 @@ Samarbetsspel i 3D för två. Spelskärmen är en dator eller tv, telefonerna ä
 - `src/spelskarm/resan.ts` – scenen mellan kapitel 1 och 2. Varje nytt kapitel börjar med en egen scen. En scen är en `Resa` (se `vy.ts`) med egen kamera och skrivs in i `RESOR` i `main.ts`. Alla tider ligger överst i filen och hundarnas vägar i `VAGAR`.
 - En scen slutar i kapitlets egen värld, utan klipp. Kapitlet byggs innan scenen börjar, och `ankomst.ts` flyttar kapitlets riktiga maskin, hundar och kamera (`Flygtur`) tills allt står precis där spelet börjar (`stang()`). `vy.film` gömmer ringar och pilar så länge. Kameran åker mellan nyckelbilder i `kameravag.ts`.
 
+## Spelet på en telefon
+
+Öppnas själva spelsidan på en telefon (beslutat 27 december 2026) ligger spaken och knapparna ovanpå bilden, så att det går att spela direkt där. Datorn har den andra hunden, tills en vän skannar koden.
+
+- `src/plattan.ts` är själva kontrollen: spaken som hamnar där tummen landar, och de två knapparna. Den används både av telefonens sida (`src/kontroll/`) och av spelet, med samma stil i `src/plattan.css`. Ändras den gäller det båda.
+- `src/spelskarm/pekstyrning.ts` lägger den ovanpå spelet (`#pek`). `arTelefon()` säger om det är en telefon, och då får sidan klassen `telefon`. En dator och en surfplatta är som förut. Måtten står i `INST.telefonspel` och stilen under "Spelet på en telefon" i `src/spelskarm/stil.css`.
+- På skärmen `#koppla` väljer man hund genom att trycka på den. Tar vännens telefon samma hund får man den andra (`fordela` i `main.ts`). `harSkarmen(i)` säger om någon spelar hunden på skärmen eller med tangenterna.
+- Kontrollen syns bara när det går att styra: aldrig i scener, i paus eller på slutskärmen, och då släpps allt. Hamnar en hund under spaken eller en knapp blir den genomskinlig (`vaja`). Lägg ändå inget viktigt i de nedre hörnen.
+- Bakåtknappen och knappen till vattenskålen ligger alltid framme uppe till vänster. Rutan med QR-koden visas inte, den finns på `#koppla`.
+- Allt i kanterna håller sig innanför telefonens runda hörn och hålet för kameran (`env(safe-area-inset-…)`). Höjder räknas i `dvh`, för webbläsarens fält tar en del av skärmen.
+- En stående telefon visar bara hur man vrider den (`#vrid`), och spelet väntar. Korten för kapitlen får ha mindre text än 40 px här, för skärmen är nära.
+- Prov: delen `pek` i `tester/e2e/telefoner.mjs`, med riktiga fingertryck och en vän som ansluter.
+
 ## Gränssnittets stil
 
 Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinje, se `src/bas.css`. Spelskärmen hålls ren: inga namn, hundikoner, menyer eller knappar under spelet. Undantagen är en ny medalj, som hänger överst i 3,6 sekunder, och QR-koden, som sitter i en liten ruta uppe till vänster (`#panel`) så länge datorn styr en av hundarna, så att en till kan hoppa in mitt i spelet. Allt ritas i CSS och SVG. Förebilden är ett köpt UI-paket vars licens förbjuder spridning av filerna: lägg aldrig in dem i repot.
@@ -157,7 +170,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Ljud som går runt, som motorn, bäcken och fåglarna (`runt` i `inspelat.ts`), måste begäras i varje bild. Slutar någon be om dem tonar de ut av sig själva, och i menyer och paus är de tysta.
 - Nya ljud måste vara CC0 eller public domain och skrivs in med källa i `LICENSER.md`, det testas. Ljuden ligger under musiken: puttrande och porlande minst 3 dB lägre, och bara det som är viktigt i spelet lika starkt som musikens toppar.
 - `src/vaken.ts` håller skärmen vaken, både på telefonen och på spelskärmen. Den som styr med telefonen rör aldrig spelskärmen, så annars släcks en surfplatta mitt i spelet. Har ingen rört något på tio minuter (`slackEfter`) får den släckas. Safari säger bara ja precis efter ett tryck, och med två telefoner börjar spelet utan att någon trycker. Därför frågar den redan vid det första trycket på sidan.
-- Telefonen glömmer ibland att säga till när en tumme lyfts. `plattan.ts` litar därför på listan över fingrar som ligger på skärmen (`touches`), och den senaste tummen gäller. Glider tummen för långt följer spaken med.
+- Telefonen glömmer ibland att säga till när en tumme lyfts. `src/plattan.ts` litar därför på listan över fingrar som ligger på skärmen (`touches`), och den senaste tummen gäller. Glider tummen för långt följer spaken med.
 - Former som bara är till för att slås ihop ska släppas efteråt (`delar.length = 0`). Något som ritas minns annars hela listan, och då tar världen dubbelt så mycket minne.
 - Hunden skäller också ur sin egen telefon (`src/kontroll/ljud.ts`, `INST.telefonskall`). Spelskärmen säger till i samma ögonblick som hunden skäller i spelet (`vard.skall` i `handelser()` i `main.ts`), så telefonen är tyst när hunden gräver, biter eller håller fast något. Det går den snabba vägen, för ett skall som kommer för sent låter fel. Får ett kapitel ett eget skall med ett annat namn läggs det till på den raden.
 - iPhone saknar vibration och helskärm. Svara med ljud och blink.

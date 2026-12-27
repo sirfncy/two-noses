@@ -1,5 +1,5 @@
 import qrcode from 'qrcode-generator';
-import { benBild, kopplad, lasBild, saknasBild, spelaBild, tappadBild } from '../bilder';
+import { benBild, bytBild, kopplad, lasBild, saknasBild, spelaBild, tappadBild, vridBild } from '../bilder';
 import { INST } from '../installningar';
 import { HUNDAR } from '../karaktarer';
 import { arRumskod, kontrollAdress, slumpkod } from '../natverk/rum';
@@ -31,6 +31,7 @@ import { Stjarnfallet } from './oken/stjarnfallet';
 import { Mellanlagen } from './mellanlagen';
 import { hamta, hamtaSkatten, spara } from './sparning';
 import { Tangentbord, TANGENTHUND } from './tangentbord';
+import { arTelefon, Pekstyrning } from './pekstyrning';
 import type { Linje } from './spar';
 import { Vy, type Resa } from './vy';
 import { tryggt } from './tryggt';
@@ -53,15 +54,28 @@ platser.franText(sessionStorage.getItem(PLATSER));
 const vard = new Vard(kod, platser, () => sessionStorage.setItem(PLATSER, platser.tillText()));
 const tangenter = new Tangentbord();
 const vy = new Vy(el<HTMLCanvasElement>('duk'), HUNDAR);
+/** Öppnas spelet på en telefon ligger spaken och knapparna på själva spelskärmen. Den som spelar så väljer sin hund, och en vän kan ta den andra med sin telefon. */
+const pek = arTelefon() ? new Pekstyrning(() => tillbaka()) : null, staende = matchMedia('(orientation: portrait)');
+if (pek) {
+  document.documentElement.classList.add('telefon');
+  vy.minst = INST.telefonspel.minst;
+  el('vrid').querySelector('div')!.innerHTML = vridBild;
+}
+/** En stående telefon visar bara hur man vrider den, och då väntar spelet. */
+const vriden = () => !!pek && staende.matches;
 
 // ---------- Datorn som medspelare: tar den hund som saknar spelare, så snart det finns minst en ----------
 /** Den som styr med tangenterna räknas som en spelare, precis som en telefon. Utan telefon hör den stora hunden alltid till tangenterna. */
 const medTangenter = (i: HundNr) => i === TANGENTHUND && (tangenter.anvands || !platser.platser.some(Boolean));
-const harSpelare = (i: HundNr) => !!platser.platser[i] || medTangenter(i);
-platser.upptagen = (i) => framme && medTangenter(i) && tangenter.anvands && tangenter.vila() < INST.kompis.taTillbaka;
+/** På en telefon räknas den som spelar på skärmen på samma sätt. */
+const harSkarmen = (i: HundNr) => (pek ? i === pek.hund && !platser.platser[i] : medTangenter(i));
+const harSpelare = (i: HundNr) => !!platser.platser[i] || harSkarmen(i);
+platser.upptagen = (i) => framme && (pek ? i === pek.hund && !platser.platser[i] : medTangenter(i) && tangenter.anvands && tangenter.vila() < INST.kompis.taTillbaka);
 let dator: HundNr | null = null;
 let kompis = new Kompis();
 function fordela() {
+  // Tar vännens telefon hunden som du hade får du den andra.
+  if (pek && platser.platser[pek.hund] && !platser.platser[pek.hund ? 0 : 1]) pek.hund = pek.hund ? 0 : 1;
   // En telefon har den andra hunden och ingen rör tangenterna: då tar datorn över igen efter en stund.
   if (tangenter.anvands && platser.platser[TANGENTHUND ? 0 : 1] && !platser.platser[TANGENTHUND] && tangenter.vila() > INST.kompis.taTillbaka) tangenter.anvands = false;
   const [a, b] = HUND.map(harSpelare), ny: HundNr | null = a === b ? null : a ? 1 : 0;
@@ -85,12 +99,25 @@ addEventListener('keydown', (e) => {
 // ---------- Skärmen före spelet: QR-koden i mitten, och vid varje hund om den har en telefon ----------
 const rutor = [...el('koppla').querySelectorAll<HTMLElement>('.en')], kopplade = [false, false];
 rutor.forEach((r, i) => (r.innerHTML = `<div class="tra"><h2>${HUNDAR[i].namn}</h2><div class="bricka"></div><p aria-live="polite"></p></div>`));
+if (pek) {
+  el('kodtext').textContent = 'Är ni två? Skanna!';
+  // Den som spelar på skärmen väljer hund genom att trycka på den.
+  rutor.forEach((r, i) => {
+    r.role = 'button';
+    r.onclick = () => {
+      if (framme || platser.platser[i] || pek.hund === i) return;
+      pek.hund = i as HundNr;
+      logga.skall(i);
+      ljud.skall(HUNDAR[i].storlek === 'liten');
+    };
+  });
+}
 function visaKopplade(status: Status[]) {
   for (const i of HUND) {
-    const ja = status[i] === 'ansluten', tappad = avbrott && status[i] === 'borta', r = rutor[i], k = HUNDAR[i];
-    r.querySelector('.bricka')!.innerHTML = ja ? kopplad(k) : tappad ? tappadBild : saknasBild;
-    r.querySelector('p')!.textContent = ja ? 'Telefon kopplad' : tappad ? 'Tappade kontakten' : 'Ingen telefon';
-    r.classList.toggle('ja', ja);
+    const ja = status[i] === 'ansluten', tappad = avbrott && status[i] === 'borta', du = !!pek && i === pek.hund && !platser.platser[i], byta = !!pek && !framme, r = rutor[i], k = HUNDAR[i];
+    r.querySelector('.bricka')!.innerHTML = ja || du ? kopplad(k) : tappad ? tappadBild : byta ? bytBild : saknasBild;
+    r.querySelector('p')!.textContent = ja ? 'Telefon kopplad' : tappad ? 'Tappade kontakten' : du ? 'Du spelar' : byta ? `Byt till ${k.namn}` : 'Ingen telefon';
+    r.classList.toggle('ja', ja || du);
     r.classList.toggle('tappad', tappad);
     // Hunden svarar när dess telefon kommer.
     if (ja && !kopplade[i] && !el('koppla').hidden) {
@@ -146,7 +173,7 @@ function uppdatera(status: Status[], dt: number) {
   forr = status;
   nyssMed = Math.max(0, nyssMed - dt);
   const spelar = framme && !oppning && !resa && !avbrott && rubrikTid <= 0 && el('slut').hidden,
-    ruta = !spelar || (dator === null && !nyssMed) ? '' : nyssMed ? 'fram ja' : tomTid > INST.nat.visaKodEfter ? 'fram stor' : 'fram', nyckel = [status, lage, framme, avbrott, ruta].join();
+    ruta = !spelar || (dator === null && !nyssMed) ? '' : nyssMed ? 'fram ja' : tomTid > INST.nat.visaKodEfter ? 'fram stor' : 'fram', nyckel = [status, lage, framme, avbrott, ruta, pek?.hund].join();
   if (nyckel === visat) return;
   visat = nyckel;
   if (!framme || avbrott) visaKopplade(status);
@@ -574,7 +601,7 @@ function handelser() {
   if ((ska || klart) && lage === 'spel' && !provyta) spara((sparat = varld.sparning()));
   if (klart) {
     avslutat = true;
-    if (lage === 'spel' && !provyta) vakt.klart(varld, HUND.filter((i) => vard.status(i) === 'ansluten').length);
+    if (lage === 'spel' && !provyta) vakt.klart(varld, HUND.filter((i) => vard.status(i) === 'ansluten' || (pek && harSkarmen(i))).length);
     // Sista kapitlet slutar med en egen scen, utan klipp, i stället för slutskärmen.
     const slutscen = KAPITELVYER[varld.bana.miljo]?.slut?.(vy);
     if (slutscen && lage === 'spel') (resa = slutscen), (lage = 'resa'), tangenter.glom();
@@ -587,7 +614,9 @@ function hjalpen(t: number) {
   const spar = utan > 0 && utan % (H.sparTid + H.sparPaus) < H.sparTid;
   const linjer = HUND.map((i) => {
     const hit = m && utan > 0 ? (HUNDAR[i].formaga === 'skall' ? m.skall : m.klibb)(varld, i) : null, mal = hit && (varld.egna.vag?.(i, hit) ?? hit);
-    vard.sattHjalp(i, !!mal?.gor && varld.utanFramsteg > H.bildEfter);
+    const tryck = !!mal?.gor && varld.utanFramsteg > H.bildEfter;
+    vard.sattHjalp(i, tryck);
+    if (i === pek?.hund) pek.hjalp(tryck);
     const h = varld.hundar[i], langt = (q: { x: number; z: number }) => Math.hypot(q.x - h.x, q.z - h.z) > 1.2;
     if (!spar || !hit || !mal || !langt(hit)) return null;
     // Vägen går runt allt som står i vägen. Ligger nästa hörn precis intill hunden visar tassarna vägen förbi det.
@@ -621,13 +650,15 @@ function varv(t: number) {
   fordela();
   const status = HUND.map((i): Status => (i === dator ? 'dator' : vard.status(i)));
   vaktaKontakten(status, dt);
-  const paus = avbrott || fraga.open || (status.includes('borta') && !iScen());
+  const paus = avbrott || fraga.open || vriden() || (status.includes('borta') && !iScen());
   tomTid = framme && lage === 'spel' && !tangenter.anvands && !platser.platser.some(Boolean) ? tomTid + dt : 0;
   borjaSjalv(status, dt);
   uppdatera(status, dt);
   vard.sattPausad(framme && paus);
+  // Spaken och knapparna syns bara när de gör något: inte i scener, i paus eller när kapitlet är klart.
+  pek?.visa(framme && lage === 'spel' && !oppning && !resa && !paus && !varld.klar && el('slut').hidden && !platser.platser[pek.hund]);
   const las = () => {
-    const s = HUND.map((i): Styrning => slaIhop(platser.platser[i] ? vard.mottagare[i].las(performance.now() / 1000) : STILLA, tangenter.las(i)));
+    const s = HUND.map((i): Styrning => slaIhop(platser.platser[i] ? vard.mottagare[i].las(performance.now() / 1000) : pek?.las(i) ?? STILLA, tangenter.las(i)));
     if (s.some((q) => q.x || q.z || q.hopp || q.formaga || q.hallerFormaga)) rort = t;
     return s;
   };
@@ -641,6 +672,8 @@ function varv(t: number) {
     ljud.miljo(bana.miljo, framme && !inne && !paus && !laddar, resa?.plats);
   }
 
+  // Så länge telefonen är stående syns bara bilden som visar hur man vrider den. Ritades spelet ändå skulle kameran backa för den smala bilden och sedan komma åkande tillbaka.
+  if (vriden()) return void las();
   if (!framme || paus) las(); // tryck före start och i pausen ska inte ligga kvar och vänta
   if (oppning || resa) (bilder = 0), (fpsTid = t); // mätvärdena gäller bara spelet
   if (oppning) {
@@ -692,6 +725,7 @@ function varv(t: number) {
   visaSkatt();
   const andel = Math.min(1, rest / INST.steg);
   mellan.rita(varld, andel, () => vy.rita(varld, fore, andel, t / 1000, dt));
+  pek?.vaja(t, () => varld.hundar.map((h) => vy.iBild(h.x, h.y + 0.3, h.z)));
 
   bilder++;
   if (t - fpsTid > 500) {
@@ -822,4 +856,4 @@ void (async () => {
 })();
 
 // För automatiska tester och felsökning.
-Object.defineProperty(window, 'tvaNosar', { value: { get varld() { return varld; }, get lage() { return lage; }, vy, get bana() { return bana; }, get dator() { return dator; }, get oppning() { return oppning; }, get resa() { return resa; }, /** Till slutet av scenen. */ hoppaOver: () => void (oppning ? hoppaOver() : resa && hoppaOverResan()), tillbaka, info: () => ({ fps, ...vy.info() }), vard, platser, adress, Kompis, get vyScen() { return vy.allt; } } });
+Object.defineProperty(window, 'tvaNosar', { value: { get varld() { return varld; }, get lage() { return lage; }, vy, pek, get bana() { return bana; }, get dator() { return dator; }, get oppning() { return oppning; }, get resa() { return resa; }, /** Till slutet av scenen. */ hoppaOver: () => void (oppning ? hoppaOver() : resa && hoppaOverResan()), tillbaka, info: () => ({ fps, ...vy.info() }), vard, platser, adress, Kompis, get vyScen() { return vy.allt; } } });

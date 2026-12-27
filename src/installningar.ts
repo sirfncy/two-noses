@@ -907,6 +907,8 @@ export const INST = {
   },
   yta: { bredd: 20, djup: 12 }, // m
   spak: { radie: 56, dodzon: 0.14 }, // radie i css-pixlar
+  /** Spelet på en telefon: smalare sida än så här räknas som telefon, så långt dras spaken för full fart, och så många bildpunkter på höjden ska bilden minst ha när det går trögt. De två första i css-pixlar. */
+  telefonspel: { bredd: 500, radie: 44, minst: 430 },
   /** Hundens skall ur telefonen: hur starkt det ljusa i det är, hur högt topparna får gå innan de trycks ihop, och minsta tiden mellan två, i sekunder. */
   telefonskall: { styrka: 0.28, topp: 1.6, mellan: 0.12 },
   skarm: {

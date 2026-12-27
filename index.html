@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <title>Två Nosar</title>
     <meta name="description" content="Ett samarbetsspel för två. Telefonerna är kontroller." />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='32' cy='52' r='24' fill='%233a220d'/><circle cx='70' cy='52' r='22' fill='%238c4b45'/></svg>" />
     <!-- Läggs spelet på en surfplattas hemskärm öppnas det utan flikar och adressfält. -->
     <link rel="apple-touch-icon" href="/src/spelskarm/ikon.png" />
@@ -38,7 +38,7 @@
         <div class="hyllan"></div>
         <div class="om tra" aria-live="polite"><b></b><span></span></div>
       </section>
-      <p id="version" hidden>Version 18</p>
+      <p id="version" hidden>Version 19</p>
       <button id="medaljknapp" class="bricka" hidden></button>
       <button id="tillbaka" aria-label="Tillbaka" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M58 22 30 50l28 28M32 50h44" fill="none" stroke="#3a220d" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
@@ -55,6 +55,8 @@
       <p>Ni kan fortsätta från den senaste vattenskålen.</p>
       <div><button id="stanna">Spela vidare</button><button id="lamna">Avsluta</button></div>
     </dialog>
+    <!-- Spelet på en telefon spelas liggande. -->
+    <div id="vrid" class="malad"><h2>Vrid telefonen</h2><div class="vrid"></div><p>Händer inget? Slå av rotationslåset.</p></div>
     <pre id="info" class="tra" hidden></pre>
     <script type="module" src="/src/spelskarm/main.ts"></script>
   </body>

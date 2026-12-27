@@ -1,7 +1,10 @@
 @import '../bas.css';
+@import '../plattan.css';
 /* --e är 1 % av höjden på en 16:9-bild som ryms i fönstret, så att inget krockar i smala fönster.
    --text är 40 px vid 1080p. All text på tv:n är minst så stor. */
 :root { --e: min(1vh, 0.5625vw); --text: max(18px, calc(var(--e) * 3.71)); --k: calc(var(--e) * 0.55); }
+/* På en telefon tar webbläsarens fält en del av höjden, och 1vh räknar som om de inte fanns. */
+@supports (height: 1dvh) { :root { --e: min(1dvh, 0.5625vw); } }
 /* Den som nyper eller trycker två gånger på en surfplatta ska inte zooma bort halva spelet. */
 body { font-size: var(--text); line-height: 1.15; touch-action: none; }
 /* Muspekaren ligger inte kvar mitt i bilden. */
@@ -249,3 +252,46 @@ body:has(#slut:not([hidden]), #ljus.bygger) #skatt { visibility: hidden; }
 
 /* Solljus uppe till vänster och lite mörkare hörn, som ett målat uppslag. */
 #stamning { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(90% 80% at 8% -12%, rgb(255 240 186 / 0.4), transparent 70%), radial-gradient(75% 85% at 50% 48%, transparent 62%, rgb(66 40 92 / 0.18)); }
+
+/* Spelet på en telefon. Spaken och knapparna ligger ovanpå bilden, nere i hörnen där tummarna är, och är lite genomskinliga.
+   Allt i kanterna håller sig innanför hålet för kameran och strecket längst ner. */
+.telefon { --vk: max(calc(var(--e) * 4), env(safe-area-inset-left)); --hk: max(calc(var(--e) * 4), env(safe-area-inset-right)); --liten: max(calc(var(--e) * 9), 40px); }
+.telefon #panel, #vrid { display: none; }
+#pek { position: fixed; inset: 0; opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0.25s; }
+#pek.fram { opacity: 1; visibility: visible; }
+/* Tummen behöver inte träffa: hela den nedre delen av var sin sida tar emot tryck. */
+#pek .halva { top: 18%; width: 46%; }
+#pek .hoger { display: block; padding: 0; }
+#pek .spak { --b: 122px; left: calc(max(20px, env(safe-area-inset-left) + 4px) + var(--b) / 2); top: calc(100% - max(18px, env(safe-area-inset-bottom)) - var(--b) / 2); width: var(--b); }
+#pek .spak .platta { opacity: 0.5; transition: opacity 0.12s; }
+#pek .spak .kula { opacity: 0.88; }
+#pek .spak.nere .platta { opacity: 0.72; }
+#pek .spak.nere .kula { opacity: 1; }
+#pek .knappar { --d: 70px; --s: 0.76; position: absolute; right: max(20px, env(safe-area-inset-right) + 4px); bottom: max(18px, env(safe-area-inset-bottom)); }
+#pek .knappar .platta { display: none; }
+#pek .falt { opacity: 0.86; transition: opacity 0.2s; }
+/* Ringen runt om syns även när tummen täcker knappen. */
+#pek .falt.nere { opacity: 1; box-shadow: inset 0 0 0 calc(var(--k) * 2) var(--farg), 0 0 0 7px rgb(255 243 214 / 0.7); }
+/* En hund som hamnar under spaken eller en knapp ska synas. */
+#pek .vajer:is(.falt), #pek .vajer .platta { opacity: 0.3; }
+#pek .vajer .kula { opacity: 0.45; }
+#pek.hjalp .formaga { animation: puls 1.6s ease-in-out infinite; }
+@keyframes puls { 50% { transform: scale(1.12); } }
+.telefon #ut, #pek .hem { top: max(calc(var(--e) * 3.2), env(safe-area-inset-top)); width: var(--liten); height: var(--liten); }
+.telefon #ut, .telefon #panel ~ #ut { left: var(--vk); padding: calc(var(--liten) * 0.14); }
+#pek .hem { left: calc(var(--vk) + var(--liten) + 12px); margin: 0; padding: calc(var(--liten) * 0.14); }
+#pek.fram ~ #ut { opacity: 1; visibility: visible; }
+/* Små knappar går att träffa en bit utanför kanten. */
+.telefon #ut::before, #pek .hem::before { content: ''; position: absolute; inset: -6px; }
+.telefon #skatt { right: var(--hk); }
+.telefon #version { right: var(--hk); bottom: max(calc(var(--e) * 3.2), env(safe-area-inset-bottom)); }
+.telefon #start #tillbaka { left: var(--vk); width: var(--liten); height: var(--liten); }
+.telefon #start #medaljknapp { right: var(--hk); }
+.telefon #koppla .en { cursor: pointer; }
+/* Skärmen är bredare än en tv, så korten får mer plats. Titlarna får bli mindre än på tv:n, för telefonen är nära. */
+.telefon #kapitel { width: min(100% - 2 * max(env(safe-area-inset-left), env(safe-area-inset-right)), calc(var(--e) * 214)); }
+.telefon #start .kort > * { font-size: calc(var(--e) * 4.1); }
+@media (orientation: portrait) {
+  .telefon #vrid { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 24px; text-align: center; font-size: 19px; --motiv: 170px; --k: 4px; }
+  #vrid h2 { font-size: 36px; }
+}
