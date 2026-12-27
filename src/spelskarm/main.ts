@@ -641,7 +641,7 @@ function varv(t: number) {
     ljud.miljo(bana.miljo, framme && !inne && !paus && !laddar, resa?.plats);
   }
 
-  if (!framme) las(); // tryck före start ska inte ligga kvar och vänta
+  if (!framme || paus) las(); // tryck före start och i pausen ska inte ligga kvar och vänta
   if (oppning || resa) (bilder = 0), (fpsTid = t); // mätvärdena gäller bara spelet
   if (oppning) {
     las(); // ingen hoppar över en scen med en knapp, och trycken ska inte ligga kvar när spelet börjar
