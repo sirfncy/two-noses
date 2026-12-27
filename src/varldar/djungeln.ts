@@ -100,9 +100,9 @@ export const DJUNGEL: Djungelplan = {
     ],
     strander: [[-755, -760], [-775.6, -780.2], [-785.8, -790], [-805.6, -813]], rep: [-5.2, -778.4], bort: 9.5, stubbe: [-1.9, -787],
   },
-  rex: { plats: [0, -829.6], r: 2.3, tugg: [-2.4, -825.6], stamp: [2.6, -825.6], port: -834.4, hog: { x: 9, z: -827, r: 1.8, ben: 2 } },
+  rex: { plats: [0, -829.6], r: 2.3, tugg: [-2.4, -825.6], stamp: [2.6, -825.6], port: -834.4, stolpe: [-4.6, -827.3], hog: { x: 9, z: -827, r: 1.8, ben: 2 } },
   jakt: {
-    start: -842, forbi: { x: [-7, -5.2], z: [-826, -833.5] }, spar: [-5.2, 0.4],
+    start: -842, forbi: { x: [-7.4, -5.75], z: [-826, -833.5] }, spar: [-5.2, 0.4],
     trad: [{ typ: 'stock', z: -866 }, { typ: 'lian', z: -886 }, { typ: 'faglar', z: -904 }, { typ: 'lian', z: -923 }, { typ: 'faglar', z: -927.5 }, { typ: 'stock', z: -945 }, { typ: 'lian', z: -959 }, { typ: 'jatten', z: -977 }], ut: -982.5,
   },
   fors: {
@@ -204,7 +204,7 @@ const moment: Moment[] = [
   { id: 'lianerna', scen: 3, z: -697, nara: 16, klar: (v) => o(v).lian.klar, skall: (v, i) => o(v).lian.dit(i), klibb: (v, i) => o(v).lian.dit(i), fel: (v, i) => o(v).lian.fel(i) },
   { id: 'krokodilerna', scen: 3, z: -768, nara: 30, direkt: true, klar: (v) => o(v).krok.klar, skall: (v, i) => o(v).krok.dit(i), klibb: (v, i) => o(v).krok.dit(i), fel: (v, i) => o(v).krok.fel(i) },
   { id: 'skatthogen', scen: 4, x: 9, z: -829, extra: true, klar: (v) => v.ben.has(2), skall: (v, i) => o(v).rex.mal(i), klibb: (v, i) => o(v).rex.mal(i) },
-  { id: 'rexen', scen: 4, z: -821, nara: 14, klar: (v) => o(v).rex.port >= 1, skall: (v, i) => o(v).rex.dit(i), klibb: (v, i) => o(v).rex.dit(i) },
+  { id: 'rexen', scen: 4, z: -821, nara: 14, klar: (v) => o(v).rex.lage === 'rasande', skall: (v, i) => o(v).rex.dit(i), klibb: (v, i) => o(v).rex.dit(i) },
   { id: 'jakten', scen: 4, z: -837, nara: 14, direkt: true, klar: (v) => o(v).jakt.lage === 'framme', skall: (v, i) => o(v).jakt.dit(i), klibb: (v, i) => o(v).jakt.dit(i) },
   { id: 'lavan', scen: 4, z: fram(-841), nara: 14, klar: (v) => o(v).fors.lage !== 'vantar', skall: (v, i) => o(v).fors.dit(i), klibb: (v, i) => o(v).fors.dit(i) },
   { id: 'plattan', scen: 4, z: fram(-846), nara: 14, klar: (v) => o(v).fors.lage === 'framme', skall: (v, i) => o(v).fors.dit(i), klibb: (v, i) => o(v).fors.dit(i) },

@@ -104,7 +104,7 @@ export class Djungeln implements Tillagg {
     this.lian = new Lianerna(v, bygg, skutt, plan.lian);
     this.krok = new Krokodilfloden(v, bygg, skutt, plan.krok);
     this.rex = new Rexen(v, bygg, skutt, plan.rex, v.bana.bredd);
-    this.jakt = new Jakten(v, bygg, skutt, plan.jakt, v.bana.bredd, () => this.rex.port >= 1);
+    this.jakt = new Jakten(v, bygg, skutt, plan.jakt, v.bana.bredd, () => this.rex.lage === 'rasande');
     this.fors = new Forsen(v, bygg, skutt, plan.fors);
     this.bonor = new Bonorna(v, bygg, skutt, plan.bonor, (h, i, till) => this.fors.brinner(h, i, till));
     this.heli = new Helikoptern(v, bygg, skutt, plan.heli, (h, i, till) => this.fors.brinner(h, i, till));

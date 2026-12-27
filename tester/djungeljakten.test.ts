@@ -124,3 +124,31 @@ test('den som börjar vid skålen före eller efter får jakten rätt', async ()
   const n = skalFore('jakten'), fore = iDjungeln(await skapa(vidSkal(n, lostaFore(djungeln, n)))).jakt, efter = iDjungeln(await skapa(vidSkal(n + 1, lostaFore(djungeln, n + 1)))).jakt;
   expect([fore.lage, efter.lage]).toEqual(['vantar', 'framme']);
 });
+
+test('tuggbenet håller porten: den står emot tills repet slinker av, och faller innan tyrannosaurien ryter', async () => {
+  const v = await skapa(vidSkal(skalFore('rexen'), FORE.filter((q) => q !== 'rexen'))), { rex: R } = iDjungeln(v), k = [new Kompis(true), new Kompis(true)], ordning: string[] = [];
+  let sedan = 0, oppen = 0;
+  for (let n = 0; n < 60 * 90 && R.lage !== 'rasande'; n++) {
+    v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+    ordning.push(...v.handelser.splice(0).map((h) => h.typ as string).filter((t) => ['dino:tuggloss', 'dino:porten', 'dino:vral'].includes(t)));
+    if (R.lage === 'vaktar') expect(R.port).toBe(0);
+    else (sedan += INST.steg), (oppen ||= R.port >= 1 ? sedan : 0);
+  }
+  expect(ordning).toEqual(['dino:tuggloss', 'dino:porten', 'dino:vral']);
+  // Porten ligger strax efter att repet har släppt, så att man ser att det hör ihop.
+  expect(oppen).toBeLessThan(2);
+});
+
+test.each([0, 1] as const)('den som springer igenom porten medan tyrannosaurien ryter kommer med i jakten ändå: hund %i', async (i) => {
+  const v = await skapa(vidSkal(skalFore('rexen'), FORE.filter((q) => q !== 'rexen'))), { rex: R, jakt: J } = iDjungeln(v), k = [new Kompis(true), new Kompis(true)];
+  for (let n = 0; n < 60 * 90 && R.lage === 'vaktar'; n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+  let langst = 0;
+  for (let n = 0; n < 60 * 20 && J.lage !== 'springer'; n++) {
+    const s = [k[0].las(v, 0), k[1].las(v, 1)] as [Styrning, Styrning], h = v.hundar[i];
+    s[i] = { ...STILLA, z: h.x > -6.4 && h.z > -833 ? -0.3 : -1, x: h.x > -6.4 && h.z > -833 ? -1 : 0 };
+    v.steg(s);
+    if (J.lage === 'vantar') langst = Math.min(langst, h.z);
+  }
+  expect(langst).toBeLessThan(R.d.port - 1);
+  expect(J.lage).toBe('springer');
+});

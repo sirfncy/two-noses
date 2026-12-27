@@ -153,7 +153,7 @@ export function jakt(s: Scen): Del {
       skalv.nu = skak = mot(skak, 0, 5, dt);
       if (!nara(vy, -799, D.ut, 40, 44)) return;
       D.trad.forEach((_q, k) => ((fallit[k] += dt), stalltrad(k, t, dt)));
-      platser.forEach((p, n) => p.rita(t, dt, J.lage === 'vantar' && d.rex.port >= 1 && !J.rasande, Math.hypot(H[n ? stor : liten].x - D.forbi.x[n], H[n ? stor : liten].z - D.start - 18) < 1.2));
+      platser.forEach((p, n) => p.rita(t, dt, J.lage === 'vantar' && d.rex.lage === 'rasande' && !J.rasande, Math.hypot(H[n ? stor : liten].x - D.forbi.x[n], H[n ? stor : liten].z - D.start - 18) < 1.2));
       // Hundarna: full fart, med öronen bakåt. Den som är uppäten syns inte.
       if (J.pagar) for (const n of [0, 1] as const) {
         const hund = bild.hundar[n ? stor : liten], h = H[n ? stor : liten], at = J.lage === 'slukar', springer = J.lage === 'springer' || (J.lage === 'reser' && J.tid > N.rycker), iLuft = J.luft[n] >= 0 || J.lage === 'dyker' || (at && h.y > 0.05);

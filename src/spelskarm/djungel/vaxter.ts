@@ -82,6 +82,16 @@ export function mossten(r: number, h: number, fro = 0, f: readonly [string, stri
   g.computeVertexNormals();
   return kantad(farga(g, (x, y, z) => { const n = brus(x * 1.3 + fro, y * 2, z * 1.3); return y > h * 0.62 + (n - 0.5) * h * 0.5 ? c0.set(f[2]).lerp(c1.set(GRON.ljus), klam(n - 0.35)) : c0.set(f[0]).lerp(c1.set(f[1]), klam(y / h + n - 0.4)); }));
 }
+/** Punkter runt en `mossten` med samma mått, `y` meter upp och precis utanför ytan, till ett rep som är lagt runt den. */
+export function runtSten(r: number, h: number, fro: number, y: number, ut = 0.05, n = 18): [number, number, number][] {
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const a = (i / n) * P * 2;
+    let e = 0, k = 1;
+    for (let g = 0; g < 5; g++) (e = Math.max(-0.95, Math.min(0.95, (y / h - 0.42) / (0.5 * k)))), (k = 1 + (brus(Math.cos(a) * Math.sqrt(1 - e * e) * 1.5 + fro, e * 1.5, Math.sin(a) * Math.sqrt(1 - e * e) * 1.5) - 0.5) * 0.5);
+    const l = Math.sqrt(1 - e * e) * k * r + ut;
+    return [Math.cos(a) * l, y, Math.sin(a) * l];
+  });
+}
 /** En vägg av stora runda stenar längs en brant, b bred och h hög, med framsidan vänd mot +z i z = 0. Mossa och små lianer hänger över kanten. */
 export function stenvagg(b: number, h: number, fro = 0, f: readonly [string, string, string] = [BERG.mork, BERG.mellan, BERG.mossa], grov = 1): G {
   // `grov` ger större och färre stenar, för en vägg som man bara ser från sidan.

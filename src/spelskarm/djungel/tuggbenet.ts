@@ -24,17 +24,17 @@ export class Tuggben {
     this.g = sam.sak(tuggbenform());
     this.g.rotation.order = 'YXZ';
   }
-  ligger(x: number, y: number, z: number, vrid: number, luta = 0) {
+  ligger(x: number, y: number, z: number, vrid: number, luta = 0, storlek = 1) {
     this.g.visible = true;
-    this.g.scale.setScalar(1);
+    this.g.scale.setScalar(storlek);
     this.g.position.set(x, y, z);
     this.g.rotation.set(luta, vrid, 0);
   }
   /** Tvärs i munnen på den som bär det. `hur` är hur långt det har kommit dit, 0–1, från där det låg. */
-  iMun(mun: THREE.Vector3, vinkel: number, hur = 1, storlek = 0.62, vickar = 0) {
+  iMun(mun: THREE.Vector3, vinkel: number, hur = 1, storlek = 0.62, vickar = 0, fran = 1) {
     this.g.visible = true;
     this.g.position.lerp(a.copy(mun), hur);
     this.g.rotation.set(0, vinkel + P / 2, vickar);
-    this.g.scale.setScalar(1 + (storlek - 1) * hur);
+    this.g.scale.setScalar(fran + (storlek - fran) * hur);
   }
 }

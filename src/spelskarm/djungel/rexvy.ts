@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { INST } from '../../installningar';
 import { BENET } from '../../regler/djungel/rexen';
-import { boll, farga, ihop, kantad, pa, ring, slump } from '../former';
+import { boll, cyl, farga, ihop, kantad, pa, ring, ror, slump } from '../former';
 import { Samling } from '../kontor/samling';
+import { Repen } from '../slang';
 import { Taktring } from '../oken/taktring';
 import { blanda, darr, klam, knappover, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { argt, bage, blink, blunda, rexen as rexform, stallben } from './dinos';
@@ -10,21 +11,34 @@ import { VULKAN } from './farg';
 import { jakten } from './jaktvy';
 import { motkameran } from './langhalsvy';
 import { HALVT, Tuggben } from './tuggbenet';
-import { mossten, P, type G } from './vaxter';
+import { mossten, P, runtSten, type G } from './vaxter';
 
 const N = INST.dino.rex;
-/** Tyrannosaurien som vaktar sitt tuggben framför porten, ringarna i marken, porten av stenar och skatthögen under svansen. */
+/** Benet är så mycket större när det ligger under foten, så att det sticker ut på båda sidor. */
+const STORT = 1.2;
+/** Repet: färgerna, så högt det sitter runt stenarna i porten, och stenen med knuten. */
+const REP = (x: number, y: number, z: number) => (Math.sin(x * 9 + y * 11 + z * 9) > 0.2 ? '#cfae6e' : '#ecd9a6'), HOGT = 3.9, KNUT = 3;
+/** Platsen för knuten, på framsidan av stenen. */
+const knut = (h: number, n: number) => runtSten(1.22, h, n * 3 + 1, HOGT, 0.12).reduce((a, b) => (b[2] > a[2] ? b : a));
+/** Tyrannosaurien som vaktar sitt tuggben framför porten, ringarna i marken, porten av stenar, repet från benet som håller den, och skatthögen under svansen. */
 export function rex(s: Scen): Del {
   const { vy, d, liten, stor, fast } = s, { rex: R } = d, D = R.d, H = vy.v.hundar, [px, pz] = D.plats;
   const sam = new Samling(0.06), q = rexform(sam), ben = new Tuggben(sam), VRID = Math.atan2(BENET[0], BENET[1]), [ux, uz] = [Math.sin(VRID), Math.cos(VRID)];
   q.g.position.set(px, 0, pz);
   vy.rot.add(q.g, ben.g);
   const svans = q.svans!;
-  // Porten: en rad resta stenar med tecken i. När den ryter välter de och sjunker ner i marken.
+  // Porten: en rad resta stenar med tecken i. De lutar sig bakåt i repet från tuggbenet, och när det släpper välter de och sjunker ner i marken.
   const stenar = Array.from({ length: 13 }, (_, n) => {
-    const x = (n - 6) * 2.2, h = 5.4 + slump(n, 4) * 1.5 - Math.abs(n - 6) * 0.05, g = sam.lagg(vy, [mossten(1.22, h, n * 3 + 1, [VULKAN.mork, VULKAN.mellan, VULKAN.ljus]), ...(n % 2 ? [] : [kantad(pa(ring(0.42, 0.07, '#ffb24a', P * 1.6, [6, 18]), 0, h * 0.55, 1.06, [-0.06, 0, n]), 0), kantad(pa(boll(0.13, '#ffb24a', 8), 0, h * 0.55, 1.1), 0)])], x, 0, D.port + (n % 2 ? 0.25 : -0.1));
+    const x = (n - 6) * 2.2, h = 5.4 + slump(n, 4) * 1.5 - Math.abs(n - 6) * 0.05, g = sam.lagg(vy, [mossten(1.22, h, n * 3 + 1, [VULKAN.mork, VULKAN.mellan, VULKAN.ljus]), ...(n % 2 ? [] : [kantad(pa(ring(0.42, 0.07, '#ffb24a', P * 1.6, [6, 18]), 0, Math.min(h * 0.55, 3.2), 1.06, [-0.06, 0, n]), 0), kantad(pa(boll(0.13, '#ffb24a', 8), 0, Math.min(h * 0.55, 3.2), 1.1), 0)]), kantad(ror(runtSten(1.22, h, n * 3 + 1, HOGT), 0.1, REP, 26, 6), 0.7), ...(n === KNUT ? [kantad(pa(boll(0.26, '#dcc083', 10), ...knut(h, n)), 0.7)] : [])], x, 0, D.port + (n % 2 ? 0.25 : -0.1));
     return { g, h, x, n };
   });
+  // Stolpen som repet går över, en klyka av trä, och öglan runt benet.
+  const [sx0, sz0] = D.stolpe, klyka = 2.45;
+  sam.lagg(vy, [kantad(ror([[0, -0.1, 0], [0.05, 1.1, 0.03], [0, klyka - 0.25, 0]], 0.27, '#8a5a3a', 8, 9)), ...[-1, 1].map((k) => kantad(ror([[0, klyka - 0.45, 0], [k * 0.26, klyka - 0.1, 0], [k * 0.36, klyka + 0.38, 0]], 0.15, '#96663f', 6, 7), 0.8)), kantad(pa(cyl(0.29, 0.29, 0.3, '#d9bd84', 12), 0.03, 1.5, 0.02), 0.7)], sx0, 0, sz0);
+  const ogla = sam.sak([kantad(ror(Array.from({ length: 13 }, (_, i) => { const v = (i / 12) * P * 2; return [Math.cos(v) * 0.36, Math.sin(v) * 0.36, 0] as [number, number, number]; }), 0.1, REP, 22, 7), 0.7), kantad(pa(boll(0.19, '#dcc083', 9), -0.3, 0.24, 0), 0.7)]);
+  vy.rot.add(ogla);
+  const rep = new Repen(90, 0.1), lost = new THREE.Vector3(), uppe = new THREE.Vector3(sx0, klyka, sz0), vid = new THREE.Vector3(), hem = new THREE.Vector3(D.tugg[0] - ux * 0.84, 0.42, D.tugg[1] - uz * 0.84), mellan = new THREE.Vector3();
+  vy.rot.add(rep.g);
   // Skatthögen: guldstenar och jord, med det stora benet som sticker upp. Svansen ligger över den som ett lock.
   const guld: G[] = [kantad(farga(new THREE.SphereGeometry(1.75, 22, 9, 0, P * 2, 0, P / 2).scale(1, 0.42, 1), (x, y, z) => (Math.sin(x * 5 + z * 3) + Math.sin(z * 7 - y * 9) > 0.7 ? '#b98a5c' : '#8d6448')))];
   for (let i = 0; i < 15; i++) { const a2 = i * 2.4, r = 0.7 + slump(i, 3) * 1.1; guld.push(kantad(pa(farga(new THREE.DodecahedronGeometry(0.2 + slump(i, 5) * 0.12), ['#ffd55e', '#ff9ab8', '#8fd8e8', '#fff0c0'][i % 4]), Math.cos(a2) * r, 0.75 - r * 0.32, Math.sin(a2) * r, [i, i * 2, 0]), 0.7)); }
@@ -42,17 +56,34 @@ export function rex(s: Scen): Del {
   const spets = new THREE.Vector3(D.tugg[0], 1, D.tugg[1]);
   vy.grepp.set('tugg', () => ({ p: [spets.x, spets.y, spets.z], r: 0.2, ut: 0.35 }));
   const huvud = { sida: 0, upp: 0, fram: 0, gap: 0, blund: 0.2, vrid: 0 }, sedan = { stamp: 9, drag: 9, los: 9, fot: 9 };
-  let hopp = 0, ut = 0, snart = 0, fang = 0, ilska = 0.62;
+  let hopp = 0, ut = 0, snart = 0, fang = 0, ilska = 0.62, slapp = 0, rycks = 0;
   /** Vilken ring varje klump far med, och hur stor den är. En klump byter aldrig ring medan den syns. */
   const med = klump.map(() => ({ r: null as (typeof R.ringar)[number] | null, s: 0 }));
   function grinden(t: number, vral: number) {
     stenar.forEach(({ g, h, x, n }) => {
       // De skakar först av rytandet, och sedan faller de bakåt från mitten och ut.
-      const e = R.port >= 1 && R.lage === 'rasande' && R.tid > 2 ? 1 : klam(R.port * 1.55 - Math.abs(n - 6) * 0.09), sk = vral * (1 - e) * Math.sin(t * 34 + n * 2) * 0.05;
-      g.rotation.set(-e * e * 0.9, 0, sk);
-      g.position.set(x, -e * e * (h + 1.6), D.port + (n % 2 ? 0.25 : -0.1) - e * 0.8);
+      const e = klam(R.port * 1.55 - Math.abs(n - KNUT) * 0.06), fall = klam(e * 1.5), ner = mjuk(e, 0.62, 1), sk = (rycks * (1 - e) + vral * 0.3) * Math.sin(t * 21 + n * 2) * 0.03;
+      g.rotation.set(-(0.03 + slapp * 0.045) * (1 - fall) - fall * fall * 1.42, 0, sk);
+      g.position.set(x, -ner * 3.2, D.port + (n % 2 ? 0.25 : -0.1));
       g.visible = e < 0.99;
+      if (n === KNUT) g.updateMatrix(), vid.set(...knut(h, n)), mellan.set(0.25 + Math.sin(R.tid * 9) * 0.3 * (1 - klam((R.tid - 0.7) / 0.8)), HOGT - 2.9, vid.z + 0.4).applyMatrix4(g.matrix), vid.applyMatrix4(g.matrix);
     });
+    // Repet: från öglan runt benet, över klykan och till knuten. När benet är loss far änden tillbaka över klykan och blir hängande från stenen.
+    const fast_ = R.lage === 'vaktar', T = fast_ ? 0 : R.lage === 'bestulen' ? R.tid : 9, far = klam(T / 0.22), sving = mjuk(T, 0.22, 0.7);
+    rep.g.visible = ogla.visible = d.jakt.lage === 'vantar' && R.port < 0.9 && R.lage !== 'rasande';
+    if (!rep.g.visible) return;
+    rep.borja();
+    if (far < 1) {
+      lost.lerpVectors(hem, uppe, far).y += Math.sin(far * P) * 0.9;
+      const spant = 0.06 + 0.05 * rycks * Math.sin(t * 31);
+      rep.lagg(lost, uppe, spant + far * 0.3), rep.lagg(uppe, vid, spant * 2 + far * 0.5);
+    } else {
+      lost.lerpVectors(uppe, mellan, sving).y += Math.sin(sving * P) * 1.4;
+      rep.lagg(lost, vid, blanda(0.8, 0.1, sving));
+    }
+    rep.klar();
+    ogla.position.copy(lost);
+    ogla.rotation.set(far ? T * 7 * (1 - sving) : 0, VRID, 0);
   }
   return {
     rita(bild, t, dt) {
@@ -64,6 +95,9 @@ export function rex(s: Scen): Del {
         return grinden(t, 0);
       }
       for (const k of Object.keys(sedan) as (keyof typeof sedan)[]) sedan[k] += dt;
+      // Stenarna lutar mer för varje drag, och skakar när det rycker i repet.
+      slapp = mot(slapp, R.drag + R.drar * 0.6, 9, dt);
+      rycks = mot(rycks, H[stor].fast === 'tugg' ? 1 : klam(1.6 - sedan.drag * 1.6), 12, dt);
       const vakt = R.lage === 'vaktar', stulet = R.lage === 'bestulen', rasar = R.lage === 'rasande', T = R.tid, narm = H[0].z > H[1].z ? H[1] : H[0];
       // Den lyfter foten innan den stampar, och sätter ner den så att hela kroppen skumpar.
       // Den far ner på fyra bilder, så att den är nere precis när det smäller.
@@ -83,16 +117,16 @@ export function rex(s: Scen): Del {
       stallben(q.ben[0], q.kropp, tx, fy, tz - 0.6 - R.fot * 0.4, -0.2 - R.fot * 0.8, 0.9);
       stallben(q.ben[1], q.kropp, D.stamp[0] - px, snart * 1.7 + (R.yr > 0 ? hopp * 0.75 : 0), D.stamp[1] - pz - 0.6, -0.2 - snart * 0.5, 0.9);
       // Benet ligger snett under foten. Varje drag drar ut det en bit, och sist är det den storas.
-      ut = mot(ut, R.drag * 0.24 + R.drar * 0.24, 14, dt);
+      ut = mot(ut, R.drag * 0.26 + R.drar * 0.26, 14, dt);
       const drar = H[stor].fast === 'tugg', mun = vy.munnar[stor];
       fang = mot(fang, +(drar || R.drag > 2), 16, dt);
       if (R.drag < 3) {
         // Den som drar har änden i munnen, och benet följer med huvudet när det rycker.
-        const m = 0.1 + ut, x = D.tugg[0] + ux * m, z = D.tugg[1] + uz * m, y = 0.27 + R.fot * 0.02;
-        ben.ligger(blanda(x, mun.x - ux * HALVT * 0.9, fang), blanda(y, mun.y - 0.12, fang), blanda(z, mun.z - uz * HALVT * 0.9, fang), VRID + fang * Math.sin(t * 17) * 0.05 * R.fot, 0.16 * fang);
-        spets.set(D.tugg[0] + ux * (m + HALVT), 0.6, D.tugg[1] + uz * (m + HALVT));
+        const m = ut, L = HALVT * STORT, x = D.tugg[0] + ux * m, z = D.tugg[1] + uz * m, y = 0.32 + R.fot * 0.02;
+        ben.ligger(blanda(x, mun.x - ux * L * 0.9, fang), blanda(y, mun.y - 0.12, fang), blanda(z, mun.z - uz * L * 0.9, fang), VRID + fang * Math.sin(t * 17) * 0.05 * R.fot, 0.16 * fang, STORT);
+        spets.set(D.tugg[0] + ux * (m + L), 0.6, D.tugg[1] + uz * (m + L));
       } else {
-        ben.iMun(mun, H[stor].vinkel, mjuk(sedan.los < 9 ? sedan.los : 9, 0, 0.35), 0.62, Math.sin(t * 5) * 0.05);
+        ben.iMun(mun, H[stor].vinkel, mjuk(sedan.los < 9 ? sedan.los : 9, 0, 0.35), 0.62, Math.sin(t * 5) * 0.05, STORT);
         bild.hundar[stor].hallning = { ...bild.hundar[stor].hallning, mun: 0.22 };
       }
       // Huvudet: misstänksamt över benet, häpet på den tomma platsen, morrande mot den som har benet, och till sist rasande.

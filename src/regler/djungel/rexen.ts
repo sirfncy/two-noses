@@ -18,15 +18,17 @@ export interface Rexplan {
   tugg: [x: number, z: number];
   stamp: [x: number, z: number];
   port: number;
+  /** Stolpen som repet går över, på vägen från tuggbenet till porten. */
+  stolpe: [x: number, z: number];
   /** Skatthögen med det stora benet, som den har en fot på. */
   hog: { x: number; z: number; r: number; ben: number };
 }
 /** En ring i marken efter ett stamp. */
 export interface Stampring { x: number; z: number; r: number; traff: [boolean, boolean] }
 
-/** Tyrannosaurien vaktar sitt tuggben: den står på det med ena foten. Skallet får den att lyfta på foten, och den stora drar i benet. Tre drag, och sist håller skallen i takt foten uppe. Sedan är benet hundarnas, och då blir den rasande. */
+/** Tyrannosaurien vaktar sitt tuggben: den står på det med ena foten. Skallet får den att lyfta på foten, och den stora drar i benet. Tre drag, och sist håller skallen i takt foten uppe. Benet håller också porten: ett rep går därifrån till stenarna, som lutar sig bakåt i det. Slinker repet av faller de. Sedan är benet hundarnas, och då blir den rasande. */
 export class Rexen extends Del {
-  /** vaktar: den står på benet. bestulen: den ser att det är borta, och ryter så att porten faller. rasande: jakten kan börja. */
+  /** vaktar: den står på benet. bestulen: repet slinker av och porten faller, och den ser att benet är borta och ryter. rasande: jakten kan börja. */
   lage: 'vaktar' | 'bestulen' | 'rasande' = 'vaktar';
   tid = 0;
   /** Så högt är foten lyft, 0–1, och sekunder till innan den kommer ner. */
@@ -51,6 +53,8 @@ export class Rexen extends Del {
   readonly ihop = new Ihop(INST.dino.samtidigt + 0.15);
   readonly lugnet = new Lugnet();
   private porten: Kroppen;
+  /** Repet från benet till stolpen, som ingen går rakt igenom. */
+  private repet: Kroppen;
   private hogen: Kroppen;
 
   constructor(v: Varld, bygg: Byggare, skutt: Skuttare, readonly d: Rexplan, bredd: number) {
@@ -58,6 +62,9 @@ export class Rexen extends Del {
     if (bygg.lost('rexen')) (this.lage = 'rasande'), (this.port = 1), (this.drag = 3);
     this.porten = bygg.block({ x: 0, topp: 6, z: d.port, b: bredd, h: 6.2, d: 1.2, typ: 'mur' });
     this.porten.form.setEnabled(this.port < 1);
+    bygg.rund(d.stolpe[0], 4, d.stolpe[1], 0.42, 4.1, true);
+    this.repet = bygg.rund((d.stolpe[0] + d.tugg[0]) / 2 - 0.2, 4, (d.stolpe[1] + d.tugg[1]) / 2, 0.5, 4.1, true);
+    this.repet.form.setEnabled(this.lage === 'vaktar');
     this.hogen = bygg.rund(d.hog.x, 2.4, d.hog.z, d.hog.r, 2.5, true);
     bygg.rund(d.plats[0], 4, d.plats[1], d.r, 4.1, true);
   }
@@ -169,7 +176,7 @@ export class Rexen extends Del {
     this.v.hundar[this.stor].fast = '';
     this.bygg.hand(this.drag > 2 ? 'dino:tuggloss' : 'dino:drag', x, 1, z, this.stor, this.drag);
     this.bygg.framsteg();
-    if (this.drag > 2) return void ((this.lage = 'bestulen'), (this.tid = 0), (this.ringar.length = 0));
+    if (this.drag > 2) return void ((this.lage = 'bestulen'), (this.tid = 0), (this.ringar.length = 0), this.repet.form.setEnabled(false));
     this.yr = N.yr;
     this.vila = 0.3;
   }
@@ -190,23 +197,22 @@ export class Rexen extends Del {
       });
     }
   }
-  /** Benet är borta: den tittar under foten, får syn på det i den storas mun och ryter så att porten faller. */
+  /** Benet är borta. Repet har slunkit av, så stenarna i porten faller. Den tittar under foten, får syn på benet i den storas mun och ryter. */
   private ryter() {
     const t = this.tid, var_ = (nar: number) => t >= nar && t - DT < nar, [x, z] = this.d.plats;
     this.fot = klam(this.fot - DT / 0.5, 0, 1);
     if (var_(0.9)) this.bygg.hand('dino:hapnar', x, 5, z);
     if (var_(1.8)) this.bygg.hand('dino:morrar', x, 5, z);
     if (var_(2.7)) this.bygg.hand('dino:vral', x, 5, z);
-    if (t < 3.1) return;
-    if (!this.port) this.porten.form.setEnabled(false), this.bygg.hand('dino:porten', 0, 3, this.d.port);
-    this.port = klam(this.port + DT / 0.9, 0, 1);
-    if (this.port >= 1) (this.lage = 'rasande'), (this.tid = 0), this.bygg.framsteg();
+    if (var_(N.faller[0])) this.bygg.hand('dino:porten', 0, 3, this.d.port);
+    if (t >= N.faller[0] && this.port < 1 && (this.port = klam(this.port + DT / N.faller[1], 0, 1)) >= 1) this.porten.form.setEnabled(false);
+    if (t >= N.ryter) (this.lage = 'rasande'), (this.tid = 0), this.bygg.framsteg();
   }
   override losta() {
-    return this.port >= 1 ? ['rexen'] : [];
+    return this.lage === 'rasande' ? ['rexen'] : [];
   }
   override runt(): [number, number, number][] {
-    return [[...this.d.plats, this.d.r], [this.d.hog.x, this.d.hog.z, this.d.hog.r]];
+    return [[...this.d.plats, this.d.r], [this.d.hog.x, this.d.hog.z, this.d.hog.r], [...this.d.stolpe, 0.9]];
   }
   dit(i: H) {
     const [x, z] = this.d.tugg;

@@ -185,7 +185,7 @@ export const LJUD: Record<string, Rad> = {
   stamp: () => ({ in: [['sten-duns', 0.8, 0, { fart: 0.55 }], ['jordras', 0.34]], annars: () => ljud.duns(0.7), ton: () => (duns(0.44, 66), brum(0.55, 0.07, 0.1, 0.5)) }),
   ringen: (_, liten) => ({ in: [['studs', 0.4, 0, { fart: 1.2 }], ['grus', 0.24]], ton: () => glid(liten ? 523 : 330, liten ? 880 : 587, 0.18, 0.12) }),
   drag: (h) => ({ in: [['rep-knak', 0.5, 0, { fart: 0.9 }], ['plopp', 0.24]], ton: () => (stav(s((h.nr ?? 1) * 2 + 1), 0, 0.24), glid(330, 520, 0.24, 0.12, 0.12, 'triangle'), glid(520, 392, 0.4, 0.12, 0.36, 'triangle')) }),
-  tuggloss: () => ({ in: [['plopp', 0.8, 0, { fart: 0.65 }], ['svep', 0.5, 0.03], ['glitter', 0.4, 0.2]], annars: () => brus(0.1, 1200, 0.6), ton: () => (glid(165, 988, 0.28, 0.24), spel([s(3), s(5), s(8), s(10), s(13)], 0.3, 0.09, 0.2)) }),
+  tuggloss: () => ({ in: [['plopp', 0.8, 0, { fart: 0.65 }], ['rep-knak', 0.6, 0.02, { langd: 0.5 }], ['svep', 0.5, 0.06], ['glitter', 0.4, 0.2]], annars: () => brus(0.1, 1200, 0.6), ton: () => (glid(165, 988, 0.28, 0.24), spel([s(3), s(5), s(8), s(10), s(13)], 0.3, 0.09, 0.2)) }),
   hapnar: () => ({ ton: () => glid(165, 392, 0.6, 0.14, 0, 'triangle') }),
   morrar: () => ({ in: [['jordras', 0.24, 0, { fart: 0.5, langd: 0.9 }]], ton: () => (brum(0.42, 0.13, 0, 0.9), glid(73, 55, 0.8, 0.16, 0, 'triangle')) }),
   vral: () => ({ in: [['jordras', 0.6, 0.1], ['vingar', 0.24, 0.5]], ton: () => (vral(0.24), brum(0.4, 0.1, 0.1, 1)) }),
