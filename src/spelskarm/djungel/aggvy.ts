@@ -12,15 +12,13 @@ import { jatteblomma, lov, ormbunke, P, type G } from './vaxter';
 
 const N = INST.dino.agg;
 /** Ett tätt snår: grenar huller om buller med löv och blommor, som ingen kommer igenom. */
-export function snar(b: number, h: number, fro: number, torr = false): G {
+export function snar(b: number, h: number, fro: number): G {
   const d: G[] = [], n = Math.round(b * 1.5);
   for (let i = 0; i < n; i++) {
     const x = -b / 2 + 0.4 + ((b - 0.8) * i) / (n - 1), y = h * (0.25 + 0.6 * slump(i, fro)), z = (slump(i, fro + 1) - 0.5) * 0.7;
-    if (torr) d.push(kantad(ror([[x, 0, z], [x + (slump(i, 3) - 0.5) * 2, h * 0.5, z * -1], [x + (slump(i, 4) - 0.5) * 2.6, h * (0.7 + slump(i, 5) * 0.32), z]], 0.09 + slump(i, 6) * 0.08, i % 3 ? '#c79a5e' : '#9a6b40', 5, 5), 0.7));
-    else d.push(pa(lov(0.72 + slump(i, fro + 2) * 0.5, i + fro * 7, 0.8, undefined, 1), x, y, z));
-    if (!torr && i % 3 === 0) d.push(kantad(ror([[x, 0, z], [x + 0.4, h * 0.5, z + 0.5], [x - 0.3, h * 0.92, z]], 0.13, F.bark, 5, 6)), pa(jatteblomma(0.1, 0.34, [F.rosa, F.gul, F.lila][(i / 3) % 3 | 0], F.vit, 5, 0.5), x + 0.3, y + 0.3, 0.75, [1.2, 0, 0]));
+    d.push(pa(lov(0.72 + slump(i, fro + 2) * 0.5, i + fro * 7, 0.8, undefined, 1), x, y, z));
+    if (i % 3 === 0) d.push(kantad(ror([[x, 0, z], [x + 0.4, h * 0.5, z + 0.5], [x - 0.3, h * 0.92, z]], 0.13, F.bark, 5, 6)), pa(jatteblomma(0.1, 0.34, [F.rosa, F.gul, F.lila][(i / 3) % 3 | 0], F.vit, 5, 0.5), x + 0.3, y + 0.3, 0.75, [1.2, 0, 0]));
   }
-  if (torr) for (let i = 0; i < b * 1.2; i++) d.push(kantad(ror([[-b / 2 + slump(i, 11) * b, h * slump(i, 12), 0.3], [-b / 2 + slump(i, 13) * b, h * slump(i, 14), -0.3]], 0.07, i % 2 ? '#d9b074' : '#b08048', 2, 5), 0.6));
   return ihop(d);
 }
 const aggprofil: [number, number][] = [[0, -0.6], [0.3, -0.53], [0.46, -0.3], [0.5, -0.02], [0.43, 0.3], [0.28, 0.55], [0.12, 0.67], [0, 0.7]];

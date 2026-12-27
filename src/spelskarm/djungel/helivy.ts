@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { INST } from '../../installningar';
-import { JAKTEN, TOPPEN } from '../../varldar/djungeln';
+import { BORTOM, TOPPEN } from '../../varldar/djungeln';
 import { cyl, farga, ihop, kantad, pa } from '../former';
 import { Samling } from '../kontor/samling';
 import { Taktring } from '../oken/taktring';
@@ -17,7 +17,7 @@ import { lov, mossten, P, type V3 } from './vaxter';
 
 const N = INST.dino.heli;
 /** Långhalsen vid vulkanen bär ungen på huvudet. Hjässan är här när helikoptern kommer. */
-export const MAMMA: V3 = [-2.7, TOPPEN + 2.5, -972.4 - JAKTEN];
+export const MAMMA: V3 = [-2.7, TOPPEN + 2.5, -972.4 - BORTOM];
 /** Helikoptern uppe på vulkanen, lianerna som håller fast den, startsnöret, färden upp och hatten som kastas. */
 export let heli: Heli | null = null;
 export function helikoptern(s: Scen): Del {
@@ -34,10 +34,10 @@ export function helikoptern(s: Scen): Del {
   sam.bygg(vy, D.plats[2], 14);
   for (const [n, [x, z]] of D.lianer.entries()) fast.stort.lagg(ihop([mossten(0.55, 0.5, n + 2, [VULKAN.mork, VULKAN.mellan, VULKAN.ljus]), kantad(pa(cyl(0.16, 0.3, 0.4, '#5c9447', 8), 0, 0.5, 0))]), x, TOPPEN, z);
   // Klippan i lavan där långhalsen står. Toppen når över lavan också när den har stigit som högst, annars står den mitt i den.
-  fast.stort.lagg(farga(mossten(8.2, (TOPPEN + 2.5) / 0.92, 5), (_x, y) => (y > TOPPEN ? '#8fc153' : y > TOPPEN - 1.2 ? '#5b8a48' : '#75606c')), -13.6, -0.5, -985.4 - JAKTEN);
-  const mam = new Samling(0.07), lang = new Jatte(vy, mam, SKINN.mamma, [-11.2, TOPPEN + 5.5, -984 - JAKTEN], P / 2 - 0.35, 0.92, 1.1, 4.4, 0.2, 5);
-  mam.bygg(vy, -974 - JAKTEN, 40);
-  const dragknapp = knappover(vy, 'klibb', 0, 0, 0, 0.74), skallknapp = knappover(vy, 'skall', 0, 0, 0, 0.74), takt = new Taktring(0.8, 'skall'), plats = [new Tassplats(vy, 'skall', -1.6, TOPPEN, D.plats[2] + 2.9, 'klick', 1, 1.1), new Tassplats(vy, 'klibb', 1.6, TOPPEN, D.plats[2] + 2.9, 'klick', 1.1, 1.2)], dragplats = new Tassplats(vy, 'klibb', 0, TOPPEN, 0, 'hall', 1, 1.1);
+  fast.stort.lagg(farga(mossten(8.2, (TOPPEN + 2.5) / 0.92, 5), (_x, y) => (y > TOPPEN ? '#8fc153' : y > TOPPEN - 1.2 ? '#5b8a48' : '#75606c')), -13.6, -0.5, -985.4 - BORTOM);
+  const mam = new Samling(0.07), lang = new Jatte(vy, mam, SKINN.mamma, [-11.2, TOPPEN + 5.5, -984 - BORTOM], P / 2 - 0.35, 0.92, 1.1, 4.4, 0.2, 5);
+  mam.bygg(vy, -974 - BORTOM, 40);
+  const dragknapp = knappover(vy, 'klibb', 0, 0, 0, 0.74), skallknapp = knappover(vy, 'skall', 0, 0, 0, 0.74), takt = new Taktring(0.8, 'skall'), plats = [new Tassplats(vy, 'skall', -1.6, TOPPEN + 0.04, D.plats[2] + 2.9, 'klick', 1, 1.1), new Tassplats(vy, 'klibb', 1.6, TOPPEN + 0.04, D.plats[2] + 2.9, 'klick', 1.1, 1.2)], dragplats = new Tassplats(vy, 'klibb', 0, TOPPEN, 0, 'hall', 1, 1.1);
   vy.rot.add(takt.g);
   D.lianer.forEach((_, n) => vy.grepp.set('helilian' + n, () => { const p = band[n].position; return { p: [p.x, p.y, p.z] as const, r: 0.2, ut: 0.3 }; }));
   vy.grepp.set('startsnoret', () => ({ p: [handtag.position.x, handtag.position.y, handtag.position.z], r: 0.11, ut: 0.3 }));
@@ -45,11 +45,11 @@ export function helikoptern(s: Scen): Del {
   let visas = 'börjar', byter = 9;
   const spant = D.lianer.map(() => [0, 0, 0]);
   const brast = D.lianer.map(() => 9), saten = [new THREE.Vector3(), new THREE.Vector3()];
-  let hosta = 9, lut = 0, luts = 0, forra = D.plats[0], yl = 99, rok = 0, over = false;
+  let hosta = 9, lut = 0, luts = 0, forra = D.plats[0], yl = 99, rok = 0, over = false, upp_ = false;
   return {
     rita(bild, t, dt) {
       virvel.prick = true;
-      if (!nara(vy, -925 - JAKTEN, -979 - JAKTEN, 60, 40)) return void (h1.g.visible = false), lang.rita(0, 0, 0, 0, t, false), slangar.forEach((q) => (q.g.visible = false)), (snore.g.visible = false);
+      if (!nara(vy, -925 - BORTOM, -979 - BORTOM, 60, 40)) return void (h1.g.visible = false), lang.rita(0, 0, 0, 0, t, false), slangar.forEach((q) => (q.g.visible = false)), (snore.g.visible = false);
       h1.g.visible = true;
       hosta += dt; yl += dt;
       brast.forEach((_, n) => (brast[n] += dt));
@@ -102,7 +102,7 @@ export function helikoptern(s: Scen): Del {
       const vidare = `${R.lage === 'fast' ? R.loss : R.lage}`;
       if (visas !== vidare && (byter += dt) > 0.35) (visas = vidare), (byter = 0);
       const lugn = visas === vidare;
-      if (nu && lugn) dragknapp.g.position.set(nu.x, nu.y + 1.5, nu.z), dragplats.g.position.set(R.lage === 'fast' ? lx + Math.sign(lx) * 0.6 : sx, TOPPEN + 0.03, (R.lage === 'fast' ? lz : sz) + 1.2);
+      if (nu && lugn) dragknapp.g.position.set(nu.x, nu.y + 1.5, nu.z), dragplats.g.position.set(R.lage === 'fast' ? lx + Math.sign(lx) * 0.6 : sx, TOPPEN + 0.07, (R.lage === 'fast' ? lz : sz) + 1.2);
       const vid2 = H2.y > TOPPEN - 1, haller = drar || H2.fast === 'startsnoret';
       dragknapp.rita(t, dt, lugn && !!nu && vid2 && !haller && R.hostar <= 0, !!nu && Math.hypot(H2.x - nu.x, H2.z - nu.z) < 2.6);
       dragplats.rita(t, dt, lugn && !!nu && vid2 && R.hostar <= 0, haller, haller);
@@ -116,7 +116,7 @@ export function helikoptern(s: Scen): Del {
       skallknapp.rita(t, dt, haller && lugn, fas > 0.82 && Math.hypot(L1.x - x, L1.z - z) < 7);
       plats.forEach((q, n) => q.rita(t, dt, R.lage === 'redo' && R.tid > 0.6, R.vidKanten(H[n ? stor : liten])));
       // Långhalsen reser sig ur dimman när de lyfter.
-      const upp = R.lage === 'flyger' ? mjuk(R.tid, 0.6, 3) : R.lage === 'hatten' || R.lage === 'framme' ? 1 : 0, mx = blanda(-7.5, MAMMA[0], upp) + Math.sin(t * 0.9) * 0.06, my = blanda(TOPPEN + 9.5, MAMMA[1], upp) + Math.sin(t * 1.3) * 0.07, mz = blanda(-981, MAMMA[2], upp);
+      const upp = R.lage === 'flyger' ? mjuk(R.tid, 0.6, 3) : R.lage === 'hatten' || R.lage === 'framme' ? 1 : 0, mx = blanda(-7.5, MAMMA[0], upp) + Math.sin(t * 0.9) * 0.06, my = blanda(TOPPEN + 9.5, MAMMA[1], upp) + Math.sin(t * 1.3) * 0.07, mz = blanda(-981 - BORTOM, MAMMA[2], upp);
       lang.nick = 0.06 + Math.sin(t * 1.1) * 0.03;
       lang.rita(mx, my, mz, 0.85, t);
       const u = ungen;
@@ -124,7 +124,10 @@ export function helikoptern(s: Scen): Del {
         // Ungen hoppar upp på stjärten när den svävar, och över till långhalsens huvud när hon sträcker fram det.
         const framme = R.lage === 'flyger' ? R.tid > 2.7 : R.lage === 'hatten' || R.lage === 'framme';
         if (framme !== over) (over = framme), u.hoppa();
-        u.plats = framme ? (ut) => (ut.set(mx, my + 0.02, mz), 0.95) : R.lage === 'redo' || R.lage === 'flyger' ? (ut) => (h1.g.localToWorld(ut.set(0, 2.38, -1.95)), h1.g.rotation.y + 0.5) : null;
+        // När lavan kommer nära hoppar den upp på stjärten, och där stannar den.
+        if (!upp_ && R.stiger > 0.24 && !framme) (upp_ = true), u.hoppa();
+        if (R.stiger <= 0) upp_ = false;
+        u.plats = framme ? (ut) => (ut.set(mx, my + 0.02, mz), 0.95) : upp_ || R.lage === 'redo' || R.lage === 'flyger' ? (ut) => (h1.g.localToWorld(ut.set(0, 2.38, -1.95)), h1.g.rotation.y + 0.5) : null;
         u.vinka = R.lage === 'hatten' || R.lage === 'framme' ? 1 : 0;
         // Hatten: ungen tar av den, kastar, och den stora fångar den i munnen.
         const S = bild.hundar[stor], f = S.f;

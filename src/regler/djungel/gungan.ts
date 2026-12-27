@@ -100,6 +100,11 @@ export class Gungan extends Del {
     }
     return true;
   }
+  /** Upp på huvudet igen, var det än är just då. Är vännen redan på väg över följer den efter. */
+  private upp(h: HundLage, i: H, tid: number) {
+    this.tillbaka[i] = true;
+    this.skutt.ivag(h, i, this.plats(i), tid, 3, 1, () => { if (this.lage === 'klar') return this.skutt.ivag(h, i, this.d.av[i], 0.6, 2); h.ombord = 'gunga'; });
+  }
   /** Står hunden kvar på den här sidan? */
   private kvar(i: H) {
     const h = this.v.hundar[i], z = (this.d.vila[2] + this.d.av[i][2]) / 2;
@@ -136,10 +141,11 @@ export class Gungan extends Del {
       this.lugnet.miss();
       this.skutt.ivag(h, i, [x + this.sida(i), y, z], 0.5, 0.6, 0, () => {
         this.bygg.hand('dino:nackros', h.x, h.y, h.z, i);
-        this.skutt.ivag(h, i, this.plats(i), 0.9, 3, 1, () => { if (this.lage === 'klar') return this.skutt.ivag(h, i, this.d.av[i], 0.6, 2); h.ombord = 'gunga'; });
-        this.tillbaka[i] = true;
+        this.upp(h, i, 0.9);
       });
     }
+    // Har något annat tagit den från huvudet hoppar den upp igen, annars gungar vännen ensam för alltid.
+    for (const i of [0, 1] as const) if (this.pa[i] && this.v.hundar[i].ombord !== 'gunga' && !this.v.hundar[i].bubbla && !this.skutt.nu[i]) this.upp(this.v.hundar[i], i, 1.1);
     // Huvudet rör sig medan den är i luften, och den landar där huvudet är då.
     for (const i of [0, 1] as const) {
       const q = this.skutt.nu[i];

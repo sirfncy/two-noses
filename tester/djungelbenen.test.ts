@@ -53,6 +53,22 @@ test('på flygödlorna tar de benen i ravinen när de styr mot dem', async () =>
   expect(G.flatMap((g, n) => (g.scen === 7 && !v.godis.has(n) ? [`${n}: ${g.x} ${g.z}`] : []))).toEqual([]);
   v.godis.forEach((n) => tagna.add(n));
 });
+test('i lavaforsen tar de benen som ligger vid sidan när de styr mot dem', async () => {
+  const fore = skalFore('lavan'), klara = djungeln.moment.slice(0, djungeln.moment.findIndex((m) => m.id === 'lavan')).map((m) => m.id), v = await skapa(vidSkal(fore, klara)), F = iDjungeln(v).fors;
+  for (const i of [0, 1] as const) stall(v, i, i ? 1.4 : -1.4, F.z);
+  const mina = G.flatMap((g, n) => (g.scen === 4 && g.z < F.d.z0 - 4 && g.z > F.d.z1 + 4 ? [n] : [])), k = [new Kompis(true), new Kompis(true)];
+  expect(mina.length).toBeGreaterThan(4);
+  for (let t = 0; t < 160 && F.lage !== 'framme'; t += INST.steg) {
+    const s = ([0, 1] as const).map((i) => {
+      const q = k[i].las(v, i), h = v.hundar[i], n = mina.reduce((b, m) => (!v.godis.has(m) && G[m].z < h.z + 0.4 && G[m].z > h.z - 13 && (b < 0 || G[m].z > G[b].z) ? m : b), -1);
+      return n < 0 || F.lage !== 'far' ? q : { ...q, x: Math.max(-1, Math.min(1, (G[n].x - h.x) * 2)) };
+    });
+    v.steg([s[0], s[1]]);
+  }
+  expect(F.lage).toBe('framme');
+  expect(mina.filter((n) => !v.godis.has(n)).map((n) => `${n}: ${G[n].x} ${G[n].z}`)).toEqual([]);
+  v.godis.forEach((n) => tagna.add(n));
+});
 test.each([0, 1, 2, 3, 4, 5, 6])('scen %i: resten når en hund med vanliga steg och hopp', async (scen) => {
   const forsta = djungeln.skalar.findIndex((s) => s.scen === scen), v = await skapa(vidSkal(forsta, lostaFore(djungeln, forsta)));
   for (const [n, g] of G.entries()) {

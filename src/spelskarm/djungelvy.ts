@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { INST } from '../installningar';
 import { iDjungeln } from '../regler/djungeln';
 import { agget } from './djungel/aggvy';
 import { aningar } from './djungel/aningar';
@@ -6,6 +7,8 @@ import { avskedet } from './djungel/avskedet';
 import { chilin } from './djungel/chilivy';
 import type { Del, Fast, Scen } from './djungel/del';
 import { musiken, slingorna, spelaDjungeln, underlaget } from './djungel/djungelljud';
+import { jaktkameran } from './djungel/jaktkamera';
+import { forsen } from './djungel/forsvy';
 import { jakt, skalv } from './djungel/jaktvy';
 import { helikoptern } from './djungel/helivy';
 import { langhalsarna } from './djungel/langhalsvy';
@@ -18,6 +21,7 @@ import { ritten } from './djungel/rittvy';
 import { himlen, kameran, ljuset } from './djungel/stamning';
 import { skrap } from './djungel/skrapvy';
 import { klubban } from './djungel/klubbvy';
+import { flocken } from './djungel/flockvy';
 import { flygodlorna } from './djungel/flygvy';
 import { krokodilfloden } from './djungel/krokvy';
 import { rovodlorna } from './djungel/rovvy';
@@ -43,7 +47,7 @@ export const djungelvy: Kapitelvy = {
     vy.tillDimman = vy.naraSkuggor = true;
     himlen(vy);
     marken(vy);
-    delar = [langhalsarna(s), ruinen(s), klubban(s), ritten(s), agget(s), flygodlorna(s), rovodlorna(s), chilin(s), lianerna(s), krokodilfloden(s), rex(s), jakt(s), aningar(s), lava(s), unge(s), helikoptern(s), avskedet(s), skrap(s), spillror(s)];
+    delar = [langhalsarna(s), flocken(s), ruinen(s), klubban(s), ritten(s), agget(s), flygodlorna(s), rovodlorna(s), chilin(s), lianerna(s), krokodilfloden(s), rex(s), jakt(s), aningar(s), forsen(s), lava(s), unge(s), helikoptern(s), avskedet(s), skrap(s), spillror(s)];
     lunden(s);
     Object.values(fast).forEach((q: Stilla) => q.bygg(vy));
   },
@@ -60,10 +64,13 @@ export const djungelvy: Kapitelvy = {
   ylring: () => false,
   slutEfter: 5,
   kamera: kameran,
+  // Gapet täcker bilden medan jakten börjar om.
+  genast: (v) => { const { jakt: J } = iDjungeln(v), S = INST.dino.jakt.sluk; return J.lage === 'slukar' && J.tid > S.svart && J.tid < S.spott; },
   rita(vy, bild, t, dt) {
     const H = vy.v.hundar;
     for (const h of bild.hundar) h.hallning = {};
     titta(mitt[0].set(H[0].x, H[0].y + 0.5, H[0].z), mitt[1].set(H[1].x, H[1].y + 0.7, H[1].z));
+    jaktkameran(bild, iDjungeln(vy.v).jakt, !!vy.film, dt);
     ljuset(vy, bild, dt);
     delar.forEach((d) => tryggt(d, () => d.rita?.(bild, t, dt)));
     film.nu?.efter(vy, bild, t, dt);

@@ -106,9 +106,12 @@ export class Bonorna extends Del {
       }
     });
     this.uppe ||= v.hundar.every((h) => h.z < topp.z0 && h.y > topp.topp - 0.3);
-    // Den hinner aldrig ifatt: den väntar alltid en bit under den som är längst ner.
+    // Den kommer snabbt fram till en bit under den som är längst ner.
     const uppe = v.hundar.map((h) => (h.z < d.hyllor[0].z0 + 0.3 && !h.bubbla ? h.y : -9)), mal = klam(Math.min(...uppe) - N.lava, -1, this.hogst);
     if (mal > this.lava) this.lava = Math.min(mal, this.lava + N.stiger * DT);
+    // Så fort någon har kommit en bit upp stiger den hela tiden, ända tills den bubblar precis under tassarna på den som är längst ner. Upp till den når den aldrig, för då skulle den som bara väntar komma upp på köpet.
+    const pa = v.hundar.map((h) => this.hylla(h)), tak = d.hyllor[Math.max(0, Math.min(...pa))].topp - 0.25;
+    if (!this.uppe && Math.max(...pa) > 0 && this.lava < tak) this.lava = Math.min(tak, this.lava + N.jamnt * DT);
   }
   override losta() {
     return this.uppe ? ['bonorna'] : [];

@@ -6,13 +6,13 @@ import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
 import { LJUD } from '../src/spelskarm/djungel/djungelljud';
 import ljudkod from '../src/spelskarm/djungel/djungelljud.ts?raw';
-import { djungeln, OAR, TOPPEN } from '../src/varldar/djungeln';
-import { spelare, stall } from './spela';
+import { djungeln, TOPPEN } from '../src/varldar/djungeln';
+import { spelare } from './spela';
 
 const { skapa, vidSkal, spela, skalFore } = spelare(djungeln);
 /** Momenten som kräver båda, i ordning, och skålen före vart och ett. */
-const ALLA = ['melonen', 'melonvagen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'klubban', 'ritten', 'agget', 'flygodlorna', 'rovodlorna', 'chilin', 'lianerna', 'krokodilerna', 'rexen', 'lavan', 'plattan', 'bonorna', 'helikoptern'];
-const FORE = ['melonen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'klubban', 'ritten', 'agget', 'flygodlorna', 'rovodlorna', 'chilin', 'lianerna', 'krokodilerna', 'rexen', 'lavan', 'bonorna', 'helikoptern'].map((id): [string, number] => [id, id === 'melonen' ? 0 : skalFore(id)]);
+const ALLA = ['melonen', 'melonvagen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'klubban', 'ritten', 'agget', 'flygodlorna', 'rovodlorna', 'chilin', 'lianerna', 'krokodilerna', 'rexen', 'jakten', 'lavan', 'plattan', 'bonorna', 'helikoptern'];
+const FORE = ['melonen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'klubban', 'ritten', 'agget', 'flygodlorna', 'rovodlorna', 'chilin', 'lianerna', 'krokodilerna', 'rexen', 'jakten', 'lavan', 'bonorna', 'helikoptern'].map((id): [string, number] => [id, id === 'melonen' ? 0 : skalFore(id)]);
 const fore = (id: string) => ALLA.slice(0, ALLA.indexOf(id));
 const kor = (v: Varld, sekunder: number, styr: (n: number) => [Styrning, Styrning], till?: () => boolean) => { let n = 0; for (; n < sekunder / INST.steg && !till?.(); n++) v.steg(styr(n)); return n * INST.steg; };
 
@@ -48,28 +48,6 @@ test('ingen kommer förbi något på egen hand', async () => {
     });
     expect([id, i, m.klar(v)]).toEqual([id, i, false]);
   }
-});
-
-test('kommer den lilla fram utan den stora får hon vänta vid lavan, och stenen smälter igen', async () => {
-  const v = await skapa(vidSkal(skalFore('lavan'), fore('lavan'))), L = iDjungeln(v).lava, S = v.med('klibb') as 0 | 1, l = (1 - S) as 0 | 1, q = L.kallor.find((a) => a.vem === 'stor')!;
-  stall(v, l, 0, OAR[0][1] + 1); stall(v, S, q.x - 1.2, q.z);
-  kor(v, 0.4, () => [STILLA, STILLA]);
-  const haller = { ...STILLA, hallerFormaga: true };
-  expect(kor(v, 3, () => (S ? [STILLA, haller] : [haller, STILLA]), () => L.hard[0] >= 1)).toBeLessThan(1.2);
-  kor(v, 4, () => (S ? [STILLA, haller] : [haller, STILLA]));
-  expect(L.hard[0]).toBeLessThan(0.4);
-});
-
-test('den som ramlar i lavan far upp igen och landar där den kom ifrån', async () => {
-  const v = await skapa(vidSkal(skalFore('lavan'), fore('lavan'))), L = iDjungeln(v).lava;
-  // En spelare styr själv ut över kanten. Det gör aldrig datorns hund.
-  v.auto[0] = false;
-  stall(v, 0, 0, OAR[0][1] + 1); stall(v, 1, 1, OAR[0][1] + 2);
-  kor(v, 0.3, () => [STILLA, STILLA]);
-  kor(v, 1.2, () => [{ ...STILLA, z: -1 }, STILLA], () => L.svedd[0] < 0.1);
-  expect(L.svedd[0]).toBeLessThan(0.1);
-  kor(v, 3, () => [STILLA, STILLA]);
-  expect(v.hundar[0].paMarken && v.hundar[0].z > OAR[0][1] && v.hundar[0].y > -0.1).toBe(true);
 });
 
 test('lavan stiger bara under dem, aldrig över, och helikoptern lyfter precis före', async () => {

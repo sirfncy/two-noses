@@ -62,7 +62,6 @@ test('den stora får plats bakom varje sten som går att putta, i alla lägen', 
 test.each([[0, null], [0, 0], [0, 1], [1, null], [1, 0], [1, 1], [2, null], [2, 0], [2, 1]] as const)('rum %i går att klara, med datorns hund som %s', async (n, dator) => {
   const v = await vid(n), k = ([0, 1] as const).map((i) => new Kompis(i !== dator)), q = iDjungeln(v).sten.rum[n];
   const tid = kor(v, 110, () => [k[0].las(v, 0), k[1].las(v, 1)], () => v.hundar.every((h) => h.z < bortom(q.r)));
-  console.log(n, dator, tid.toFixed(1), q.nyckel, v.hundar.map((h) => [h.x.toFixed(1), h.z.toFixed(1)].join()));
   expect(q.klar).toBe(true);
   expect(tid).toBeLessThan([25, 60, 75][n]);
 });

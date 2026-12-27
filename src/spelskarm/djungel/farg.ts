@@ -122,30 +122,42 @@ diffuseColor.rgb=c;`);
  */
 export const LAVASLUT = HYLLOR.at(-1)!.z1 - 80;
 export const stelnat = { value: Array.from({ length: 5 }, () => new THREE.Vector4(0, 0, 1, 0)) };
-export const lavafarg = (() => {
-  const m = new THREE.MeshBasicMaterial();
+/** Hur långt lavan har runnit. Den rinner åt samma håll som flotten åker. */
+export const flod = { value: 0 };
+/** Den fria marken på vulkanens topp: mitten (x, z), halva bredden och halva djupet. Utanför den har lavan runnit in. */
+export const fri = { value: new THREE.Vector4(0, 0, 8, 12) };
+/** Lavan. `over` är den som rinner in över kanten på toppen: den har ett hål i mitten med lysande rand, och marken närmast den glöder. */
+const lava_ = (over: boolean) => {
+  const m = new THREE.MeshBasicMaterial(over ? { transparent: true, polygonOffset: true, polygonOffsetFactor: -2 } : {});
   m.onBeforeCompile = (s) => {
     s.uniforms.tid = tiden;
     s.uniforms.stel = stelnat;
-    s.vertexShader = 'varying vec3 vQ;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=(modelMatrix*vec4(transformed,1.)).xyz;');
-    s.fragmentShader = BRUS + 'uniform float tid;uniform vec4 stel[5];varying vec3 vQ;\n' + s.fragmentShader.replace('#include <color_fragment>', `
-vec2 p=vQ.xz+vec2(n3(vec3(vQ.x*.35,tid*.07,vQ.z*.35)),n3(vec3(vQ.x*.35+7.,tid*.07,vQ.z*.35)))*1.9+vec2(tid*.12,tid*.22);
+    s.uniforms.flod = flod;
+    s.uniforms.fri = fri;
+    const ut = 'uniform vec4 fri;float ut_(vec2 p){vec2 q=abs((p-fri.xy)/max(fri.zw,vec2(.05)));return pow(q.x*q.x*q.x+q.y*q.y*q.y,.3333);}\n';
+    // Kanten är tjock och rund, som något segt som väller fram.
+    s.vertexShader = 'varying vec3 vQ;\n' + (over ? ut : '') + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=(modelMatrix*vec4(transformed,1.)).xyz;' + (over ? 'transformed.y+=.2*smoothstep(1.,1.16,ut_(vQ.xz));' : ''));
+    s.fragmentShader = BRUS + (over ? ut : '') + 'uniform float tid,flod;uniform vec4 stel[5];varying vec3 vQ;\n' + s.fragmentShader.replace('#include <color_fragment>', `
+vec2 p=vQ.xz+vec2(n3(vec3(vQ.x*.35,tid*.07,vQ.z*.35)),n3(vec3(vQ.x*.35+7.,tid*.07,vQ.z*.35)))*1.9+vec2(tid*.12,tid*.22+flod);
 float a=n3(vec3(p.x*.42,2.,p.y*.55)),b=n3(vec3(p.x*1.25,5.,p.y*1.6)),sp=abs(a-.5)*2.+abs(b-.5)*.55;
 vec3 c=mix(${glsl('#ffe36a')},${glsl('#ff8a2a')},smoothstep(.04,.2,sp));
 c=mix(c,${glsl('#ef4a22')},smoothstep(.18,.42,sp));
 c=mix(c,${glsl('#a8283a')},smoothstep(.42,.66,sp)*.85);
 c=mix(c,${glsl('#6b2440')},smoothstep(.66,.82,sp)*.8);
 c*=1.+.1*sin(tid*1.4+a*9.);
+// Strömmen: långa ljusa strimmor längs forsen.
+float stro=n3(vec3(vQ.x*1.15+sin(vQ.z*.2)*.5,9.,(vQ.z+flod*1.5)*.13));c+=vec3(.3,.13,.02)*smoothstep(.56,.86,stro);c*=1.-.3*smoothstep(.42,.16,stro);
 for(int i=0;i<5;i++){float d=length((vQ.xz-stel[i].xy)*vec2(1.45,1.))+(b-.5)*.7,h=stel[i].w;if(h>.001){float inne=1.-smoothstep(stel[i].z*h-.12,stel[i].z*h+.12,d);
 vec3 st=mix(${glsl('#5b4a5e')},${glsl('#8e7a86')},smoothstep(.3,.7,b));st=mix(st,${glsl('#ff9a3c')},(1.-smoothstep(.0,.05,abs(a-.5)))*(1.-smoothstep(.55,1.,h)));
-c=mix(c,st,inne);c=mix(c,${glsl('#fff0b0')},(1.-smoothstep(.0,.2,abs(d-stel[i].z*h)))*.7*h);}}
-diffuseColor.rgb=c;`).replace('#include <fog_fragment>', `#include <fog_fragment>
+c=mix(c,st,inne);c=mix(c,${glsl('#ffd860')},(1.-smoothstep(.0,.16,abs(d-stel[i].z*h)))*.8*h);}}
+diffuseColor.rgb=c;${over ? `float fu=ut_(vQ.xz)+(b-.5)*.09+(a-.5)*.1;diffuseColor.rgb=fu<1.?${glsl('#ff7a2c')}:mix(${glsl('#fff2a0')},c,smoothstep(1.,1.09,fu));diffuseColor.a=fu<1.?.6*smoothstep(.7,1.,fu)*(.8+.2*sin(tid*2.4)):1.;if(diffuseColor.a<.01)discard;` : ''}`).replace('#include <fog_fragment>', `#include <fog_fragment>
 #ifdef USE_FOG
 // Längst bort tar himlens målade lavasjö vid.
 if(vFogDepth>fogFar+1.)discard;
 gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(${(-LAVASLUT - 72).toFixed(1)},${(-LAVASLUT - 6).toFixed(1)},-vQ.z));
 #endif`);
   };
-  m.customProgramCacheKey = () => 'djungellava';
+  m.customProgramCacheKey = () => (over ? 'djungellava-over' : 'djungellava');
   return m;
-})();
+};
+export const lavafarg = lava_(false), lavaover = lava_(true);

@@ -3,7 +3,7 @@ import { Samling } from '../kontor/samling';
 import { solhatt } from '../solhatt';
 import { blanda, klam, mjuk, mot, type Del, type Scen } from './del';
 import { SKINN, smadino, stallben, type Dino } from './dinos';
-import { OAR } from '../../varldar/djungeln';
+import { STRANDEN } from '../../varldar/djungeln';
 import { nackrosblad } from './langhalsvy';
 import { FLODYTA, golvet } from './mark';
 import { Springare } from './rittvy';
@@ -28,9 +28,9 @@ export function unge(s: Scen): Del {
   const hatt = solhatt();
   vy.rot.add(hatt);
   const u: Unge = (ungen = { q, hatt, g: q.g, plats: null, hattpa: agg.lage === 'klackt', vinka: 0, hoppa: () => (rider = 0) });
-  const p = new THREE.Vector3(bx, 0, bz), mal = new THREE.Vector3(), vart = new THREE.Vector3(), v = new THREE.Vector3(), fran = new THREE.Vector3();
+  const F = d.fors, lavan_ = { x: 0, z: 0 }, p = new THREE.Vector3(bx, 0, bz), mal = new THREE.Vector3(), vart = new THREE.Vector3(), v = new THREE.Vector3(), fran = new THREE.Vector3();
   let yl = 9, vinkel = 0, ylar = 0, skutt = 9, hopp = 0, rider = 0, hoppat = 0;
-  let luften: { t: number; tid: number; x: number; y?: number } | null = null, skarm = 0, lavaz = 0, skymt = 0, sida = 2.4;
+  let luften: { t: number; tid: number; x: number; y?: number } | null = null, skarm = 0, skymt = 0, sida = 2.4;
   const kam = new THREE.Vector3(0, 9, 99);
   /** Så långt vid sidan av linjen från kameran till närmaste hund är platsen, högst tre meter. */
   const bredvid = (x: number, y: number, z: number) => Math.min(3, ...H.map((h) => {
@@ -44,8 +44,8 @@ export function unge(s: Scen): Del {
     const bra = (x: number) => Math.min(2.2, bredvid(x, y, z)) - Math.abs(x - p.x) * 0.06 - +(x * p.x < 0) * 0.7;
     return xx.reduce((m, x) => (bra(x) > bra(m) ? x : m));
   };
-  /** Källorna på öarna och kapslarna med bönor. Där får den inte landa, för då står den mitt i dem. */
-  const saker = [...d.lava.kallor.map((q) => [q.x, 0, q.z]), ...d.bonor.d.buskar.flatMap((b) => [b.liten, b.stor].map(([x, z]) => [x, d.bonor.d.hyllor[b.hylla].topp, z]))];
+  /** Kapslarna med bönor. Där får den inte landa, för då står den mitt i dem. */
+  const saker = [...d.bonor.d.buskar.flatMap((b) => [b.liten, b.stor].map(([x, z]) => [x, d.bonor.d.hyllor[b.hylla].topp, z]))];
   const upptaget = (x: number, y: number, z: number) => saker.some(([a, b, c]) => Math.abs(b - y) < 1 && Math.hypot(a - x, c - z) < 1.15);
   /** Där den kan landa bredvid hunden: ute vid sidorna av ön, så att den inte är i vägen när de ska vidare därifrån. */
   const landar = (h: { x: number; y: number; z: number }, halv: number, flott: boolean) => {
@@ -53,7 +53,7 @@ export function unge(s: Scen): Del {
     return fritt(sidor.length ? sidor : [1.7, -1.7, 2.7, -2.7, 3.6, -3.6].map((k) => klam(h.x + k, -halv, halv)), h.y, z);
   };
   /** Där det är gyttja, lava eller hyllor går det inte att springa. */
-  const farligt = (z: number) => (z < -695 && z > -805) || z < OAR[0][1] + 3;
+  const farligt = (z: number) => (z < -695 && z > -805) || z < STRANDEN[1] + 3;
   return {
     rita(bild, t, dt) {
       kam.copy(bild.kam.position);
@@ -78,13 +78,18 @@ export function unge(s: Scen): Del {
         q.huvud.rotation.set(-0.12 + Math.sin(t * 2) * 0.05, 0, Math.sin(t * 6) * 0.16 * u.vinka);
         q.kropp.rotation.z = Math.sin(t * 6) * 0.12 * u.vinka;
       } else {
-        const sist = H[0].z > H[1].z ? H[0] : H[1], fara = tid > 6 && (farligt(sist.z) || farligt(p.z)), fast2 = sist.paMarken && !sist.ombord && !sist.bubbla;
+        const sist = H[0].z > H[1].z ? H[0] : H[1], fara = tid > 6 && (farligt(sist.z) || farligt(p.z)), flott = F.paFlotten(sist), fast2 = flott ? F.lage !== 'spricker' : sist.paMarken && !sist.ombord && !sist.bubbla;
         if (fara || luften) {
           // Mellan öarna och hyllorna seglar den efter dem, med hatten som fallskärm.
-          if (d.lava.paVag && Math.abs(p.z - lavaz) < 3.4) p.z += d.lava.z - lavaz;
-          lavaz = d.lava.z;
+          if (F.far && Math.hypot(p.x - lavan_.x, p.z - lavan_.z) < 4) {
+            // På flotten står den längst fram, som en galjonsfigur, och följer med.
+            p.x += F.x - lavan_.x; p.z += F.z - lavan_.z;
+            const ut = Math.hypot(p.x - F.x, p.z - F.z), mest = F.r - 0.35;
+            if (ut > mest && !luften) (p.x = F.x + ((p.x - F.x) / ut) * mest), (p.z = F.z + ((p.z - F.z) / ut) * mest);
+          }
+          lavan_.x = F.x; lavan_.z = F.z;
           const l = Math.hypot(sist.x - p.x, (sist.y - p.y) * 2, sist.z - p.z);
-          const flott = d.lava.paPlattan(sist), halv = flott ? 2.4 : sist.z < -760 && sist.z > -805 ? 8 : 4.4;
+          const halv = flott ? 2.4 : sist.z < -760 && sist.z > -805 ? 8 : 4.4;
           skymt = skymmer(p.x, p.y, p.z) ? skymt + dt : 0;
           if (!luften && fast2 && (l > 3.3 || skymt > 0.35)) (luften = { t: 0, tid: 0.7 + Math.min(2, l / 11), x: landar(sist, halv, flott) }), fran.copy(p);
           if (luften) {
@@ -92,7 +97,8 @@ export function unge(s: Scen): Del {
             const e = klam(luften.t / luften.tid);
             const hoj = vattnet(luften.x, sist.z + 0.5) ? FLODYTA + 0.09 : sist.y;
             // Hundarna flyttar sig medan den seglar. Byter den hund att följa svänger den dit, i stället för att hoppa.
-            vart.set(luften.x, fast2 ? hoj : luften.y ?? hoj, flott ? klam(sist.z + 0.5, d.lava.z - 1.5, d.lava.z + 1.5) : sist.z + 0.5);
+            vart.set(luften.x, fast2 ? hoj : luften.y ?? hoj, flott ? F.z - F.r * 0.74 : sist.z + 0.5);
+            if (flott) vart.x = F.x + Math.sign(luften.x - F.x || 1) * F.r * 0.3;
             mal.lerp(vart, luften.t <= dt ? 1 : Math.min(1, dt * 7));
             if (fast2) luften.y = hoj;
             p.lerpVectors(fran, mal, e);

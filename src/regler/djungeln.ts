@@ -5,20 +5,20 @@ import { Agget, type Aggplan } from './djungel/agget';
 import { Bonorna, type Bonplan } from './djungel/bonorna';
 import { Chilin, type Chiliplan } from './djungel/chilin';
 import type { Del, H } from './djungel/del';
+import { Flocken, type Flockplan } from './djungel/flocken';
 import { Flygodlorna, type Flygplan } from './djungel/flygodlorna';
+import { Forsen, type Forsplan } from './djungel/forsen';
 import { Gungan, type Gungplan } from './djungel/gungan';
 import { Helikoptern, type Heliplan } from './djungel/helikoptern';
 import { Jakten, type Jaktplan } from './djungel/jakten';
 import { Klattervaggar, type Vagg } from './djungel/klattervagg';
 import { Krokodilfloden, type Krokplan } from './djungel/krokodilfloden';
 import { Kranen, type Kranplan } from './djungel/kranen';
-import { Lavan, type Lavaplan } from './djungel/lavan';
 import { Lianerna, type Lianplan } from './djungel/lianerna';
 import { Nojen, type Nojesplan } from './djungel/nojen';
 import { Rexen, type Rexplan } from './djungel/rexen';
 import { Ritten, type Rittplan } from './djungel/ritten';
 import { Rovodlorna, type Rovplan } from './djungel/rovodlorna';
-import { Skallran, type Skallerplan } from './djungel/skallran';
 import { Stenarna, type Stenplan } from './djungel/stenarna';
 import { Svansklubban, type Klubbplan } from './djungel/svansklubban';
 import { Vattenfall, type Fallplan } from './djungel/vattenfall';
@@ -33,7 +33,7 @@ const DT = INST.steg;
 /** Allt som bara finns i djungeln. Reglerna, bilden och testerna läser samma beskrivning. */
 export interface Djungelplan {
   kran: Kranplan;
-  skallra: Skallerplan;
+  flock: Flockplan;
   gunga: Gungplan;
   sten: Stenplan;
   klubba: Klubbplan;
@@ -47,7 +47,7 @@ export interface Djungelplan {
   krok: Krokplan;
   rex: Rexplan;
   jakt: Jaktplan;
-  lava: Lavaplan;
+  fors: Forsplan;
   bonor: Bonplan;
   heli: Heliplan;
   noje: Nojesplan;
@@ -65,7 +65,7 @@ export class Djungeln implements Tillagg {
     return this.v.hundar[i].ombord === 'lian';
   }
   readonly kran: Kranen;
-  readonly skallra: Skallran;
+  readonly flock: Flocken;
   readonly gunga: Gungan;
   readonly sten: Stenarna;
   readonly klubba: Svansklubban;
@@ -79,7 +79,7 @@ export class Djungeln implements Tillagg {
   readonly krok: Krokodilfloden;
   readonly rex: Rexen;
   readonly jakt: Jakten;
-  readonly lava: Lavan;
+  readonly fors: Forsen;
   readonly bonor: Bonorna;
   readonly heli: Helikoptern;
   readonly noje: Nojen;
@@ -91,7 +91,7 @@ export class Djungeln implements Tillagg {
   constructor(readonly v: Varld, readonly bygg: Byggare, readonly plan: Djungelplan) {
     const { skutt } = this;
     this.kran = new Kranen(v, bygg, skutt, plan.kran);
-    this.skallra = new Skallran(v, bygg, skutt, plan.skallra);
+    this.flock = new Flocken(v, bygg, skutt, plan.flock);
     this.gunga = new Gungan(v, bygg, skutt, plan.gunga);
     this.sten = new Stenarna(v, bygg, skutt, plan.sten);
     this.klubba = new Svansklubban(v, bygg, skutt, plan.klubba);
@@ -104,14 +104,14 @@ export class Djungeln implements Tillagg {
     this.lian = new Lianerna(v, bygg, skutt, plan.lian);
     this.krok = new Krokodilfloden(v, bygg, skutt, plan.krok);
     this.rex = new Rexen(v, bygg, skutt, plan.rex, v.bana.bredd);
-    this.jakt = new Jakten(v, bygg, skutt, plan.jakt, v.bana.bredd);
-    this.lava = new Lavan(v, bygg, skutt, plan.lava);
-    this.bonor = new Bonorna(v, bygg, skutt, plan.bonor, (h, i, till) => this.lava.brinner(h, i, till));
-    this.heli = new Helikoptern(v, bygg, skutt, plan.heli);
+    this.jakt = new Jakten(v, bygg, skutt, plan.jakt, v.bana.bredd, () => this.rex.port >= 1);
+    this.fors = new Forsen(v, bygg, skutt, plan.fors);
+    this.bonor = new Bonorna(v, bygg, skutt, plan.bonor, (h, i, till) => this.fors.brinner(h, i, till));
+    this.heli = new Helikoptern(v, bygg, skutt, plan.heli, (h, i, till) => this.fors.brinner(h, i, till));
     this.noje = new Nojen(v, bygg, skutt, plan.noje);
     this.klatter = new Klattervaggar(v, bygg, skutt);
     this.klatter.vaggar.push(...plan.vaggar, { x: plan.kran.melon[0], z: plan.kran.halvor.at(-1)![1] - 2, b: 1.4, y0: 0.3, y1: plan.kran.topp, oppen: () => this.kran.framme });
-    this.delar = [this.kran, this.skallra, this.gunga, this.sten, this.klubba, this.ritt, this.agg, this.fall, this.odla, this.rov, this.chili, this.lian, this.krok, this.rex, this.jakt, this.lava, this.bonor, this.heli, this.noje, this.klatter];
+    this.delar = [this.kran, this.flock, this.gunga, this.sten, this.klubba, this.ritt, this.agg, this.fall, this.odla, this.rov, this.chili, this.lian, this.krok, this.rex, this.jakt, this.fors, this.bonor, this.heli, this.noje, this.klatter];
     for (const q of plan.hinder) bygg.rund(q.x, q.y + q.h, q.z, q.r, q.h, true);
   }
   styr(h: HundLage, i: H, s: Styrning): boolean {
@@ -144,22 +144,20 @@ export class Djungeln implements Tillagg {
     return this.delar.flatMap((d) => d.grepp());
   }
   steg(styr: readonly [Styrning, Styrning]) {
+    // Den som har skakat på sig slutar av sig själv.
+    for (const h of this.v.hundar) if (h.skakar) h.skakar = Math.max(0, h.skakar - DT / 0.5);
+    this.jakt.rasande ||= this.rex.lage === 'rasande' && this.rex.drag === 3 && !this.bygg.lost('rexen');
     for (const d of this.delar) d.steg(styr);
   }
   utanfor(i: H, p: { x: number; y: number; z: number }) {
     for (const d of this.delar) { const q = d.utanfor(i, p); if (q) return q; }
     return null;
   }
-  /** I början går vägen över melonens halvor och uppför rötterna, och sedan springer den lilla på stocken. Den stora får åka på huvudet. */
+  /** I början går vägen över melonens halvor och uppför rötterna. */
   vag(i: H, mal: { x: number; z: number }): Mal | null {
-    const h = this.v.hundar[i], { kran, skallra } = this.plan, x = kran.melon[0], [, , b1] = skallra.platser[0], b0 = kran.halvor.at(-1)![1] - 2, bort = skallra.av[2];
+    const h = this.v.hundar[i], { kran } = this.plan, x = kran.melon[0], b0 = kran.halvor.at(-1)![1] - 2;
     if (h.z > b0 && h.y < kran.topp - 0.6 && mal.z < b0 && this.kran.framme) return h.z > kran.halvor[0][1] + 2.4 && Math.abs(h.x - x) > 0.5 ? { x, z: kran.halvor[0][1] + 2.9, nara: 0.3 } : Math.abs(h.x - x) > 0.5 && h.z < b0 + 2.5 ? { x, z: Math.max(h.z, b0 + 1.3), nara: 0.3 } : { x, z: b0 - 1, nara: 0.3 };
-    if (h.z < -284) return this.agg.vag(h, mal);
-    if (!this.delar[0].ar(i, 'liten') || h.y < skallra.av[1] - 0.6 || h.z > b0 || h.z < bort - 6) return null;
-    const [sx] = skallra.stock, fran = b1 + 1.6, hem = h.z < bort + 1.8, start = h.z > b1 - 0.3;
-    if (start ? mal.z > b1 - 0.3 : hem && mal.z < bort + 1.8) return null;
-    // Först mitt för stocken, och sedan rakt ut på den.
-    return (start || hem) && Math.abs(h.x - sx) > 0.2 ? { x: sx, z: start ? fran : bort, nara: 0.1 } : { x: sx, z: Math.max(bort, Math.min(fran, mal.z)), nara: 0.2 };
+    return h.z < -284 ? this.agg.vag(h, mal) : null;
   }
   sakFramme() {
     return this.heli.lage === 'framme';

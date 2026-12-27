@@ -866,8 +866,8 @@ export const INST = {
     samtidigt: 0.35, // s mellan två tryck som ska komma ihop
     /** Långhalsarna. Kranen: hur fort huvudet följer löven och som mest, hur länge det väntar när grenen släpps, och skall innan melonen lossnar. */
     kran: { foljer: 2.4, fart: 4.2, vantar: 1.6, skall: 2, faller: 0.9 },
-    /** Skallerfrukterna: hur fort halsen sjunker under den stora vid varje frukt, hur högt ett skall lyfter den, hur länge den är på väg till nästa, och hur lågt den får komma. */
-    skallra: { sjunker: [0.42, 0.55, 0.68, 0.8], lyft: 1.7, dit: 0.9, lagst: 0.2, hogst: 2.7 },
+    /** Flocken som rusar tvärs över vägen: farten på varje stig (m/s), hur glest de springer, hur tätt de står i kö och hur nära den stora den första stannar. Så brett tar var och en, så långt från stigen går det att kliva ut i den och så fort. Så länge står den stora kvar efter ett kort tryck, så länge orkar han hålla emot på varje stig, och så fort hasar han med. Så långt hör de ett skall, och så länge lyssnar de på varje stig. */
+    flock: { fart: [6, 6.8, 6.4, 7], glest: 2.3, trangs: 0.55, nos: 0.95, bred: 0.8, kliver: 1.7, stiger: 5, minst: 0.9, haller: [3.4, 3, 2.8, 2.6], hasar: [0.2, 0.5, 0.3, 0.6], hor: 6.5, fryser: [1.9, 1.6, 3, 1.5] },
     /** Halsen som gunga: sekunder för ett varv, hur fort den stannar, hur mycket det ger att luta sig ihop, och hur långt ut de måste vara. */
     gunga: { varv: 3.4, broms: 0.22, lutar: 0.37, ut: 0.72 },
     /**
@@ -896,16 +896,31 @@ export const INST = {
     /** Tyrannosaurien: vila mellan stampen, tiden för ett stamp, hur fort ringen går och hur bred den är, hur länge den lyfter efter ett skall, och hur länge den stora drar. */
     rex: { vilar: 1.5, stamp: 0.9, ring: 8.5, bred: 0.55, lyft: 2.7, drar: 1.15, yr: 0.85, takt: 0.75, marginal: 0.27 },
     /**
-     * Jakten: farten i början och på slutet, hur länge tyrannosaurien reser sig, hur långt åt sidan man kan styra, och hoppets höjd och tid. Träden börjar falla så här långt före dem och tar så lång tid på sig.
-     * Fönstren är meter före trädet: när den stora får tag i lianen (räknat från knoppen) och när fåglarna hör skallet. Varje miss vid samma träd gör allt `latt` lättare, och efter `sjalv` missar hjälper tyrannosaurien till.
+     * Jakten: farten i början och på slutet, hur länge de rycker till och hur lång tid de har på sig förbi tyrannosaurien, hur långt åt sidan man kan styra (`sida` utåt och `inat` in mot tyrannosaurien), och hoppets höjd och tid. Träden börjar luta så här långt före dem och slår i när de är så nära.
+     * Fönstren är meter före trädet: när den stora får tag i lianen (räknat från knoppen) och när fåglarna hör skallet. `avst` är hur långt bakom tyrannosaurien är.
+     * En miss betyder uppäten, och hela jakten börjar om. Varje miss vid ett träd gör det `latt` lättare, och `vidare` av de andra missarna räknas också. Efter `sjalv` går det av sig självt. `sluk` är tiderna när de är svalda, gapet täcker bilden, allt är tillbaka från början och de spottas ut.
+     * På slutet stannar de så länge, och den stora kastar tillbaka benet: när hon släpper det och när det är fångat.
      */
-    jakt: { fart: [7.2, 9.2], reser: 3.6, sida: 1.9, hopp: [1.75, 0.86], faller: [21, 1.15], tag: [3.6, 3], knopp: 9, horn: [2.6, 13], lyfter: 0.4, avst: 5.4, tillbaka: 17, bars: 2.1, latt: 0.3, sjalv: 4, dyker: 1.15 },
-    /** Lavan: hur länge stenen håller vid varje byte, hur lång tid det tar innan den går att gå på och innan det finns mer vatten. Hur mycket plattorna tippar, hur trögt, när man glider av, och hur fort flotten driver. */
-    lava: { haller: [3.4, 3.1, 2.8, 2.6, 2.4], stelnar: 0.35, fyller: 1.2, studs: [0.95, 3.4], tippar: 0.16, seg: 2.2, glider: 0.2, fart: 2.1 },
+    jakt: { fart: [7.6, 9.8], rycker: 0.3, reser: 2.7, sida: 1.9, inat: 0.8, hopp: [1.75, 0.86], faller: [21, 5.6], tag: [3.6, 3], knopp: 9, horn: [2.6, 13], lyfter: 0.4, avst: 6.8, latt: 0.3, vidare: 0.5, sjalv: 3, dyker: 1.15, stannar: 4.6, kastar: [1.7, 2.3], sluk: { svalj: 0.5, tugg: 1.5, gap: 1.95, svart: 2.35, spott: 2.8, klar: 3.65 } },
+    /**
+     * Lavaforsen. Flottens radie när den är kall och när den nästan spricker, hur högt den ligger, och farten i början och på slutet (m/s). `sida` är hur fort den svänger när båda lutar sig, `ensam` vad en ensam orkar och `trog` hur fort den svarar.
+     * Hundarna: hur fort de går på stenen, hur nära kanten och varandra de kommer, hoppets höjd och tid, och studsen när de bränner sig.
+     * Värmen går från 0 till 1, och då spricker den: vad den börjar på, vad den ökar med i sekunden, vad en krock, en våg och en klump som ligger kvar ger, och vad vattnet tar bort.
+     * Pelarnas radie, luften som behövs förbi dem och hur långt före det syns vart man ska. `over` är hur högt man måste hoppa över vågen och `sent` hur sent. Klumpen: varningen, hur nära den stora måste vara och när den slocknar av sig själv. `hor` är hur långt från kannan skallet når.
+     * Varje gång stenen spricker blir det `latt` lättare och varje annan miss `lattare`. Efter `sjalv` gånger spricker den inte mer.
+     */
+    fors: {
+      r: [3.3, 2.2], topp: 0.12, fart: [5, 6.6], sida: 4.6, ensam: 0.3, trog: 2.6, gar: 5.2, kant: 0.5, isar: 0.95, hopp: [1.3, 0.66], bran: [1.9, 0.85], kast: [0.95, 3.4],
+      borjar: 0.1, varmer: 0.024, krock: 0.3, vag: 0.13, brinner: 0.085, kyler: 0.75, pelare: 1.15, fritt: 0.25, syns: 26, studs: 1.6,
+      over: 0.28, sent: 0.1, varnar: 1.15, nar: 1.9, slocknar: 5.5, hor: 13, lossnar: 1.1, kastas: 1.9, latt: 0.2, lattare: 0.015, sjalv: 4,
+    },
     /** Hoppbönorna: hur länge de räcker, hur högt den lilla och den stora hoppar, och lavan som stiger efter dem: så långt under dem är den som närmast. */
-    bonor: { tid: 4.2, hopp: [2.75, 2.2], tonar: 0.5, lava: 2.7, stiger: 1.5 },
-    /** Helikoptern: sekunder för varje gång lianen spänns, hur mycket längre den hålls spänd efter varje skall i otakt, hur spänd den måste vara, hur långt startsnöret dras ut och när gnistan tänder. Färden upp och hatten som kastas. */
-    heli: { spanns: [1.5, 1.3, 1.15, 1], haller: 0.25, spand: 0.72, snore: 1.05, gnista: [0.78, 1.25], hostar: 1.2, lyfter: 3.6, hatt: 1.3, kokar: 5 },
+    bonor: { tid: 4.2, hopp: [2.75, 2.2], tonar: 0.5, lava: 2.7, stiger: 1.5, jamnt: 0.36 },
+    /** Helikoptern: sekunder för varje gång lianen spänns, hur mycket längre den hålls spänd efter varje skall i otakt, hur spänd den måste vara, hur långt startsnöret dras ut och när gnistan tänder. Färden upp och hatten som kastas.
+     * Lavan stiger hela tiden: så många sekunder tar det tills den är framme, och så mycket längre för varje gång den har hunnit dit. Vid `over` når den kanten, och till `sjunker` backar den efter ett svall. Den börjar när båda är så nära. `fritt` är den fria marken när den når kanten, när den är framme och när de väntar på att hoppa på: halva bredden och halva djupet.
+     */
+    heli: { spanns: [1.5, 1.3, 1.15, 1], haller: 0.25, spand: 0.72, snore: 1.05, gnista: [0.78, 1.25], hostar: 1.2, lyfter: 3.6, hatt: 1.3,
+      stiger: 34, langre: 0.3, over: 0.1, sjunker: 0.4, borjar: 6.6, fritt: [[7.6, 11.4], [4.7, 4.7], [3.3, 4]] },
   },
   yta: { bredd: 20, djup: 12 }, // m
   spak: { radie: 56, dodzon: 0.14 }, // radie i css-pixlar

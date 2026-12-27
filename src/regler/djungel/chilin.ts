@@ -1,5 +1,5 @@
 import { INST } from '../../installningar';
-import { klam, type Skuttare } from '../fjallvagar';
+import { klam, vand, type Skuttare } from '../fjallvagar';
 import { ga, Lugnet } from '../samspel';
 import type { Styrning } from '../styrning';
 import type { Byggare, Kraft, Kroppen } from '../tillagg';
@@ -90,6 +90,9 @@ export class Chilin extends Del {
     if (nr >= 0 && nr !== this.holl) this.bygg.hand('dino:bladbojs', d.buskar[nr].x, 1.5, d.buskar[nr].z, this.stor);
     this.holl = nr;
     this.eld += DT;
+    // Den vänder sig mot det torra gräset när den sprutar eld.
+    const mot = this.nasta < 0 ? 9 : liten.z - d.snar[this.nasta];
+    if (this.eld < 0.4 && mot > -1 && mot < N.eld + 1) vand(liten, Math.PI, 14);
     d.buskar.forEach((_, n) => { this.bojd[n] = klam(this.bojd[n] + (n === nr ? DT / N.bojs : -DT / 0.4), 0, 1); this.tom[n] = Math.max(0, this.tom[n] - DT); });
     d.snar.forEach((z, n) => {
       if (!this.brinner[n] || this.brunnet[n] >= 1) return;

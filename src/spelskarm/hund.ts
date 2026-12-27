@@ -430,6 +430,7 @@ export class Hund {
     leta(this.f.g);
     for (const o of pa) (o.removeFromParent(), slapp(o));
     this.hallning = {};
+    this.f.g.visible = true;
     this.nosar = false;
   }
 

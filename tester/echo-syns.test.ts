@@ -13,12 +13,14 @@ import { storbygget } from '../src/varldar/storbygget';
 import { spelare, stall } from './spela';
 
 /** Den lilla syns alltid när de åker något ihop: den stora sitter aldrig mitt framför, sett från kameran. */
+const Z = djungeln.moment.find((m) => m.id === 'plattan')!.z + 8, VID_FORSEN = { liten: [-1.4, Z], stor: [1.4, Z] } as const;
 const FALL: [namn: string, bana: Bana, skal: number, moment: string, mest: number, vid?: { liten: readonly [number, number]; stor: readonly [number, number] }][] = [
   ['grävmaskinen', storbygget, 2, 'gravaren', 0.04],
   ['ubåten', korallrevet, 3, 'ubaten', 0.025],
   ['månbilen', manen, 0, 'bilen', 0.07],
   ['mattan', oken, 4, 'mattan', 0.04],
   ['krokodilerna', djungeln, 5, 'krokodilerna', 0.07],
+  ['stenen i lavaforsen', djungeln, 6, 'plattan', 0.06, VID_FORSEN],
   ['pappersflygplanet', kontoret, 2, 'flygturen', 0.04, UPP],
 ];
 const p = new THREE.Vector3(), q = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();

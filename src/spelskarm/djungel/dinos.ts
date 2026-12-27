@@ -13,11 +13,10 @@ import { Slang } from '../slang';
 export interface Skinn { ljus: string; mellan: string; mork: string; mage: string; kind: string }
 export const SKINN = {
   mamma: { ljus: '#7fc6b4', mellan: '#5aa9a0', mork: '#2f7a86', mage: '#f6ecc6', kind: '#f59a8c' },
-  morfar: { ljus: '#a9a4dc', mellan: '#8b83c9', mork: '#5b549e', mage: '#f3e6d8', kind: '#f28fa6' },
   jatte: { ljus: '#8fcf72', mellan: '#6bb25c', mork: '#3b8250', mage: '#f8f0be', kind: '#ff9f7c' },
   unglang: { ljus: '#6fd0de', mellan: '#48b0cc', mork: '#2a7fae', mage: '#fdf3cf', kind: '#ff9fb0' },
   trehorn: { ljus: '#ffb765', mellan: '#f3964a', mork: '#cf6636', mage: '#fff0cd', kind: '#ff7f74' },
-  rex: { ljus: '#ff8f7a', mellan: '#ee6a62', mork: '#b7404f', mage: '#ffe9c4', kind: '#ffb09a' },
+  rex: { ljus: '#e2604a', mellan: '#c4433f', mork: '#6d2238', mage: '#f6d5a4', kind: '#ff9d80' },
   unge: { ljus: '#ffe07a', mellan: '#ffc84a', mork: '#e9973a', mage: '#fff8dc', kind: '#ff9a86' },
   pansar: { ljus: '#8fb8a0', mellan: '#6f9d92', mork: '#4d7480', mage: '#f6e6c2', kind: '#ff9a86' },
   rov: { ljus: '#6fd3cb', mellan: '#3fb0ae', mork: '#f08a4b', mage: '#fff3d2', kind: '#ff9a86' },
@@ -29,7 +28,7 @@ export const SKINN = {
 } satisfies Record<string, Skinn>;
 const c = new THREE.Color(), v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), NER = new THREE.Vector3(0, -1, 0);
 /** Mönstret på en kropp: ljus mage, fläckar på sidorna och mörkare rygg. `s` är hur stor kroppen är. */
-const fackig = (p: Skinn, s = 1, mage = -0.3, rygg = 0.55) => (x: number, y: number, z: number) => {
+export const fackig = (p: Skinn, s = 1, mage = -0.3, rygg = 0.55) => (x: number, y: number, z: number) => {
   const n = brus((x / s) * 2.6 + 3, (y / s) * 2.6, (z / s) * 2.6);
   if (y / s < mage + (n - 0.5) * 0.2) return p.mage;
   if (n > 0.63) return p.mork;
@@ -178,30 +177,53 @@ export function smadino(s: Samling, p: Skinn, rund = 0): Dino {
   g.add(kropp);
   return { g, kropp, huvud, kake, lock: [], ben, p };
 }
-/** Tyrannosaurien: enorm, rund om magen, med pyttesmå armar. `sitt` och resten styrs i `rexvy.ts`. */
-export function rexen(s: Samling, p: Skinn = SKINN.rex): Dino {
-  const g = new THREE.Group(), kropp = s.sak([mjukdjur([
-    [[0, 0, -0.1], [0, 1.1, 0.35], 2.05, 1.62, 0.7], [[0, 1.6, 0.6], [0, 2.5, 0.95], 1.2, 1.0, 0.6], [[0.95, -0.7, 0.1], [1.05, -0.8, 0.3], 1.1, 1.0, 0.5], [[0, -0.7, -1.4], [0, -0.95, -2.2], 1.1, 0.85, 0.5],
-  ], 0.4, (x, y, z) => { const n = brus(x * 0.9 + 3, y * 0.9, z * 0.9); return z > 0.62 + Math.abs(x) * 0.5 + (n - 0.5) * 0.4 && y > -1.5 ? p.mage : z < 0.4 && Math.sin(y * 3.1 + n * 4) > 0.55 ? p.mork : n > 0.66 ? p.mellan : p.ljus; }),
+/** Tyrannosaurien: stor och bred, med lång nos, två rader tänder och kam längs ryggen. Tungan ligger i underkäken och följer med den. `bryn` är ögonbrynen (se `argt`), och resten styrs i `rexvy.ts`. */
+export function rexen(s: Samling, p: Skinn = SKINN.rex): Dino & { bryn: THREE.Object3D[] } {
+  const g = new THREE.Group(), MUN = '#7d2038', TAND = '#fff6dc', rand = (x: number, y: number, z: number, k: number) => Math.sin(k + brus(x * 0.8 + 3, y * 0.8, z * 0.8) * 4.4);
+  const horn = (r: number, h: number, x: number, y: number, z: number, rot: V3, f: string = p.mork): G => kantad(pa(farga(new THREE.ConeGeometry(r, h, 7), f), x, y, z, rot, [0.6, 1, 1]), 0.8);
+  const kropp = s.sak([mjukdjur([
+    [[0, -0.3, -0.5], [0, 0.4, 0.05], 1.6, 1.52, 0.6], [[0, 0.95, 0.4], [0, 1.6, 0.75], 1.42, 1.18, 0.6], [[0, 2.1, 0.75], [0, 2.95, 0.95], 0.98, 0.84, 0.5],
+    [[0.82, -0.6, -0.1], [0.95, -0.78, 0.15], 1.0, 0.92, 0.4], [[0, -0.6, -1.5], [0, -0.85, -2.3], 1.12, 0.8, 0.5],
+  ], 0.36, (x, y, z) => { const n = brus(x * 0.9 + 3, y * 0.9, z * 0.9); return z > 0.95 + Math.abs(x) * 0.9 - Math.max(0, -y) * 0.35 + (n - 0.5) * 0.3 && y > -1.7 && y < 2.6 ? p.mage : z < 0.75 && rand(x, y, z, y * 3 - z * 1.6) > 0.5 ? p.mork : n > 0.62 ? p.mellan : p.ljus; }),
+    // Kammen längs ryggen.
+    ...([[3.25, 0.12, -0.75], [2.55, -0.28, -1.05], [1.85, -0.72, -1.2], [1.05, -1.2, -1.3], [0.2, -1.72, -1.45], [-0.3, -2.35, -1.0]] as const).map(([y, z, v], i) => horn(0.34 - Math.abs(i - 2) * 0.03, 0.78 - Math.abs(i - 2) * 0.08, 0, y, z, [v, 0, 0])),
+    // Axlarna, så att armarna sitter ihop med kroppen.
+    ...[-1, 1].map((k) => kantad(pa(boll(0.44, p.ljus, 10), k * 0.98, 1.42, 1.12, [0, 0, 0], [0.9, 1.1, 1]))),
   ]);
   const huvud = s.sak([
-    mjukdjur([[[0, 0.1, 0], [0, 0.12, 0.6], 1.12, 1.12, 0.4], [[0, -0.12, 1.3], [0, -0.16, 2.2], 0.95, 0.82, 0.5], [[0.35, 0.35, 2.4], [0.35, 0.35, 2.5], 0.32, 0.32, 0.2]], 0.27, (x, y, z) => { const n = brus(x * 1.3 + 7, y * 1.3, z * 1.3); return z < 0.3 && Math.sin(z * 5 + n * 3) > 0.5 && y > 0.1 ? p.mork : n > 0.68 ? p.mellan : p.ljus; }),
-    ...[-1, 1].flatMap((k) => [...oga(k * 0.66, 0.78, 0.92, 0.4, k * 0.42, 0.06), kantad(pa(boll(0.09, p.mork, 7), k * 0.34, 0.5, 2.78), 0), kantad(pa(boll(0.28, p.kind, 9), k * 0.98, -0.12, 1.5, [0, k * 1.15, 0], [1, 0.7, 0.35]), 0)]),
-    // Två rader små runda tänder, mest gulliga.
-    ...[-1, 1].flatMap((k) => Array.from({ length: 5 }, (_, i) => kantad(pa(farga(new THREE.ConeGeometry(0.12, 0.26, 7), '#fffdf0'), k * (0.74 - Math.max(0, i - 2) * 0.17), -0.74 + i * 0.01, 1.2 + i * 0.36, [P, 0, 0]), 0.7))),
-    ...[0, 1, 2, 3].map((i) => kantad(pa(farga(new THREE.ConeGeometry(0.2, 0.5, 7), p.mork), 0, 1.2 - i * 0.22, 0.1 - i * 0.42, [-0.4 - i * 0.35, 0, 0]), 0.8)),
+    mjukdjur([
+      [[0, 0.1, -0.1], [0, 0.16, 0.6], 1.0, 0.96, 0.35], [[0.28, 0.02, 1.15], [0.27, -0.06, 2.7], 0.62, 0.44, 0.4], [[0.5, -0.36, 0.3], [0.55, -0.32, 0.8], 0.56, 0.5, 0.3], [[0.3, 0.3, 2.66], [0.3, 0.28, 2.78], 0.22, 0.2, 0.2],
+    ], 0.2, (x, y, z) => { const n = brus(x * 1.3 + 7, y * 1.3, z * 1.3); return y < -0.34 && z > 0.75 && Math.abs(x) < 0.66 - Math.max(0, z - 1.5) * 0.12 ? MUN : y < -0.42 && z < 0.9 ? p.mage : z < 1.9 && y > 0.05 && rand(x, y, z, z * 4.6) > 0.55 ? p.mork : n > 0.66 ? p.mellan : p.ljus; }),
+    ...[-1, 1].flatMap((k) => [
+      // Gula ögon med en smal pupill, djupt under brynen.
+      kantad(pa(boll(0.35, '#ffd65c', 14), k * 0.62, 0.6, 1.06), 0.7), kantad(pa(boll(0.18, '#2a1118', 10), k * 0.68, 0.6, 1.3, [0, k * 0.3, 0], [0.62, 1.15, 0.7]), 0), kantad(pa(boll(0.06, '#fffdf4', 6), k * 0.63, 0.72, 1.41), 0),
+      kantad(pa(boll(0.085, '#35111c', 7), k * 0.3, 0.36, 2.98, [0, 0, 0], [0.8, 1, 0.6]), 0),
+      // Överkäkens tänder: längst mitt på, och de sitter i kanten på läppen.
+      ...Array.from({ length: 7 }, (_, i) => { const u = i / 6, h = 0.3 + Math.sin(u * P) * 0.2; return kantad(pa(farga(new THREE.ConeGeometry(0.115, h, 6), TAND), k * (0.8 - u * 0.18 - u * u * 0.1), -0.34 - h / 2, 1.0 + i * 0.31, [P, 0, k * 0.1]), 0.6); }),
+      kantad(pa(farga(new THREE.ConeGeometry(0.1, 0.3, 6), TAND), k * 0.16, -0.46, 3.04, [P - 0.1, 0, 0]), 0.6),
+    ]),
+    ...[0, 1, 2].map((i) => horn(0.24, 0.52 - i * 0.05, 0, 1.12 - i * 0.18, 0.12 - i * 0.46, [-0.35 - i * 0.4, 0, 0])),
   ]);
-  const kake = s.sak([mjukdjur([[[0, 0, 0], [0, -0.05, 1.75], 0.7, 0.6, 0.3]], 0.28, (_x, y) => (y > 0.3 ? '#d8505f' : p.mage)), kantad(pa(boll(0.5, '#ff8f9c', 11), 0, 0.42, 1.2, [0, 0, 0], [0.85, 0.35, 1.5]), 0.6), ...[-1, 1].flatMap((k) => [0, 1, 2].map((i) => kantad(pa(farga(new THREE.ConeGeometry(0.11, 0.24, 7), '#fffdf0'), k * (0.56 - i * 0.07), 0.42, 0.8 + i * 0.48), 0.7)))]);
-  kake.position.set(0, -0.78, 0.62);
-  const lock = [-1, 1].map((k) => { const l = s.sak([ogonlock(0.4, p.mellan), kantad(ror([[-0.4, 0.05, 0.28], [0, 0.1, 0.46], [0.4, 0.05, 0.28]], 0.07, p.mork, 8, 6), 0.5)]); l.rotation.order = 'YXZ'; l.position.set(k * 0.66, 0.78, 0.92); l.rotation.y = k * 0.42; return l; });
-  huvud.add(kake, ...lock);
-  huvud.position.set(0, 3.1, 1.2);
+  const kake = s.sak([
+    mjukdjur([[[0.24, 0, 0.1], [0.22, 0, 1.95], 0.42, 0.33, 0.3]], 0.17, (x, y, z) => (y > 0.14 && Math.abs(x) < 0.5 && z < 2.05 ? MUN : y < -0.16 ? p.mage : p.mellan)),
+    // Tungan: platt, med en fåra i mitten, och lite uppböjd längst fram.
+    mjukdjur([[[0.13, 0.27, 0.45], [0.13, 0.3, 1.2], 0.2, 0.19, 0.12], [[0.1, 0.32, 1.35], [0.07, 0.42, 1.66], 0.17, 0.12, 0.12]], 0.09, (x) => (Math.abs(x) < 0.045 ? '#c94c63' : '#ef7c8d')),
+    ...[-1, 1].flatMap((k) => [...Array.from({ length: 6 }, (_, i) => { const u = i / 5, h = 0.22 + Math.sin(u * P) * 0.12; return kantad(pa(farga(new THREE.ConeGeometry(0.095, h, 6), TAND), k * (0.54 - u * 0.12), 0.26 + h / 2, 0.75 + i * 0.27, [0, 0, -k * 0.12]), 0.6); }), kantad(pa(farga(new THREE.ConeGeometry(0.08, 0.22, 6), TAND), k * 0.13, 0.36, 2.2, [0.1, 0, 0]), 0.6)]),
+  ]);
+  kake.position.set(0, -0.56, 0.5);
+  const lock = [-1, 1].map((k) => { const l = s.sak([ogonlock(0.35, p.mellan)]); l.rotation.order = 'YXZ'; l.position.set(k * 0.62, 0.6, 1.06); l.rotation.y = k * 0.3; return l; });
+  const bryn = [-1, 1].map((k) => { const l = s.sak(kantad(ror([[-0.34 * k, 0, 0.24], [0, 0.05, 0.26], [0.36 * k, 0.02, 0.02]], 0.13, p.mork, 9, 8))); l.rotation.order = 'YXZ'; l.position.set(k * 0.6, 0.9, 1.1); return l; });
+  huvud.add(kake, ...lock, ...bryn);
+  huvud.position.set(0, 3.15, 1.15);
   kropp.add(huvud);
-  const armar = [-1, 1].map((k) => { const a = s.sak([kantad(ror([[0, 0, 0], [k * 0.1, -0.25, 0.4], [-k * 0.05, -0.1, 0.78]], 0.17, p.ljus, 8, 8)), ...[-1, 1].map((q) => kantad(pa(boll(0.1, '#fff6df', 7), -k * 0.05 + q * 0.1, -0.08, 0.95), 0.7))]); a.position.set(k * 1.05, 1.5, 1.25); kropp.add(a); return a; });
-  const ben = [-1, 1].map((q) => lemmar(s, g, p, [q * 1.15, -0.75, 0.35], false, 1, [2.05, 2.05], [0.92, 0.62, 0.5], 0.95)), svans = new Slang(14, 14, slangfarg(p, 14, 6), 0.06);
+  // Små armar med armbåge och två klor.
+  const armar = [-1, 1].map((k) => { const a = s.sak([kantad(ror([[0, 0, 0], [k * 0.16, -0.42, 0.12], [k * 0.08, -0.46, 0.4], [-k * 0.02, -0.3, 0.68]], 0.16, p.ljus, 9, 8)), ...[-1, 1].map((q) => kantad(pa(farga(new THREE.ConeGeometry(0.07, 0.24, 6), '#fff1cf'), -k * 0.02 + q * 0.085, -0.3, 0.86, [P / 2 + 0.35, 0, 0]), 0.7))]); a.position.set(k * 1.12, 1.4, 1.4); kropp.add(a); return a; });
+  const ben = [-1, 1].map((q) => lemmar(s, g, p, [q * 1.12, -0.75, 0.15], false, 1, [2.05, 2.05], [1.0, 0.62, 0.46], 0.95, '#3a2230')), svans = new Slang(14, 14, slangfarg(p, 14, 6), 0.06);
   g.add(kropp, svans.g);
-  return { g, kropp, huvud, kake, lock, ben, armar, svans, p };
+  return { g, kropp, huvud, kake, lock, bryn, ben, armar, svans, p };
 }
+/** Hur arg den ser ut: 0 är lugn och 1 är rasande, med brynen långt ner över ögonen. Under noll blir den ledsen eller häpen, och `glad` lyfter båda brynen rakt upp. */
+export const argt = (bryn: THREE.Object3D[], hur: number, glad = 0) => bryn.forEach((l, i) => { const k = i ? 1 : -1; l.rotation.z = k * ((-0.12 + hur * 0.55) * (1 - glad) - 0.2 * glad); l.position.y = 0.99 - hur * 0.14 * (1 - glad) + 0.07 * glad; });
 /** Blundar: 0 är vidöppet och 1 helt stängt. */
 export const blunda = (q: Dino | { lock: THREE.Object3D[] }, hur: number) => q.lock.forEach((l) => { l.rotation.x = -1.15 + hur * 1.45; });
 /** Blinkar då och då. Lägger till ett sömnigt eller glatt lock med `mer`. */

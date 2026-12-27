@@ -3,7 +3,7 @@ import { brus } from '../../karaktarer/pals';
 import type { Block } from '../../regler/bana';
 import { bortom } from '../../regler/djungel/stenarna';
 import { inne, kantlinje } from '../../regler/strand';
-import { DJUNGEL, djungeln, HYLLOR, KLIPPA, OAR, SIDOHYLLA, RAVIN } from '../../varldar/djungeln';
+import { DJUNGEL, djungeln, HYLLOR, KLIPPA, SIDOHYLLA, STRANDEN, RAVIN } from '../../varldar/djungeln';
 import { ihop, utanSkugga } from '../former';
 import type { Varldsvy } from '../varldsvy';
 import { gyttjefarg, lavafarg, LAVASLUT, markfarg, vattenfarg } from './farg';
@@ -27,14 +27,14 @@ export const FLODEN = DJUNGEL.krok.strander.slice(0, 3).map((s, n): [number, num
 /** Ravinen som de flyger genom: mycket djupare än allt annat, med en fors längst ner. */
 export { RAVIN };
 export const RAVINDJUP = -9;
-export const VATTEN: [number, number][] = [...FLODEN, RAVIN, [KLIPPA.a, KLIPPA.b0], [KLIPPA.b1, KLIPPA.c0], [KLIPPA.c1, KLIPPA.d], ...DJUNGEL.sten.rum.map((r): [number, number] => [r.kant, bortom(r)]), [G.stockar.z0, G.land]];
-const GYTTJA: [number, number] = [L.plan[0].z1, L.plan[3].z0], LAVA0 = OAR[0][1];
+export const VATTEN: [number, number][] = [...FLODEN, RAVIN, [KLIPPA.a, KLIPPA.b0], [KLIPPA.c1, KLIPPA.d], ...DJUNGEL.sten.rum.map((r): [number, number] => [r.kant, bortom(r)]), [G.stockar.z0, G.land]];
+const GYTTJA: [number, number] = [L.plan[0].z1, L.plan[3].z0], LAVA0 = STRANDEN[1];
 export const LAVAYTA = -0.5;
 /** Höjden längs banan där det är lika högt tvärs över. */
-const NIVA: [z0: number, z1: number, y: number][] = [[KLIPPA.b0, KLIPPA.b1, KLIPPA.b], [KLIPPA.c0, KLIPPA.c1, KLIPPA.c], ...VATTEN.map(([a, b]): [number, number, number] => [a, b, a === RAVIN[0] ? RAVINDJUP : DJUPT])];
+const NIVA: [z0: number, z1: number, y: number][] = [[KLIPPA.b0, KLIPPA.c1, KLIPPA.b], ...VATTEN.map(([a, b]): [number, number, number] => [a, b, a === RAVIN[0] ? RAVINDJUP : DJUPT])];
 /** Raderna där marken har en skarp kant. */
 const KANTZ = [...new Set([...NIVA.flatMap(([a, b]) => [a, b]), GYTTJA[0], GYTTJA[1], LAVA0])].sort((a, b) => b - a);
-/** Öarna med egen form: kullarna i gyttjan, öarna i lavan och hyllorna uppför vulkanen. De ritas för sig (`oform.ts`), och marken under dem är botten. */
+/** Öarna med egen form: kullarna i gyttjan och hyllorna uppför vulkanen. De ritas för sig (`oform.ts`), och marken under dem är botten. */
 export const OARNA: Block[] = djungeln.block.filter((b) => b.strand && b.b < 26);
 
 // ---------- Uddarna och vikarna ----------
@@ -103,8 +103,10 @@ function slag(x: number, z: number, djup = botten(klam(x, -KANT, KANT), z)): [nu
   // Hos rovödlorna är gräset nertrampat i en ljus glänta, så att hundarna syns var de än står.
   else if (z < -634 && z > -662) (bredd = 2.5 + 7 * mjuk(z, -636, -640) * (1 - mjuk(z, -657, -661))), (mitt *= 1 - (bredd - 2.5) / 7);
   const dit = z < -176 && z > -365 ? Math.abs(a - mitt) : Math.abs(x - mitt), stig = 1 - mjuk(dit + n * 1.6, bredd - 0.9, bredd + 0.9);
+  // Flockens stigar är upptrampade tvärs över hela vägen och in i grönskan.
+  const tvart = Math.max(0, ...DJUNGEL.flock.stigar.map((q) => 1 - mjuk(Math.abs(z - q.z) + n * 0.7, q.halv - 0.25, q.halv + 0.45)));
   const strand = VATTEN.some(([p, q]) => (z > p && z < p + 1.4) || (z < q && z > q - 1.4)) || (z < GYTTJA[0] + 1.6 && z > GYTTJA[1] - 1.6) ? 0.75 : 0;
-  return [Math.max(stig, strand * 0.8) * (djup > -0.5 ? 1 : 0.4), djup < -0.6 ? 0.9 : z < GYTTJA[0] + 1 && z > GYTTJA[1] - 1.2 ? 0.55 : 0, aska, klam((djup < -0.6 ? 0.35 : 0) + (a > KANT ? mjuk(a, 15, 26) * 0.55 : 0))];
+  return [Math.max(stig, strand * 0.8, tvart) * (djup > -0.5 ? 1 : 0.4), djup < -0.6 ? 0.9 : z < GYTTJA[0] + 1 && z > GYTTJA[1] - 1.2 ? 0.55 : 0, aska, klam((djup < -0.6 ? 0.35 : 0) + (a > KANT ? mjuk(a, 15, 26) * 0.55 : 0))];
 }
 function steg(fran: number, till: number, langd: number, kanter: number[]) {
   const ut: number[] = [], n = Math.ceil((till - fran) / langd);
@@ -148,7 +150,7 @@ const plan = (vy: Varldsvy, m: THREE.Material, z0: number, z1: number, y: number
   vy.bitar.push({ g, z: (z0 + z1) / 2, d: z0 - z1 });
   return g;
 };
-/** Lavan: den lugna nere vid öarna, och den som stiger uppför vulkanen. */
+/** Lavan: forsen, och den som stiger uppför vulkanen. */
 export let lavan: THREE.Mesh;
 export function marken(vy: Varldsvy) {
   for (let z = 72; z > HYLLOR.at(-1)!.z1 - 2; z -= BIT) {

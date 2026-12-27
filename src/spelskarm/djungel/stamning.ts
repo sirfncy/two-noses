@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../../installningar';
 import { iDjungeln } from '../../regler/djungeln';
 import type { Varld } from '../../regler/varld';
-import { HYLLOR, JAKTEN, TOPPEN } from '../../varldar/djungeln';
+import { HYLLOR, BORTOM, TOPPEN } from '../../varldar/djungeln';
 import { dimma } from '../former';
 import type { Bilden } from '../kapitelvy';
 import type { Varldsvy } from '../varldsvy';
@@ -24,7 +24,7 @@ const ELD = { topp: '#6a6cb0', dis: '#ff9f68', sken: '#ffdc88', nara: '#5c4a50',
 const LAVA = { topp: '#4a3f86', dis: '#d9745c', sken: '#ffb35c', nara: '#5a3350', upp: '#c9a8dc', ner: '#ff7a48', luft: 1.35, solf: '#ffbf8a', sol: 1.75, glod: 0.85, natt: 0.25 };
 const KVALL = { topp: '#33307c', dis: '#c4607a', sken: '#ffb267', nara: '#4a2f58', upp: '#b9a5ee', ner: '#ff7a50', luft: 1.35, solf: '#ffc79a', sol: 1.75, glod: 1, natt: 0.7 };
 const STUNDER: Stund[] = [
-  { z: 80, ...GRYNING }, { z: 24, ...GRYNING }, { z: 6, ...MORGON }, { z: -174, ...MORGON }, { z: -214, ...DAG }, { z: -429, ...DAG }, { z: -622, ...DAG }, { z: -683, ...ANGA }, { z: -751, ...ANGA }, { z: -813, ...GULD }, { z: -841, ...GULD }, { z: -919, ...ELD }, { z: -851 - JAKTEN, ...LAVA }, { z: -914 - JAKTEN, ...LAVA }, { z: -941 - JAKTEN, ...KVALL }, { z: -1029 - JAKTEN, ...KVALL },
+  { z: 80, ...GRYNING }, { z: 24, ...GRYNING }, { z: 6, ...MORGON }, { z: -174, ...MORGON }, { z: -214, ...DAG }, { z: -429, ...DAG }, { z: -622, ...DAG }, { z: -683, ...ANGA }, { z: -751, ...ANGA }, { z: -813, ...GULD }, { z: -841, ...GULD }, { z: -919, ...ELD }, { z: -851 - BORTOM, ...LAVA }, { z: -914 - BORTOM, ...LAVA }, { z: -941 - BORTOM, ...KVALL }, { z: -1029 - BORTOM, ...KVALL },
 ];
 const [c0, c1] = [new THREE.Color(), new THREE.Color()];
 let nu = 1e9;
@@ -36,7 +36,7 @@ export const virvel = { mer: 0, prick: true };
 /** Nästa bild får det nya ljuset direkt, i stället för att glida dit. */
 export const bytljus = () => { nu = 1e9; };
 /** Där vulkanens topp står på riktigt, så att den växer rätt när man kommer närmare. */
-const BERGET = { z: -1234 - JAKTEN, h: 128, b: 300 };
+const BERGET = { z: -1234 - BORTOM, h: 128, b: 300 };
 
 export function himlen(vy: Varldsvy) {
   himmel = new Djungelhimmel();
@@ -76,8 +76,8 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
   // Vulkanen står kvar på sin plats, så den växer och glider åt sidan som ett riktigt berg.
   const bredd = Math.atan(BERGET.b / bort);
   u.vulkan.value.set(Math.atan2(-kam.x * 0.6, bort), Math.atan((BERGET.h - upp) / bort), bredd, virvel.prick ? 4.6 / bort : 0);
-  const liten = 0.012 + 0.012 * mjuk(nu, 0, -809) + 0.05 * mjuk(nu, -809, -959 - JAKTEN) + virvel.mer;
-  u.hal.value.set(0.055, Math.atan((BERGET.h - upp) / bort) + 0.17 - 0.06 * mjuk(nu, -683, -959 - JAKTEN), liten);
+  const liten = 0.012 + 0.012 * mjuk(nu, 0, -809) + 0.05 * mjuk(nu, -809, -959 - BORTOM) + virvel.mer;
+  u.hal.value.set(0.055, Math.atan((BERGET.h - upp) / bort) + 0.17 - 0.06 * mjuk(nu, -683, -959 - BORTOM), liten);
   const dis = farg('dis'), fog = bild.scen.fog as THREE.Fog;
   dimma.farg.value.copy(dis);
   fog.color.copy(dis);
@@ -93,7 +93,7 @@ const LAGEN: Lage[] = [
   [-671, 0.62, 0.8, 2, 26], [-691, 0.56, 1.4, 2, 34], [-699, 0.4, 3.4, 5, 36], [-753, 0.4, 3.4, 5, 36], [-762, 0.92, 0.5, 3, 34], [-798, 0.92, 0.5, 3, 34], [-807, 0.4, 3, 3, 40], [-819, 0.36, 3.6, 5.5, 34], [-833, 0.42, 2.6, 4, 34],
   // Jakten: bakom dem och lågt, så att träden framför syns hela och tyrannosaurien är med i bilden till höger.
   [-842, 0.4, 1.9, 6, 36], [-971, 0.38, 1.9, 6, 38], [-982, 0.5, 1.6, 5, 32],
-  ...([[-841, 0.6, 1, 3, 28], [-895, 0.6, 1, 3, 30], [-911, 0.5, 2, 3.5, 30], [-935, 0.5, 2, 3.5, 30], [-941, 0.4, 2.2, 3, 40], [-969, 0.36, 1.6, 4, 50]] as Lage[]).map(([z, ...q]): Lage => [z - JAKTEN, ...q]),
+  ...([[-841, 0.6, 1, 3, 28], [-895, 0.6, 1, 3, 30], [-911, 0.5, 2, 3.5, 30], [-935, 0.5, 2, 3.5, 30], [-941, 0.4, 2.2, 3, 40], [-969, 0.36, 1.6, 4, 50]] as Lage[]).map(([z, ...q]): Lage => [z - BORTOM, ...q]),
 ];
 function laget(z: number) {
   let i = 0;
@@ -118,14 +118,15 @@ export function kameran(v: Varld) {
   if (d.klubba.nu) return { ...ut, hojd: 0.62, titt: 0.6, bort: 6, x: 1.6, z: Math.max(p.z, q.z, d.klubba.d.plats[1]) - 1 };
   // Hos rovödlorna är hundarna på var sin sida. Kameran ser ner över gläntan och går fram till nästa bur först när den sista hunden är med.
   if (d.rov.nu && Math.min(p.z, q.z) < -635) { const n = Math.min(3, d.rov.fangna), z = d.rov.d.stammar[Math.min(2, n)].fran[1]; return { hojd: 0.95, titt: 0.2, bort: 1, mer: 34, x: 0, z: Math.max((n > 2 ? -656.5 : z) - 0.4, Math.max(p.z, q.z) - 4.5) }; }
-  // Tyrannosaurien sitter mitt i vägen mellan kameran och hundarna tills den har rest sig. Då ser kameran ner över den, från vänster.
-  const J = d.jakt, sist = Math.max(p.z, q.z), jatten = J.d.trad[J.d.trad.length - 1].z;
-  if (d.rex.port >= 1 && ((J.lage === 'vantar' && Math.min(p.z, q.z) < -827) || (J.lage === 'reser' && J.tid < 0.6))) return { ...ut, hojd: 0.92, titt: 0.6, bort: 2, x: -3.6 };
-  // Under jättens stam och strax efter: högre upp och närmare, så att stammen som faller bakom dem inte täcker dem.
-  if (J.lage === 'dyker' || (J.lage === 'framme' && sist > jatten - 13)) return { ...ut, hojd: 1.25, titt: 0, bort: -2, x: -1.4, z: (p.z + q.z) / 2 - 1 };
-  if (J.lage === 'springer' && J.nu === J.d.trad.length - 1) return { ...ut, hojd: 0.92, titt: 0.8, bort: 2, x: 0.4, z: J.z };
-  // Bredvid tyrannosaurien, så att både den och hundarna får plats.
-  if (d.jakt.pagar) return { ...ut, x: 1.1, z: d.jakt.z + (d.jakt.lage === 'reser' ? 1.5 : 0.6) };
+  // Vid tuggbenet: tyrannosaurien och den stora i samma bild. I jakten är den bakom tyrannosaurien, se `jaktkamera.ts`. Det här är platsen den går dit ifrån och tillbaka till.
+  const J = d.jakt;
+  if (d.rex.lage !== 'vaktar' && J.lage === 'vantar') return { ...ut, hojd: 0.5, titt: 1.6, bort: 4 };
+  // Vid jättens stam: högt och nära, så att varken stammen eller tyrannosaurien bakom den skymmer dem.
+  if (J.lage === 'stannar' || (J.lage === 'framme' && Math.max(p.z, q.z) > J.d.trad.at(-1)!.z - 8)) return { ...ut, hojd: 1.25, titt: 0, bort: -2, x: -1.4, z: (p.z + q.z) / 2 - 1 };
+  // På flotten i lavaforsen: högt och långt fram, så att man hinner se vad som kommer.
+  const F = d.fors;
+  if (F.far) return { hojd: 0.56, titt: 1.9, bort: 5, mer: 44, x: F.x * 0.62, z: F.z - 1.3 };
+  if (J.pagar) return { ...ut, hojd: 0.6, x: J.mitt, z: J.lage === 'reser' ? Math.max(J.z, (p.z + q.z) / 2) : J.z };
   return ut;
 }
 export { HYLLOR, TOPPEN, INST };

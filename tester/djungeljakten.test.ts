@@ -8,19 +8,18 @@ import type { Varld } from '../src/regler/varld';
 import { djungeln } from '../src/varldar/djungeln';
 import { spelare, stall } from './spela';
 
-/** Jakten: tyrannosaurien vill leka, träden faller och båda måste göra rätt i sista sekunden. */
+/** Jakten: hundarna har tagit tuggbenet, och tyrannosaurien är rakt bakom dem. Träden faller och båda måste göra rätt i sista sekunden, annars blir de uppätna och får börja om. */
 const { skapa, vidSkal, skalFore } = spelare(djungeln), G = djungeln.godis, N = INST.dino.jakt, FORE = ['melonen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'klubban', 'ritten', 'agget', 'flygodlorna', 'rovodlorna', 'chilin', 'lianerna', 'rexen'];
-/** Båda står vid starten med porten öppen: strax före linjen, eller strax efter den så att jakten börjar på en gång. */
-async function vidStarten(over = false) {
+/** Porten är redan öppen, så jakten börjar när båda går dit. `ivag`: de står där redan. */
+async function vidStarten(ivag = false) {
   const v = await skapa(vidSkal(skalFore('rexen'), FORE)), J = iDjungeln(v).jakt;
-  stall(v, v.med('skall') as 0 | 1, -4, J.d.start + (over ? -1.5 : 1.5));
-  stall(v, v.med('klibb') as 0 | 1, 0, J.d.start + (over ? -1.5 : 1.5));
+  if (ivag) [-7, -5.2].forEach((x, n) => stall(v, v.med(n ? 'klibb' : 'skall') as 0 | 1, x, J.d.start + 18));
   return { v, J };
 }
 const kor = (v: Varld, sekunder: number, styr: (n: number) => [Styrning, Styrning], till?: () => boolean) => { let n = 0; for (; n < sekunder / INST.steg && !till?.(); n++) v.steg(styr(n)); return n * INST.steg; };
 
 test('två som gör rätt springer hela vägen utan att stanna, och ingen väntar', async () => {
-  const { v, J } = await vidStarten(), k = [new Kompis(true), new Kompis(true)];
+  const { v, J } = await vidStarten(true), k = [new Kompis(true), new Kompis(true)];
   const tid = kor(v, 60, () => [k[0].las(v, 0), k[1].las(v, 1)], () => J.lage === 'framme');
   expect([J.lage, J.missar.reduce((a, b) => a + b, 0)]).toEqual(['framme', 0]);
   expect(tid).toBeLessThan(30);
@@ -32,36 +31,77 @@ test('två som gör rätt springer hela vägen utan att stanna, och ingen vänta
   expect(v.hundar.every((h) => h.z < J.d.trad.at(-1)!.z)).toBe(true);
 });
 
-test('stockarna stänger stigen tills båda är där', async () => {
-  const { v, J } = await vidStarten();
-  stall(v, 1, 5, -819);
-  kor(v, 8, (n) => [{ ...STILLA, z: -1, hopp: +(n % 30 === 0), hallerHopp: true }, STILLA]);
-  expect([J.lage, v.hundar[0].z > J.d.hinder]).toEqual(['vantar', true]);
+test('hundarna tar tuggbenet, och då blir den rasande och jagar dem på en gång', async () => {
+  const v = await skapa(vidSkal(skalFore('rexen'), FORE.filter((q) => q !== 'rexen'))), { rex: R, jakt: J } = iDjungeln(v), k = [new Kompis(true), new Kompis(true)], sett: string[] = [];
+  const tid = kor(v, 90, () => { if (sett.at(-1) !== R.lage) sett.push(R.lage); return [k[0].las(v, 0), k[1].las(v, 1)]; }, () => J.lage === 'reser');
+  expect([R.drag, J.lage, sett]).toEqual([3, 'reser', ['vaktar', 'bestulen']]);
+  expect(tid).toBeLessThan(75);
+  // Porten är öppen, och de springer ut genom den till var sitt spår med den bakom sig.
+  kor(v, 5, () => [STILLA, STILLA], () => J.lage === 'springer');
+  expect(v.hundar.every((h) => h.z < R.d.port - 5)).toBe(true);
+  expect(J.rexen[0]).toBeGreaterThan(Math.min(...J.d.spar));
+  expect(J.rexen[0]).toBeLessThan(Math.max(...J.d.spar));
+  expect(J.rexen[1]).toBeGreaterThan(Math.max(...v.hundar.map((h) => h.z)) + 4);
 });
 
-test('gör bara den ena rätt blir det en ny chans, och efter några gånger går det ändå', async () => {
+test('den springer rakt bakom dem hela vägen', async () => {
+  const { v, J } = await vidStarten(true), k = [new Kompis(true), new Kompis(true)];
+  kor(v, 40, () => {
+    if (J.lage === 'springer') for (const h of v.hundar) expect(J.rexen[1] - h.z).toBeGreaterThan(4);
+    return [k[0].las(v, 0), k[1].las(v, 1)];
+  }, () => J.lage === 'framme');
+  expect(J.lage).toBe('framme');
+});
+
+test('en miss: de blir uppätna, spottas ut där jakten började och får göra om allt', async () => {
+  const { v, J } = await vidStarten(true), k = [new Kompis(true), new Kompis(true)];
+  kor(v, 30, () => [k[0].las(v, 0), k[1].las(v, 1)], () => J.nu === 3);
+  expect(J.klart.slice(0, 3)).toEqual([true, true, true]);
+  kor(v, 20, () => [STILLA, STILLA], () => J.lage === 'slukar');
+  expect([J.lage, J.tagna]).toEqual(['slukar', 1]);
+  let svalda = false;
+  const tid = kor(v, 8, () => { svalda ||= J.svalda; return [STILLA, STILLA]; }, () => J.lage === 'springer');
+  expect(svalda).toBe(true);
+  expect(tid).toBeLessThan(3.9);
+  expect([J.nu, J.klart.some(Boolean), J.fall.some(Boolean)]).toEqual([0, false, false]);
+  v.hundar.forEach((h, i) => { const n = v.typer[i].formaga === 'skall' ? 0 : 1; expect(Math.abs(h.x - J.d.spar[n])).toBeLessThan(0.1); expect(Math.abs(h.z - J.d.start)).toBeLessThan(1.5); expect(h.y).toBeLessThan(0.05); });
+});
+
+test('gör bara den ena rätt går det ändå till slut', async () => {
   for (const i of [0, 1] as const) {
     const { v, J } = await vidStarten(true), k = new Kompis(true);
-    let bars = 0, forra = '';
-    const tid = kor(v, 240, () => { if (J.lage !== forra && J.lage === 'bars') bars++; forra = J.lage; const s = k.las(v, i); return i ? [STILLA, s] : [s, STILLA]; }, () => J.lage === 'framme');
+    const tid = kor(v, 240, () => { const s = k.las(v, i); return i ? [STILLA, s] : [s, STILLA]; }, () => J.lage === 'framme');
     expect(J.lage).toBe('framme');
     // Den andra hoppar aldrig och tar aldrig i sina träd.
-    expect(bars).toBeGreaterThan(8);
-    expect(Math.max(...J.missar)).toBeLessThanOrEqual(N.sjalv);
-    expect(tid).toBeLessThan(200);
+    expect(J.tagna).toBeGreaterThanOrEqual(N.sjalv);
+    expect(J.tagna).toBeLessThan(8);
+    expect(tid).toBeLessThan(150);
   }
 });
 
-test('varje miss ger längre tid vid samma träd', async () => {
+test('varje miss ger längre tid vid alla träd, och mest vid det där de missade', async () => {
   const { v, J } = await vidStarten(true), marginal: number[] = [];
-  for (let n = 0; n < 3; n++) {
-    kor(v, 20, () => [STILLA, STILLA], () => J.lage === 'bars');
+  for (let n = 0; n < 2; n++) {
+    kor(v, 20, () => [STILLA, STILLA], () => J.lage === 'slukar');
     kor(v, 5, () => [STILLA, STILLA], () => J.lage === 'springer');
-    marginal.push(J.latt());
+    expect(J.latt(0)).toBeGreaterThan(J.latt(4));
+    expect(J.latt(4)).toBeGreaterThan(1);
+    marginal.push(J.latt(0));
   }
-  expect(marginal[0]).toBeGreaterThan(1);
-  expect([...marginal].sort((a, b) => a - b)).toEqual(marginal);
-  expect(new Set(marginal).size).toBe(3);
+  expect(marginal[1]).toBeGreaterThan(marginal[0]);
+});
+
+test('spaken styr som det ser ut, och ingen kan springa in i den andras spår', async () => {
+  const { v, J } = await vidStarten(true);
+  kor(v, 8, () => [STILLA, STILLA], () => J.lage === 'springer');
+  const fore = v.hundar.map((h) => h.x);
+  kor(v, 0.4, () => [{ ...STILLA, x: -1 }, { ...STILLA, x: 1 }]);
+  expect(v.hundar[0].x).toBeLessThan(fore[0] - 0.5);
+  expect(v.hundar[1].x).toBeGreaterThan(fore[1] + 0.5);
+  // Mitt emellan dem springer tyrannosaurien, och den är närmast kameran. Där får ingen hund hamna, för då syns den inte.
+  kor(v, 0.7, () => [{ ...STILLA, x: 1 }, { ...STILLA, x: -1 }], () => J.lage !== 'springer');
+  expect(J.mitt - v.hundar[0].x).toBeGreaterThan(1.8);
+  expect(v.hundar[1].x - J.mitt).toBeGreaterThan(1.8);
 });
 
 test('alla ben längs jakten går att ta medan man springer', async () => {

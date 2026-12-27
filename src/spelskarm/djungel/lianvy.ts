@@ -65,7 +65,8 @@ export function lianerna(s: Scen): Del {
   }
   // Knoppen som håller den sista lianen, i en egen kvist.
   const [kx, ky, kz] = D.knopp;
-  const kvist = skarm(vy, kz, 4, [ihop([kantad(ror([[7, -ky, 1.2], [5.6, -ky + 3, 0.6], [3.4, 0.5, 0.1], [0.2, 0.45, 0]], 0.2, F.bark, 14, 8)), pa(lov(0.8, 5, 0.7), 3.4, 0.9, 0), pa(lov(0.6, 8, 0.7), 5.8, -1.4, 0.4)]).translate(kx, ky, kz)], 0.05, LUFT);
+  const kvist = skarm(vy, kz, 4, [ihop([// Trädet står med rötterna i stranden, där det finns mark även i viken.
+    kantad(ror([[7.1, -ky - 0.3, -2], [6.6, -ky + 2.4, -1.5], [3.6, 0.5, 0], [0.2, 0.45, 0]], 0.24, F.bark, 14, 8)), ...[0, 1, 2, 3].map((i) => kantad(ror([[7.05, -ky + 0.75, -1.95], [7.1 + Math.cos(i * 1.7) * 0.42, -ky + 0.25, -2 + Math.sin(i * 1.7) * 0.42], [7.1 + Math.cos(i * 1.7) * 0.85, -ky - 0.12, -2 + Math.sin(i * 1.7) * 0.85]], 0.12, F.barkmork, 6, 6), 0.8)), pa(lov(0.8, 5, 0.7), 3.4, 0.9, 0), pa(lov(0.6, 8, 0.7), 5.8, -1.4, 0.4)]).translate(kx, ky, kz)], 0.05, LUFT);
   const knopp = sam.lagg(vy, [kantad(pa(farga(new THREE.SphereGeometry(0.46, 14, 10).scale(1, 1.25, 1), (_x, y) => (y > 0.2 ? '#8fd0ff' : VEMFARG.skall)), 0, 0, 0)), ...[0, 1, 2, 3].map((i) => kantad(pa(boll(0.24, GRON.gras, 7), Math.sin(i * 1.57) * 0.24, 0.44, Math.cos(i * 1.57) * 0.24, [0.5, i * 1.57, 0], [0.6, 0.3, 1.2]), 0.5))], kx, ky, kz);
   // Lianerna själva: mjuka slangar med en knopp i hundens färg där man griper.
   const ljus = new THREE.Color('#a5d45c'), mitt = new THREE.Color('#79b446'), mork = new THREE.Color('#4c8a3a');

@@ -94,7 +94,7 @@ export function aningar(s: Scen): Del {
   }
   return {
     rita(bild, t, dt) {
-      const z = mitt(), v = vantar, aktiv = z < 20 && z > -815 && d.rex.lage === 'arg';
+      const z = mitt(), v = vantar, aktiv = z < 20 && z > -815 && d.rex.lage === 'vaktar';
       iSkal.tick(dt);
       iSpar.tick(dt);
       v.tid += dt;

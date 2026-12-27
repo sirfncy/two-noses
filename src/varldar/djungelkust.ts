@@ -8,14 +8,13 @@ import { formad, type Bukt, type Strand } from '../regler/strand';
  * Uddarna når ut över vattnet, gyttjan och lavan, och vikarna går bara in där inget står. Kropparna och bilden läser formen ur blocken (`strand.ts`).
  */
 type Vag = readonly [mitt: number, halv: number, ut: number];
-interface Klippa { a: number; b0: number; b1: number; c0: number; c1: number; d: number }
+interface Klippa { a: number; b0: number; c1: number; d: number }
 
 type Ravin = readonly [fram: number, bort: number];
 /** Kanterna som går tvärs över banan. Plus är ut över vattnet. */
 const kanterna = (K: Klippa, D: Djungelplan, lavan: number, flyg: Ravin, [s0, s1, s2, s3] = D.krok.strander): Record<'fram' | 'bak', [z: number, ...Vag[]][]> => ({
   bak: [
     [K.a, [-11.8, 3.8, 2.3], [2, 4, 1.7], [8.4, 4.2, -1.5], [14, 3.4, 2]],
-    [K.b1, [-11.2, 4.1, 2.5], [-0.2, 2.6, 1.3], [9.8, 4.2, -1.6], [14, 2.6, 1.6]],
     [K.c1, [-8.2, 5.4, 1.9], [-14, 2.6, -0.7], [6.6, 4, -1.1], [12, 4, 1.7]],
     ...D.sten.rum.map((r: Stenrum, n): [number, ...Vag[]] => [r.kant, ...ruinens[n].har]),
     [D.agg.stockar.z0, [-9.2, 5.6, 2.6], [7, 3.8, -1.3], [13, 3.6, 2.2]],
@@ -30,7 +29,6 @@ const kanterna = (K: Klippa, D: Djungelplan, lavan: number, flyg: Ravin, [s0, s1
   ],
   fram: [
     [K.b0, [-12.6, 4.4, -1.6], [2, 4, 1.5], [9.6, 4.6, 2.3], [14, 2.4, -0.9]],
-    [K.c0, [-12, 4.6, -0.6], [-5.4, 2.4, 0.7], [-0.2, 2.6, 1], [9.8, 4.2, 1.8]],
     [K.d, [-7, 4.4, -1.5], [-13, 3.6, 2.2], [7, 4.4, 2.4], [13.4, 3, -1.2]],
     ...D.sten.rum.map((r: Stenrum, n): [number, ...Vag[]] => [bortom(r), ...ruinens[n].bortom]),
     [D.agg.land, [-8, 4.8, 2.1], [-14, 3, -1.2], [8.4, 5, -1.5], [14, 3, 1.7]],
@@ -55,17 +53,6 @@ const kullarna = ([, a, b]: Djungelplan['lian']['plan']): Form[] => {
   const [m, n] = [a, b].map((p) => (p.z0 + p.z1) / 2);
   return [[[[2.4, 2.1], [2.2, 1.7], [1.9, 2], [2.4, 1.6]], ['v', m - 0.2, 1.9, 0.9], ['h', m + 0.3, 1.8, 0.5], ['fram', 0, 3, 0.35]], [[[1.6, 1.4], [2.5, 2.2], [2.1, 1.4], [2.7, 1.9]], ['h', n - 0.3, 1.7, 1.1], ['v', n, 1.8, 0.3]]];
 };
-/** Öarna i lavan. Stenen mellan dem ligger i mitten, och vattnet står 3,6 m ut åt sidan. */
-const lavaoarna = (oar: Djungelplan['lava']['oar']): Form[] => oar.slice(1).map(([z0, z1], n): Form => {
-  const m = (z0 + z1) / 2;
-  return ([
-    [[[1.7, 1.6], [1.5, 2.1], [1.9, 1.5], [1.4, 1.2]], ['v', m + 0.2, 2, 1.5], ['h', m - 0.3, 1.9, 0.5]],
-    [[[1.3, 1.2], [1.9, 1.8], [1.4, 1.6], [1.9, 2.1]], ['h', m + 0.3, 2, 1.7], ['v', m - 0.4, 1.6, 0.4]],
-    [[[1.9, 2.1], [1.4, 1.2], [1.7, 1.9], [1.5, 1.4]], ['v', m - 0.5, 1.8, 0.8], ['h', m - 0.2, 2.1, 1.3]],
-    [[[1.5, 1.3], [1.7, 1.5], [1.8, 2.1], [1.9, 1.7]], ['v', m, 2.2, 1.8], ['h', m + 0.5, 1.7, 0.7]],
-    [[[1.8, 2.6], [2.3, 2.2], [1.6, 2], [2, 1.7]], ['h', m - 0.8, 2.9, 1.7], ['v', m + 0.9, 2.7, 1.2], ['bak', 0, 2.8, 0.5]],
-  ] as Form[])[n % 5];
-});
 /** Hyllorna uppför vulkanen. Baktill sitter de ihop med nästa, så där är hörnen kvar. */
 const hyllorna = (h: Djungelplan['bonor']['hyllor']): Form[] => h.map(({ z0, z1 }, n): Form => {
   const m = (z0 + z1) / 2, halv = (z0 - z1) / 2, sist = n === h.length - 1;
@@ -77,10 +64,9 @@ const hyllorna = (h: Djungelplan['bonor']['hyllor']): Form[] => h.map(({ z0, z1 
 
 /** Ger blocken i kapitlet deras form. */
 export function djungelkust(block: Block[], K: Klippa, D: Djungelplan, flyg: Ravin): Block[] {
-  const { oar } = D.lava, breda = kanterna(K, D, oar[0][1], flyg), nara = (a: number, b: number) => Math.abs(a - b) < 0.01;
+  const breda = kanterna(K, D, D.fors.z0, flyg), nara = (a: number, b: number) => Math.abs(a - b) < 0.01;
   const sma = new Map<string, Form>(), nyckel = (z0: number, z1: number, topp: number) => [z0, z1, topp].map((q) => q.toFixed(2)).join();
   kullarna(D.lian.plan).forEach((f, n) => sma.set(nyckel(D.lian.plan[n + 1].z0, D.lian.plan[n + 1].z1, 0), f));
-  lavaoarna(oar).forEach((f, n) => sma.set(nyckel(...oar[n + 1], 0), f));
   hyllorna(D.bonor.hyllor).forEach((f, n) => { const h = D.bonor.hyllor[n]; sma.set(nyckel(h.z0, h.z1, h.topp), f); });
   return block.map((b) => {
     const [z0, z1] = [b.z + b.d / 2, b.z - b.d / 2], form = b.x === 0 && b.typ !== 'mur' ? sma.get(nyckel(z0, z1, b.topp)) : undefined;

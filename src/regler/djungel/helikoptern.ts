@@ -21,7 +21,18 @@ export interface Heliplan {
   vag: P3[];
 }
 
-/** Helikoptern sitter fast i lianer. De sliter loss den, startar den ihop och hoppar på i sista sekunden. */
+/** Så stor är den fria marken runt helikoptern, åt sidan och längs banan, när lavan har kommit så långt. Kropparna, bilden och datorns hund läser samma svar. */
+export const fritt = (stiger: number): [halvb: number, halvd: number] => {
+  const f = klam((stiger - N.over) / (1 - N.over), 0, 1), m = klam((stiger - 1) / 0.5, 0, 1), [a, b, c] = N.fritt;
+  return [a[0] + (b[0] - a[0]) * f + (c[0] - b[0]) * m, a[1] + (b[1] - a[1]) * f + (c[1] - b[1]) * m];
+};
+/** Hur långt ut mot lavan platsen är: 1 är precis vid kanten. */
+export const utat = (x: number, z: number, [b, d]: [number, number]) => (Math.abs(x / b) ** 3 + Math.abs(z / d) ** 3) ** (1 / 3);
+
+/**
+ * Helikoptern sitter fast i lianer. De sliter loss den, startar den ihop och hoppar på i sista sekunden.
+ * Hela tiden stiger lavan. Den väller in över kanten, och den fria marken blir mindre och mindre. Når den ända fram kastar den upp dem i luften och sjunker undan en bit, och nästa gång tar den längre tid på sig.
+ */
 export class Helikoptern extends Del {
   /** fast: lianerna. startar: snöret. redo: den svävar vid kanten och lavan kommer. flyger, hatten och framme. */
   lage: 'fast' | 'startar' | 'redo' | 'flyger' | 'hatten' | 'framme' = 'fast';
@@ -38,7 +49,12 @@ export class Helikoptern extends Del {
   hostar = 0;
   /** Rotorns fart, 0–1. */
   rotor = 0;
-  /** Så högt har lavan stigit runt klippan, 0–1, och när den har runnit över är det 2. */
+  /** Så långt har lavan kommit: vid `over` når den kanten och vid 1 är den framme. När de väntar på att hoppa på går den ännu lite längre. */
+  stiger = 0;
+  /** Så många gånger har den kommit ända fram, och sekunder sedan sist. */
+  svall = 0;
+  sedan = 9;
+  /** Hela toppen är under lavan när det här är 2. Det blir den när de har lyft. */
   lava = 0;
   readonly ihop = new Ihop(INST.dino.samtidigt + 0.15);
   readonly lugnet = new Lugnet();
@@ -47,8 +63,9 @@ export class Helikoptern extends Del {
   readonly ombord = [false, false];
   readonly p: P3;
   private kropp: Kroppen;
+  private bullrat = 0;
 
-  constructor(v: Varld, bygg: Byggare, skutt: Skuttare, readonly d: Heliplan) {
+  constructor(v: Varld, bygg: Byggare, skutt: Skuttare, readonly d: Heliplan, private brinner: (h: HundLage, i: H, till: P3) => void) {
     super(v, bygg, skutt);
     this.p = [...d.plats];
     this.kropp = bygg.rund(d.plats[0], d.plats[1] + 2.4, d.plats[2], 1.7, 2.5, true);
@@ -109,9 +126,35 @@ export class Helikoptern extends Del {
     const q = this.d.saten[this.ar(i, 'liten') ? 0 : 1];
     return [this.p[0] + q[0], this.p[1] + q[1], this.p[2] + q[2]];
   }
+  /** Lavan stiger så länge någon är här uppe och de inte är på väg. */
+  private lavan() {
+    const { d, v } = this, uppe = v.hundar.filter((h) => h.y > d.plats[1] - 0.6 && h.z < d.plats[2] + N.borjar);
+    this.sedan += DT;
+    if (uppe.length === 2 || this.stiger > 0) this.stiger = Math.min(1.5, this.stiger + DT / (N.stiger * (1 + N.langre * this.svall)));
+    if (Math.floor(this.stiger * 6) > this.bullrat) (this.bullrat = Math.floor(this.stiger * 6)), this.bygg.hand('dino:bullrar', ...d.plats, undefined, this.bullrat);
+    if (this.sedan < 0.8) this.stiger = Math.max(N.sjunker, this.stiger - DT * 1.1);
+    const fri = fritt(this.stiger);
+    v.hundar.forEach((h, k) => {
+      const i = k as H;
+      if (!this.fri(h) || this.skutt.nu[i] || !h.paMarken || Math.abs(h.y - d.plats[1]) > 0.3 || utat(h.x - d.plats[0], h.z - d.plats[2], fri) < 1.04) return;
+      h.fast = '';
+      this.brinner(h, i, this.inat(h, i));
+    });
+    if (this.stiger < (this.lage === 'redo' ? 1.5 : 1)) return;
+    // Framme: ett stort svall kastar upp båda, och sedan sjunker den undan.
+    this.svall++;
+    this.sedan = this.bullrat = 0;
+    this.bygg.hand('dino:svallar', ...d.plats, undefined, this.svall);
+    v.hundar.forEach((h, i) => { h.fast = ''; if (this.fri(h) && h.y > d.plats[1] - 0.5) this.brinner(h, i as H, this.inat(h, i as H)); });
+  }
+  /** Fri mark på samma sida om helikoptern. */
+  private inat(h: HundLage, i: H): P3 {
+    return [this.d.plats[0] + (Math.sign(h.x - this.d.plats[0]) || (this.ar(i, 'liten') ? -1 : 1)) * (this.ar(i, 'liten') ? 2.7 : 3.1), this.d.plats[1], this.d.plats[2] + (this.ar(i, 'liten') ? 2.4 : 1.2)];
+  }
   steg() {
     this.tid += DT;
     const { d, v } = this;
+    if (this.lage === 'fast' || this.lage === 'startar' || this.lage === 'redo') this.lavan();
     if (this.sparat > 0 && (this.sparat -= DT) > 0 && this.drar && (this.lage === 'fast' ? this.spand > 0.93 : this.lage === 'startar' && this.hostar <= 0 && this.ut > (N.gnista[0] + N.gnista[1]) / 2)) this.skall(v.hundar[this.liten], this.liten);
     if (this.lage === 'fast') {
       if (this.drar) {
@@ -137,8 +180,6 @@ export class Helikoptern extends Del {
     if (this.lage === 'redo') {
       const f = mjuk(klam(this.tid / 1.4, 0, 1));
       this.p[1] = d.plats[1] + 0.9 * f + Math.sin(this.tid * 3) * 0.06;
-      // Lavan stannar precis under kanten tills de är ombord.
-      this.lava = Math.min(1, this.lava + DT / N.kokar);
       this.ihop.steg();
       if (!this.ihop.bada || !v.hundar.every((h) => this.vidKanten(h))) return;
       this.ihop.glom();
@@ -148,7 +189,7 @@ export class Helikoptern extends Del {
       return;
     }
     const fore = this.lava;
-    this.lava = Math.min(2, this.lava + DT / 0.9);
+    this.lava = Math.min(2, Math.max(1, this.lava) + DT / 0.9);
     if (fore <= 1.2 && this.lava > 1.2) this.bygg.hand('dino:rinnerover', ...d.plats);
     if (this.lage === 'flyger') {
       const q = kurva([[d.plats[0], d.plats[1] + 0.9, d.plats[2]], ...d.vag], mjuk(klam(this.tid / N.lyfter, 0, 1)));

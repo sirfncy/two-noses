@@ -16,9 +16,9 @@ const saker: Record<string, (v: Varld) => Sak[]> = {
   djungeln: (v) => {
     const d = iDjungeln(v);
     return [
-      ['kranen', d.kran, ['vinkel', 'huvud']], ['skallran', d.skallra, ['y', 'z']], ['gungan', d.gunga, ['fas', 'ut']], ['stenarna', d.sten.rum[1].stenar[0], ['x', 'z']], ['klubban', d.klubba, ['vinkel']], ['klubbans sten', d.klubba.sten, ['x', 'z']],
+      ['kranen', d.kran, ['vinkel', 'huvud']], ['flocken', d.flock.stigar[0].u, ['3']], ['gungan', d.gunga, ['fas', 'ut']], ['stenarna', d.sten.rum[1].stenar[0], ['x', 'z']], ['klubban', d.klubba, ['vinkel']], ['klubbans sten', d.klubba.sten, ['x', 'z']],
       ['ritten', d.ritt.djur[0], ['z']], ['ägget', d.agg, ['u', 'y']], ['flygödlan', d.odla.odlor[0], ['x', 'y', 'z']], ['rovödlan', d.rov.odlor[0], ['x', 'z']], ['lianen', d.lian.l[0], ['v']], ['krokodilen', d.krok.krokar[0], ['x', 'y', 'gap']],
-      ['foten', d.rex, ['fot', 'lyft']], ['jakten', d.jakt, ['z', 'avst']], ['plattan', d.lava, ['z', 'lut']], ['helikoptern', d.heli.p, ['0', '1', '2']],
+      ['foten', d.rex, ['fot', 'lyft']], ['jakten', d.jakt, ['z', 'avst']], ['forsen', d.fors, ['s', 'x', 'varme']], ['helikoptern', d.heli.p, ['0', '1', '2']],
     ];
   },
   oken: (v) => {

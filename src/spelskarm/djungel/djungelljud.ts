@@ -3,7 +3,7 @@ import type { Handelse, Varld } from '../../regler/varld';
 import { type Later, spelaLater } from '../handelseljud';
 import { runt, spela } from '../inspelat';
 import { brus, ljud, tonen } from '../ljud';
-import { JAKTEN } from '../../varldar/djungeln';
+import { BORTOM } from '../../varldar/djungeln';
 import type { Underlag } from '../underlag';
 import type { Varldsvy } from '../varldsvy';
 import { klam, mjuk } from './del';
@@ -33,6 +33,8 @@ const duns = (styrka: number, hz = 82, om = 0) => glid(hz, hz * 0.45, 0.3, styrk
 
 /** Ett steg av något riktigt stort. Långt borta är det bara en dov duns man känner mer än hör. */
 export const rexsteg = (styrka: number, pan = 0) => (duns(0.1 + 0.26 * styrka, 50 + 12 * styrka), spela('sten-duns', { styrka: 0.1 + 0.44 * styrka, fart: 0.42 + 0.1 * styrka, pan }));
+/** Käkarna som slår ihop i luften, precis bakom hundarna. */
+export const kaksmall = (styrka: number) => (duns(0.2 * styrka, 130), spela('tra-duns', { styrka: 0.5 * styrka, fart: 1.7 }), spela('tra-knak', { styrka: 0.2 * styrka, fart: 1.9, langd: 0.12 }));
 /** Träd som knakar långt borta. */
 export const knaket = (styrka: number, pan = 0) => void spela('tra-knak', { styrka: 0.4 * styrka, fart: 0.5, pan });
 /** En flock som lyfter. */
@@ -46,8 +48,10 @@ export const LJUD: Record<string, Rad> = {
   skutt: (_, liten) => ({ in: [['svep', 0.16, 0, { fart: 1.3 }]], ton: () => glid(liten ? 440 : 294, liten ? 784 : 523, 0.16, 0.1) }),
   melon: (h) => ({ in: [['tra-knak', 0.3, 0, { fart: 1.1 }], ['tass-lov', 0.3]], annars: () => ljud.knak(3), ton: () => stav(s((h.nr ?? 1) * 2), 0, 0.2) }),
   klyvs: () => ({ in: [['tra-duns', 0.6, 0, { fart: 0.7 }], ['klafs', 0.6, 0.02, { fart: 0.8 }], ['plask', 0.24, 0.05]], annars: () => ljud.duns(0.6), ton: () => (duns(0.34), spel([s(0), s(3), s(5), s(8)], 0.15)) }),
-  skallra: (h) => ({ in: [['bjallror', 0.12, 0, { fart: 1.3, langd: 0.4 }], ['tra-knak', 0.2, 0, { fart: 1.8, langd: 0.15 }]], ton: () => (stav(s((h.nr ?? 0) * 2 + 3), 0, 0.26), brus(0.18, 5200, 0.12, 0.02)) }),
-  skramlar: () => ({ in: [['tra-knak', 0.24, 0, { fart: 0.9, langd: 0.25 }]], ton: () => (stav(233, 0, 0.12, 0.2), stav(247, 0.03, 0.12, 0.2)) }),
+  // Flocken: den stora tar spjärn, och den lilla får alla att spetsa öronen.
+  haller: () => ({ in: [['grus', 0.4, 0, { fart: 0.8 }]], annars: () => ljud.duns(0.4), ton: () => (duns(0.24, 110), [0.06, 0.16, 0.24, 0.36].forEach((om, i) => pip(0.7 + (i % 3) * 0.16, om, 0.07))) }),
+  flockhor: () => ({ ton: () => ([0, 0.05, 0.11].forEach((om, i) => glid(660 + i * 110, 990 + i * 150, 0.13, 0.08, om, 'triangle')), spel([s(5), s(8), s(10)], 0.04, 0.07, 0.2)) }),
+  valts: (_, liten) => ({ in: [['tass-jord', 0.6, 0, { fart: 0.8 }], ['svep', 0.4, 0, { fart: 0.9 }]], annars: () => ljud.duns(0.4), ton: () => (glid(liten ? 659 : 392, liten ? 262 : 165, 0.45, 0.12), duns(0.16, 120)) }),
   over: (_, liten) => ({ in: [['svep', 0.4, 0, { fart: 0.9 }]], ton: () => spel(liten ? [s(5), s(8), s(10)] : [s(3), s(5), s(8)], 0, 0.08) }),
   klattrar: () => ({ in: [['grav', 0.24, 0, { fart: 1.4 }], ['tass-lov', 0.24]], ton: () => stav(s(2), 0, 0.09) }),
   hoppar: (_, liten) => ({ in: [['studs', 0.34, 0, { fart: liten ? 1.1 : 0.8 }]], ton: () => stav(liten ? s(8) : s(3), 0, 0.2) }),
@@ -181,17 +185,22 @@ export const LJUD: Record<string, Rad> = {
   stamp: () => ({ in: [['sten-duns', 0.8, 0, { fart: 0.55 }], ['jordras', 0.34]], annars: () => ljud.duns(0.7), ton: () => (duns(0.44, 66), brum(0.55, 0.07, 0.1, 0.5)) }),
   ringen: (_, liten) => ({ in: [['studs', 0.4, 0, { fart: 1.2 }], ['grus', 0.24]], ton: () => glid(liten ? 523 : 330, liten ? 880 : 587, 0.18, 0.12) }),
   drag: (h) => ({ in: [['rep-knak', 0.5, 0, { fart: 0.9 }], ['plopp', 0.24]], ton: () => (stav(s((h.nr ?? 1) * 2 + 1), 0, 0.24), glid(330, 520, 0.24, 0.12, 0.12, 'triangle'), glid(520, 392, 0.4, 0.12, 0.36, 'triangle')) }),
-  tagglos: () => ({ in: [['plopp', 0.8, 0, { fart: 0.65 }], ['svep', 0.5, 0.03], ['glitter', 0.4, 0.2]], annars: () => brus(0.1, 1200, 0.6), ton: () => (glid(165, 988, 0.28, 0.24), spel([s(3), s(5), s(8), s(10), s(13)], 0.3, 0.09, 0.2)) }),
+  tuggloss: () => ({ in: [['plopp', 0.8, 0, { fart: 0.65 }], ['svep', 0.5, 0.03], ['glitter', 0.4, 0.2]], annars: () => brus(0.1, 1200, 0.6), ton: () => (glid(165, 988, 0.28, 0.24), spel([s(3), s(5), s(8), s(10), s(13)], 0.3, 0.09, 0.2)) }),
   hapnar: () => ({ ton: () => glid(165, 392, 0.6, 0.14, 0, 'triangle') }),
-  slickar: () => ({ in: [['klafs', 0.6, 0, { fart: 0.7 }], ['klafs', 0.6, 0.42, { fart: 0.8 }], ['klafs', 0.3, 0.6, { fart: 1.3 }]], annars: () => brus(0.4, 700, 0.4), ton: () => (glid(196, 523, 0.36, 0.13), glid(220, 587, 0.36, 0.13, 0.42)) }),
-  vral: () => ({ in: [['jordras', 0.5, 0.1], ['vingar', 0.24, 0.5]], ton: () => vral(0.17) }),
+  morrar: () => ({ in: [['jordras', 0.24, 0, { fart: 0.5, langd: 0.9 }]], ton: () => (brum(0.42, 0.13, 0, 0.9), glid(73, 55, 0.8, 0.16, 0, 'triangle')) }),
+  vral: () => ({ in: [['jordras', 0.6, 0.1], ['vingar', 0.24, 0.5]], ton: () => (vral(0.24), brum(0.4, 0.1, 0.1, 1)) }),
   porten: () => ({ in: [['sten-rullar', 0.7, 0, { fart: 0.6 }], ['jordras', 0.7, 0.1], ['sten-duns', 0.8, 0.3, { fart: 0.6 }], ['sten-duns', 0.6, 0.6, { fart: 0.7 }], ['sten-duns', 0.5, 0.95, { fart: 0.8 }]], annars: () => brus(1.6, 240, 0.9), ton: () => (duns(0.34, 70, 0.3), spel([s(0), s(3), s(5), s(8), s(10)], 1.2, 0.12, 0.2)) }),
   tassen: () => ({ in: [['svep', 0.4, 0, { fart: 0.5 }], ['glitter', 0.4, 0.3]], ton: () => (brum(0.6, 0.08), klang([s(5), s(8), s(10)], 0.3)) }),
   // ---------- Jakten ----------
-  vaknar: () => ({ in: [['jordras', 0.44, 0, { fart: 0.6, langd: 1.6 }]], annars: () => brus(1.6, 180, 0.6), ton: () => (glid(49, 73, 1.4, 0.2, 0, 'triangle'), brum(0.55, 0.07, 0.7)) }),
+  jagar: () => ({ in: [['jordras', 0.4, 0, { langd: 0.8 }], ['svep', 0.4, 0.3]], ton: () => (vral(0.2), spel([s(0), s(1), s(0), s(1), s(3)], 0.35, 0.12, 0.2)) }),
+  slukade: () => ({ in: [['tra-duns', 0.6, 0, { fart: 1.3 }], ['klafs', 0.5, 0.05, { fart: 0.6 }], ['mums', 0.5, 0.22, { fart: 0.7 }]], annars: () => ljud.duns(0.5), ton: () => (duns(0.34, 90), glid(440, 110, 0.3, 0.14)) }),
+  svaljer: () => ({ in: [['klunk', 0.6, 0, { fart: 0.55 }], ['plopp', 0.4, 0.12, { fart: 0.5 }]], annars: () => ljud.duns(0.3), ton: () => glid(262, 73, 0.3, 0.2) }),
+  gapet: () => ({ in: [['svep', 0.6, 0, { fart: 0.5 }], ['tra-duns', 0.7, 0.36, { fart: 1 }]], annars: () => ljud.duns(0.5), ton: () => (vral(0.13), duns(0.4, 70, 0.36)) }),
+  spottar: () => ({ in: [['rap', 0.5, 0, { fart: 0.6 }], ['klafs', 0.5, 0.05], ['svep', 0.4, 0.05]], annars: () => brus(0.3, 900, 0.4), ton: () => glid(131, 523, 0.3, 0.14) }),
+  nafsar: () => ({ in: [['tra-duns', 0.7, 0, { fart: 0.6 }], ['tra-duns', 0.4, 0.42, { fart: 1.5 }], ['tra-duns', 0.4, 0.84, { fart: 1.5 }]], annars: () => ljud.duns(0.6), ton: () => (duns(0.34, 78), brum(0.42, 0.1, 0.2, 0.9)) }),
+  benkast: () => ({ in: [['svep', 0.5, 0, { fart: 0.9 }]], annars: () => brus(0.3, 900, 0.3), ton: () => glid(262, 784, 0.5, 0.13) }),
+  benfangat: () => ({ in: [['tra-duns', 0.5, 0, { fart: 1.3 }], ['glitter', 0.3, 0.1], ['mums', 0.4, 0.3, { fart: 0.7 }]], annars: () => ljud.duns(0.3), ton: () => (brum(0.8, 0.09, 0.15), spel([s(3), s(5), s(8), s(10), s(13)], 0.15, 0.1, 0.2)) }),
   kliver: () => ({ in: [['sten-duns', 0.7, 0, { fart: 0.55 }], ['grus', 0.34, 0.05]], annars: () => ljud.duns(0.6), ton: () => duns(0.36, 62) }),
-  leker: () => ({ in: [['svep', 0.4, 0, { fart: 0.5 }]], ton: () => (vral(0.11), glid(330, 660, 0.24, 0.1, 1.1), glid(392, 784, 0.24, 0.1, 1.34)) }),
-  stockarna: () => ({ in: [['tra-knak', 0.7, 0, { fart: 0.7 }], ['tra-duns', 0.8, 0.05, { fart: 0.6 }], ['tra-duns', 0.5, 0.3, { fart: 0.8 }]], annars: () => ljud.knak(8), ton: () => duns(0.34, 78) }),
   springer: () => ({ in: [['svep', 0.4, 0, { fart: 0.8 }]], ton: () => spel([s(0), s(3), s(5), s(8), s(10)], 0, 0.06, 0.2) }),
   knaket: () => ({ in: [['tra-knak', 0.6, 0, { fart: 0.55 }], ['rep-knak', 0.4, 0.2, { fart: 0.6 }], ['svep', 0.4, 0.55, { fart: 0.5 }]], annars: () => ljud.knak(6), ton: () => glid(196, 98, 0.9, 0.08) }),
   dunsar: () => ({ in: [['tra-duns', 0.9, 0, { fart: 0.5 }], ['tass-lov', 0.6, 0.03, { fart: 0.6 }]], annars: () => ljud.duns(0.8), ton: () => duns(0.34, 74) }),
@@ -200,18 +209,24 @@ export const LJUD: Record<string, Rad> = {
   grabbar: () => ({ in: [['rep-knak', 0.6, 0, { fart: 0.8, langd: 0.5 }]], ton: () => (stav(s(3), 0, 0.24), glid(196, 440, 0.4, 0.12, 0.04)) }),
   forbi: (h) => ({ in: [['svep', 0.34, 0, { fart: 1.2 }]], ton: () => spel([s((h.nr ?? 0) + 3), s((h.nr ?? 0) + 5)], 0, 0.07, 0.2) }),
   krock: () => ({ in: [['tra-duns', 0.6, 0, { fart: 0.8 }], ['studs', 0.5, 0.05, { fart: 0.7 }]], annars: () => ljud.duns(0.5), ton: () => glid(440, 165, 0.34, 0.14) }),
-  nosen: () => ({ in: [['studs', 0.4, 0, { fart: 0.7 }], ['snus', 0.3, 0.2, { fart: 0.7 }]], ton: () => brum(0.8, 0.07, 0.05, 0.7) }),
-  hjalper: () => ({ in: [['tra-knak', 0.5, 0, { fart: 0.7 }], ['svep', 0.4]], ton: () => (brum(0.7, 0.07, 0, 0.6), spel([s(3), s(5)], 0.1)) }),
   dyker: () => ({ in: [['svep', 0.7, 0, { fart: 0.45 }]], annars: () => brus(0.9, 600, 0.4), ton: () => glid(784, 262, 0.9, 0.12) }),
   jatten: () => ({ in: [['tra-duns', 1, 0, { fart: 0.4 }], ['sten-duns', 0.8, 0.02, { fart: 0.5 }], ['jordras', 0.5, 0.1]], annars: () => ljud.duns(1), ton: () => duns(0.5, 60) }),
-  puss: () => ({ in: [['klafs', 0.6, 0.8, { fart: 0.7 }], ['klafs', 0.6, 1.25, { fart: 0.8 }]], ton: () => (brum(0.7, 0.09, 0.2), spel([s(3), s(5), s(8), s(10), s(13)], 0.3, 0.1, 0.2), glid(196, 523, 0.36, 0.13, 0.8), glid(220, 587, 0.36, 0.13, 1.25)) }),
   // ---------- Lavan ----------
-  kallan: () => ({ in: [['plask', 0.44, 0, { fart: 0.9 }], ['bubblor', 0.24]], annars: () => brus(0.5, 1300, 0.4), ton: () => spel([s(8), s(10)], 0, 0.06) }),
-  klammer: () => ({ in: [['klafs', 0.5, 0, { fart: 1.1 }], ['plask', 0.4, 0.05]], annars: () => brus(0.5, 1100, 0.4), ton: () => (glid(330, 165, 0.2, 0.13), stav(s(3), 0, 0.2)) }),
-  stelnar: () => ({ in: [['anga', 0.6, 0, { fart: 1.2, langd: 1 }], ['is-knak', 0.3, 0.1, { fart: 0.8, dovt: 2600 }]], annars: () => brus(0.7, 3200, 0.34), ton: () => (duns(0.2, 110, 0.05), stav(s(5), 0.08, 0.2)) }),
-  smalter: () => ({ in: [['bubblor', 0.44, 0, { fart: 0.6, langd: 0.8 }]], annars: () => brus(0.5, 320, 0.4), ton: () => glid(262, 110, 0.5, 0.13) }),
+  bullrar: (h) => ({ in: [['jordras', 0.24 + 0.07 * (h.nr ?? 1), 0, { fart: 0.6 }], ['bubblor', 0.4, 0.1, { fart: 0.5 }]], annars: () => brus(0.9, 260, 0.5), ton: () => glid(58 + 9 * (h.nr ?? 1), 46, 0.9, 0.2) }),
+  svallar: () => ({ in: [['bubblor', 0.8, 0, { fart: 0.45 }], ['sten-duns', 0.8, 0, { fart: 0.5 }], ['anga', 0.6, 0.1, { fart: 0.8, langd: 1.2 }]], annars: () => ljud.duns(1), ton: () => (duns(0.46, 58), glid(196, 587, 0.5, 0.13, 0.05)) }),
+  flotten: () => ({ in: [['sten-duns', 0.8, 0, { fart: 0.6 }], ['sten-rullar', 0.6, 0.05, { fart: 0.6, langd: 1.1 }], ['bubblor', 0.4, 0.1, { fart: 0.5 }]], annars: () => ljud.duns(0.8), ton: () => (duns(0.4, 66), spel([s(0), s(3), s(5)], 0.3, 0.12)) }),
+  forsar: () => ({ in: [['svep', 0.6, 0, { fart: 0.5 }]], annars: () => brus(0.8, 500, 0.4), ton: () => spel([s(3), s(5), s(8), s(10)], 0, 0.07) }),
+  kannan: () => ({ in: [['tra-knak', 0.4, 0, { fart: 0.8, langd: 0.4 }], ['plask', 0.6, 0.12, { fart: 0.7 }], ['plask', 0.4, 0.4, { fart: 0.9 }]], annars: () => brus(0.9, 1300, 0.5), ton: () => spel([s(8), s(10), s(12)], 0, 0.06) }),
+  puttar: () => ({ in: [['studs', 0.5, 0, { fart: 0.7 }], ['sten-rullar', 0.4, 0.02, { fart: 1.3, langd: 0.5 }]], annars: () => ljud.duns(0.4), ton: () => glid(165, 330, 0.2, 0.18) }),
+  stoter: () => ({ in: [['sten-duns', 0.9, 0, { fart: 0.8 }], ['grus', 0.5, 0.05]], annars: () => ljud.duns(0.8), ton: () => (duns(0.4, 96), glid(330, 165, 0.3, 0.12)) }),
+  vagen: () => ({ in: [['svep', 0.3, 0, { fart: 0.8 }]], ton: () => spel([s(5), s(8)], 0, 0.07) }),
+  klumpen: () => ({ in: [['svep', 0.4, 0.4, { fart: 0.6 }]], ton: () => glid(1318, 294, 1.05, 0.09) }),
+  klumpduns: () => ({ in: [['sten-duns', 0.6, 0, { fart: 1.1 }], ['anga', 0.5, 0.03, { fart: 1.3, langd: 0.7 }]], annars: () => ljud.duns(0.6), ton: () => duns(0.3, 120) }),
+  klumpplask: () => ({ in: [['bubblor', 0.5, 0, { fart: 0.6, langd: 0.7 }], ['klafs', 0.5, 0, { fart: 0.6 }]], annars: () => brus(0.5, 320, 0.5), ton: () => stav(s(7), 0, 0.2) }),
+  fraser: () => ({ in: [['anga', 0.8, 0, { fart: 0.9, langd: 1.8 }], ['plask', 0.6, 0, { fart: 0.8 }]], annars: () => brus(1.2, 3000, 0.5), ton: () => spel([s(5), s(8), s(10), s(13)], 0.1, 0.09) }),
+  spricker: () => ({ in: [['sten-duns', 1, 0, { fart: 0.6 }], ['jordras', 0.5, 0.05], ['bubblor', 0.6, 0.05, { fart: 0.5 }]], annars: () => ljud.duns(1), ton: () => (duns(0.5, 62), glid(523, 98, 0.8, 0.13)) }),
+  iland: () => ({ in: [['sten-duns', 0.7, 0, { fart: 0.8 }], ['svep', 0.5, 0.05, { fart: 0.8 }]], annars: () => ljud.duns(0.7), ton: () => spel([s(3), s(5), s(8), s(10), s(12)], 0.05, 0.08, 0.2) }),
   svedd: (_, liten) => ({ in: [['anga', 0.6, 0, { fart: 1.5, langd: 0.6 }], [liten ? 'yl-liten' : 'yl-stor', 0.24, 0.05, { fart: 1.5, langd: 0.4 }]], annars: () => brus(0.4, 3000, 0.4), ton: () => glid(294, 1175, 0.4, 0.15) }),
-  bubblar: () => ({ in: [['bubblor', 0.7, 0, { fart: 0.5 }], ['klafs', 0.4, 0, { fart: 0.5 }]], annars: () => brus(0.5, 280, 0.6), ton: () => glid(82, 196, 0.3, 0.24) }),
   // ---------- Hoppbönorna ----------
   kapsel: (_, liten) => ({ in: [['plopp', 0.6, 0, { fart: liten ? 1.2 : 0.8 }], ['tass-lov', 0.3]], annars: () => brus(0.08, 1200, 0.4), ton: () => spel(liten ? [s(8), s(10)] : [s(3), s(5)], 0, 0.07) }),
   bonor: (_, liten) => ({ in: [['mums', 0.44, 0, { fart: 1.2 }], ['studs', 0.3, 0.15, { fart: 1.4 }], ['studs', 0.24, 0.3, { fart: 1.7 }]], ton: () => [0, 0.12, 0.22, 0.3, 0.36].forEach((om, i) => glid((liten ? 523 : 294) * (1 + i * 0.25), (liten ? 784 : 440) * (1 + i * 0.25), 0.1, 0.14, om)) }),
@@ -236,15 +251,15 @@ export function spelaDjungeln(v: Varld, h: Handelse, liten: boolean): boolean {
   return !!f;
 }
 
-let skri = 3, blubb = 1, snark = 2, steg = -1, stilla = 0, dunkar = 0;
+let skri = 3, blubb = 1, steg = -1, stilla = 0, dunkar = 0;
 /** Det som går runt: vattnet, lavan, elden, helikoptern och djuren i dungen. Anropas i varje bild. */
 export function slingorna(vy: Varldsvy, dt: number) {
   const v = vy.v, d = iDjungeln(v), [A, B] = v.hundar, z = (A.z + B.z) / 2, i = (a: number, b: number, k = 8) => mjuk(-z, a - k, a) * (1 - mjuk(-z, b, b + k));
   stilla = v.stegNr === steg ? stilla + dt : 0;
   steg = v.stegNr;
-  const lava = mjuk(-z, 498 + JAKTEN, 516 + JAKTEN), heli = d.heli.rotor * mjuk(-z, 590 + JAKTEN, 606 + JAKTEN);
+  const lava = mjuk(-z, 498 + BORTOM, 516 + BORTOM), heli = d.heli.rotor * mjuk(-z, 590 + BORTOM, 606 + BORTOM);
   runt('porla', 0.13 * Math.max(i(70, 84), i(300, 330)), 1, 0.6);
-  runt('fors', 0.26 * i(368, 388, 12), 0.95, 0.6);
+  runt('fors', Math.max(0.26 * i(368, 388, 12), d.fors.far ? 0.2 : 0.24 * d.heli.stiger * +(d.heli.lava < 1)), i(368, 388, 12) ? 0.95 : 0.62, 0.6);
   runt('miljo-vind', 0.09 * Math.max(lava, 0.7 * mjuk(-z, 500, 530)), 0.6, 0.8);
   runt('motor-gang', 0.24 * heli, 0.9 + 0.35 * d.heli.rotor, 0.2);
   runt('flakt', 0.3 * heli, 0.7 + 0.5 * d.heli.rotor, 0.2);
@@ -263,14 +278,18 @@ export function slingorna(vy: Varldsvy, dt: number) {
     if (lera > 0.2) glid(110 + Math.random() * 60, 240 + Math.random() * 120, 0.12, 0.06 * lera);
     if (lava > 0.2) glid(62 + Math.random() * 30, 130 + Math.random() * 40, 0.2, 0.1 * lava), brus(0.3, 300, 0.09 * lava);
   }
-  // Tyrannosaurien snarkar när den har somnat, och hovarna trummar i ritten.
-  if (d.rex.lage === 'glad' && d.rex.tid > 6 && d.jakt.lage === 'vantar' && Math.abs(z + 500) < 26 && (snark -= dt) < 0) (snark = 3.4), spela('snark', { styrka: 0.16, fart: 0.7 });
+  // Tassarna trummar i jakten, och hovarna i ritten.
   if (d.jakt.lage === 'springer' && (dunkar -= dt) < 0) (dunkar = 0.15), spela('tass-jord', { styrka: 0.3, fart: 1 + Math.random() * 0.2, pan: Math.random() * 0.4 - 0.3 });
+  // Forsen brusar hela vägen, och stenen fräser mer ju varmare den blir.
+  if (d.fors.lage === 'far' && (dunkar -= dt) < 0) (dunkar = 0.5), spela('anga', { styrka: 0.05 + 0.4 * mjuk(d.fors.varme, 0.35, 1), fart: 1.3 + Math.random() * 0.3, langd: 0.6 });
+  // Alla små fötter i flocken, starkare ju närmare hundarna är. Står en av strömmarna still hörs det.
+  const trumma = d.flock.klar ? 0 : i(36, 64, 14) * (d.flock.stigar.filter((q) => q.fryst <= 0 && d.flock.damm?.n !== q.nr).length / d.flock.stigar.length);
+  if (trumma > 0.05 && (dunkar -= dt) < 0) (dunkar = 0.075 + Math.random() * 0.03), spela('tass-jord', { styrka: 0.26 * trumma, fart: 1.15 + Math.random() * 0.35, pan: Math.random() * 1.4 - 0.7 });
   if (d.ritt.lage === 'galopp' && (dunkar -= dt) < 0) (dunkar = 0.17), spela('tass-jord', { styrka: 0.34, fart: 0.7 + Math.random() * 0.16, pan: Math.random() - 0.5 });
 }
-/** Musiken: svagare när den skallrande frukten visar takten, och när tyrannosaurien ryter. */
+/** Musiken: svagare när tyrannosaurien ryter och när helikoptern startar. */
 export function musiken(v: Varld): number {
-  const d = iDjungeln(v), vral = d.rex.lage === 'fri' ? mjuk(d.rex.tid, 2.8, 3.2) * (1 - mjuk(d.rex.tid, 4.6, 5.6)) : 0;
+  const d = iDjungeln(v), vral = d.rex.lage === 'bestulen' ? mjuk(d.rex.tid, 1.6, 2.6) : d.jakt.lage === 'reser' ? 1 - mjuk(d.jakt.tid, 0.4, 1.4) : 0;
   return 1 - 0.7 * vral - 0.25 * mjuk(d.heli.rotor, 0.5, 1);
 }
 /** Vad de går på när det inte är gräs. */

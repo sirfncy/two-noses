@@ -378,7 +378,7 @@ export class Vy {
     this.titt += ((krocken ? 2.6 : egen?.titt ?? 0) - this.titt) * Math.min(1, dt * 2.4);
     this.hojd += ((egen?.hojd ?? 0.68) - this.hojd) * (this.nyss ? 1 : Math.min(1, dt * 2.4));
     this.langre += ((egen?.mer ?? 0) + (KAPITELVYER[v.bana.miljo]?.sikt?.(v) ?? 0) - this.langre) * (this.nyss ? 1 : Math.min(1, dt * 1.6));
-    const avst = (12.5 + bort + Math.max(0, isar - 6) * 0.75) * smal, f = this.nyss ? 1 : Math.min(1, dt * (maskin ? 2.6 : 4));
+    const avst = (12.5 + bort + Math.max(0, isar - 6) * 0.75) * smal, f = this.nyss || KAPITELVYER[v.bana.miljo]?.genast?.(v) ? 1 : Math.min(1, dt * (maskin ? 2.6 : 4));
     this.nyss = false;
     this.start.steg(this.mitt, mal, f, dt);
     this.avst = this.startAvst.steg(this.a.set(this.avst, 0, 0), this.b.set(avst, 0, 0), f === 1 ? 1 : f * 0.7, dt).x;
