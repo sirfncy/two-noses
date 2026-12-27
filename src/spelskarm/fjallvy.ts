@@ -102,7 +102,7 @@ export const fjallvy: Kapitelvy = {
     if (vy.varld) for (const q of [kulan, vinschen, snodrivan, sno, isar, flackarna, skenet, bjornen, ungen, gondolen, rullen, lavinen, liften, kanonen, blanka, chokladen, kriget, slade, toppen, drivan, blasten, djuren, benen]) q.handelse(h);
     if (h.typ === 'fjall:flammar' || h.typ === 'yl') kameran.sla(kronan, h.typ === 'yl');
     if (h.typ === 'fjall:propp') vy.stot(1.5);
-    if (h.typ === 'fjall:traff') vy.stot(0.6);
+    if (h.typ === 'fjall:fastnar') vy.stot(0.6);
     if (h.typ === 'fjall:kulvander') vy.stot(0.12);
     if (h.typ === 'fjall:hemma') vy.stot(0.5);
     if (h.typ === 'fjall:slag' || h.typ === 'fjall:rasar') vy.stot(0.6);

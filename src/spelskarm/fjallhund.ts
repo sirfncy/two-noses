@@ -178,7 +178,7 @@ gl_FragColor=vec4(f,(inne*.8+vall*.55)*syns);
 
 /** Så högt över tassarnas plats i reglerna sitter svansens fäste på den som hänger i repet. */
 const HANG = 0.99;
-type Typ = 'liften' | '' | 'halkar' | 'blasten' | 'repet' | 'lyfts' | 'vinschen' | 'kana' | 'moln' | 'slungan' | 'slade' | 'halsduken';
+type Typ = 'liften' | 'rullar' | '' | 'halkar' | 'blasten' | 'repet' | 'lyfts' | 'vinschen' | 'kana' | 'moln' | 'slungan' | 'slade' | 'halsduken';
 /** Hundarnas egna ställningar på fjället, tassavtrycken efter dem, andedräkten i kylan och snön som blir liggande på nosen. */
 export class Fjallhundar {
   readonly rok = new Snorok();
@@ -255,7 +255,7 @@ export class Fjallhundar {
     const { v } = this.vy, { f } = this, X = new V3(1, 0, 0), Z = new V3(0, 0, 1);
     hundar.forEach((hund, i) => {
       const h = v.hundar[i], q = this.lage[i], stor = v.typer[i].formaga === 'klibb', d = hund.f, R = v.typer[i].kropp;
-      const typ: Typ = f.moln[i] ? 'moln' : h.snurr ? '' : h.ombord === 'repet' ? (stor ? 'lyfts' : f.rep.gor === 'sving' ? 'repet' : '') : (['kana', 'liften', 'slungan', 'slade', 'halsduken', 'vinschen'] as const).find((k) => k === h.ombord) ?? (f.flackar.nu[i] || (f.blank.pa[i]?.hall ?? -1) >= 0 ? 'halkar' : f.blast.tar[i] > 0.12 && !f.skutt.nu[i] ? 'blasten' : '');
+      const typ: Typ = f.moln[i] ? 'moln' : h.ombord === 'kulan' ? 'rullar' : h.snurr ? '' : h.ombord === 'repet' ? (stor ? 'lyfts' : f.rep.gor === 'sving' ? 'repet' : '') : (['kana', 'liften', 'slungan', 'slade', 'halsduken', 'vinschen'] as const).find((k) => k === h.ombord) ?? (f.flackar.nu[i] || (f.blank.pa[i]?.hall ?? -1) >= 0 ? 'halkar' : f.blast.tar[i] > 0.12 && !f.skutt.nu[i] ? 'blasten' : '');
       if (typ && typ !== q.typ) (q.typ = typ), (q.w = Math.min(q.w, 0.35));
       q.w = typ ? Math.min(1, q.w + dt * 8) : Math.max(0, q.w - dt * 7);
       // Framben som har sträckt sig efter veven är vanliga igen så fort hunden hoppar därifrån.
@@ -389,6 +389,16 @@ export class Fjallhundar {
           if (q.typ === 'moln') this.oron(hund, w, 0.15, 0, t, 0.03);
           else this.oron(hund, w, 0.45 + ut * 0.8, -0.55, t, 0.14);
           if (!runt) this.glad(hund, w * (q.typ === 'moln' ? 0.3 : 0.8));
+          break;
+        }
+        case 'rullar': {
+          // Fast på snögubbens huvud: platt på magen mot det, med nosen utåt och tassarna åt alla håll, och så far den runt.
+          const l = f.kulan.nu(), upp = d.g.position.clone().sub(new V3(l.x, l.y, l.z)).normalize(), ut = new V3(upp.x, upp.y, 0.001).normalize(), fram = ut.addScaledVector(upp, -ut.dot(upp)).normalize(), sidan = new V3().crossVectors(upp, fram);
+          d.g.quaternion.slerp(Q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(sidan, upp, fram)), w);
+          d.kropp.position.y -= (d.kropp.userData.mage as number) * w * 0.8;
+          this.ben(hund, w, (fram_, sida) => ({ x: fram_ > 0 ? -1.15 + Math.sin(t * 15 + sida) * 0.12 : 1.15 + Math.sin(t * 13 + sida * 2) * 0.12, z: 0.75, ner: 0.7 }));
+          d.huvud.rotation.x = mot(d.huvud.rotation.x, -0.25, w);
+          this.oron(hund, w, 0.9, -0.3, t, 0.2);
           break;
         }
         case 'slade': {

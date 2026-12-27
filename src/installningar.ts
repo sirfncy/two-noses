@@ -188,7 +188,7 @@ export const INST = {
     tatt: 0.45, // s mellan två som faller nästan samtidigt
     tyngd: 5, // m/s² när de faller. Lite lättare än på riktigt, så att den lilla hinner
     fall: 3.6, // m/s som mest
-    fangar: 1.05, // m från korgen som ett äpple får landa
+    fangar: 0.85, // m från korgen som ett äpple får landa
     vanare: { bredare: 0.16, vantar: 0.1, mest: 8 }, // för varje missat äpple når korgen så många m längre och nästa äpple sitter kvar så många s till, som mest så många gånger
     korg: 0.55, // m över marken där korgen hänger
     r: 0.2, // m, hur stort ett äpple är
@@ -289,7 +289,7 @@ export const INST = {
     /** Labyrinten: s som en häck darrar innan den rör sig och tar på sig, farten den knuffar undan en hund med, s för en rotport att öppnas och stängas, så nära blomman måste skallet komma, s som den stora har på sig genom porten i sin gång och hur mycket längre efter två missar. snabb är hur länge en häck darrar när den stängs mitt framför nosen. Efter visar sekunder utan framsteg flyger eldflugorna före, och efter genvag öppnar sig en genväg. sjunker sekunder efter att trädet har vaknat är häckarna borta. */
     labyrint: { sjunker: 1.5, darrar: 1, ror: 0.85, knuff: 3.2, port: 0.75, stanger: 0.7, hor: 3.4, oppen: 4.5, lugnare: 1.6, snabb: 0.4, visar: 30, genvag: 60, skiva: { still: 0.4, darrar: 0.7, vrider: 2.1 } },
     /** Jätteträdet: s som greppen lyser efter ett skall och som en hylla tar på sig att fällas ut, andetaget (in, håller andan, ut, vilar), så länge vinden bär uppåt, hur långt över hyllan den når, hur länge man svävar där, farten i sidled, hur fort luften själv drar in den mot hyllan när spaken är släppt, farten ner igen, så långt får den lilla ramla innan eldflugorna fångar den, så länge får den hänga på en kant, så länge får den stå kvar under vinden när ingen längre kan täppa till hålet, så länge hänger den stora i mörkret innan eldflugorna lyser upp de sista greppen själva när den lilla redan är i klykan, och så länge bärs den (dubbelt så länge när det är långt), s för den stora att dra upp lyktan, s mellan skallen för datorns hund, när löven lyfter från klykan och när allt är klart. */
-    trad: { lyser: 4.5, falls: 0.35, andas: [1.2, 0.25, 1.35, 1], flyger: 0.95, over: 0.9, svavar: 0.35, sidled: 4.2, drar: 1.5, sjunker: 3.4, fangar: 1.5, kant: 0.45, nere: 0.6, sjalv: 6, bars: 0.9, lyft: 0.9, lugnt: 0.55, seglar: 6.4, vaknar: 10.4 },
+    trad: { lyser: 4.5, falls: 0.35, andas: [1.2, 0.25, 1.35, 1], flyger: 0.95, over: 0.9, svavar: 0.35, sidled: 4.2, drar: 1.5, sjunker: 3.4, fangar: 0.85, kant: 0.45, nere: 0.6, sjalv: 6, bars: 0.9, lyft: 0.9, lugnt: 0.55, seglar: 6.4, vaknar: 10.4 },
   },
   /** Kapitel 6, Norrskensfjället. */
   fjall: {
@@ -297,8 +297,10 @@ export const INST = {
     rep: { tyngd: 34, driv: 0.62, hjalp: 0.3, trog: 0.16, ut: 0.6, spann: 6, landa: 0.42, dra: 0.6, ryck: 9.8 },
     /** Vinschen vid isväggen: hur fort repet vevas in (m/s), och samma sak på den sista tunga biten utan och med hjälp av den som hänger. driv är hur mycket spaken ger i pendeln (m/s²), mothall hur mycket som blir kvar av det åt fel håll och trog hur snabbt den stannar av. kropp och halv är höjden och halva bredden på den som hänger. En smäll i isen kostar slinter meter och veven står still i vila sekunder. Från andra smällen går lossnar meter av spetsen, som mest hogst, och efter vantar sekunder utan framgång också, och sedan var sedan:e sekund. Innan dess knakar det med knakar sekunder emellan, så att man ser att något händer. Datorns hund slutar sikta noga efter talamod sekunder. Den som släpper knappen sitter kvar i sitter sekunder och glider sedan ner i farten glid. hakar är tiden det tar att få fast repet på trumman, och varv hur länge ett kort tryck vevar. */
     vinsch: { fart: 0.78, sist: [0.5, 0.35], driv: 1.7, mothall: 0.4, trog: 0.5, kropp: 1.35, halv: 0.45, slinter: 0.5, vila: 0.5, lossnar: 0.32, hogst: 0.95, vantar: 2.4, sedan: 0.75, knakar: 0.45, talamod: 2.2, glid: 1, sitter: 1, hakar: 0.45, varv: 0.45 },
-    /** Snögubbens huvud på isplätten: radien, farten (m/s), hur runda vallarna är och hur högt upp i dem det rullar (radianer). Så nära mitten träffar det en hund. slak är hur långt ut på isen man kommer ensam innan repet tar emot, och ryck hur länge det drar. kast är tiden och höjden för den som blir träffad, och lugn hur mycket långsammare huvudet blir för varje träff och som mest. Sist hur länge det flyger hem, hur länge det faller ner från kroppen i scenen och var i rullningen det är när kapitlet börjar. */
-    kula: { r: 1.7, fart: 7.6, vall: 3.8, upp: 1.3, traff: 1.65, slak: 3.2, ryck: 0.55, kast: [0.8, 1.7], lugn: [1.12, 1.5], hem: 1.2, faller: 1.05, borjar: 0 },
+    /** Snögubbens huvud på isplätten: radien, farten (m/s), hur runda vallarna är och hur högt upp i dem det rullar (radianer). Så nära mitten träffar det en hund, och fangar är samma sak för repet på isen. haller är hur länge de sitter fast på det, dras hur fort de dras dit, sitter hur långt ut på det (del av radien) och slapar hur långt efter hundarna repet kommer. slak är hur långt ut på isen man kommer ensam innan repet tar emot, och ryck hur länge det drar. kast är tiden och höjden för den som blir träffad, och lugn hur mycket långsammare huvudet blir för varje träff och som mest. Det blir det också när de har stått och väntat i vantar sekunder. Sist hur länge det flyger hem, hur länge det faller ner från kroppen i scenen och var i rullningen det är när kapitlet börjar. */
+    kula: { r: 1.7, fart: 9.4, vall: 3.8, upp: 1.05, traff: 1.65, fangar: 0.85, haller: 1.15, dras: 0.3, sitter: 0.52, slapar: 4.2, slak: 3.2, ryck: 0.55, kast: [0.8, 1.7], lugn: [1.12, 1.5], vantar: 4, hem: 1.2, faller: 1.05, borjar: 0.7 },
+    /** Repet som hundarna bär: hur långt det är och hur många punkter det har, hur mycket av farten som är kvar efter ett steg på isen och i snön, hur många varv det rättas till i varje steg, hur nära en tappad ände man tar den hur nära kroken och stolpen den hakar fast och hur lång tid änden tar på sig dit. */
+    slap: { langd: 9.4, punkter: 18, glid: [0.96, 0.8], varv: 20, tar: 1.2, fast: [1.7, 1.8], byter: 0.28 },
     /** Drivan över klyftan: sekunder för den stora att ta tag i grenen, att dra undan den och för grenen att fjädra tillbaka. Sedan hur fort drivan sjunker och reser sig (och mer för varje miss), hur långt ner den måste vara för ett skall (och mindre för varje miss), hur långt skallet når och hur länge den rasar. Sist hur länge den lilla får vara borta från andra sidan innan den stora släpper grenen. */
     driva: { fram: 0.3, drar: 0.7, fjadrar: 0.2, sjunker: 0.95, reser: 0.5, reserSakta: 0.5, redo: 0.6, lattare: 0.12, radie: 5, ras: 1.2, slapper: 0.6 },
     /** Isen: hur bra tassarna får fäste när spaken är släppt, när hunden tar fart och när den bromsar. Sedan hur snabbt blocken glider, hur länge man knuffar innan de släpper, hur länge isbiten smälter och hur länge ett block står fel innan det glider hem. */
@@ -420,7 +422,7 @@ export const INST = {
       takt: [4.2, 3.9, 3.6], forst: 2.6, syns: 2.1, siktar: 1.2, dator: 0.5, snall: 2.1, antal: 5, r: 1.2, sikte: 1.15, nere: 1.2,
       unge: { nar: 1.35, vid: 6, tag: 0.26, hopp: 0.45, lamnar: 1.4, flyr: 0.9, hem: 3.4 },
       kast: { tid: 1.15, hojd: 1.9, langd: 4.4, satt: 0.8 },
-      jatte: { r: 2, hojd: 7.4, faller: 3.1, marginal: 1.7, upp: 0.85, trycker: 0.4, djup: 0.42, hanger: 1.3, ner: 0.85, mot: 0.5, ater: 2.05, bage: 3.4, lagt: 1.4, litet: 1.1, fangar: 1.25, vid: 2.9, sta: 3.1, bred: 2.4 },
+      jatte: { r: 2, hojd: 7.4, faller: 3.1, marginal: 1.7, upp: 0.85, trycker: 0.4, djup: 0.42, hanger: 1.3, ner: 0.85, mot: 0.5, ater: 2.05, bage: 3.4, lagt: 1.4, litet: 1.1, fangar: 0.85, vid: 2.9, sta: 3.1, bred: 2.4 },
       klyvs: 1.5,
     },
     /**
@@ -890,7 +892,7 @@ export const INST = {
     /** Lianerna: tyngdkraften, hur fort de stannar, vad det ger att luta sig i takt, hur långt de når som mest (rad), hur nära knoppen man får tag, och hur långt fel man får landa. Trapetsen: hur nära den stora fångar, och hur länge den lilla flyger. */
     /** Flygödlorna: farten i varje del (m/s), i sidled och hur trögt, hur nära mitten och hur långt ut de kommer, och hur smal porten är. Så lång är lianen och så långt isär måste de vara för att den ska vara spänd. Hur högt de flyger och hur högt man sitter. Så långt före pelaren går det att släppa, så långt efter den väntar de på kastet, så att den inte skymmer, så nära i tid ska man fånga änden, och så länge och fort svänger de tillbaka när lianen fastnar. Så långt framför stenen svävar de, och så länge och långt bak drar varje ryck. */
     odla: { fart: [6.2, 7, 7.8, 7.8], sida: 7, trog: 5, mitt: 1.5, ute: 8.5, port: 3, lian: 11, spand: 5, hojd: 4.6, rygg: 0.56, slapp: 10, efter: 11, fanga: 0.26, fastnar: 1, tillbaka: 9, framfor: 6.4, rycker: 0.9, back: 1.3 },
-    lian: { g: 14, broms: 0.1, takt: 0.95, mest: 0.95, tag: 1.7, landar: 1.3, tillbaka: 0.75, fangar: 4.2, flyger: 0.55, tom: 0.62 },
+    lian: { g: 14, broms: 0.1, takt: 0.95, mest: 0.95, tag: 1.7, landar: 1.3, tillbaka: 0.75, fangar: 0.85, flyger: 0.55, tom: 0.62 },
     /** Tyrannosaurien: vila mellan stampen, tiden för ett stamp, hur fort ringen går och hur bred den är, hur länge den lyfter efter ett skall, och hur länge den stora drar. */
     rex: { vilar: 1.5, stamp: 0.9, ring: 8.5, bred: 0.55, lyft: 2.7, drar: 1.15, yr: 0.85, takt: 0.75, marginal: 0.27 },
     /**

@@ -168,6 +168,11 @@ export const FJALL: Fjallplan = {
     id: 'kulan', is: ISEN, z: ISEN.z, y: A, platt: 6, hit: -3.7, bort: -14.6, spar: [-2, 2], pinnar: [[-2.85, A, -2.6], [2.85, A, -2.6]], kropp: { x: -10.7, z: -18.3, r: 2.5, h: 2.2 },
     driva: { x: [-2.2, 8], z: [-16.3, -17], h: 0.7 },
   },
+  // Linan i isbågen är för kort: den slutar i en krok vid kanten, och därifrån till stolpen fattas en bit. Dit räcker repet från isen precis.
+  slap: {
+    id: 'repet', krok: [-3.6, A, -21.7], stolpe: [-6.2, A, -24.6], rep: 'rep1', kant: { x: -2.4, z: -16 },
+    runt: [[-2.85, -2.6, 0.14], [2.85, -2.6, 0.14], [-10.7, -18.3, 2.6], [-3.6, -21.7, 0.16], [-6.2, -24.6, 0.24], [-7.4, -21.9, 0.24], [-8.2, -26.8, 0.3]],
+  },
   repplatser: [
     { id: 'rep1', stolpe: [-6.2, A, -24.6], krok: [1.1, 10, -25], sving: { fran: [-2.6, A, -25], ut: [-1.7, A, -25], till: [5.6, A, -25], nog: 0.4, drar: 0.3 } },
     // Den lilla svingar en bit framför väggen. Då går repet fritt framför istungorna.
@@ -401,6 +406,11 @@ const ISVAGGEN: Moment = { id: 'isvaggen', scen: 0, z: -71, x: -3, nara: 16, kla
       if (rep && h.z < -66) return { x: h.y > 5 ? h.x : rep.x, z: h.y > 5 ? h.z : rep.z, gor: 'hall', nara: 1.6 };
       return upp(h) ?? (h.x > -3.4 && h.z > -65 ? { x: -5.4, z: -61.5, nara: 1 } : { x: -5.2, z: -69.4, gor: 'hall', nara: 0.7 });
     } };
+/** Repet från isen: först till den ände man har tappat, om den inte ligger på andra sidan hålet, och sedan dit den ska. */
+const repslut: Moment['skall'] = (v, i) => {
+  const q = f(v).slap, h = v.hundar[i], mal = q.mal(i);
+  return q.tappad(i) && mal && h.y > A - 0.08 && (mal.z > -16.5 || h.x < -2.6) ? mal : upp(h) ?? mal;
+};
 /** Står vännen i vägen går den lilla runt. */
 const runtVannen = (f: Moment['skall']): Moment['skall'] => (v, i) => {
   const mal = f(v, i), h = v.hundar[i], o = v.hundar[i ? 0 : 1];
@@ -414,7 +424,9 @@ const moment: Moment[] = [
   // ---------- Scen 1: Isväggen ----------
   // Isplätten: båda springer ut samtidigt, när snögubbens huvud just har rullat förbi.
   { id: 'kulan', scen: 0, z: -9, direkt: true, nara: 18, klar: (v) => f(v).kulan.lost, skall: (v, i) => f(v).kulan.mal(i), klibb: (v, i) => f(v).kulan.mal(i) },
-  { id: 'svingen', scen: 0, z: -25, x: -3, klar: (v) => f(v).driva.f > 0 || paB(liten(v)),
+  // Repet följer med: den lilla hakar fast sin ände i kroken på linan, och den stora sin i stolpen.
+  { id: 'repet', scen: 0, z: -22, x: -4.6, direkt: true, nara: 18, fel: iGropen, klar: (v) => f(v).slap.klart || f(v).driva.f > 0 || paB(liten(v)), skall: repslut, klibb: repslut },
+  { id: 'svingen', scen: 0, z: -25, x: -3, direkt: true, klar: (v) => f(v).driva.f > 0 || paB(liten(v)),
     skall: (v, i) => upp(v.hundar[i]) ?? { x: -3.2, z: -25, gor: f(v).rep.gor === 'redo' ? 'knuffa' : undefined, mot: [1, 0], nara: 0.8 },
     klibb: (v, i) => upp(v.hundar[i]) ?? { x: -5.4, z: -23.6, gor: 'hall', nara: 1 } },
   // Drivan: den stora drar undan grenen som håller emot, och när drivan knakar skäller den lilla. Då rasar allt, och snön blir en bro.
@@ -673,5 +685,5 @@ export const norrskensfjallet = tomBana({
   skalar: [{ x: 3.2, y: A, z: 3, scen: 0 }, { x: -3.1, y: T, z: -83, scen: 1 }, { x: 3, y: R3, z: -196, scen: 2 }, { x: -3, y: R3, z: -250.2, scen: 2 }, { x: -3.1, y: I2, z: -352, scen: 2 }, { x: -3, y: S, z: -381.5, scen: 3 }, { x: -3, y: D, z: -631, scen: 3 }, { x: -3, y: TOPP, z: -1130, scen: 3 }],
   sak: { x: 0, y: TOPP, z: -1142, typ: 'halsduk' },
   moment,
-  egna: fjallet(FJALL, [{ id: 'kulan', z: -9 }, { id: 'snobron', z: -34 }, { id: 'slungan', z: -52 }, { id: 'proppen', z: -93 }, { id: 'stoppet', z: -104 }, { id: 'kroken', z: -123 }, ...BLANKA.map((d) => ({ id: d.id, z: bradan(d).slut })), { id: 'stora', z: -180 }, { id: 'lilla', z: -180 }, { id: 'blasten', z: -194 }, { id: 'snokanonen', z: -214 }, ...FJALL.bagar.map((q) => ({ id: q.id, z: q.knut[2] - 1 })), { id: 'bjornen', z: -280 }, { id: 'bjornungen', z: -330 }, { id: 'gondolen', z: -362 }, { id: 'vallen', z: -385 }, { id: 'lavinen', z: -612 }, { id: 'liften', z: -646 }, { id: 'chokladen', z: -830 }, { id: 'sladen', z: -1109 }]),
+  egna: fjallet(FJALL, [{ id: 'kulan', z: -9 }, { id: 'repet', z: -26 }, { id: 'snobron', z: -34 }, { id: 'slungan', z: -52 }, { id: 'proppen', z: -93 }, { id: 'stoppet', z: -104 }, { id: 'kroken', z: -123 }, ...BLANKA.map((d) => ({ id: d.id, z: bradan(d).slut })), { id: 'stora', z: -180 }, { id: 'lilla', z: -180 }, { id: 'blasten', z: -194 }, { id: 'snokanonen', z: -214 }, ...FJALL.bagar.map((q) => ({ id: q.id, z: q.knut[2] - 1 })), { id: 'bjornen', z: -280 }, { id: 'bjornungen', z: -330 }, { id: 'gondolen', z: -362 }, { id: 'vallen', z: -385 }, { id: 'lavinen', z: -612 }, { id: 'liften', z: -646 }, { id: 'chokladen', z: -830 }, { id: 'sladen', z: -1109 }]),
 });

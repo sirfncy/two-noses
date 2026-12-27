@@ -11,7 +11,7 @@ import { mot, spelare, stall } from './spela';
 const { skapa, vidSkal } = spelare(bana), f = (v: Varld) => v.egna as Fjallet, D = FJALL.driva, { A } = HOJD;
 const HALL: Styrning = { ...STILLA, hallerFormaga: true }, SKALL: Styrning = { ...STILLA, formaga: 1 };
 /** Den lilla har svingat över klyftan och den stora står på andra sidan, bredvid grenen. */
-async function vidDrivan(losta = ['kulan']) {
+async function vidDrivan(losta = ['kulan', 'repet']) {
   const v = await skapa(vidSkal(0, losta));
   stall(v, 0, D.skall[0], D.skall[2], A), stall(v, 1, D.tar[0], D.tar[2], A);
   v.steg([STILLA, STILLA]);
@@ -25,7 +25,7 @@ test('två hundar drar undan grenen och skäller ner drivan, och snön blir en b
   let n = 0;
   for (; n < 25 / INST.steg && !v.hundar.every((h) => h.z < -36); n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]), hande.push(...typer(v));
   expect(v.hundar.every((h) => h.z < -36 && h.y > A - 0.1)).toBe(true);
-  expect(n * INST.steg).toBeLessThan(16);
+  expect(n * INST.steg).toBeLessThan(18);
   expect(hande.filter((q) => ['grenen', 'knakar', 'rasar', 'snobro', 'fjadrar', 'smasno'].includes(q))).toEqual(['grenen', 'knakar', 'rasar', 'snobro']);
 });
 test('datorns hund klarar båda rollerna', async () => {

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
+import { INST } from '../installningar';
 import type { Fjallet } from '../regler/fjallet';
+import { vallhojd } from '../regler/kulan';
 import type { Repplats } from '../regler/repet';
 import { HOJD, KLYKOR, KROKAR } from '../varldar/norrskensfjallet';
 import { IS, isfargen, KONTUR, SNO } from './fjallfarg';
@@ -14,14 +16,14 @@ import { Visare } from './pilar';
 import { tassmarke } from './ringar';
 import { Slang } from './slang';
 import type { Varldsvy } from './varldsvy';
-import { paSno } from './fjalltecken';
+import { Golvtass, paSno } from './fjalltecken';
 import type { Klot } from '../karaktarer/typ';
 import type { Vinschvy } from './vinschvy';
 
 /**
  * Det röda repet i bild. Hundarna bär aldrig något rep med sig: det hänger framme där det ska användas.
  * Vid varje stolpe går det från en ögla på stolpen upp över trissan och ner till en ögla där den lilla ska stå. Den stora håller fast med svansen runt stolpen, och den lilla tar öglan i munnen.
- * Vid isplätten hänger repets två öglor på var sin pinne, och där tar hundarna var sin ände i munnen.
+ * Vid isplätten hänger repets två öglor på var sin pinne, och där tar hundarna var sin ände i munnen. Det repet bär de med sig till den första stolpen, för linan där är för kort.
  */
 const ROD = '#e63f52', MORK = '#a8263c', LJUS = '#ff8a8c';
 const P = Math.PI, V3 = THREE.Vector3;
@@ -29,6 +31,39 @@ const klamrad = (x: number) => Math.max(0, Math.min(1, x));
 const mjukt = (x: number) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 export const repfarg = (() => { const f = [ROD, ROD, MORK, LJUS].map((q) => new THREE.Color(q)); return (i: number, j: number) => f[(i * 2 + j) % 7 === 0 ? 3 : (i + j) % 4 === 0 ? 2 : 0]; })();
 export const R_REP = 0.072;
+/** Linan i isbågen är av hampa, så att man ser vad som är den och vad som är repet. */
+const linfarg = (() => { const f = ['#ecd9a6', '#cfae6e'].map((q) => new THREE.Color(q)); return (i: number, j: number) => f[(i + j) % 3 ? 0 : 1]; })();
+/** Kroken i linans ände: en ögla upptill och en böj som det röda repet hakas i. */
+const krokform = () => ihop([
+  pa(ring(0.075, 0.026, '#4a4f6d'), 0, 0.02, 0),
+  farga(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(0, -0.05, 0), new V3(0, -0.17, 0), new V3(0.09, -0.27, 0), new V3(0.17, -0.19, 0), new V3(0.16, -0.1, 0)]), 14, 0.032, 8), () => '#59607f'),
+  pa(boll(0.036, '#59607f', 8), 0.16, -0.095, 0),
+]);
+/** Punkter med jämna mellanrum längs en väg, från en andel av den till en annan. */
+function utspritt(vag: THREE.Vector3[], fran: number, till: number, n: number) {
+  const l = [0];
+  for (let i = 1; i < vag.length; i++) l.push(l[i - 1] + vag[i].distanceTo(vag[i - 1]));
+  return Array.from({ length: n }, (_, i) => {
+    const s = l.at(-1)! * (fran + ((till - fran) * i) / (n - 1));
+    let k = 1;
+    while (k < vag.length - 1 && l[k] < s) k++;
+    return new V3().lerpVectors(vag[k - 1], vag[k], Math.max(0, Math.min(1, (s - l[k - 1]) / (l[k] - l[k - 1] || 1))));
+  });
+}
+/** Ett rep som får en helt ny väg glider dit från den gamla. */
+class Overgang {
+  private lage = '';
+  private t = 1;
+  private sist: THREE.Vector3[] = [];
+  private fran: THREE.Vector3[] = [];
+  steg(lage: string, p: THREE.Vector3[], dt: number, sek: number) {
+    if (this.lage && lage !== this.lage) (this.fran = this.sist), (this.t = 0);
+    this.lage = lage;
+    this.t = Math.min(1, this.t + dt / sek);
+    if (this.t < 1) p.forEach((q, i) => q.lerp(this.fran[i], 1 - mjukt(this.t)));
+    return (this.sist = p.map((q) => q.clone())), p;
+  }
+}
 
 type G = THREE.BufferGeometry;
 
@@ -97,6 +132,8 @@ const klyka = (): G[] => [
 ];
 /** Trissans radie där repet ligger, och hur långt under fästet den sitter. */
 const HJUL = 0.25, NER = 0.22;
+/** Rör sig lite när hunden som ska dit är nära. */
+const lockar = (h: { x: number; z: number }, [x, , z]: readonly [number, number, number]) => Math.hypot(h.x - x, h.z - z) < 4.5;
 /** Hur många ringar av slangen som ligger på var sida om trissan och runt den. */
 const [SIDA_A, RUNT, SIDA_B] = [19, 9, 20];
 
@@ -129,19 +166,24 @@ export class Repvy {
   private runtpil = new Visare('skall');
   private runttass: THREE.Mesh;
   private runtsyns = 0;
-  /** Repet vid isplätten, med en ände i munnen på var och en. Det håller ihop dem tills båda är över. */
-  private mellan = new Slang(26, 7, repfarg, 0.024);
-  private andar = [new Ande(), new Ande()] as const;
-  private tagen = [false, false];
+  /** Repet som hundarna bär från isplätten till stolpen. */
+  private mellan = new Slang(32, 7, repfarg, 0.024);
+  private rott = new Overgang();
+  private andarna = [new Overgang(), new Overgang()] as const;
+  private hampa = new Overgang();
+  private kroken: THREE.Object3D;
+  /** Tassarna vid kroken och stolpen, och där någon har tappat sin ände. */
+  private stall: [Golvtass, Golvtass];
+  private tappad: [Golvtass, Golvtass];
   /** Dit svansen håller i repet när den stora vevas upp. */
   private grepp = new V3();
 
   constructor(private vy: Varldsvy, kall: Kallpensel, private vinsch: Vinschvy) {
     this.f = vy.v.egna as Fjallet;
-    const ogla = () => utanSkugga(sak(ihop([pa(ring(0.15, 0.05, ROD), 0, -0.15, 0), pa(boll(0.08, MORK, 10), 0, 0.02, 0)]), 0.026));
+    const ogla = (ljus = ROD, mork = MORK) => utanSkugga(sak(ihop([pa(ring(0.15, 0.05, ljus), 0, -0.15, 0), pa(boll(0.08, mork, 10), 0, 0.02, 0)]), 0.026));
     const marke = (s: number) => { const m = new THREE.Mesh(tassmarke('skall', s), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); m.renderOrder = 1; return m; };
     this.lagen = this.f.rep.platser.map((p) => {
-      const slang = new Slang(SIDA_A + RUNT + SIDA_B, 7, repfarg, 0.024), { g, hjul } = trissa(), [knutA, knutB] = [ogla(), ogla()], [x, y, z] = p.stolpe, [kx, ky, kz] = p.krok;
+      const slang = new Slang(SIDA_A + RUNT + SIDA_B, 7, p.id === this.f.slap.d.rep ? linfarg : repfarg, 0.024), { g, hjul } = trissa(), [knutA, knutB] = [ogla(), p.id === this.f.slap.d.rep ? ogla('#ecd9a6', '#cfae6e') : ogla()], [x, y, z] = p.stolpe, [kx, ky, kz] = p.krok;
       utanSkugga(hjul), utanSkugga(knutA), utanSkugga(knutB);
       vy.lagg(g, kx, ky - NER, kz);
       vy.lagg(slang.g, 0, 0, 0);
@@ -168,7 +210,14 @@ export class Repvy {
     vy.bitar.at(-1)!.z = mz;
     for (const [x, y, z] of this.f.kulan.d.pinnar) kall.lagg(z, ...klyka().map((q) => pa(q, x, y, z)));
     vy.lagg(this.mellan.g, 0, 0, 0);
-    Object.assign(vy.bitar.at(-1)!, { z: this.f.kulan.d.z, d: 26 });
+    Object.assign(vy.bitar.at(-1)!, { z: -14, d: 36 });
+    // Kroken på linan, på sin pinne vid kanten.
+    const { krok: [ox, oy, oz], stolpe: [sx, , sz] } = this.f.slap.d;
+    kall.lagg(oz, ...klyka().map((q) => pa(q, ox, oy, oz)));
+    this.kroken = vy.lagg(sak(krokform(), 0.022), 0, 0, 0);
+    vy.bitar.at(-1)!.z = oz;
+    this.stall = [new Golvtass(vy, 'skall', ox - 0.7, oy, oz + 0.55), new Golvtass(vy, 'klibb', sx + 0.75, oy, sz + 1, 1.35)];
+    this.tappad = [new Golvtass(vy, 'skall', ox, oy, oz), new Golvtass(vy, 'klibb', ox, oy, oz, 1.35)];
     this.runtknut = vy.lagg(sak(ihop([pa(ring(0.15, 0.05, ROD), 0.13, 0, 0.05, [P / 2, 0, 0]), pa(boll(0.08, MORK, 10), 0, 0.01, 0)]), 0.026), mx + 1.2, my + 0.08, mz + 3.1);
     vy.rot.add(this.runtpil.g);
     this.runttass = vy.lagg(marke(1.2), mx + 1.2, my + 0.05, mz + 3.4) as THREE.Mesh;
@@ -206,12 +255,16 @@ export class Repvy {
     /** Dit repet går när hunden har det i munnen. */
     const mun = (i: number) => ((this.biter[i] = true), hundar[i].munnen());
     this.biter.fill(false);
+    const slap = this.f.slap;
+    let rod: THREE.Vector3[] | null = null;
     for (const q of this.lagen) {
-      const { p, lost } = q, vinsch = p.id === w.d.rep, haller = stor.fast === p.id, har = r.nu === p && r.gor !== 'vila', K = new V3(...p.krok), behovs = this.behovs(p);
+      const { p, lost } = q, kort = p.id === slap.d.rep, fattas = kort && !slap.klart, vinsch = p.id === w.d.rep, haller = stor.fast === p.id, har = r.nu === p && r.gor !== 'vila', K = new V3(...p.krok), behovs = this.behovs(p);
       // ---------- Den änden som den stora har ----------
       const iRepet = vinsch && w.lage !== 'mark', fri = vinsch && !iRepet && w.hakad && (w.klar() || w.grepp().length > 0);
       let A: THREE.Vector3;
-      if (iRepet) {
+      // Så länge linan är för kort hänger dess ände på pinnen vid kanten.
+      if (fattas) A = new V3(slap.d.krok[0] + 0.02, slap.d.krok[1] + 1.02, slap.d.krok[2] + 0.07);
+      else if (iRepet) {
         // Svansen håller i repet en bit ovanför rumpan, i linje med det.
         const fast = hundar[S].f.svans.getWorldPosition(new V3()), over = this.vinsch.runtom(K, fast).at(-1) ?? K;
         const upp = over.clone().sub(fast).normalize();
@@ -251,12 +304,22 @@ export class Repvy {
       const till = iRepet || fri ? this.vinsch.runtom(runt[0], A).reverse() : [];
       hang([A, ...till, runt[0]], SIDA_A, iRepet || fri ? 0 : Math.min(0.8, A.distanceTo(runt[0]) * 0.09) * slak + 0.03, false);
       punkter.push(...runt.slice(0, -1));
-      const kort = B.distanceTo(runt[RUNT - 1]);
+      const nerat = B.distanceTo(runt[RUNT - 1]);
       // Den lösa öglan hänger rakt ner. Allt annat hänger i en båge.
-      hang([runt[RUNT - 1], B], SIDA_B + 1, Math.min(0.6, kort * 0.08) * slak * (B.x > K.x - 1 && lossB ? 0.1 : 1) + (r.gor === 'sving' && har ? 0 : 0.03), true);
+      hang([runt[RUNT - 1], B], SIDA_B + 1, Math.min(0.6, nerat * 0.08) * slak * (B.x > K.x - 1 && lossB ? 0.1 : 1) + (r.gor === 'sving' && har ? 0 : 0.03), true);
+      if (kort) {
+        // Den nedre biten, från stolpen, är det röda repet. Där det tar slut sitter kroken, och därifrån är det linan.
+        const vag = [...punkter.slice(0, SIDA_A), runt[0]], del = fattas ? 0 : Math.min(0.78, (INST.fjall.slap.langd - 0.3) / A.distanceTo(runt[0]));
+        if (!fattas) rod = utspritt(vag, 0, del, this.mellan.n);
+        punkter.splice(0, SIDA_A, ...utspritt(vag, del, 1, SIDA_A + 1).slice(0, -1));
+        this.hampa.steg(fattas ? 'pinnen' : 'linan', punkter, dt, 0.55);
+        this.kroken.position.copy(punkter[0]);
+        const lyft = punkter[1].clone().sub(punkter[0]);
+        this.kroken.rotation.z = fattas ? (lockar(liten, slap.d.krok) ? Math.sin(t * 7) * 0.16 : 0) : Math.atan2(-lyft.x, lyft.y);
+      }
       q.slang.satt(punkter, (i) => R_REP * (0.94 + 0.1 * Math.abs(Math.sin(i * 1.7))));
       // Trissan rullar med när repet löper.
-      const loper = vinsch && w.hakad ? w.inne : -kort;
+      const loper = vinsch && w.hakad ? w.inne : -nerat;
       if (q.b.framme && q.langd) q.rullat += Math.max(-0.3, Math.min(0.3, loper - q.langd)) / HJUL;
       q.langd = loper;
       q.hjul.rotation.z = -q.rullat;
@@ -279,33 +342,65 @@ export class Repvy {
       q.pil.rita(t, dt, !film && !!pil && pa_, pil?.[3] ?? -P / 2);
     }
     this.paIsen(mun, L, t, dt);
-    this.mellanDem(mun, L, S, dt);
+    this.slaprep(mun, t, dt, rod);
     // Munnen är stängd om repet.
     this.biter.forEach((b, i) => { if (b) hundar[i].hallning.mun = 1; else if (this.bet[i]) delete hundar[i].hallning.mun; this.bet[i] = b; });
   }
   /** Vilka som har repet i munnen i den här bilden, och i den förra. */
   private biter = [false, false];
   private bet = [false, false];
-  /** Vid isplätten: öglorna hänger på var sin pinne tills hundarna kommer och tar dem i munnen. När båda är över släpper de repet i snön, och där ligger det kvar. */
-  private mellanDem(mun: (i: number) => THREE.Vector3, L: number, S: number, dt: number) {
-    const { kulan } = this.f, { d } = kulan, { hundar } = this.vy.v, film = this.vy.film, mark = d.y + 0.09;
+  /**
+   * Repet som hundarna bär över isen. Det hänger på två pinnar tills de tar det i munnen, och sedan släpar det efter dem på marken, precis där reglerna säger.
+   * Fastnar det under snögubbens huvud lindas det runt det. På andra sidan hakas det fast mellan stolpen och kroken på linan, och då ger `lina` vägen dit det sitter.
+   */
+  private slaprep(mun: (i: number) => THREE.Vector3, t: number, dt: number, lina: THREE.Vector3[] | null) {
+    const { kulan, slap } = this.f, { d } = slap, film = this.vy.film, { n } = this.mellan, y0 = kulan.d.y, L = slap.hund(0), S = slap.hund(1);
+    // Var man ska ställa sig, och var en tappad ände ligger.
+    const visa = !film && kulan.lost && !slap.klart;
+    for (const k of [0, 1] as const) {
+      this.stall[k].rita(t, dt, visa && slap.ande[k] === 'mun');
+      if (!this.tappad[k].m.visible) this.tappad[k].m.position.set(slap.plats[k][0], y0 + 0.04, slap.plats[k][1]);
+      // Drar vännen änden vidare bleknar tassen, och kommer fram igen där änden har stannat.
+      const kvar = Math.hypot(this.tappad[k].m.position.x - slap.plats[k][0], this.tappad[k].m.position.z - slap.plats[k][1]) < 0.3;
+      this.tappad[k].rita(t, dt, visa && kvar && slap.ande[k] === 'snon');
+    }
     if (!this.mellan.g.visible) return;
-    const [B, A] = [L, S].map((i, n) => {
-      const h = hundar[i], [px, py, pz] = d.pinnar[n], nara = Math.hypot(h.x - px, h.z - pz) < 1.5 || h.z < pz + 0.4;
-      this.tagen[n] = !film && !kulan.lost && !h.bubbla && (this.tagen[n] ? h.z < pz + 5 : nara);
-      if (this.tagen[n]) return this.andar[n].steg('mun', mun(i), 0.24, dt);
-      return kulan.lost ? this.andar[n].steg('snon', new V3(d.spar[n] * 1.3, mark, d.bort - 0.25 - n * 0.4), 0.5, dt) : this.andar[n].steg('pinnen', new V3(px + 0.02, py + 0.86, pz + 0.05), 0.4, dt);
+    let lage = 'marken', p: THREE.Vector3[];
+    if (lina) (lage = 'linan'), (p = lina);
+    else if (kulan.fast) (lage = 'huvudet'), (p = this.lindat(mun(L), mun(S), n));
+    else {
+      const [px, py, pz] = d.krok, [sx, sy, sz] = d.stolpe;
+      const fast = ([0, 1] as const).map((k) => {
+        const [x, z] = slap.plats[k], hur = slap.ande[k];
+        if (hur === 'mun') return mun(k ? S : L);
+        if (hur === 'pinnen') return new V3(x + 0.02, y0 + 0.86, z + 0.05);
+        return hur === 'snon' ? new V3(x, y0 + 0.09, z) : k ? new V3(sx + 0.1, sy + 0.26, sz + 0.16) : new V3(px + 0.02, py + 0.9, pz + 0.09);
+      }).map((q, k) => this.andarna[k].steg(slap.ande[k], [q], dt, INST.fjall.slap.byter)[0]);
+      // Punkterna rundas av, så att ett slakt rep ligger i mjuka böjar.
+      let runda = slap.x.map((x, k) => new V3(x, 0, slap.z[k]));
+      for (let varv = 0; varv < 3; varv++) runda = runda.map((q, k, alla) => (k && k < alla.length - 1 ? q.clone().multiplyScalar(2).add(alla[k - 1]).add(alla[k + 1]).multiplyScalar(0.25) : q));
+      const m = slap.x.length, bana = new THREE.CatmullRomCurve3(runda);
+      const bit = slap.x.map((x, k) => (k ? Math.hypot(x - slap.x[k - 1], slap.z[k] - slap.z[k - 1]) : 0)), langs = bit.map((_, k) => bit.slice(0, k + 1).reduce((q, w) => q + w, 0)), hela = langs.at(-1)!;
+      const ut = [0, m - 1].map((k, j) => [fast[j].x - slap.x[k], fast[j].z - slap.z[k]]), spand = klamrad((slap.spann / INST.fjall.slap.langd - 0.86) / 0.14);
+      p = Array.from({ length: n }, (_, i) => {
+        const f = i / (n - 1), u = bana.getPoint(f), at = f * (m - 1), k = Math.min(m - 2, Math.floor(at)), s = langs[k] + bit[k + 1] * (at - k);
+        // Från munnen ner till marken, och där ligger det. Är det sträckt går det rakt från den ena till den andra.
+        const [a, b] = [Math.max(0, 1 - s / 1.4), Math.max(0, 1 - (hela - s) / 1.4)], mark = y0 + 0.09 + vallhojd(kulan.d, u.x, u.z);
+        u.x += ut[0][0] * a + ut[1][0] * b, u.z += ut[0][1] * a + ut[1][1] * b;
+        const ligger = mark + Math.max(0, fast[0].y - mark) * a * a + Math.max(0, fast[1].y - mark) * b * b, rakt = fast[0].y + (fast[1].y - fast[0].y) * f - 0.5 * f * (1 - f);
+        u.y = Math.max(mark, ligger + (rakt - ligger) * mjukt(spand));
+        return u;
+      });
+    }
+    this.mellan.satt(this.rott.steg(lage, p, dt, lage === 'linan' ? 0.55 : 0.28), (i) => R_REP * (0.94 + 0.1 * Math.abs(Math.sin(i * 1.7))));
+  }
+  /** Repet lindat ett varv runt snögubbens huvud, på sidan som vetter mot kameran, från den enas mun till den andras. */
+  private lindat(a: THREE.Vector3, b: THREE.Vector3, n: number) {
+    const q = this.f.kulan.nu(), r = INST.fjall.kula.r + 0.05, vid = (p: THREE.Vector3) => Math.atan2(p.y - q.y, p.x - q.x), va = vid(a), varv = 2 * P + ((vid(b) - va + 4 * P) % (2 * P));
+    return Array.from({ length: n }, (_, i) => {
+      const f = i / (n - 1), v = va + varv * f, ut = 0.98 + 0.5 * Math.min(1, Math.sin(f * P) * 1.6), u = new V3(q.x + Math.cos(v) * Math.sin(ut) * r, q.y + Math.sin(v) * Math.sin(ut) * r, q.z + Math.cos(ut) * r);
+      return u.lerp(a, Math.max(0, 1 - f * 9)).lerp(b, Math.max(0, 1 - (1 - f) * 9));
     });
-    const { n } = this.mellan;
-    const langd = A.distanceTo(B), drar = kulan.ryck.some(Boolean), slak = drar ? 0 : klamrad((6.4 - langd) / 3.4), tvar = new V3(B.z - A.z, 0, A.x - B.x).normalize();
-    this.mellan.satt(Array.from({ length: n }, (_, i) => {
-      const f = i / (n - 1), u = new V3().lerpVectors(A, B, f), hang = 4 * f * (1 - f);
-      u.addScaledVector(tvar, Math.sin(f * P) * Math.sin(f * 6.1) * 0.55 * slak);
-      // Det hänger ner till snön och ligger där.
-      const y = u.y - hang * (0.16 + 1.5 * slak) * Math.min(1, langd / 1.6);
-      u.y = y > mark + 0.2 ? y : mark + 0.2 * Math.exp((y - mark - 0.2) / 0.2);
-      return u;
-    }), (i) => R_REP * (0.94 + 0.1 * Math.abs(Math.sin(i * 1.7))));
   }
   /** På den runda isen ligger repet från pålen ut till den lillas plats. Håller den stora i pålen går det rakt från den ena till den andra. */
   private paIsen(mun: (i: number) => THREE.Vector3, L: number, t: number, dt: number) {
@@ -336,7 +431,7 @@ export class Repvy {
   /** Används stolpen just nu? */
   private behovs(p: Repplats) {
     const { hundar } = this.vy.v, v = this.vy.v, uppe = (h: (typeof hundar)[number]) => h.y > HOJD.T - 0.6;
-    if (p.id === 'rep1') return !this.f.driva.repetKlart() && !hundar.every((h) => h.z < -33);
+    if (p.id === 'rep1') return this.f.slap.klart && !this.f.driva.repetKlart() && !hundar.every((h) => h.z < -33);
     if (p.id === 'rep2') return !uppe(hundar[v.med('klibb')]);
     return hundar[v.med('klibb')].z < -72 && (!uppe(hundar[v.med('skall')]) || !v.ben.has(0)) && hundar.some((h) => h.z > -80);
   }

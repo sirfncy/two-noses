@@ -33,11 +33,11 @@ test('två hundar springer ut tillsammans, och huvudet flyger hem till kroppen',
   for (; n < 12 / S && !f(v).hemma; n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]), hande.push(...typer(v));
   expect(f(v).hemma).toBe(true);
   expect(n * S).toBeLessThan(6);
-  expect(hande.filter((t) => ['traff', 'rycks', 'badaover', 'hemma'].includes(t))).toEqual(['badaover', 'hemma']);
+  expect(hande.filter((t) => ['fastnar', 'rycks', 'badaover', 'hemma'].includes(t))).toEqual(['badaover', 'hemma']);
   // Sedan är det en vanlig isfläck. Man kan gå tillbaka utan att något händer.
   stall(v, 0, 0, D.z, A);
   for (let i = 0; i < 120; i++) v.steg([STILLA, STILLA]);
-  expect(typer(v).filter((t) => t === 'traff' || t === 'rycks')).toEqual([]);
+  expect(typer(v).filter((t) => t === 'fastnar' || t === 'rycks')).toEqual([]);
 });
 test('datorns hund följer med ut, när spelaren än springer', async () => {
   for (const jag of [0, 1] as const) for (const start of [0, 0.5, 1, 1.5, 2, 2.6, 3.2, 4]) {
@@ -45,7 +45,7 @@ test('datorns hund följer med ut, när spelaren än springer', async () => {
     let n = 0;
     for (; n < 20 / S && !f(v).lost; n++) { const jagg = n * S < start ? STILLA : blint(v, jag); v.steg(jag ? [ai.las(v, 0), jagg] : [jagg, ai.las(v, 1)]); }
     expect(f(v).lost, `spelaren är ${jag} och springer efter ${start} s`).toBe(true);
-    expect(n * S - start, `spelaren är ${jag} och springer efter ${start} s`).toBeLessThan(9);
+    expect(n * S - start, `spelaren är ${jag} och springer efter ${start} s`).toBeLessThan(13);
   }
 }, 240000);
 test('den som springer ut ensam dras tillbaka av repet, hur den än hoppar', async () => {
@@ -55,11 +55,11 @@ test('den som springer ut ensam dras tillbaka av repet, hur den än hoppar', asy
     for (let n = 0; n < 20 / S; n++) { const s = { ...STILLA, z: -1, hopp: n % 37 ? 0 : 1 }; v.steg(i ? [STILLA, s] : [s, STILLA]), (langst = Math.min(langst, v.hundar[i].z)), hande.push(...typer(v)); }
     expect(langst).toBeGreaterThan(D.z + K.traff);
     expect(hande).toContain('rycks');
-    expect(hande).not.toContain('traff');
+    expect(hande).not.toContain('fastnar');
     expect(f(v).lost).toBe(false);
   }
 });
-test('en träff är en kullerbytta tillbaka i snön, och sedan rullar huvudet långsammare', async () => {
+test('rullar huvudet på dem fastnar båda, åker med runt och kastas tillbaka, och sedan rullar det långsammare', async () => {
   const v = await skapa(), q = f(v);
   let fart = 9;
   for (let k = 0; k < 6; k++) {
@@ -67,15 +67,16 @@ test('en träff är en kullerbytta tillbaka i snön, och sedan rullar huvudet l�
     stall(v, 0, -1.2, D.hit - 1.2, A), stall(v, 1, 2.6, D.hit - 0.4, A);
     q.tid = halvvarv(D) * 2 * 5 + halvvarv(D) / 2 - 0.35;
     typer(v);
-    let traff = false;
-    for (let n = 0; n < 2 / S; n++) {
+    let traff = 0;
+    for (let n = 0; n < 3 / S; n++) {
       v.steg(v.hundar.map((h) => (traff || h.ombord || h.z > D.hit ? STILLA : { ...STILLA, z: -1 })) as [Styrning, Styrning]);
-      if (v.handelser.some((h) => h.typ === 'fjall:traff')) traff = true;
-      typer(v);
+      traff += typer(v).filter((t) => t === 'fastnar').length;
+      if (f(v).fast) expect(v.hundar.every((h) => h.ombord === 'kulan')).toBe(true);
     }
-    expect(traff).toBe(true);
-    // De landar mjukt på hitsidan eller på andra sidan, aldrig på isen.
-    for (const h of v.hundar) expect(h.ombord === '' && Math.abs(h.y - A) < 0.15 && (h.z > D.hit - 0.1 || h.z < D.bort + 0.6), `z ${h.z.toFixed(1)}`).toBe(true);
+    expect(traff).toBe(1);
+    // Båda börjar om, på var sin plats i snön, med repet i munnen.
+    v.hundar.forEach((h, i) => expect(h.ombord === '' && Math.abs(h.y - A) < 0.15 && h.z > D.hit && Math.hypot(h.x - D.spar[i], h.z - D.hit - 2) < 1.3, `${h.x.toFixed(1)}, ${h.z.toFixed(1)}`).toBe(true));
+    expect(f(v).slap.ande).toEqual(['mun', 'mun']);
     const fore = q.tid;
     v.steg([STILLA, STILLA]);
     const nu = (q.tid - fore) / S;
@@ -84,12 +85,23 @@ test('en träff är en kullerbytta tillbaka i snön, och sedan rullar huvudet l�
   }
   expect(fart).toBeCloseTo(1 / K.lugn[1], 3);
 });
+test('den som står länge och inte vågar får också ett långsammare huvud, så att luckan räcker för den som är sen', async () => {
+  const v = await skapa(), q = f(v), lucka = () => { const nu = q.tid; let langst = 0, pa = 0; for (let t = 0; t < 7; t += S) { q.tid = 8 * halvvarv(D) + t / q.trog; pa = q.frittRep(0.1) ? pa + S : 0; langst = Math.max(langst, pa); } q.tid = nu; return langst; };
+  stall(v, 0, D.spar[0], D.hit + 1.5, A), stall(v, 1, D.spar[1], D.hit + 1.5, A);
+  const fore = lucka();
+  for (let n = 0; n < 18 / S; n++) v.steg([STILLA, STILLA]);
+  expect(q.trog).toBeCloseTo(K.lugn[1], 3);
+  expect(fore).toBeLessThan(0.45);
+  expect(lucka()).toBeGreaterThan(0.6);
+  expect(q.traffar).toBe(0);
+});
 test('det är aldrig långt till nästa lucka', async () => {
   const v = await skapa(), q = f(v), H = 2 * halvvarv(D);
+  stall(v, 0, D.spar[0], D.hit + 1.5, A), stall(v, 1, D.spar[1], D.hit + 1.5, A);
   let vantan = 0, langst = 0;
   for (let t = 0; t < 2 * H; t += 1 / 20) {
     q.tid = t;
-    vantan = D.spar.every((x) => q.fritt(x, D.hit + 1.5)) ? 0 : vantan + 1 / 20;
+    vantan = q.frittRep(0.1) ? 0 : vantan + 1 / 20;
     langst = Math.max(langst, vantan);
   }
   expect(langst).toBeLessThan(3);

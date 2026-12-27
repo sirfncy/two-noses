@@ -6,7 +6,7 @@ import { Bjornungen, type Ungplan } from './bjornungen';
 import { Blasten, type Blastplats } from './blasten';
 import { Chokladen, type Chokladplats } from './chokladen';
 import { inom, Kanor, kurva, Skuttare, type Kana, type P3 } from './fjallvagar';
-import { Glid } from './glid';
+import { Glid, type Glidsak } from './glid';
 import { Gondolen, type Gondolplats } from './gondolen';
 import { Isen, type Isbit } from './isblock';
 import { Isflackar, type Isflack } from './isflackar';
@@ -16,6 +16,7 @@ import { Lavinen, type Lavinplan } from './lavinen';
 import { Sken, type Bage } from './norrsken';
 import { Repet, type Repplats } from './repet';
 import { Sladen, type Sladbana } from './slade';
+import { type Slapplats, Slaprepet } from './slaprepet';
 import { Slungan, type Slungplats } from './slungan';
 import { Snodrivan, type Drivplats } from './snodrivan';
 import { type Blankplan, Blankis } from './blankisen';
@@ -38,6 +39,8 @@ export type Ripa = P3[];
 export interface Fjallplan {
   /** Isplätten med snögubbens huvud. */
   kula: Kulbana;
+  /** Repet som hundarna bär över isen, och kroken och stolpen där det behövs sedan. */
+  slap: Slapplats;
   repplatser: Repplats[];
   vinsch: Vinschplats;
   driva: Drivplats;
@@ -80,6 +83,7 @@ export class Fjallet implements Tillagg {
     return this.v.hundar[i].ombord === 'vinschen';
   }
   readonly kulan: Kulan;
+  readonly slap: Slaprepet;
   readonly rep: Repet;
   readonly vinsch: Vinschen;
   readonly kanor: Kanor;
@@ -121,6 +125,7 @@ export class Fjallet implements Tillagg {
 
   constructor(readonly v: Varld, private bygg: Byggare, readonly plan: Fjallplan) {
     this.kulan = new Kulan(v, bygg, plan.kula, this.skutt);
+    this.slap = this.kulan.slap = new Slaprepet(v, bygg, plan.slap, plan.kula, this.kulan.lost);
     this.rep = new Repet(v, bygg, plan.repplatser, this.skutt);
     this.vinsch = new Vinschen(v, bygg, plan.vinsch, this.skutt, plan.repplatser);
     this.kanor = new Kanor(this.skutt, (typ, h, i) => bygg.hand(typ, h.x, h.y, h.z, i));
@@ -155,7 +160,7 @@ export class Fjallet implements Tillagg {
     this.glid = new Glid([
       [this.kulan, ['tid'], 0.1], [this.bjornen, ['x', 'z'], 0.4], [this.bjornen, ['drag', 'sno'], 0.2], [this.driva, ['drag', 'sjunk', 'f'], 0.2],
       [slunga, ['vinkel'], 0.4], [slunga.boll, ['x', 'y', 'z'], 0.6], [this.vinsch, ['inne', 'langd'], 0.3], [this.vinsch, ['vinkel'], 0.2], [this.rep, ['vinkel', 'spant'], 0.2], [this.propp, ['spant', 'ut'], 0.2],
-      ...this.ungen.glid(), ...this.kanon.glid(), ...this.blank.glid(), [lavin.sida, ['0', '1'], 0.3], [lavin.fram, ['0', '1'], 0.3], [lavin, ['bom'], 0.2], [lavin.upp, lavin.upp.map((_, k) => `${k}`), 0.2], [this.halsduk, ['dragen', 'loss'], 0.2], [this.choklad, ['tippad', 'loss'], 0.2],
+      ...(['x', 'z'] as const).map((k): Glidsak => [this.slap[k], this.slap[k].map((_, n) => `${n}`), 0.8]), ...this.ungen.glid(), ...this.kanon.glid(), ...this.blank.glid(), [lavin.sida, ['0', '1'], 0.3], [lavin.fram, ['0', '1'], 0.3], [lavin, ['bom'], 0.2], [lavin.upp, lavin.upp.map((_, k) => `${k}`), 0.2], [this.halsduk, ['dragen', 'loss'], 0.2], [this.choklad, ['tippad', 'loss'], 0.2],
     ]);
   }
   glider() {
@@ -183,7 +188,7 @@ export class Fjallet implements Tillagg {
     return false;
   }
   spaken(h: HundLage, i: 0 | 1, s: Styrning) {
-    return this.krig.spaken(i) ?? this.ungen.spaken(h, i, s) ?? this.flackar.spaken(h, i, s);
+    return this.krig.spaken(i) ?? this.ungen.spaken(h, i, s) ?? this.flackar.spaken(h, i, s) ?? this.slap.spaken(h, i, s);
   }
   /** Mark som alltid finns kvar, en bit från kanten. */
   private fastMark(h: HundLage) {
@@ -276,7 +281,7 @@ export class Fjallet implements Tillagg {
   }
   grepp() {
     // Har den lilla kommit över första klyftan är det grenen som gäller, inte stolpen bredvid.
-    return [...this.rep.grepp().filter((q) => q.id !== 'rep1' || !this.driva.repetKlart()), ...this.driva.grepp(), ...this.vinsch.grepp(), ...this.sken.grepp(), ...this.bjornen.grepp(), ...this.propp.grepp(), ...this.slunga.grepp(), ...this.choklad.grepp()];
+    return [...this.rep.grepp().filter((q) => q.id !== 'rep1' || (this.slap.klart && !this.driva.repetKlart())), ...this.driva.grepp(), ...this.vinsch.grepp(), ...this.sken.grepp(), ...this.bjornen.grepp(), ...this.propp.grepp(), ...this.slunga.grepp(), ...this.choklad.grepp()];
   }
   /** Varm choklad i magen gör den lilla kvick. */
   kraft(i: 0 | 1) {
@@ -303,6 +308,8 @@ export class Fjallet implements Tillagg {
   steg(styr: readonly [Styrning, Styrning]) {
     this.spak = styr;
     this.kulan.steg();
+    this.slap.steg(this.kulan.lost, !!this.kulan.fast);
+    this.flackar.nu.forEach((q, i) => q && this.slap.stracker(this.v.hundar[i], i as 0 | 1, q));
     this.rep.steg(styr);
     this.vinsch.steg(styr);
     this.isen.steg(styr);
@@ -347,7 +354,7 @@ export class Fjallet implements Tillagg {
     });
   }
   /** Datorns hund som håller flaket mot en vall väntar, den har inte kört fast. */
-  trampar(i: 0 | 1) { return this.ungen.trampar(i); }
+  trampar(i: 0 | 1) { return this.ungen.trampar(i) || this.slap.trampar(i); }
   /** Guldbenet i isbiten går inte att ta förrän isen har smält. */
   vagg(i: 0 | 1, x: number, z: number) {
     return this.ungen.vagg(i, x, z) || this.gondolen.vagg(x, z);
@@ -364,11 +371,11 @@ export class Fjallet implements Tillagg {
     return this.lavin.kompis(i, s) ?? this.lift.kompis(i, s) ?? this.krig.kompis(i, s) ?? this.ungen.kompis(i, s) ?? this.kanon.kompis(i, s) ?? this.blank.kompis(i, s) ?? this.kulan.kompis(i, s, ledare) ?? this.blast.kompis(i, s, vila) ?? this.vinsch.kompis(i, s) ?? this.driva.kompis(i, s) ?? this.rep.kompis(i, s) ?? this.sken.kompis(i, s) ?? this.bjornen.kompis(i, s) ?? this.propp.kompis(i, s, vila) ?? this.slunga.kompis(i, s) ?? this.rulle.kompis(i, s) ?? this.choklad.kompis(i, s);
   }
   losta() {
-    return [...this.kulan.losta(), ...this.driva.losta(), ...this.isen.losta(), ...this.sken.losta(), ...this.slade.losta(), ...this.propp.losta(), ...this.slunga.losta(), ...this.blast.losta(), ...this.kanon.losta(), ...this.blank.losta(), ...this.bjornen.losta(), ...this.ungen.losta(), ...this.gondolen.losta(), ...this.rulle.losta(), ...this.choklad.losta(), ...this.lavin.losta(), ...this.lift.losta()];
+    return [...this.kulan.losta(), ...this.slap.losta(), ...this.driva.losta(), ...this.isen.losta(), ...this.sken.losta(), ...this.slade.losta(), ...this.propp.losta(), ...this.slunga.losta(), ...this.blast.losta(), ...this.kanon.losta(), ...this.blank.losta(), ...this.bjornen.losta(), ...this.ungen.losta(), ...this.gondolen.losta(), ...this.rulle.losta(), ...this.choklad.losta(), ...this.lavin.losta(), ...this.lift.losta()];
   }
   runt(): [number, number, number][] {
     const g = this.plan.snogubbe;
-    return [[g.x, g.z, g.r], ...this.kulan.runt(), ...this.vinsch.runt(), ...this.driva.runt(), ...this.kanon.runt(), ...this.blank.runt(), ...this.bjornen.runt(), ...this.ungen.runt(), ...this.gondolen.runt(), ...this.slade.runt(), ...this.choklad.runt(), ...this.krig.runt(), ...this.isen.runt(), ...this.plan.stup, ...this.plan.hinder.map((q): [number, number, number] => [q.x, q.z, q.r])];
+    return [[g.x, g.z, g.r], ...this.kulan.runt(), ...this.slap.runt(), ...this.vinsch.runt(), ...this.driva.runt(), ...this.kanon.runt(), ...this.blank.runt(), ...this.bjornen.runt(), ...this.ungen.runt(), ...this.gondolen.runt(), ...this.slade.runt(), ...this.choklad.runt(), ...this.krig.runt(), ...this.isen.runt(), ...this.plan.stup, ...this.plan.hinder.map((q): [number, number, number] => [q.x, q.z, q.r])];
   }
 }
 

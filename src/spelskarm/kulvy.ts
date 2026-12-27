@@ -154,7 +154,7 @@ export class Kulvy {
   }
   handelse(h: Handelse) {
     const { rok, klumpar, vy } = this;
-    if (h.typ === 'fjall:traff') {
+    if (h.typ === 'fjall:fastnar') {
       this.skakar = 1;
       for (let k = 0; k < 16; k++) { const a = (k / 16) * 2 * P; rok.puff([h.x, h.y, h.z], [Math.sin(a) * 2.6, 1.2 + slump(k, 1) * 1.6, Math.cos(a) * 2.2 + 1], 0.42, 0.8 + slump(k, 2) * 0.4, 0.75, 2.2); }
       for (let k = 0; k < 9; k++) { const a = slump(k, 5) * 6.3, r = 1.4 + slump(k, 6) * 1.8; klumpar.kasta([h.x, h.y, h.z], [h.x + Math.sin(a) * r, this.d.y + 0.05, h.z + Math.cos(a) * r], 1 + slump(k, 7), 0.6 + slump(k, 8) * 0.3, 0.12 + slump(k, 9) * 0.14); }
@@ -195,7 +195,7 @@ export class Kulvy {
       for (const n of [0, 1]) this.rok.puff([kx - l.dir * 0.5, ky + 0.12, l.z + (n - 0.5) * 1.5 + (Math.random() - 0.5) * 0.5], [-l.dir * (0.6 + Math.random()), 0.7 + Math.random() * 0.8 + vall_, (n - 0.5) * 2.2], mot(0.13, 0.26, vall_), mot(0.45, 0.8, vall_), mot(0.4, 0.62, vall_), 2.4, 1.8);
     }
     // Ställ er här, båda två. Har det gått snett några gånger hoppar tassarna till när det är fritt.
-    const visa = !film && !this.vy.film && !q.lost && h.every((o) => o.z > d.hit - 0.3 || o.ombord), lage = q.traffar + q.ryckta > 1 && visa && q.fritt(d.spar[0], d.hit + 1.5, 0.15) && q.fritt(d.spar[1], d.hit + 1.5, 0.15);
+    const visa = !film && !this.vy.film && !q.lost && h.every((o) => o.z > d.hit - 0.3 || o.ombord), lage = q.traffar + q.ryckta > 1 && visa && q.frittRep(0.15);
     this.tassar.forEach((m, i) => { m.rita(t, dt, visa); m.m.scale.multiplyScalar(lage ? 1.22 + 0.06 * Math.sin(t * 12 + i) : 1); });
   }
   /** Kroppen sträcker sig efter huvudet när det rullar förbi. När det är hemma igen rättar den till det och vinkar. */

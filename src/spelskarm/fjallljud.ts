@@ -25,7 +25,11 @@ const slumpa = (a: number, b: number) => a + Math.random() * (b - a);
 export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr' | 'hund'>, liten: boolean) => Later>> = {
   // Snögubbens huvud: ett dovt "pomf" i vallen varje gång det vänder, en rejäl duns när det träffar, och ett ackord när det sitter på halsen igen.
   kulvander: (h) => ({ in: [['tass-sno', 0.42, 0, { fart: 0.5 }], ['snoras', 0.16, 0.02, { fart: 1.2, langd: 0.5 }]], annars: () => brus(0.2, 560, 0.3), ton: () => sinus(h.nr ? 131 : 110, h.nr ? 92 : 78, 0.26, 0.2) }),
-  traff: (_, liten) => ({ in: [['sten-duns', 0.5, 0, { fart: 0.75, dovt: 800 }], ['snoras', 0.5, 0.03, { fart: 1.15, langd: 0.8 }], ['svep', 0.4, 0.1, { fart: 0.8 }]], annars: () => brus(0.3, 700, 0.6), ton: () => (pomf(1.4), sinus(liten ? 392 : 262, liten ? 1175 : 784, 0.5, 0.18, 0.06)) }),
+  // Huvudet rullar på repet eller på en hund, och båda fastnar på det.
+  fastnar: () => ({ in: [['sten-duns', 0.5, 0, { fart: 0.75, dovt: 800 }], ['snoras', 0.5, 0.03, { fart: 1.15, langd: 0.8 }], ['rep-knak', 0.46, 0.1, { fart: 0.9 }]], annars: () => brus(0.3, 700, 0.6), ton: () => (pomf(1.4), sinus(262, 784, 0.5, 0.18, 0.06), sinus(392, 1175, 0.5, 0.14, 0.2)) }),
+  // Repet som de bär med sig: upp ur snön, och fast mellan kroken och stolpen.
+  tarrepet: (_, liten) => ({ in: [['rep-knak', 0.26, 0, { fart: 1.2 }], ['tass-sno', 0.3, 0.02]], annars: () => brus(0.1, 1300, 0.2), ton: () => sinus(liten ? 440 : 349, liten ? 587 : 440, 0.16, 0.12) }),
+  repetklart: () => ({ in: [['rep-knak', 0.5, 0.1, { fart: 0.85 }], ['svep', 0.22, 0.1, { fart: 0.7 }]], annars: () => brus(0.2, 1300, 0.2), ton: () => klart(0.12) }),
   rycks: () => ({ in: [['rep-knak', 0.5, 0, { fart: 1.05 }], ['svep', 0.3, 0.05]], annars: () => brus(0.2, 1500, 0.3), ton: () => (sinus(196, 330, 0.12, 0.16), sinus(440, 175, 0.4, 0.14, 0.14)) }),
   badaover: () => ({ in: [['svep', 0.24, 0.1, { fart: 0.6 }]], annars: () => brus(0.3, 1300, 0.2), ton: () => (klart(), sinus(196, 698, 0.9, 0.14, 0.15)) }),
   hemma: () => ({ in: [['sten-duns', 0.55, 0, { fart: 0.7, dovt: 700 }], ['snoras', 0.4, 0.04, { fart: 1.1, langd: 0.8 }], ['tra-duns', 0.24, 0.02, { fart: 0.8 }]], annars: () => brus(0.25, 600, 0.6), ton: () => (pomf(1.6), [0, 2, 3, 5].forEach((k, i) => klang(skala(k - 5), 0.8, { styrka: 0.14, om: 0.24 + i * 0.1 }))) }),
