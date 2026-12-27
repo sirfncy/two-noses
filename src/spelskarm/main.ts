@@ -31,7 +31,7 @@ import { Stjarnfallet } from './oken/stjarnfallet';
 import { Mellanlagen } from './mellanlagen';
 import { hamta, hamtaSkatten, spara } from './sparning';
 import { Tangentbord, TANGENTHUND } from './tangentbord';
-import { arTelefon, Pekstyrning } from './pekstyrning';
+import { arSurfplatta, arTelefon, Pekstyrning } from './pekstyrning';
 import type { Linje } from './spar';
 import { Vy, type Resa } from './vy';
 import { tryggt } from './tryggt';
@@ -54,30 +54,32 @@ platser.franText(sessionStorage.getItem(PLATSER));
 const vard = new Vard(kod, platser, () => sessionStorage.setItem(PLATSER, platser.tillText()));
 const tangenter = new Tangentbord();
 const vy = new Vy(el<HTMLCanvasElement>('duk'), HUNDAR);
-/** Öppnas spelet på en telefon ligger spaken och knapparna på själva spelskärmen. Den som spelar så väljer sin hund, och en vän kan ta den andra med sin telefon. */
-const pek = arTelefon() ? new Pekstyrning(() => tillbaka()) : null, staende = matchMedia('(orientation: portrait)');
-if (pek) {
-  document.documentElement.classList.add('telefon');
+/** Öppnas spelet på en telefon eller en surfplatta ligger spaken och knapparna på själva spelskärmen. Den som spelar så väljer sin hund, och en vän kan ta den andra med sin telefon. */
+const liten = arTelefon(), platta = arSurfplatta(), pek = liten || platta ? new Pekstyrning(platta, () => tillbaka()) : null, staende = matchMedia('(orientation: portrait)');
+if (pek) document.documentElement.classList.add('pekskarm', platta ? 'surfplatta' : 'telefon');
+if (liten) {
   vy.minst = INST.telefonspel.minst;
   el('vrid').querySelector('div')!.innerHTML = vridBild;
 }
 /** En stående telefon visar bara hur man vrider den, och då väntar spelet. */
-const vriden = () => !!pek && staende.matches;
+const vriden = () => liten && staende.matches;
 
 // ---------- Datorn som medspelare: tar den hund som saknar spelare, så snart det finns minst en ----------
 /** Den som styr med tangenterna räknas som en spelare, precis som en telefon. Utan telefon hör den stora hunden alltid till tangenterna. */
 const medTangenter = (i: HundNr) => i === TANGENTHUND && (tangenter.anvands || !platser.platser.some(Boolean));
-/** På en telefon räknas den som spelar på skärmen på samma sätt. */
-const harSkarmen = (i: HundNr) => (pek ? i === pek.hund && !platser.platser[i] : medTangenter(i));
+/** På en telefon räknas den som spelar på skärmen på samma sätt. På en surfplatta gäller det bara om ingen annan spelar, eller om någon har rört skärmen. Där kan det också sitta ett tangentbord. */
+const annanSpelar = () => !!pek && (platser.platser.some(Boolean) || (platta && tangenter.anvands && pek.hund !== TANGENTHUND));
+const paSkarmen = (i: HundNr) => !!pek && i === pek.hund && !platser.platser[i] && (pek.vald || !annanSpelar());
+const harSkarmen = (i: HundNr) => (pek ? paSkarmen(i) || (platta && i === TANGENTHUND && tangenter.anvands) : medTangenter(i));
 const harSpelare = (i: HundNr) => !!platser.platser[i] || harSkarmen(i);
-platser.upptagen = (i) => framme && (pek ? i === pek.hund && !platser.platser[i] : medTangenter(i) && tangenter.anvands && tangenter.vila() < INST.kompis.taTillbaka);
+platser.upptagen = (i) => framme && (paSkarmen(i) || ((!pek || platta) && medTangenter(i) && tangenter.anvands && tangenter.vila() < INST.kompis.taTillbaka));
 let dator: HundNr | null = null;
 let kompis = new Kompis();
 function fordela() {
   // Tar vännens telefon hunden som du hade får du den andra.
   if (pek && platser.platser[pek.hund] && !platser.platser[pek.hund ? 0 : 1]) pek.hund = pek.hund ? 0 : 1;
   // En telefon har den andra hunden och ingen rör tangenterna: då tar datorn över igen efter en stund.
-  if (tangenter.anvands && platser.platser[TANGENTHUND ? 0 : 1] && !platser.platser[TANGENTHUND] && tangenter.vila() > INST.kompis.taTillbaka) tangenter.anvands = false;
+  if (tangenter.anvands && (platser.platser[TANGENTHUND ? 0 : 1] || (platta && pek!.vald)) && !platser.platser[TANGENTHUND] && tangenter.vila() > INST.kompis.taTillbaka) tangenter.anvands = false;
   const [a, b] = HUND.map(harSpelare), ny: HundNr | null = a === b ? null : a ? 1 : 0;
   if (ny !== dator) kompis = new Kompis();
   dator = ny;
@@ -100,13 +102,14 @@ addEventListener('keydown', (e) => {
 const rutor = [...el('koppla').querySelectorAll<HTMLElement>('.en')], kopplade = [false, false];
 rutor.forEach((r, i) => (r.innerHTML = `<div class="tra"><h2>${HUNDAR[i].namn}</h2><div class="bricka"></div><p aria-live="polite"></p></div>`));
 if (pek) {
-  el('kodtext').textContent = 'Är ni två? Skanna!';
+  if (liten) el('kodtext').textContent = 'Är ni två? Skanna!';
   // Den som spelar på skärmen väljer hund genom att trycka på den.
   rutor.forEach((r, i) => {
     r.role = 'button';
     r.onclick = () => {
-      if (framme || platser.platser[i] || pek.hund === i) return;
+      if (framme || platser.platser[i] || paSkarmen(i as HundNr)) return;
       pek.hund = i as HundNr;
+      pek.rord();
       logga.skall(i);
       ljud.skall(HUNDAR[i].storlek === 'liten');
     };
@@ -114,9 +117,9 @@ if (pek) {
 }
 function visaKopplade(status: Status[]) {
   for (const i of HUND) {
-    const ja = status[i] === 'ansluten', tappad = avbrott && status[i] === 'borta', du = !!pek && i === pek.hund && !platser.platser[i], byta = !!pek && !framme, r = rutor[i], k = HUNDAR[i];
+    const ja = status[i] === 'ansluten', tappad = avbrott && status[i] === 'borta', du = paSkarmen(i), byta = !!pek && !framme, r = rutor[i], k = HUNDAR[i];
     r.querySelector('.bricka')!.innerHTML = ja || du ? kopplad(k) : tappad ? tappadBild : byta ? bytBild : saknasBild;
-    r.querySelector('p')!.textContent = ja ? 'Telefon kopplad' : tappad ? 'Tappade kontakten' : du ? 'Du spelar' : byta ? `Byt till ${k.namn}` : 'Ingen telefon';
+    r.querySelector('p')!.textContent = ja ? 'Telefon kopplad' : tappad ? 'Tappade kontakten' : du ? 'Du spelar' : byta ? (HUND.some(paSkarmen) ? `Byt till ${k.namn}` : 'Spela på skärmen') : 'Ingen telefon';
     r.classList.toggle('ja', ja || du);
     r.classList.toggle('tappad', tappad);
     // Hunden svarar när dess telefon kommer.
@@ -173,7 +176,7 @@ function uppdatera(status: Status[], dt: number) {
   forr = status;
   nyssMed = Math.max(0, nyssMed - dt);
   const spelar = framme && !oppning && !resa && !avbrott && rubrikTid <= 0 && el('slut').hidden,
-    ruta = !spelar || (dator === null && !nyssMed) ? '' : nyssMed ? 'fram ja' : tomTid > INST.nat.visaKodEfter ? 'fram stor' : 'fram', nyckel = [status, lage, framme, avbrott, ruta, pek?.hund].join();
+    ruta = !spelar || (dator === null && !nyssMed) ? '' : nyssMed ? 'fram ja' : tomTid > INST.nat.visaKodEfter ? 'fram stor' : 'fram', nyckel = [status, lage, framme, avbrott, ruta, pek?.hund, pek?.vald].join();
   if (nyckel === visat) return;
   visat = nyckel;
   if (!framme || avbrott) visaKopplade(status);
@@ -457,7 +460,13 @@ function rorSkarmen() {
   if (framme) rordes = window.setTimeout(() => (el('ut').classList.remove('fram'), document.body.classList.add('stilla')), INST.skarm.knappTid * 1000);
 }
 addEventListener('pointerdown', rorSkarmen);
-addEventListener('keydown', () => (rort = performance.now()));
+// Den som rör en surfplatta vill spela på den. Då kommer spaken fram, och datorn lämnar över hunden om den är ledig.
+addEventListener('pointerdown', (e) => {
+  if (!platta || e.pointerType !== 'touch' || !framme || avbrott || iScen() || (e.target as Element).closest?.('button, dialog, nav')) return;
+  pek!.rord();
+  if (pek!.hund === TANGENTHUND) tangenter.anvands = false;
+});
+addEventListener('keydown', () => (rort = performance.now(), platta && tangenter.anvands && pek!.hund === TANGENTHUND && (pek!.vald = false)));
 addEventListener('pointermove', (e) => { if (e.movementX || e.movementY) rorSkarmen(); });
 // Utan blur skulle mellanslag trycka på knappen igen.
 el('ut').onclick = () => (el('ut').blur(), vagenUt());
@@ -651,12 +660,13 @@ function varv(t: number) {
   const status = HUND.map((i): Status => (i === dator ? 'dator' : vard.status(i)));
   vaktaKontakten(status, dt);
   const paus = avbrott || fraga.open || vriden() || (status.includes('borta') && !iScen());
-  tomTid = framme && lage === 'spel' && !tangenter.anvands && !platser.platser.some(Boolean) ? tomTid + dt : 0;
+  tomTid = framme && lage === 'spel' && !tangenter.anvands && !(platta && pek!.vald) && !platser.platser.some(Boolean) ? tomTid + dt : 0;
   borjaSjalv(status, dt);
   uppdatera(status, dt);
   vard.sattPausad(framme && paus);
   // Spaken och knapparna syns bara när de gör något: inte i scener, i paus eller när kapitlet är klart.
-  pek?.visa(framme && lage === 'spel' && !oppning && !resa && !paus && !varld.klar && el('slut').hidden && !platser.platser[pek.hund]);
+  pek?.visa(framme && lage === 'spel' && !oppning && !resa && !paus && !varld.klar && el('slut').hidden && paSkarmen(pek.hund) && !(platta && pek.hund === TANGENTHUND && tangenter.anvands && !pek.vald));
+  pek?.vila(dt, annanSpelar());
   const las = () => {
     const s = HUND.map((i): Styrning => slaIhop(platser.platser[i] ? vard.mottagare[i].las(performance.now() / 1000) : pek?.las(i) ?? STILLA, tangenter.las(i)));
     if (s.some((q) => q.x || q.z || q.hopp || q.formaga || q.hallerFormaga)) rort = t;

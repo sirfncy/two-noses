@@ -208,6 +208,11 @@ export const LJUD: Record<string, Rad> = {
   faglar: () => ({ in: [['vingar', 0.7], ['tass-lov', 0.4, 0, { fart: 1.3 }], ['rep-knak', 0.24, 0.05, { fart: 1.2, langd: 0.3 }]], annars: () => brus(0.4, 1800, 0.4), ton: () => ([0, 0.05, 0.11, 0.18, 0.24].forEach((om, i) => pip(1.3 + (i % 3) * 0.15, om, 0.08)), spel([s(5), s(8), s(10)], 0.08, 0.07)) }),
   grabbar: () => ({ in: [['rep-knak', 0.6, 0, { fart: 0.8, langd: 0.5 }]], ton: () => (stav(s(3), 0, 0.24), glid(196, 440, 0.4, 0.12, 0.04)) }),
   forbi: (h) => ({ in: [['svep', 0.34, 0, { fart: 1.2 }]], ton: () => spel([s((h.nr ?? 0) + 3), s((h.nr ?? 0) + 5)], 0, 0.07, 0.2) }),
+  // Huggen: den morrar och drar efter andan, vännen lockar på den, och käkarna slår ihop i luften (`kaksmall`).
+  siktar: () => ({ in: [['jordras', 0.34, 0, { fart: 0.6, langd: 0.8 }], ['svep', 0.4, 0.1, { fart: 0.45 }]], annars: () => brus(0.6, 420, 0.3), ton: () => (brum(0.42, 0.15, 0, 0.8), glid(98, 175, 0.6, 0.14, 0.1, 'triangle')) }),
+  lockar: (h) => ({ in: h.nr ? [['tra-duns', 0.4, 0, { fart: 1.7 }], ['tra-duns', 0.4, 0.13, { fart: 1.9 }], ['tra-duns', 0.4, 0.26, { fart: 1.7 }]] : [['svep', 0.3, 0, { fart: 1.4 }]], ton: () => spel(h.nr ? [s(3), s(5), s(3), s(5)] : [s(8), s(10), s(12)], 0, 0.07, 0.2) }),
+  nyper: () => ({ in: [['klafs', 0.5, 0, { fart: 0.9 }], ['svep', 0.5, 0.1, { fart: 0.8 }]], annars: () => ljud.duns(0.4), ton: () => glid(330, 988, 0.4, 0.13, 0.08) }),
+  slanger: () => ({ in: [['tra-knak', 0.6, 0, { fart: 0.8, langd: 0.5 }], ['svep', 0.7, 0.05, { fart: 0.6 }]], annars: () => brus(0.5, 700, 0.4), ton: () => (vral(0.1), glid(196, 587, 0.5, 0.12, 0.05)) }),
   krock: () => ({ in: [['tra-duns', 0.6, 0, { fart: 0.8 }], ['studs', 0.5, 0.05, { fart: 0.7 }]], annars: () => ljud.duns(0.5), ton: () => glid(440, 165, 0.34, 0.14) }),
   dyker: () => ({ in: [['svep', 0.7, 0, { fart: 0.45 }]], annars: () => brus(0.9, 600, 0.4), ton: () => glid(784, 262, 0.9, 0.12) }),
   jatten: () => ({ in: [['tra-duns', 1, 0, { fart: 0.4 }], ['sten-duns', 0.8, 0.02, { fart: 0.5 }], ['jordras', 0.5, 0.1]], annars: () => ljud.duns(1), ton: () => duns(0.5, 60) }),

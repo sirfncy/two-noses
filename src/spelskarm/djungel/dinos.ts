@@ -178,7 +178,8 @@ export function smadino(s: Samling, p: Skinn, rund = 0): Dino {
   return { g, kropp, huvud, kake, lock: [], ben, p };
 }
 /** Tyrannosaurien: stor och bred, med lång nos, två rader tänder och kam längs ryggen. Tungan ligger i underkäken och följer med den. `bryn` är ögonbrynen (se `argt`), och resten styrs i `rexvy.ts`. */
-export function rexen(s: Samling, p: Skinn = SKINN.rex): Dino & { bryn: THREE.Object3D[] } {
+/** `bula` är det som åker ner i halsen när den sväljer. Den syns bara då. */
+export function rexen(s: Samling, p: Skinn = SKINN.rex): Dino & { bryn: THREE.Object3D[]; bula: THREE.Object3D } {
   const g = new THREE.Group(), MUN = '#7d2038', TAND = '#fff6dc', rand = (x: number, y: number, z: number, k: number) => Math.sin(k + brus(x * 0.8 + 3, y * 0.8, z * 0.8) * 4.4);
   const horn = (r: number, h: number, x: number, y: number, z: number, rot: V3, f: string = p.mork): G => kantad(pa(farga(new THREE.ConeGeometry(r, h, 7), f), x, y, z, rot, [0.6, 1, 1]), 0.8);
   const kropp = s.sak([mjukdjur([
@@ -219,8 +220,11 @@ export function rexen(s: Samling, p: Skinn = SKINN.rex): Dino & { bryn: THREE.Ob
   // Små armar med armbåge och två klor.
   const armar = [-1, 1].map((k) => { const a = s.sak([kantad(ror([[0, 0, 0], [k * 0.16, -0.42, 0.12], [k * 0.08, -0.46, 0.4], [-k * 0.02, -0.3, 0.68]], 0.16, p.ljus, 9, 8)), ...[-1, 1].map((q) => kantad(pa(farga(new THREE.ConeGeometry(0.07, 0.24, 6), '#fff1cf'), -k * 0.02 + q * 0.085, -0.3, 0.86, [P / 2 + 0.35, 0, 0]), 0.7))]); a.position.set(k * 1.12, 1.4, 1.4); kropp.add(a); return a; });
   const ben = [-1, 1].map((q) => lemmar(s, g, p, [q * 1.12, -0.75, 0.15], false, 1, [2.05, 2.05], [1.0, 0.62, 0.46], 0.95, '#3a2230')), svans = new Slang(14, 14, slangfarg(p, 14, 6), 0.06);
+  const bula = s.sak(kantad(boll(0.72, p.mage, 14)));
+  bula.visible = false;
+  kropp.add(bula);
   g.add(kropp, svans.g);
-  return { g, kropp, huvud, kake, lock, bryn, ben, armar, svans, p };
+  return { g, kropp, huvud, kake, lock, bryn, bula, ben, armar, svans, p };
 }
 /** Hur arg den ser ut: 0 är lugn och 1 är rasande, med brynen långt ner över ögonen. Under noll blir den ledsen eller häpen, och `glad` lyfter båda brynen rakt upp. */
 export const argt = (bryn: THREE.Object3D[], hur: number, glad = 0) => bryn.forEach((l, i) => { const k = i ? 1 : -1; l.rotation.z = k * ((-0.12 + hur * 0.55) * (1 - glad) - 0.2 * glad); l.position.y = 0.99 - hur * 0.14 * (1 - glad) + 0.07 * glad; });

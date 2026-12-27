@@ -5,12 +5,17 @@ import type { HundNr } from '../regler/platser';
 import { STILLA, type Styrning } from '../regler/styrning';
 import { TANGENTHUND } from './tangentbord';
 
-/** Är spelet öppnat på en telefon? En surfplatta och en dator är spelskärmar, där styr telefonerna. */
-export const arTelefon = () => matchMedia('(pointer: coarse) and (hover: none)').matches && Math.min(screen.width, screen.height) < INST.telefonspel.bredd;
+const smal = () => Math.min(screen.width, screen.height) < INST.telefonspel.bredd, bara = () => matchMedia('(pointer: coarse) and (hover: none)').matches;
+/** Är spelet öppnat på en telefon? */
+export const arTelefon = () => bara() && smal();
+/** Eller på en surfplatta? En iPad med tangentbord säger att den är en Mac med mus, men ingen Mac har en pekskärm. En dator och en tv är bara spelskärmar. */
+export const arSurfplatta = () => !smal() && navigator.maxTouchPoints > 0 && (bara() || /iPad|Macintosh/.test(navigator.userAgent));
 
 /**
- * Spak och knappar ovanpå spelet när det körs på en telefon. Det är samma kontroll som på telefonens egen sida, men mindre, lite genomskinlig och nere i hörnen, där tummarna är.
+ * Spak och knappar ovanpå spelet när det körs på en telefon eller en surfplatta. Det är samma kontroll som på telefonens egen sida, men mindre, lite genomskinlig och nere i hörnen, där tummarna är.
  * Spaken flyttar sig dit tummen landar. Den som spelar så styr en av hundarna, och datorn eller en väns telefon har den andra.
+ *
+ * En surfplatta kan också stå på bordet och bara vara skärm. Har en telefon den ena hunden tar datorn därför den andra, tills någon rör skärmen (`vald`).
  */
 export class Pekstyrning {
   readonly styr = { x: 0, z: 0, hopp: 0, formaga: 0, haller: false, hallerHopp: false };
@@ -20,8 +25,12 @@ export class Pekstyrning {
   private byggd: HundNr | null = null;
   private forr = { hopp: 0, formaga: 0 };
   private syns = false;
+  /** Har någon visat att den spelar på skärmen? På en telefon är det alltid så. */
+  vald: boolean;
+  private still = 0;
 
-  constructor(private tillbakaTillSkalen: () => void) {
+  constructor(readonly surfplatta: boolean, private tillbakaTillSkalen: () => void) {
+    this.vald = !surfplatta;
     this.rot.id = 'pek';
     document.getElementById('skatt')!.before(this.rot);
     // Utan det här börjar telefonen zooma, markera, rulla eller gå tillbaka en sida när tummen drar över skärmen.
@@ -36,10 +45,22 @@ export class Pekstyrning {
     this.tillbakaTillSkalen();
   }
 
+  /** Någon rör skärmen, eller har valt sin hund på den. */
+  rord() {
+    this.vald = true;
+    this.still = 0;
+  }
+  /** Har ingen rört skärmen på länge, fast någon annan spelar, tar datorn över hunden igen. Bara tiden när det går att styra räknas. */
+  vila(dt: number, annan: boolean) {
+    const { x, z, haller, hallerHopp } = this.styr;
+    this.still = !this.syns || x || z || haller || hallerHopp ? 0 : this.still + dt;
+    if (this.surfplatta && annan && this.still > INST.kompis.taTillbaka) this.vald = false;
+  }
+
   /** Syns bara när det går att styra. När den göms släpps allt, så att hunden inte springer vidare. */
   visa(ja: boolean) {
     if (ja && this.byggd !== this.hund) {
-      this.platta = byggPlatta(this.rot, HUNDAR[this.hund], this, { radie: INST.telefonspel.radie });
+      this.platta = byggPlatta(this.rot, HUNDAR[this.hund], this, { radie: INST.telefonspel.radie[+this.surfplatta] });
       this.byggd = this.hund;
     }
     if (ja === this.syns) return;

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../../installningar';
 import { iDjungeln } from '../../regler/djungeln';
 import type { Varld } from '../../regler/varld';
-import { HYLLOR, BORTOM, TOPPEN } from '../../varldar/djungeln';
+import { HYLLOR, BORTOM, STRANDEN, TOPPEN } from '../../varldar/djungeln';
 import { dimma } from '../former';
 import type { Bilden } from '../kapitelvy';
 import type { Varldsvy } from '../varldsvy';
@@ -24,7 +24,7 @@ const ELD = { topp: '#6a6cb0', dis: '#ff9f68', sken: '#ffdc88', nara: '#5c4a50',
 const LAVA = { topp: '#4a3f86', dis: '#d9745c', sken: '#ffb35c', nara: '#5a3350', upp: '#c9a8dc', ner: '#ff7a48', luft: 1.35, solf: '#ffbf8a', sol: 1.75, glod: 0.85, natt: 0.25 };
 const KVALL = { topp: '#33307c', dis: '#c4607a', sken: '#ffb267', nara: '#4a2f58', upp: '#b9a5ee', ner: '#ff7a50', luft: 1.35, solf: '#ffc79a', sol: 1.75, glod: 1, natt: 0.7 };
 const STUNDER: Stund[] = [
-  { z: 80, ...GRYNING }, { z: 24, ...GRYNING }, { z: 6, ...MORGON }, { z: -174, ...MORGON }, { z: -214, ...DAG }, { z: -429, ...DAG }, { z: -622, ...DAG }, { z: -683, ...ANGA }, { z: -751, ...ANGA }, { z: -813, ...GULD }, { z: -841, ...GULD }, { z: -919, ...ELD }, { z: -851 - BORTOM, ...LAVA }, { z: -914 - BORTOM, ...LAVA }, { z: -941 - BORTOM, ...KVALL }, { z: -1029 - BORTOM, ...KVALL },
+  { z: 80, ...GRYNING }, { z: 24, ...GRYNING }, { z: 6, ...MORGON }, { z: -174, ...MORGON }, { z: -214, ...DAG }, { z: -429, ...DAG }, { z: -622, ...DAG }, { z: -683, ...ANGA }, { z: -751, ...ANGA }, { z: -813, ...GULD }, { z: -841, ...GULD }, { z: -935, ...ELD }, { z: -851 - BORTOM, ...LAVA }, { z: -914 - BORTOM, ...LAVA }, { z: -941 - BORTOM, ...KVALL }, { z: -1029 - BORTOM, ...KVALL },
 ];
 const [c0, c1] = [new THREE.Color(), new THREE.Color()];
 let nu = 1e9;
@@ -92,7 +92,7 @@ const LAGEN: Lage[] = [
   [-469, 0.42, 2.2, 5, 40], [-480, 0.34, 1.2, 7, 44], [-606, 0.34, 1.2, 7, 44], [-620, 0.4, 2, 4, 34], [-629, 0.5, 1.6, 2, 30],
   [-671, 0.62, 0.8, 2, 26], [-691, 0.56, 1.4, 2, 34], [-699, 0.4, 3.4, 5, 36], [-753, 0.4, 3.4, 5, 36], [-762, 0.92, 0.5, 3, 34], [-798, 0.92, 0.5, 3, 34], [-807, 0.4, 3, 3, 40], [-819, 0.36, 3.6, 5.5, 34], [-833, 0.42, 2.6, 4, 34],
   // Jakten: bakom dem och lågt, så att träden framför syns hela och tyrannosaurien är med i bilden till höger.
-  [-842, 0.4, 1.9, 6, 36], [-971, 0.38, 1.9, 6, 38], [-982, 0.5, 1.6, 5, 32],
+  [-842, 0.4, 1.9, 6, 36], [STRANDEN[0] + 11, 0.38, 1.9, 6, 38], [STRANDEN[0], 0.5, 1.6, 5, 32],
   ...([[-841, 0.6, 1, 3, 28], [-895, 0.6, 1, 3, 30], [-911, 0.5, 2, 3.5, 30], [-935, 0.5, 2, 3.5, 30], [-941, 0.4, 2.2, 3, 40], [-969, 0.36, 1.6, 4, 50]] as Lage[]).map(([z, ...q]): Lage => [z - BORTOM, ...q]),
 ];
 function laget(z: number) {

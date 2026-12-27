@@ -70,6 +70,8 @@ export function unge(s: Scen): Del {
         hatt.scale.setScalar(HATT * 1.05);
         return;
       }
+      // Den gömmer sig när tyrannosaurien äter, för då ses allt från sidan.
+      if (d.jakt.lage === 'slukar') return void ((q.g.visible = false), (hatt.visible = false));
       if (u.plats) {
         vinkel = u.plats(mal);
         const e = Math.min(1, (rider = Math.min(1, rider + dt / 0.9)));

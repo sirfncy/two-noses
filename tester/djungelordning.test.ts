@@ -4,7 +4,7 @@ import { iDjungeln } from '../src/regler/djungeln';
 import { Kompis } from '../src/regler/kompis';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
-import { berget, djungeln } from '../src/varldar/djungeln';
+import { KLIPPA, berget, djungeln } from '../src/varldar/djungeln';
 import { mot, spelare, stall } from './spela';
 
 /** Det som bara händer när människor spelar: fel hund först, tryck i otakt och en som är långt före. Datorns hundar gör alltid allt i rätt ordning, så inget annat prov ser det. */
@@ -120,12 +120,12 @@ test('gungan: den som har blivit kvar kommer över, i en bubbla eller med huvude
   // Den stora blev kvar när den lilla flög över.
   const v = await vid('ritten', 0), G = iDjungeln(v).gunga;
   stall(v, 0, -1.7, -84);
-  stall(v, 1, 1.1, -64.9, 3);
+  stall(v, 1, 1.1, -64.9, KLIPPA.b);
   kor(v, 12, () => [STILLA, STILLA], () => v.hundar[1].z < -83 && v.hundar[1].paMarken);
   expect(v.hundar[1].z).toBeLessThan(-83);
   // Båda är tillbaka på klippan.
-  stall(v, 0, -1.1, -64.9, 3);
-  stall(v, 1, 1.1, -64.9, 3);
+  stall(v, 0, -1.1, -64.9, KLIPPA.b);
+  stall(v, 1, 1.1, -64.9, KLIPPA.b);
   kor(v, 0.5, () => [STILLA, STILLA]);
   expect([G.lage, v.moment()?.id]).toEqual(['vilar', 'gungan']);
   expect(tva(v, 60, 'gungan')).toBeLessThan(50);
@@ -201,8 +201,8 @@ test('helikoptern: hamnar Kåda på Echos rygg hoppar hon ner och hjälper till'
   const v = await vid('helikoptern'), k = [new Kompis(true), new Kompis(true)];
   // Lianerna är borta, och hon ska till snöret på andra sidan: rakt över Echo, och där tar det stopp.
   Object.assign(iDjungeln(v).heli, { lage: 'startar', loss: 4, tid: 0 });
-  stall(v, 0, -2.5, -1100.39, 17.4);
-  stall(v, 1, -2.73, -1100.37, 18.21);
+  stall(v, 0, -2.5, berget(-804.39), 17.4);
+  stall(v, 1, -2.73, berget(-804.37), 18.21);
   kor(v, 60, () => [k[0].las(v, 0), k[1].las(v, 1)], () => v.klar || v.moment()?.id !== 'helikoptern');
   expect(v.klar || v.moment()?.id !== 'helikoptern').toBe(true);
 });

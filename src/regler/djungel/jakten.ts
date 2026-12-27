@@ -9,10 +9,14 @@ import { Del, type H } from './del';
 const DT = INST.steg, N = INST.dino.jakt, S = N.sluk;
 
 /**
- * Ett träd som faller över stigen. Över en stock hoppar var och en själv. Den i en lian lyfter den stora genom att ta knoppen i svansen och springa vidare med den.
+ * Det som händer på vägen. Träden faller över stigen. Över en stock hoppar var och en själv. Den i en lian lyfter den stora genom att ta knoppen i svansen och springa vidare med den.
  * Trädet med fåglarna i böjer sig ner av tyngden, och ett skall får dem att lyfta. Jättens stam faller bakom dem, om båda hoppar.
+ *
+ * `gap`: den hugger efter en av dem (`pa`), och då kan bara vännen rädda den, genom att locka på sig huvudet. Den lilla skäller och den stora viftar med tuggbenet.
+ * `kast`: den biter av trädet innan, slänger det över dem, och det rullar emot dem. Båda hoppar.
+ * `glod`: glöden ligger öppen i båda spåren, `langd` meter. `fritt` är sidan där det går att springa, för den lilla och den stora: 1 är utåt och -1 in mot tyrannosaurien.
  */
-export interface Jakttrad { typ: 'stock' | 'lian' | 'faglar' | 'jatten'; z: number }
+export type Jakttrad = { typ: 'stock' | 'lian' | 'faglar' | 'jatten' | 'kast'; z: number } | { typ: 'gap'; z: number; pa: 'liten' | 'stor' } | { typ: 'glod'; z: number; langd: number; fritt: [1 | -1, 1 | -1] };
 export interface Jaktplan {
   /** Här är båda i sina spår, och hit spottar tyrannosaurien ut dem när den har ätit upp dem. */
   start: number;
@@ -32,6 +36,7 @@ function langs(vag: P3[], m: number): P3 {
   }
   return vag[0];
 }
+const blandat = (a: number, b: number, f: number) => a + (b - a) * f;
 const langden = (vag: P3[]) => vag.slice(1).reduce((s, b, i) => s + Math.hypot(b[0] - vag[i][0], b[2] - vag[i][2]), 0);
 
 /**
@@ -46,13 +51,15 @@ export class Jakten extends Del {
   fart = 0;
   /** Trädet de är på väg mot. */
   nu = 0;
-  /** Så långt har varje träd fallit, och så högt har det lyfts, 0–1. `klart` är de som är förbi. */
+  /** Så långt har varje träd fallit, och så högt har det lyfts, 0–1. För ett hugg är det hur nära käkarna är, och hur långt huvudet har vänt sig mot vännen. `klart` är de som är förbi. */
   readonly fall: number[];
   readonly upp: number[];
   readonly klart: boolean[];
   readonly missar: number[];
   /** Så många gånger har de blivit uppätna. */
   tagna = 0;
+  /** Den som åts upp först: den som missade, 0 är den lilla och 1 den stora. */
+  forst: 0 | 1 = 0;
   /** Har den stora lianen i svansen? */
   haller = false;
   /** Så långt åt sidan, sekunder i luften (under noll är på marken) och sekunder sedan knappen, för var och en. */
@@ -74,7 +81,7 @@ export class Jakten extends Del {
     if (klar) this.lage = 'framme', this.tid = 99;
     this.z = klar ? d.ut : d.start;
     this.fall = d.trad.map(() => +klar);
-    this.upp = d.trad.map((q) => +(klar && q.typ !== 'stock' && q.typ !== 'jatten'));
+    this.upp = d.trad.map((q) => +(klar && (q.typ === 'lian' || q.typ === 'faglar')));
     this.klart = d.trad.map(() => klar);
     this.missar = d.trad.map(() => 0);
     this.jatten = bygg.block({ x: 0, topp: 3.4, z: d.trad.at(-1)!.z, b: bredd, h: 3.6, d: 2.2, typ: 'mur' });
@@ -97,6 +104,24 @@ export class Jakten extends Del {
   nasta(typ: Jakttrad['typ']) {
     return this.d.trad.findIndex((q, k) => k >= this.nu && q.typ === typ && !this.klart[k]);
   }
+  /** Den som den hugger efter just nu, 0 är den lilla och 1 den stora. -1 är ingen. */
+  get bytet(): -1 | 0 | 1 {
+    const q = this.d.trad[this.nu];
+    return this.lage === 'springer' && q?.typ === 'gap' && this.fall[this.nu] > 0 ? (q.pa === 'stor' ? 1 : 0) : -1;
+  }
+  /** Går det att locka på den nu? Käkarna är öppna, och de har inte slagit ihop än. */
+  get lockas() {
+    return this.bytet >= 0 && this.upp[this.nu] === 0 && this.z - this.d.trad[this.nu].z < N.gap.lockas * this.latt();
+  }
+  /** Glöden: åt vilket håll i bilden den här hunden ska, hur långt den når dit, och om den går fri på den platsen. */
+  vidGloden(n: number, q: Extract<Jakttrad, { typ: 'glod' }>): { hall: 1 | -1; vill: number; fri: boolean } {
+    const f = q.fritt[n], hall = (n ? f : -f) as 1 | -1, [minst, mest] = f > 0 ? [N.glod.ut, N.sida] : [N.glod.inat, N.inat];
+    return { hall, vill: hall * mest, fri: this.sida[n] * hall > minst / this.latt() };
+  }
+  /** Rullstockens plats när den har slagit i: den rullar emot dem, och möter dem vid sin plats. */
+  rullar(k: number) {
+    return this.d.trad[k].z - Math.max(0, this.z - this.d.trad[k].z) * N.kast.rullar;
+  }
   /** Här hänger lianens knopp innan den stora tar den. */
   knopp(k: number) {
     return this.d.trad[k].z + N.knopp;
@@ -104,9 +129,17 @@ export class Jakten extends Del {
   get pagar() {
     return this.lage !== 'vantar' && this.lage !== 'framme';
   }
-  /** Är hundarna i magen just nu? Då syns de inte. */
+  /** Är båda hundarna i magen just nu? */
   get svalda() {
-    return this.lage === 'slukar' && this.tid > S.svalj && this.tid < S.spott;
+    return this.svald(0) && this.svald(1);
+  }
+  /** Är den här i magen? Då syns den inte. Den som missade äts först, och den andra strax efter. */
+  svald(n: number) {
+    return this.lage === 'slukar' && this.tid >= this.tas(n) + S.kast[1] && this.tid < S.spott;
+  }
+  /** Sekunderna efter missen när käkarna slår ihop om den här hunden. */
+  tas(n: number) {
+    return n !== this.forst ? S.tar[1] : this.d.trad[this.nu]?.typ === 'gap' ? S.hugg : S.tar[0];
   }
   /** Mitt emellan spåren. Där springer tyrannosaurien. */
   get mitt() {
@@ -126,6 +159,17 @@ export class Jakten extends Del {
     const f = this.luft[n] / N.hopp[1];
     return f < 0 || f > 1 ? 0 : 4 * N.hopp[0] * f * (1 - f);
   }
+  /** Så högt är det över stocken där de är. Den som hoppar lite tidigt eller sent tar sig över med tassarna på barken, aldrig rakt igenom. */
+  private stocken(n: number) {
+    let y = 0;
+    for (const k of [this.nu - 1, this.nu]) {
+      const q = this.d.trad[k];
+      if (q?.typ !== 'stock' && q?.typ !== 'kast') continue;
+      const z = this.z + (n ? 0.5 : -0.5), bort = Math.abs(z - (q.typ === 'kast' ? this.rullar(k) : q.z));
+      if (this.klart[k]) y = Math.max(y, N.over.topp * (1 - mjuk(klam((bort - N.over.bred) / (N.over.nara - N.over.bred), 0, 1))));
+    }
+    return y;
+  }
   override styr(h: HundLage, i: H, s: Styrning): boolean {
     if (h.ombord !== 'jakt') return false;
     const n = this.nr(i), [x0, y0, z0] = [h.x, h.y, h.z], hem = this.d.spar[n], fram = n ? 0.5 : -0.5, [fx, fy, fz] = this.fran[i];
@@ -138,12 +182,12 @@ export class Jakten extends Del {
       [x, y, z] = langs(v, langden(v) * (f * (0.55 + 0.45 * f)));
       vinkel = f > 0 && f < 1 && Math.hypot(x - x0, z - z0) > 0.01 ? Math.atan2(x - x0, z - z0) : h.vinkel;
     } else if (this.lage === 'slukar') {
-      const [mx, my, mz] = this.munnen, t = this.tid;
+      const [mx, my, mz] = this.munnen, t = this.tid, tas = this.tas(n);
       if (t < S.svart) {
-        // De far upp i en båge, rakt in i gapet.
-        const f = klam(t / S.svalj, 0, 1);
-        (x = fx + (mx - fx) * f), (y = fy + (my - fy) * f + Math.sin(f * Math.PI) * 0.7), (z = fz + (mz - fz) * f);
-        h.snurr = -mjuk(f) * Math.PI * 2;
+        // De kommer inte längre: de studsar mot stocken eller bränner tassarna. Sedan nyper käkarna tag, och den kastar upp dem och fångar dem i gapet.
+        const back = this.d.trad[this.nu]?.typ === 'gap' ? -1.2 : 0.7, f = klam((t - tas) / (S.kast[1] * 0.6), 0, 1), u = klam(t / 0.3, 0, 1);
+        (x = fx + (mx - fx) * f), (y = blandat(fy * (1 - u) ** 2 + Math.sin(u * Math.PI) * 0.3, my, f)), (z = blandat(fz + back * (1 - (1 - u) ** 2), mz, f));
+        vinkel = f > 0 ? h.vinkel : Math.PI;
       } else {
         // Den spottar ut dem igen, i var sin båge ner till spåren.
         const f = klam((t - S.spott - n * 0.08) / (S.klar - S.spott - 0.2), 0, 1);
@@ -164,11 +208,11 @@ export class Jakten extends Del {
       if (this.lage === 'springer' && s.formaga > 0) this.tryck(n, h, i);
       if (n) this.hall(s.hallerFormaga);
       x = hem + this.sida[n];
-      y = this.hojd(n);
+      y = Math.max(this.hojd(n), this.stocken(n));
       if (this.lage === 'dyker') {
         // Det sista språnget: en lång båge under stammen, med en kullerbytta på slutet.
         const f = klam(this.tid / N.dyker, 0, 1);
-        y = fy * (1 - f) + Math.sin(f * Math.PI) * 1.3;
+        y = fy * (1 - f) ** 2 + Math.sin(f * Math.PI) * 0.9;
         h.snurr = mjuk(klam((f - 0.35) / 0.6, 0, 1)) * Math.PI * 2;
       }
     }
@@ -185,11 +229,19 @@ export class Jakten extends Del {
   }
   private tryck(n: number, h: HundLage, i: H) {
     h.antalFormaga++;
+    if (this.lockas && this.bytet !== n) return this.locka(this.nu, i);
     const k = this.nasta('faglar'), q = this.d.trad[k], latt = this.latt(k);
     // Fåglarna hör henne på långt håll, men först när de har satt sig.
     if (n || !q || this.upp[k] > 0) return;
     const bort = this.z - q.z;
     if (bort > N.horn[0] / latt && bort < N.horn[1] * latt && this.fall[k] >= 0.6 / latt) this.skram(k, i);
+  }
+  /** Vännen har fått den att titta åt sitt håll, och käkarna slår ihop i luften. */
+  private locka(k: number, i: H) {
+    const h = this.v.hundar[i];
+    this.upp[k] = 0.01;
+    this.bygg.hand('dino:lockar', h.x, 1.2, h.z, i, this.nr(i));
+    this.bygg.framsteg();
   }
   private skram(k: number, i?: H) {
     this.upp[k] = 0.01;
@@ -242,8 +294,9 @@ export class Jakten extends Del {
       const f = klam(this.tid / N.dyker, 0, 1), k = trad.length - 1;
       this.z = this.zMiss + (d.ut - this.zMiss) * (1 - (1 - f) ** 1.5);
       this.avst += (trad[k].z + 5 - this.z - this.avst) * Math.min(1, 5 * DT);
-      this.fall[k] = klam(0.72 + f * 0.6, 0, 1);
-      if (nar(N.dyker * 0.47)) this.bygg.hand('dino:jatten', 0, 1, trad[k].z), this.jatten.form.setEnabled(true);
+      // Den slår i precis bakom svansarna, aldrig förrän de är under.
+      this.fall[k] = N.vantar + (1 - N.vantar) * klam((f - 0.4) / 0.13, 0, 1) ** 2;
+      if (nar(N.dyker * 0.53)) this.bygg.hand('dino:jatten', 0, 1, trad[k].z), this.jatten.form.setEnabled(true);
       if (this.tid < N.dyker) return;
       v.hundar.forEach((h, i) => { this.fran[i] = [h.x, 0, h.z]; });
       this.byt('stannar');
@@ -259,46 +312,81 @@ export class Jakten extends Del {
       this.byt('framme');
       return this.bygg.framsteg();
     }
-    const [f0, f1] = N.fart, k = this.nu, q = trad[k], vill = (f0 + ((f1 - f0) * k) / (trad.length - 1)) / (0.55 + 0.45 * this.latt());
+    const [f0, f1] = N.fart, hugger = this.bytet >= 0 ? this.fall[this.nu] * (1 - this.upp[this.nu]) : 0, k = this.nu, q = trad[k], vill = (f0 + ((f1 - f0) * k) / (trad.length - 1)) / (0.55 + 0.45 * this.latt());
     this.fart += (vill - this.fart) * Math.min(1, 2.6 * DT);
     this.z -= this.fart * DT;
-    this.avst += (N.avst - this.avst) * Math.min(1, 1.3 * DT);
+    // Den tar in på dem hela vägen, och i ett hugg är den alldeles bakom.
+    this.avst += (Math.max(N.gap.minst, N.avst - N.tarIn * (k / (trad.length - 1)) - N.gap.fram * hugger) - this.avst) * Math.min(1, (hugger ? 3.4 : 1.3) * DT);
     trad.forEach((t, m) => {
       const bort = this.z - t.z, fore2 = this.fall[m];
+      if (t.typ === 'glod') return;
+      if (t.typ === 'gap') {
+        // Ett hugg i taget. Den siktar, öppnar gapet och slår till.
+        if (m !== k || bort > N.gap.siktar * this.latt()) return;
+        if (!fore2) this.bygg.hand('dino:siktar', d.spar[t.pa === 'stor' ? 1 : 0], 3, this.z + this.avst, undefined, t.pa === 'stor' ? 1 : 0);
+        this.fall[m] = Math.max(fore2, klam(1 - bort / (N.gap.siktar * this.latt()), 0.01, 1));
+        if (this.upp[m]) this.upp[m] = Math.min(1, this.upp[m] + DT / N.gap.vander);
+        return;
+      }
+      if (t.typ === 'kast') {
+        if (!fore2 && bort > N.kast.fran) return;
+        if (!fore2) this.bygg.hand('dino:slanger', this.mitt, 4, this.z + this.avst - 3, undefined, m);
+        this.fall[m] = Math.max(fore2, klam((N.kast.fran - bort) / (N.kast.fran - N.kast.slar), 0.01, 1));
+        if (fore2 < 1 && this.fall[m] >= 1) this.bygg.hand('dino:dunsar', this.mitt, 0.4, this.rullar(m), undefined, m);
+        return;
+      }
       if (fore2 || bort < N.faller[0]) {
         if (!fore2) this.bygg.hand(t.typ === 'faglar' ? 'dino:satter' : 'dino:knaket', t.typ === 'faglar' ? 3 : -8, 5, t.z, undefined, m);
         // De knakar till långt fram och slår i precis framför hundarna. Jätten väntar in dem, så att det alltid är i sista sekunden.
-        this.fall[m] = Math.max(fore2, t.typ === 'jatten' ? klam((1 - (bort - 1) / N.faller[0]) * 0.72, 0.01, 0.72) : klam((N.faller[0] - bort) / (N.faller[0] - N.faller[1]), 0.01, 1));
+        this.fall[m] = Math.max(fore2, t.typ === 'jatten' ? klam((1 - (bort - 1) / N.faller[0]) * N.vantar, 0.01, N.vantar) : klam((N.faller[0] - bort) / (N.faller[0] - N.faller[1]), 0.01, 1));
         if (fore2 < 1 && this.fall[m] >= 1) this.bygg.hand('dino:dunsar', this.d.spar[1], 0.4, t.z, undefined, m);
       }
-      if (t.typ === 'lian' && !this.klart[m]) this.upp[m] = klam(this.upp[m] + (m === k && (this.haller || (this.sjalv(m) && bort < 5)) ? DT / N.lyfter : -DT / 0.7), 0, 1);
+      if (t.typ === 'lian') this.upp[m] = klam(this.upp[m] + (this.klart[m] || m === k && (this.haller || (this.sjalv(m) && bort < 5)) ? DT / N.lyfter : -DT / 0.7), 0, 1);
       if (t.typ === 'faglar' && this.upp[m]) this.upp[m] = klam(this.upp[m] + DT / N.lyfter, 0, 1);
     });
     if (!q) return;
-    const bort = this.z - q.z, hopp = q.typ === 'stock' || q.typ === 'jatten';
+    const bort = this.z - q.z, hopp = q.typ === 'stock' || q.typ === 'jatten' || q.typ === 'kast';
     // Den som har blivit uppäten gång på gång får hjälp av sig själv, utan att det syns.
     if (this.sjalv()) {
-      if (hopp && bort < 2.6) this.luft.forEach((t, n) => { const i = (n ? this.stor : this.liten); if (t < 0) this.hoppa(n, v.hundar[i], i); });
+      if (hopp && bort < 3.4) this.luft.forEach((t, n) => { const i = (n ? this.stor : this.liten); if (t < 0) this.hoppa(n, v.hundar[i], i); });
       if (q.typ === 'faglar' && bort < 4.4 && !this.upp[k]) this.skram(k);
+      if (q.typ === 'gap' && bort < 4 && !this.upp[k]) this.locka(k, q.pa === 'stor' ? this.liten : this.stor);
+      if (q.typ === 'glod' && bort < 5) this.sida.forEach((s, n) => { this.sida[n] += klam(this.vidGloden(n, q).vill - s, -5 * DT, 5 * DT); });
     }
-    if (bort > (q.typ === 'jatten' ? 1.6 : 0.7)) return;
-    if (hopp ? this.luft.every((t) => t >= 0) : this.upp[k] > 0.45) return this.forbi(k);
-    // Den som är precis för sen får en tiondel till.
-    if (bort > (q.typ === 'jatten' ? 0.7 : -0.2) && hopp) return;
+    if (q.typ === 'gap') {
+      if (this.upp[k] >= 1 || (bort <= 0 && this.upp[k])) return this.forbi(k);
+      return bort <= 0 ? this.miss(k, q.pa === 'stor' ? 1 : 0) : undefined;
+    }
+    if (q.typ === 'glod') {
+      // Den som är precis för sen får en tiondel till.
+      if (bort < -q.langd) return this.forbi(k);
+      return bort < -0.9 && this.sida.some((_s, n) => !this.vidGloden(n, q).fri) ? this.miss(k, this.vidGloden(0, q).fri ? 1 : 0) : undefined;
+    }
+    if (bort > (q.typ === 'jatten' ? 1.6 : hopp ? N.over.sist[0] : N.over.under)) return;
+    // Tassarna måste vara i luften när de är framme. Den som är precis för sen får en tiondel till, men aldrig så att nosen går in i stocken.
+    if (hopp ? this.luft.every((t, n) => t >= 0 && (q.typ === 'jatten' || this.hojd(n) > 0.2)) : this.upp[k] > 0.45) return this.forbi(k);
+    if (bort > (q.typ === 'jatten' ? 0.7 : N.over.sist[1]) && hopp) return;
+    this.miss(k, hopp ? (this.luft[0] >= 0 ? 1 : 0) : q.typ === 'lian' ? 1 : 0);
+  }
+  private miss(k: number, forst: 0 | 1) {
+    this.forst = forst;
     this.missar[k]++;
     this.tagna++;
     this.zMiss = this.z;
     this.fart = 0;
-    v.hundar.forEach((h, i) => { this.fran[i] = [h.x, h.y, h.z]; });
+    this.v.hundar.forEach((h, i) => { this.fran[i] = [h.x, h.y, h.z]; });
     this.haller = false;
     this.byt('slukar');
-    this.bygg.hand('dino:krock', this.d.spar[1], 1, q.z, undefined, k);
+    this.bygg.hand('dino:krock', this.d.spar[1], 1, this.z, undefined, k);
   }
   /** Hugget, sväljningen, gapet mot kameran, och så allt från början. */
   private sluka(nar: (t: number) => boolean) {
     const t = this.tid;
-    if (t < S.svart) this.avst += (3.4 - this.avst) * Math.min(1, 9 * DT);
-    if (nar(S.svalj)) this.bygg.hand('dino:slukade', ...this.munnen, undefined, this.tagna);
+    if (t < S.svart) this.avst += (S.nara - this.avst) * Math.min(1, 7 * DT);
+    for (const n of [0, 1]) {
+      if (nar(this.tas(n))) this.bygg.hand('dino:nyper', ...this.munnen, n ? this.stor : this.liten, n);
+      if (nar(this.tas(n) + S.kast[1])) this.bygg.hand('dino:slukade', ...this.munnen, undefined, this.tagna);
+    }
     if (nar(S.tugg)) this.bygg.hand('dino:svaljer', ...this.munnen);
     if (nar(S.gap)) this.bygg.hand('dino:gapet', ...this.munnen);
     if (nar(S.svart)) this.omstart();
@@ -325,7 +413,7 @@ export class Jakten extends Del {
   private forbi(k: number) {
     const q = this.d.trad[k];
     this.klart[k] = true;
-    if (q.typ !== 'stock' && q.typ !== 'jatten') this.upp[k] = Math.max(this.upp[k], 0.6);
+    if (q.typ === 'lian' || q.typ === 'faglar') this.upp[k] = Math.max(this.upp[k], 0.6);
     this.bygg.framsteg();
     if (q.typ === 'jatten') {
       this.zMiss = this.z;
@@ -334,7 +422,7 @@ export class Jakten extends Del {
       return this.bygg.hand('dino:dyker', 0, 1, this.z);
     }
     this.bygg.hand('dino:forbi', 0, 1, q.z, undefined, k);
-    this.avst += 1.1;
+    if (q.typ !== 'glod') this.avst += 1.1;
     this.nu++;
   }
   private byt(l: Jakten['lage']) {
@@ -353,7 +441,10 @@ export class Jakten extends Del {
     const k = this.nu, q = this.d.trad[k], ut: Styrning = { ...s, x: klam(-this.sida[n], -1, 1) * 0.5, z: -1 };
     if (this.lage !== 'springer' || !q) return ut;
     const bort = this.z - q.z, tid = bort / Math.max(4, this.fart);
-    if (q.typ === 'stock' || q.typ === 'jatten') return { ...ut, hopp: +(this.luft[n] < 0 && tid < (q.typ === 'stock' ? 0.5 : 0.62)), hallerHopp: true };
+    if (q.typ === 'stock' || q.typ === 'jatten' || q.typ === 'kast') return { ...ut, hopp: +(this.luft[n] < 0 && tid < (q.typ === 'jatten' ? 0.62 : 0.55)), hallerHopp: true };
+    // Den väntar tills käkarna är på väg, så att det syns vad den räddar vännen från.
+    if (q.typ === 'gap') return { ...ut, formaga: +(this.lockas && this.bytet !== n && bort < N.gap.lockas * 0.6 && this.v.stegNr % 12 === 0) };
+    if (q.typ === 'glod') return { ...ut, x: bort < 9 ? this.vidGloden(n, q).hall : ut.x };
     const f = this.nasta('faglar');
     if (!n) return { ...ut, formaga: +(f >= 0 && !this.upp[f] && this.fall[f] >= 0.62 && this.v.stegNr % 12 === 0) };
     if (q.typ !== 'lian') return ut;

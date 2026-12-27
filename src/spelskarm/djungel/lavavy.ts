@@ -3,7 +3,7 @@ import { INST } from '../../installningar';
 import { skalX } from '../../regler/bana';
 import { fritt, utat } from '../../regler/djungel/helikoptern';
 import { brus } from '../../karaktarer/pals';
-import { TOPPEN } from '../../varldar/djungeln';
+import { STRANDEN, TOPPEN } from '../../varldar/djungeln';
 import { boll, farga, ihop, kantad, pa, ror } from '../former';
 import { Samling } from '../kontor/samling';
 import { Kraftglans } from '../oken/krafter';
@@ -47,7 +47,7 @@ export function lava(s: Scen): Del {
   let gnistor = 0, rok = 0;
   return {
     rita(bild, t, dt) {
-      const vid = nara(vy, -985, z1 - 14, 0, 30);
+      const vid = nara(vy, STRANDEN[0], z1 - 14, 0, 30);
       // Lavan stiger upp för vulkanen, och till sist över kanten.
       const over = heli.lava > 1 ? blanda(TOPPEN - 0.12, TOPPEN + 0.42, mjuk(heli.lava - 1)) : blanda(Math.max(LAVAYTA, B.lava), TOPPEN - 0.12, mjuk(heli.stiger, 0, N.heli.over));
       lavan.position.y = Math.max(LAVAYTA, over) + Math.sin(t * 0.8) * 0.03;

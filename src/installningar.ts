@@ -896,12 +896,14 @@ export const INST = {
     /** Tyrannosaurien: vila mellan stampen, tiden för ett stamp, hur fort ringen går och hur bred den är, hur länge den lyfter efter ett skall, och hur länge den stora drar. `faller` är när porten börjar falla efter att repet har släppt och hur lång tid det tar, och `ryter` när den har rutit klart och jakten kan börja. */
     rex: { vilar: 1.5, stamp: 0.9, ring: 8.5, bred: 0.55, lyft: 2.7, drar: 1.15, yr: 0.85, takt: 0.75, marginal: 0.27, faller: [0.35, 1.5], ryter: 4 },
     /**
-     * Jakten: farten i början och på slutet, hur länge de rycker till och hur lång tid de har på sig förbi tyrannosaurien, hur långt åt sidan man kan styra (`sida` utåt och `inat` in mot tyrannosaurien), och hoppets höjd och tid. Träden börjar luta så här långt före dem och slår i när de är så nära.
+     * Jakten: farten i början och på slutet, hur länge de rycker till och hur lång tid de har på sig förbi tyrannosaurien, hur långt åt sidan man kan styra (`sida` utåt och `inat` in mot tyrannosaurien), och hoppets höjd och tid. `over` är stocken: hur hög den är, hur långt före den det går uppför, mellan vilka avstånd de måste ha hoppat, och hur långt före en stam den måste vara på väg upp (`under`), så att ingen springer in i den. Träden börjar luta så här långt före dem och slår i när de är så nära. Jättens stam hejdar sig vid `vantar` tills de är under.
      * Fönstren är meter före trädet: när den stora får tag i lianen (räknat från knoppen) och när fåglarna hör skallet. `avst` är hur långt bakom tyrannosaurien är.
-     * En miss betyder uppäten, och hela jakten börjar om. Varje miss vid ett träd gör det `latt` lättare, och `vidare` av de andra missarna räknas också. Efter `sjalv` går det av sig självt. `sluk` är tiderna när de är svalda, gapet täcker bilden, allt är tillbaka från början och de spottas ut.
+     * `tarIn` är hur mycket närmare den är på slutet. `gap` är huggen, i meter före det slår ihop: när den siktar och när vännen kan locka på den, sekunderna det tar för huvudet att vända sig, hur långt fram den kastar sig och hur nära den som mest kommer, så att käkarna aldrig skär i hunden.
+     * `kast` är stocken som den slänger: när den släpper den, när den slår i, och hur långt den rullar för varje meter de springer. `glod` är hur långt utåt eller inåt de måste vara från mitten av spåret för att gå fria, och hur långt före pilarna syns.
+     * En miss betyder uppäten, och hela jakten börjar om. Varje miss vid ett träd gör det `latt` lättare, och `vidare` av de andra missarna räknas också. Efter `sjalv` går det av sig självt. `sluk` är när den nyper tag i den ena och den andra (`tar`, eller `hugg` när gapet redan är framme), hur långt efter det den kastar upp hunden och fångar den i gapet (`kast`), hur nära den är då, och sedan tiderna när båda är i munnen, den har tuggat klart, gapet täcker bilden, allt är tillbaka från början och de spottas ut.
      * På slutet stannar de så länge, och den stora kastar tillbaka benet: när hon släpper det och när det är fångat.
      */
-    jakt: { fart: [7.6, 9.8], rycker: 0.3, reser: 2.7, sida: 1.9, inat: 0.8, hopp: [1.75, 0.86], faller: [21, 5.6], tag: [3.6, 3], knopp: 9, horn: [2.6, 13], lyfter: 0.4, avst: 6.8, latt: 0.3, vidare: 0.5, sjalv: 3, dyker: 1.15, stannar: 4.6, kastar: [1.7, 2.3], sluk: { svalj: 0.5, tugg: 1.5, gap: 1.95, svart: 2.35, spott: 2.8, klar: 3.65 } },
+    jakt: { fart: [7.8, 10.6], tarIn: 1.1, gap: { siktar: 14, lockas: 9.8, vander: 0.34, fram: 1.1, minst: 5.8 }, kast: { fran: 17, slar: 9.5, rullar: 0.4 }, glod: { ut: 0.8, inat: 0.35, syns: 17 }, rycker: 0.3, reser: 2.7, sida: 1.9, inat: 0.8, hopp: [1.95, 0.88], over: { topp: 1.02, bred: 1.15, nara: 2.4, sist: [2.4, 1.6], under: 1.95 }, faller: [21, 5.6], vantar: 0.62, tag: [3.6, 3], knopp: 9, horn: [2.6, 13], lyfter: 0.4, avst: 6.8, latt: 0.24, vidare: 0.5, sjalv: 4, dyker: 1.15, stannar: 4.6, kastar: [1.7, 2.3], sluk: { hugg: 0.14, tar: [0.5, 1.45], kast: [0.22, 0.8], nara: 4.4, svalj: 2.25, tugg: 2.9, gap: 3.35, svart: 3.7, spott: 4.05, klar: 4.9 } },
     /**
      * Lavaforsen. Flottens radie när den är kall och när den nästan spricker, hur högt den ligger, och farten i början och på slutet (m/s). `sida` är hur fort den svänger när båda lutar sig, `ensam` vad en ensam orkar och `trog` hur fort den svarar.
      * Hundarna: hur fort de går på stenen, hur nära kanten och varandra de kommer, hoppets höjd och tid, och studsen när de bränner sig.
@@ -924,8 +926,8 @@ export const INST = {
   },
   yta: { bredd: 20, djup: 12 }, // m
   spak: { radie: 56, dodzon: 0.14 }, // radie i css-pixlar
-  /** Spelet på en telefon: smalare sida än så här räknas som telefon, så långt dras spaken för full fart, och så många bildpunkter på höjden ska bilden minst ha när det går trögt. De två första i css-pixlar. */
-  telefonspel: { bredd: 500, radie: 44, minst: 430 },
+  /** Spelet på en pekskärm: smalare sida än så här räknas som telefon och annars som surfplatta, så långt dras spaken för full fart på en telefon och en surfplatta, och så många bildpunkter på höjden ska bilden minst ha på en telefon när det går trögt. De två första i css-pixlar. */
+  telefonspel: { bredd: 500, radie: [44, 62], minst: 430 },
   /** Hundens skall ur telefonen: hur starkt det ljusa i det är, hur högt topparna får gå innan de trycks ihop, och minsta tiden mellan två, i sekunder. */
   telefonskall: { styrka: 0.28, topp: 1.6, mellan: 0.12 },
   skarm: {
