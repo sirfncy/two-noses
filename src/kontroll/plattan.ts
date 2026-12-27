@@ -92,7 +92,8 @@ export function byggPlatta(vy: HTMLElement, k: Karaktar, klient: Klient) {
     klient.skicka();
     f.classList.add('nere');
     ner();
-    blipp(hopp ? k.ton * 1.5 : k.ton, hopp);
+    // Handlingsknappen svarar svagare, för strax därefter hörs hundens skall.
+    blipp(hopp ? k.ton * 1.5 : k.ton, hopp, hopp ? 0.25 : 0.12);
   };
   const slappKnapp = (id: number) => {
     const f = nere.get(id);

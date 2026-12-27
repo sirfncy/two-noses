@@ -185,6 +185,12 @@ export class Vard {
     return { tjanst: (plats && this.telefonFor(plats.nyckel)?.lank.tjanst) ?? '–', svarstid: Math.round(m.svarstid), tappade: m.tappade };
   }
 
+  /** Hunden skäller, och då hörs den ur sin egen telefon. Det går den snabba vägen: ett skall som kommer bort gör ingenting, men ett som kommer för sent låter fel. */
+  skall(hund: HundNr) {
+    const plats = this.platser.platser[hund], tel = plats && this.telefonFor(plats.nyckel);
+    if (tel && !tel.dold) tel.lank.snabbt(['skall']);
+  }
+
   private puls() {
     for (const t of this.telefoner) {
       t.lank.snabbt(['puls']);

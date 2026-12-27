@@ -63,6 +63,15 @@ async function telefon(forbered, liggande = true) {
   await forbered?.(s);
   return s;
 }
+/** Räknar hundens skall i telefonens högtalare, och hur lång tid det gick från att fingret landade. */
+const lyssnaSkall = (p) => p.addInitScript(() => {
+  let ner = 0;
+  window.skallen = [];
+  addEventListener('pointerdown', () => (ner = performance.now()), { capture: true });
+  const start = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function (...q) { window.skallen.push([performance.now() - ner, this.buffer.duration, this.context.state]); return start.apply(this, q); };
+});
+const skallen = (t) => t.evaluate(() => window.skallen.splice(0));
 const hund = (s, i) => s.evaluate((i) => ({ ...window.tvaNosar.varld.hundar[i], status: window.tvaNosar.vard.status(i), info: window.tvaNosar.vard.info(i) }), i);
 async function anslut(t, adress, i) {
   await t.goto(adress);
@@ -190,11 +199,13 @@ const DELAR = {
       const send = RTCDataChannel.prototype.send;
       RTCDataChannel.prototype.send = function (d) { if (this.label === 'snabb' && ++n % 10 === 0) return; return send.call(this, d); };
     });
-    const { s, a, b, ok, tid } = await tva({ forA: tappa });
+    const { s, a, b, ok, tid } = await tva({ forA: async (p) => (await tappa(p), await lyssnaSkall(p)), forB: lyssnaSkall });
     const tj = [(await hund(s, 0)).info.tjanst, (await hund(s, 1)).info.tjanst];
     kolla('två telefoner ansluter på under 15 s', ok !== null && tid < 15, `${tid.toFixed(1)} s, ${tj.join(' och ')}`);
     kolla('PeerJS är första vägen', tj.every((t) => t === 'PeerJS'));
     await vanta(1200);
+    const hej = [await skallen(a), await skallen(b)];
+    kolla('hunden hälsar ur sin telefon när den har valts', hej.every((q) => q.length === 1 && q[0][2] === 'running') && hej[0][0][1] < hej[1][0][1], JSON.stringify(hej));
     await Promise.all([s.screenshot({ path: `${bilder}3-spel.png` }), a.screenshot({ path: `${bilder}4-echo.png` }), b.screenshot({ path: `${bilder}5-kada.png` })]);
     kolla('båda telefonerna har en hoppknapp och en handlingsknapp, och en liten knapp tillbaka till vattenskålen', (await Promise.all([a, b].map(async (t) => (await t.locator('.falt.hopp').count()) === 1 && (await t.locator('.falt.formaga').count()) === 1 && (await t.locator('button').count()) === 1 && (await t.locator('button.hem').count()) === 1))).every(Boolean));
     const fa = await fingrar(a), fb = await fingrar(b);
@@ -223,6 +234,8 @@ const DELAR = {
     const hopp = (await hund(s, 1)).antalHopp - hopp0, f = (await hund(s, 0)).antalFormaga - f0;
     kolla('fem hopptryck med spaken nere ger fem hopp', hopp === 5, `${hopp}`);
     kolla('fem förmågetryck med tappade paket ger fem skall', f === 5, `${f}, ${(await hund(s, 0)).info.tappade} paket tappade`);
+    const ur = [await skallen(a), await skallen(b)];
+    kolla('skallen hörs ur den hundens telefon, inte ur vännens, och snart efter trycket', ur[0].length >= 4 && ur[0].length <= 5 && !ur[1].length && ur[0].every((q) => q[0] < 250), `${ur.map((q) => q.length).join(' och ')}, efter ${ur[0].map((q) => Math.round(q[0])).join(', ')} ms`);
     await fb.upp(1);
     await vanta(250);
     // En iPhone glömmer ibland att säga att en tumme har lyfts. Då får spaken inte sitta kvar framåt.

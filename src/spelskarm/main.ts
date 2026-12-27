@@ -541,6 +541,8 @@ function handelser() {
   for (const h of varld.handelser.splice(0)) {
     if (lage === 'spel' && !provyta) vakt.handelse(h);
     const liten = h.hund !== undefined && HUNDAR[h.hund].storlek === 'liten';
+    // Den som skäller hörs också ur sin egen telefon. Har den stora fått tag i något skäller den inte.
+    if (h.hund !== undefined && (h.typ === 'skall' || h.typ === 'oken:hojtar' || (h.typ === 'klibb' && !h.nr))) vard.skall(h.hund as 0 | 1);
     const kapitel = KAPITELVYER[varld.bana.miljo];
     if (!(kapitel?.handelse && tryggt(kapitel, () => kapitel.handelse!(vy, h, liten)))) spelaHandelse(h, liten, (h.x - (varld.hundar[0].x + varld.hundar[1].x) / 2) / 12);
     const m = KAPITELVYER[varld.bana.miljo]?.moln?.[h.typ] ?? MOLN[h.typ];

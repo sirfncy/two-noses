@@ -5,7 +5,7 @@ import type { Ikon } from '../natverk/protokoll';
 import { arRumskod, slumpkod } from '../natverk/rum';
 import type { HundNr } from '../regler/platser';
 import { hallVaken } from '../vaken';
-import { vackLjud } from './ljud';
+import { hamtaSkall, skall, vackLjud } from './ljud';
 import { byggPlatta } from './plattan';
 
 const vy = document.getElementById('vy')!;
@@ -54,12 +54,15 @@ function borja() {
 
   // Klienten hör av sig redan medan den skapas. Då är det för tidigt att rita, för sidan behöver klienten.
   const klient = new Klient(kod, hamtaNyckel(), (l) => {
+    const ny = l.typ === 'spel' && lage.typ !== 'spel';
     lage = l;
     if (klar) rita();
+    // Hunden hälsar när den hör ihop med telefonen, så att man vet vems den är.
+    if (l.typ === 'spel') void hamtaSkall(HUNDAR[l.hund].storlek).then(() => ny && skall());
   }, (i) => {
     ikon = i;
     platta?.ikon(i);
-  });
+  }, skall);
 
   function rita() {
     // Kontrollen är gjord för en liggande telefon. Står den upp visas bara hur man vrider den.

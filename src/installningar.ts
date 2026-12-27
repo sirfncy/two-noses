@@ -907,6 +907,8 @@ export const INST = {
   },
   yta: { bredd: 20, djup: 12 }, // m
   spak: { radie: 56, dodzon: 0.14 }, // radie i css-pixlar
+  /** Hundens skall ur telefonen: hur starkt det ljusa i det är, hur högt topparna får gå innan de trycks ihop, och minsta tiden mellan två, i sekunder. */
+  telefonskall: { styrka: 0.28, topp: 1.6, mellan: 0.12 },
   skarm: {
     slackEfter: 600, // s utan att någon rör något innan spelskärmen får släckas
     knappTid: 3.5, // s som bakåtknappen syns när någon rör skärmen under spelet

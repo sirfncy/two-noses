@@ -35,6 +35,8 @@ export class Klient {
     private nyckel: string,
     private onLage: (l: KlientLage) => void,
     private onIkon: (ikon: Ikon, farg: string) => void,
+    /** Hunden skäller just nu i spelet. */
+    private onSkall: () => void = () => {},
   ) {
     this.forsok();
     setInterval(() => this.vakta(), 250);
@@ -132,6 +134,7 @@ export class Klient {
     this.hord = performance.now();
     if (Array.isArray(m)) {
       if (m[0] === 'pong' && typeof m[1] === 'number') this.svarstid = performance.now() - m[1];
+      else if (m[0] === 'skall') this.onSkall();
       return;
     }
     if (!arObjekt(m)) return;

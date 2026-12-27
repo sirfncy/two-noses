@@ -159,6 +159,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - `src/vaken.ts` håller skärmen vaken, både på telefonen och på spelskärmen. Den som styr med telefonen rör aldrig spelskärmen, så annars släcks en surfplatta mitt i spelet. Har ingen rört något på tio minuter (`slackEfter`) får den släckas. Safari säger bara ja precis efter ett tryck, och med två telefoner börjar spelet utan att någon trycker. Därför frågar den redan vid det första trycket på sidan.
 - Telefonen glömmer ibland att säga till när en tumme lyfts. `plattan.ts` litar därför på listan över fingrar som ligger på skärmen (`touches`), och den senaste tummen gäller. Glider tummen för långt följer spaken med.
 - Former som bara är till för att slås ihop ska släppas efteråt (`delar.length = 0`). Något som ritas minns annars hela listan, och då tar världen dubbelt så mycket minne.
+- Hunden skäller också ur sin egen telefon (`src/kontroll/ljud.ts`, `INST.telefonskall`). Spelskärmen säger till i samma ögonblick som hunden skäller i spelet (`vard.skall` i `handelser()` i `main.ts`), så telefonen är tyst när hunden gräver, biter eller håller fast något. Det går den snabba vägen, för ett skall som kommer för sent låter fel. Får ett kapitel ett eget skall med ett annat namn läggs det till på den raden.
 - iPhone saknar vibration och helskärm. Svara med ljud och blink.
 
 ## Kapitel 3, Lysande bokskogen
