@@ -662,7 +662,7 @@ export class MaskinLage {
       return [-Math.sin(led) * SKAR, 1.02 + upp * LYFT, -LED - Math.cos(led) * SKAR];
     }
     if (this.m.typ === 'lastare') return roll === 'kor' ? [0, LASTSATE, -1.5] : [0, 2.5 + upp * 0.35, 1.1];
-    return roll === 'kor' ? [-0.95, 3.5, 0.2] : [0.95, 2.85, -0.6];
+    return roll === 'kor' ? [-0.95, 3.5, 0.2] : [-0.1, 2.85, -1.6];
   }
   private roll(h: 0 | 1) {
     return h === this.kor ? ('kor' as const) : ('redskap' as const);

@@ -234,9 +234,10 @@ export class Fard {
     this.pil.forEach((p) => (rot.add(p.g), p.g.traverse((o) => o instanceof THREE.Mesh && ((o.material as THREE.Material).transparent = true))));
     // En läcka: en spricka i glaset, ringen och knappen i den hundens färg. Efteråt sitter det ett plåster där.
     this.lackor = VEM.map((vem) => {
-      const g = new THREE.Group(), r = new Ring(0.62, vem, 'klick'), knapp = new Handlingsknapp(vem), spricka = ihav(sak(samman(Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * 2 * P, l = 0.2 + slump(i, 1) * 0.16; return pa(farga(new THREE.ConeGeometry(0.045, l, 4), '#ffffff'), cos(a) * l * 0.5, sin(a) * l * 0.5, 0, [0, 0, a - P / 2]); })), 0.02), 0.02);
+      const g = new THREE.Group(), r = new Ring(0.5, vem, 'klick'), knapp = new Handlingsknapp(vem), spricka = ihav(sak(samman(Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * 2 * P, l = 0.2 + slump(i, 1) * 0.16; return pa(farga(new THREE.ConeGeometry(0.045, l, 4), '#ffffff'), cos(a) * l * 0.5, sin(a) * l * 0.5, 0, [0, 0, a - P / 2]); })), 0.02), 0.02);
       r.g.rotation.x = P / 2;
-      knapp.g.position.set(0, 1.5, 0.3);
+      // Ovanför kupolen, så att hunden syns under knappen.
+      knapp.g.position.set(0, 2.1, 0.3);
       // Märkena syns i mörkret.
       overst(r);
       g.add(r.g, knapp.g, spricka);
@@ -255,7 +256,7 @@ export class Fard {
   /** Var läckan sitter, i världen: där kupolen möter skrovet, på den sida som vetter mot kameran. Där skymmer varken den eller plåstret hunden. */
   private vid(n: number, ut: THREE.Vector3) {
     const k = KUPOL[n], s = sin(this.form.g.rotation.y) < 0 ? 1 : -1;
-    return this.form.kropp.localToWorld(ut.set(s * (k.r + 0.02), k.y - 0.1, k.z + 0.12));
+    return this.form.kropp.localToWorld(ut.set(s * (k.r + 0.1), k.y - 0.32, k.z + 0.12));
   }
   handelse(typ: string, hund: number | undefined, x: number, y: number) {
     const u = this.hav.ubat!, [px, py, pz] = [u.pos.x, u.pos.y, u.pos.z];

@@ -123,6 +123,7 @@ Varm trästil: mörka paneler (`.tra`), beige brickor (`.bricka`), ljus kantlinj
 - Block kan vridas (`vrid` i `Block`). Fråga `kanterna(block)` efter ytterkanterna, räkna dem aldrig själv.
 - Den som spelar med datorn reagerar sent och står aldrig på en exakt fläck. Datorns hund ska därför hjälpa till så fort det går att förstå vad spelaren vill, och ett svar räknas om den första av de två var i tid. `langsam` i `tester/slump.ts` spelar varje kapitel så. Ett nytt samarbete ska klaras av den.
 - Bubblan bär bara tillbaka hunden och spricker så fort den är framme (`INST.bubbla`).
+- Åker hundarna något ihop får den stora aldrig sitta mitt framför den lilla, sett från kameran: sätt dem på var sin sida eller den lilla högre. Inget högt får stå mellan kameran och dem, och knappar och ringar ritas ovanför eller bredvid hundarna, aldrig på dem. `tester/echo-syns.test.ts` mäter det på grävmaskinen, ubåten, månbilen, mattan, krokodilerna och pappersflygplanet. Ett nytt fordon får en rad i `FALL`.
 - `tester/oppning.test.ts` mäter att husse, matte och barnet inte skär i dörren, hundarna eller varandra. Kör den när scenen ändras.
 - Öppningen slutar i en kameraåkning utan klipp: `Vy.rita` ritar trädgården först och hallen ovanpå, så att den syns genom luckan. `Varldsvy.gard` är gräsmattan bakom starten och syns bara då. Ändras startplatsen måste `PLATS` i `oppning.ts` ses över.
 - Vinden: `vajande()` i `former.ts` ger en form hörnvärdet `vaj`. `ihop()` fyller i noll för det som står still.

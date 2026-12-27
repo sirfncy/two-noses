@@ -13,6 +13,8 @@ type P2 = readonly [x: number, z: number];
 
 /** Krokodilernas mått: halva längden, halva bredden på ryggen, hur högt den ligger och var gapet sitter, räknat från mitten. */
 export const KROK = { l: 2.6, b: 0.95, topp: 0.25, gap: 2.25 } as const;
+/** På ryggen går den lilla till vänster och den stora till höger, så att båda syns. */
+const BREDVID = 0.36;
 export interface Krokplan {
   /** Krokodilerna: mitten, etappen och raden de hör till. `ut` är åt vilket håll de simmar när raden löses upp. */
   krokar: readonly { x: number; z: number; etapp: 0 | 1 | 2; rad?: 0 | 1; ut?: 1 | -1 }[];
@@ -235,13 +237,13 @@ export class Krokodilfloden extends Del {
     const led = this.rad(e, rad), x = d.krokar[led[0]].x, redo = van.z < start + 3.4 && (e === 0 || Math.abs(van.x - x) < 2.4 || pa >= 0), n = led.findIndex((k) => van.z > this.krokar[k].z + 1.6 && (this.krokar[k].gap > 0.05 || this.krokar[k].stangt < 1));
     if (n < 0) return this.fram(h, s, pa, d.strander[e + 1][0] - 1.4);
     const q = this.krokar[led[n]], dit = q.z + KROK.gap + (h.z > q.z + 1.6 ? 1.35 : -1.5), nara = Math.hypot(h.x - q.x, h.z - q.z - KROK.gap) < N.nar - 0.3;
-    const g = h.z > start + 0.3 && Math.abs(h.x - x) > 0.4 ? ga(s, h, x, start + 0.9, 0.3) : pa < 0 && n > 0 && this.krokar[led[0]].gap > 0.3 ? s : { ...s, x: klam((q.x - h.x) * 2, -0.6, 0.6), z: Math.abs(dit - h.z) < 0.25 ? 0 : klam((dit - h.z) * 1.5, -1, 1) };
+    const g = h.z > start + 0.3 && Math.abs(h.x - x) > 0.4 ? ga(s, h, x, start + 0.9, 0.3) : pa < 0 && n > 0 && this.krokar[led[0]].gap > 0.3 ? s : { ...s, x: klam((q.x - (pa >= 0 ? BREDVID : 0) - h.x) * 2, -0.6, 0.6), z: Math.abs(dit - h.z) < 0.25 ? 0 : klam((dit - h.z) * 1.5, -1, 1) };
     return nara && redo ? { ...g, ...tryck } : g;
   }
-  /** Rakt fram över ryggarna till z, mitt på den som den står på. */
+  /** Rakt fram över ryggarna till z, på sin egen sida av den som den står på. */
   private fram(h: HundLage, s: Styrning, pa: number, z: number): Styrning {
     if (h.z < z) return s;
-    const nasta = this.krokar.findIndex((q) => Math.abs(q.x - h.x) < 1.6 && q.z < h.z - 1 && q.z > h.z - 5.4), q = this.krokar[nasta], x = pa >= 0 ? this.krokar[pa].x : (q?.x ?? h.x);
+    const nasta = this.krokar.findIndex((q) => Math.abs(q.x - h.x) < 1.6 && q.z < h.z - 1 && q.z > h.z - 5.4), q = this.krokar[nasta], x = pa >= 0 ? this.krokar[pa].x - BREDVID : (q?.x ?? h.x);
     if (q && q.gap > 0.2 && h.z < q.z + KROK.gap + 1.4) return { ...s, formaga: +(this.v.stegNr % 14 === 0) };
     return { ...s, x: klam((x - h.x) * 2, -0.6, 0.6), z: -1 };
   }
@@ -266,6 +268,6 @@ export class Krokodilfloden extends Del {
       return klart ? { ...s, z: -1 } : s;
     }
     const nasta = led.map((k) => this.krokar[k]).find((q) => q.z < h.z - 1.6), hinder = nasta && nasta.gap > 0.3 && h.z < nasta.z + KROK.gap + 1.2;
-    return { ...s, x: klam(((pa >= 0 ? this.krokar[pa].x : x) - h.x) * 2, -0.6, 0.6), z: hinder ? 0 : -1 };
+    return { ...s, x: klam(((pa >= 0 ? this.krokar[pa].x + BREDVID : x) - h.x) * 2, -0.6, 0.6), z: hinder ? 0 : -1 };
   }
 }

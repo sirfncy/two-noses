@@ -9,7 +9,7 @@ import { hangd } from './dammen';
 import { blanda, klam, knappover, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { bok, K, P, stall, type G } from './form';
 import { Samling } from './samling';
-import { skarm, snitt } from './snitt';
+import { medTitthal, skarm, snitt, VAGG } from './snitt';
 
 /** Skogens minne: mörkret under ett skrivbord som är stort som ett hus. Där sover lampor som väcks av skall, och dammråttor som springer undan i ljuset. */
 const { sin, cos } = Math, TAK = 8.1, L1 = 2.2, L2 = 2.1;
@@ -35,7 +35,7 @@ class Lampan {
     this.huvud.add(S.sak(ihop([svarv([[0.98, -0.92], [1.04, -0.9], [0.86, -0.4], [0.52, 0.02], [0.4, 0.3], [0.24, 0.42], [0, 0.44]], farg, 34), svarv([[0, 0.2], [0.44, -0.05], [0.78, -0.42], [0.96, -0.92]], '#fff2cf', 34), pa(ring(1.01, 0.05, mork, P * 2, [7, 34]), 0, -0.92, 0, [P / 2, 0, 0]),
       // Ögonen sitter på framsidan av skärmen.
       ...[-1, 1].flatMap((s) => [pa(boll(0.23, '#fffdf6', 16), s * 0.29, -0.3, 0.72), pa(boll(0.13, '#231a26', 12), s * 0.31, -0.27, 0.86), pa(boll(0.045, '#ffffff', 8), s * 0.29 + 0.07, -0.16, 0.95)])]), 0.04));
-    this.glod = new THREE.Mesh(farga(new THREE.SphereGeometry(0.4, 18, 12), '#ffffff'), new THREE.MeshBasicMaterial({ color: '#6d6578' }));
+    this.glod = new THREE.Mesh(farga(new THREE.SphereGeometry(0.4, 18, 12), '#ffffff'), medTitthal(new THREE.MeshBasicMaterial({ color: '#6d6578' })));
     this.glod.position.y = -0.5;
     this.huvud.add(this.glod);
     // Locken ligger på samma axel, så att båda ögonen blinkar med en enda form.
@@ -155,7 +155,8 @@ export function lamporna({ vy, pensel, k, liten, stor }: Scen): Del {
   const R = 9, ludd = ihop([boll(0.26, '#6d6a80', 11), ...Array.from({ length: 16 }, (_, i) => { const a = i * 2.4, y = 1 - (i + 0.5) / 8, r = Math.sqrt(1 - y * y); return pa(farga(new THREE.ConeGeometry(0.075, 0.24, 5), '#85829a'), sin(a) * r * 0.27, y * 0.27, cos(a) * r * 0.27, [Math.acos(y) * cos(a), 0, -Math.acos(y) * sin(a)]); }), ...[-1, 1].flatMap((s) => [pa(boll(0.09, '#fffdf6', 10), s * 0.1, 0.09, 0.22), pa(boll(0.05, '#1b161c', 8), s * 0.1, 0.09, 0.285)])]);
   const rattor = Array.from({ length: R }, () => S.sak(ludd.clone(), 0.02)), o = new THREE.Object3D();
   vy.rot.add(...rattor);
-  S.bygg(vy, mz, dj + 3);
+  // Den första lampan hänger mellan kameran och skålen, så den får titthål.
+  S.bygg(vy, mz, dj + 3, VAGG);
   const ratt = Array.from({ length: R }, (_, i) => ({ x: (slump(i, 1) - 0.5) * 22, z: z0 - 2 - slump(i, 2) * 13.5, vx: 0, vz: 0, v: slump(i, 3) * 6, mx: 0, mz: 0, tid: 0 }));
   ratt.forEach((q) => ((q.mx = q.x), (q.mz = q.z)));
   // Kabeln från taket och grenuttaget med sin lilla röda lampa.

@@ -164,7 +164,7 @@ export class Manbilen {
   }
   /** Var tassarna är: Echo högt där fram och Kåda på plattan bak, där han flyttar sig dit han lutar. */
   sate(i: H): P3 {
-    return i === this.r.echo ? this.punkt(0, I.pall, -1.02) : this.punkt(this.vikt * I.vikt, I.platta - 0.2 * this.tryck, 0.78);
+    return i === this.r.echo ? this.punkt(I.pallx, I.pall, -1.02) : this.punkt(this.vikt * I.vikt, I.platta - 0.2 * this.tryck, 0.78);
   }
   /** Så långt åt sidan Kåda lutar sig just nu, −1 till 1. */
   vikt = 0;

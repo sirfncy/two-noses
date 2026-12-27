@@ -40,6 +40,9 @@ const tunna = (r: number, h: number) => svarv([[0, 0], [r * 0.8, 0], [r * 0.98, 
 /** En tavla med guldram på bakväggen. */
 const tavla = (u: number, v: number, b: number, h: number, lut: number, bild: (x: number, y: number) => string): G[] => [pa(farga(new THREE.SphereGeometry(0.5, 18, 12), (x, y) => bild(x * 2, y * 2)), u, v, BAK + 0.36, [0, 0, lut], [b, h, 0.12]), pa(farga(new THREE.TorusGeometry(0.5, 0.075, 7, 22), MASSING), u, v, BAK + 0.4, [0, 0, lut], [b, h, 1])];
 
+/** Så långt upp och ner från mitten är karmarna mellan rummen öppna mot kameran, i radianer. */
+const KARM = 1.05;
+
 /** Skrovet och allt i rummen som sitter fast. */
 function fast(): G {
   const c = new THREE.Color(), ut: G[] = [], H = VRAK.halv, lagg = (...g: G[]) => ut.push(...g);
@@ -58,7 +61,10 @@ function fast(): G {
   for (const u of [-15.2, -10.5, 0, 9.7, 14.9]) lagg(ror([[u, 0.4, BAK + 0.6], [u, 3, BAK + 0.32], [u, 7, BAK + 0.3], [u, 11.3, BAK + 0.3]], 0.17, '#7a5236', 10, 7));
   // Väggarna mellan rummen: en stolpe upptill och nedtill, och en rund karm runt öppningen.
   for (const u of VRAK.vagg) for (const [n, t, m] of [[0.4, 5.6, 3.1], [6, 11.2, 8.5]] as const) {
-    lagg(pa(ring(1, 0.1, u > 0 ? '#a86f42' : MORKMASSING, 2 * P, [8, 30]), u, m, -0.75, [0, P / 2, 0], [2.3, 2.2, 2]));
+    // Karmen är avsågad framtill som resten av skrovet, annars står den som en stolpe framför hundarna när ubåten far igenom.
+    const f = u > 0 ? '#a86f42' : MORKMASSING;
+    lagg(pa(ring(1, 0.1, f, 2 * (P - KARM), [8, 30]).rotateZ(KARM - P), u, m, -0.75, [0, P / 2, 0], [2.3, 2.2, 2]));
+    for (const s of [-1, 1]) lagg(pa(boll(0.21, f, 10), u, m + s * 2.2 * sin(KARM), -0.75 + 2.3 * cos(KARM), [0, 0, 0], [0.95, 0.5, 1]));
     for (const [a, b] of [[n, m - 2.05], [m + 2.05, t]]) lagg(lada(0.42, b - a + 0.2, FRAM - BAK - 0.3, TRA, 0.1).translate(u, (a + b) / 2, (FRAM + BAK) / 2 - 0.1));
     lagg(ande(u, n + 0.25, FRAM - 0.1, 0.24), ande(u, t - 0.2, FRAM - 0.1, 0.24));
   }

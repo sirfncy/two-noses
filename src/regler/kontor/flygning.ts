@@ -10,9 +10,9 @@ const F = INST.kontor.plan;
 /** Den stora hallen som de flyger genom. Golvet slutar vid z0 och tar vid igen vid z1. */
 export const HALLEN = { z0: -230, z1: -329 } as const;
 /** Så brant pekar nosen när den slår i. */
-const LUT = -0.95;
+const LUT = -0.4;
 /** Var hundarna sitter i planet, räknat från mitten: den lilla längst fram på nosen, som en galjonsfigur, och den stora längre bak i vecket. */
-export const SATE: { liten: P3; stor: P3 } = { liten: [0, 0.18, -2.6], stor: [0, 0.18, 1.2] };
+export const SATE: { liten: P3; stor: P3 } = { liten: [-0.72, 0.6, -2.3], stor: [0.62, 0.68, 1.2] };
 /** Där de står när de hoppar upp, var sin sida om planet. */
 export const UPP: { liten: P2; stor: P2 } = { liten: [-3.5, NOS + 3.2], stor: [3.75, NOS + 5] };
 /** Högen av pappersremsor som planet dyker ner i. */
@@ -299,7 +299,7 @@ export class Flygturen implements Del {
     this.z = blanda(az, bz, 1 - (1 - t) ** 1.4);
     this.y = blanda(ay, by, t * t * t) + Math.sin(t * PI) * 1.5;
     this.nos += (blanda(0.3, LUT, mjuk((t - 0.25) / 0.5)) - this.nos) * Math.min(1, DT * 12);
-    this.roll += (Math.sin(t * PI * 2) * 0.3 + 0.12 * t - this.roll) * Math.min(1, DT * 8);
+    this.roll += (Math.sin(t * PI * 2) * 0.14 + 0.05 * t - this.roll) * Math.min(1, DT * 8);
     if (t < 1) return;
     for (const i of HUND) this.slogI[i] = this.sate(i);
     this.fas = 'fast';

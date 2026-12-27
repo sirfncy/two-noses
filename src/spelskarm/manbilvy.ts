@@ -242,7 +242,7 @@ export function manbilen(m: Man) {
       // Knappen över den som ska göra något just nu. Echos kommer när lamporna närmar sig mitten.
       knappar[0].g.position.set(e.x, e.y + 1.75, e.z);
       knappar[0].rita(t, dt, kor && fri && b.ljus >= 3 && !b.bage, b.ljus === 4);
-      knappar[1].g.position.set(k.x, k.y + 2.25, k.z);
+      knappar[1].g.position.set(k.x + 0.8, k.y + 2.5, k.z);
       knappar[1].rita(t, dt, fri && (ramp || (brant && b.z > d.dal.fram - 54)) && !K.hallerFormaga);
       // Vickar den så mycket att den snart välter visar en böjd pil runt den hur Kåda ska räta upp den. Annars syns ingenting, så att ringen av stjärnor är det enda målet.
       vickar = kor && fri && iLuften && abs(lut) > (vickar ? 0.3 : SNETT);

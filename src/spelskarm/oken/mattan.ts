@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { INST } from '../../installningar';
-import { MATTMATT, MATTSITS, VILAR } from '../../regler/oken/mattan';
+import { MATTMATT, MATTSITS, STAVEN, VILAR } from '../../regler/oken/mattan';
 import { OKEN, PYRAMID } from '../../varldar/oknen';
 import { brada, BRUS, cyl, dimma, farga, glsl, ihop, kantad, kontur, malat, pa, ring, sak, slump, utanSkugga } from '../former';
 import { Stel } from '../kontor/stel';
@@ -128,7 +128,7 @@ export function mattan({ vy, o, liten, stor }: Scen): Del {
   /** Tyget i flykten: punkten u meter framför mitten och x av vägen ut åt höger. */
   const flygpunkt = (u: number, x: number, ut: THREE.Vector3) => {
     const si = s + u, q = ram.vid(si, lage), a = x * HALV, inne = si > GANG.mynning && si < upp - 6, B = inne ? gang.bredd(si) - 0.09 : 9, trang = Math.acos(klam((B - abs(sida)) / HALV, 0.36, 1)), v = max(vikt * 1.16, trang);
-    let X = a * cos(v), Y = abs(a) * sin(v) + vag(u, x, 1 - 0.6 * vikt) + hal(u, a);
+    let X = a * cos(v), Y = abs(a) * sin(v) + vag(u, x, 1 - 0.6 * vikt) + hal(u, a) + STAVEN(u, vikt);
     [X, Y] = [X * cos(lut) + Y * sin(lut), Y * cos(lut) - X * sin(lut)];
     X += sida + svaj * u;
     // Tyget viker sig runt en pelare i stället för att gå igenom den, och kröker sig uppåt mot väggarna.
@@ -262,7 +262,7 @@ export function mattan({ vy, o, liten, stor }: Scen): Del {
         f.g.quaternion.slerp(q0, mjuk(k.pa));
         k.ut.copy(f.g.position).sub(k.p);
         k.sist.copy(f.g.quaternion);
-        const skrubb = 0.3 + 0.45 * uppat;
+        const skrubb = min(1, 0.3 + 0.45 * uppat + (i === stor ? 0.7 * vikt : 0));
         bild.hundar[i].hallning = { ...bild.hundar[i].hallning, luft: hopp > 0.05, vy: hopp > 0.05 ? M.hopp[i][1] : 0, ligger: hopp > 0.05 ? 0 : skrubb, titta: haller ? { sida: -0.7 * (M.vag.hornen[max(0, M.hornet(0))]?.hall ?? 1), upp: 0.25 } : { sida: klam(-lut * 0.8, -0.5, 0.5), upp: 0.05 } };
         // Svansen räknas ut igen, från rumpan på den lutande mattan. Den går rakt upp först, och sedan över ryggen till kroken.
         const lang = bild.hundar[i]['svans'], grepp = haller && vy.grepp.get(h.fast)?.();
@@ -321,7 +321,8 @@ export function mattan({ vy, o, liten, stor }: Scen): Del {
         q.rita(t, dt, sp && abs(sida - pn.sida) < N.traff + 0.5, hall > 0 ? -PI / 2 : PI / 2);
       });
       upat.forEach((q, i) => {
-        q.g.position.copy(bild.hundar[i ? stor : liten].f.g.position).addScaledVector(mitten.u, 1.55 + i * 0.4);
+        // Bredvid varandra ovanför den lilla, så att ingen av dem skymmer hundarna.
+        q.g.position.copy(bild.hundar[liten].f.g.position).addScaledVector(mitten.u, 1.75).addScaledVector(mitten.h, i ? 0.62 : -0.62);
         q.g.quaternion.copy(kam.quaternion).multiply(RX);
         q.rita(t, dt, flyger && vikt > 0.68, 0);
       });

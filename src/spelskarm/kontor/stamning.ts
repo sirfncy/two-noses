@@ -92,11 +92,11 @@ function laget(v: Varld) {
 const HOJDEN: [z: number, lagst: number, hogst: number][] = [[-230, 3, 11], [-252, 3, 9.5], [-260, 2, 3.5], [-275, 2, 3.5], [-279.5, 3.2, 6], [-288, 3.2, 6], [-295, 5.6, 9.6], [-299, 6.3, 11], [-305, 6.3, 11], [-330, 3.4, 11]];
 const RULLE = HINDER.find((h) => h.typ === 'rulle')!;
 function flygkameran(f: Flygturen) {
-  // Den ligger lite efter i sina rörelser, så den siktar en bit framåt. När de har landat står den still.
-  const nere = f.fas === 'fast', fz = nere ? REMSOR.z + 1.4 : f.z, fy = nere ? 0.4 : f.y, bort = f.fas === 'flyger' ? 0.4 : 1.2, a = 12.5 + bort, kz = fz + a - 2.4, n = Math.max(0, HOJDEN.findIndex((_, i) => i === HOJDEN.length - 2 || kz > HOJDEN[i + 1][0])), [p, q] = [HOJDEN[n], HOJDEN[n + 1]], t = klam((p[0] - kz) / (p[0] - q[0]), 0, 1);
-  const y = klam(fy + a * 0.5, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t), inne = klam(4 - Math.abs(kz - RULLE.z), 0, 1);
+  // Den ligger lite efter i sina rörelser, så den siktar en bit framåt. I dykningen går den högre, så att hundarna syns ovanpå planet. När de har landat står den still.
+  const nere = f.fas === 'fast', fz = nere ? REMSOR.z + 1.4 : f.z, fy = nere ? 0.4 : f.y, bort = f.fas === 'flyger' ? 0.4 : 1.2, a = 12.5 + bort, brant = f.fas === 'dyker' ? 0.5 + 0.35 * klam(f.tid / 0.45, 0, 1) : 0.5, kz = fz + a - 2.4, n = Math.max(0, HOJDEN.findIndex((_, i) => i === HOJDEN.length - 2 || kz > HOJDEN[i + 1][0])), [p, q] = [HOJDEN[n], HOJDEN[n + 1]], t = klam((p[0] - kz) / (p[0] - q[0]), 0, 1);
+  const y = klam(fy + a * brant, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t), inne = klam(4 - Math.abs(kz - RULLE.z), 0, 1);
   // Där den måste ligga lågt går den lite åt sidan, så att den lilla på nosen syns bredvid den stora.
-  const lag = klam((fy + a * 0.5 - y) / 3, 0, 1), x = klam(f.x - 1.7 * lag, -4.6, 4.6), rx = RULLE.typ === 'rulle' ? RULLE.x / 0.85 : 0;
+  const lag = klam((fy + a * brant - y) / 3, 0, 1), x = klam(f.x - 1.7 * lag, -4.6, 4.6), rx = RULLE.typ === 'rulle' ? RULLE.x / 0.85 : 0;
   return { x: x + (klam(x, rx - 1.7, rx + 1.7) - x) * inne, y: fy, z: fz, hojd: (y - fy) / a, titt: 0.35, bort };
 }
 type Punkt = readonly [x: number, y: number, z: number];

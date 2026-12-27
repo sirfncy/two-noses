@@ -32,6 +32,9 @@ export interface Mattplan {
 /** Sätena: den lilla sitter längst fram till vänster och den stora längst bak till höger. Då når svansen krokarna, och ingen skymmer den andra. */
 export const MATTSITS: Record<'skall' | 'klibb', [sida: number, fram: number]> = { skall: [-0.52, 0.72], klibb: [0.46, -0.72] };
 
+/** Där det är trångt viks mattan ihop och framkanten reser sig, `fram` meter från mitten. Då sitter den lilla högre än den stora, som duckar, och syns över den. */
+export const STAVEN = (fram: number, vikt: number) => { const f = Math.min(1, Math.max(0, (fram + 0.5) / 1.1)); return 0.75 * vikt * f * f * (3 - 2 * f); };
+
 /** Så mycket av mattan är utrullad när den vilar på taket. */
 export const VILAR = 0.56;
 /** Mattan när den ligger på golvet, i meter: hur lång, bred och tjock den är, och kärnan i rullen. */
@@ -155,7 +158,7 @@ export class Mattan {
   /** Var ett säte är. */
   sits(i: 0 | 1): P3 {
     const [ut, fram] = MATTSITS[this.v.typer[i].formaga], q = this.nu(), a = this.nu(this.s + fram), u = ut * (1 - this.vikt * 0.6);
-    return [a.p[0] - Math.cos(q.vinkel) * u, a.p[1] + 0.12 + this.hopp[i][0] - Math.sin(this.lut) * ut, a.p[2] + Math.sin(q.vinkel) * u];
+    return [a.p[0] - Math.cos(q.vinkel) * u, a.p[1] + 0.12 + STAVEN(fram, this.vikt) + this.hopp[i][0] - Math.sin(this.lut) * ut, a.p[2] + Math.sin(q.vinkel) * u];
   }
 
   // ---------- Väcka den ----------

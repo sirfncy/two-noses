@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { INST } from '../installningar';
 import { HJUL } from '../regler/manbilen';
 import { boll, cyl, farga, glsl, hud, ihop, kantad, kontur, malat, malatMaterial, pa, piller, prick, ror, svarv } from './former';
 import { GULD, KORALL, KRAM, MORK, STAL } from './landarvy';
@@ -14,7 +15,7 @@ type G = THREE.BufferGeometry;
 const { sin, cos, PI, abs, max, min, hypot, sqrt, floor } = Math;
 
 /** Höjden på golvet i bilen, och var saker sitter: i bilens egna mått, med −z framåt. */
-export const BIL = { golv: 0.96, plattan: [0, 0.78] as const, pallen: [0, -1.02] as const, raket: [0.52, 0.8, 1.42] as P3, antenn: [0.5, 0.92, -0.42] as P3, tratt: [0, 2.32, -1.86] as P3, stolpe: [0, 2.16] as const };
+export const BIL = { golv: 0.96, plattan: [0, 0.78] as const, pallen: [INST.rymd.bil.pallx, -1.02] as const, raket: [0.52, 0.8, 1.42] as P3, antenn: [0.5, 0.92, -0.42] as P3, tratt: [INST.rymd.bil.pallx, 2.32, -1.86] as P3, stolpe: [0, 2.16] as const };
 
 /** Hjulet: ett nät av guldtråd mellan två fälgar, så glest att man ser rakt igenom det. Axeln går i x-led. */
 export function hjulform(): G {
@@ -70,7 +71,7 @@ export function stommen(): G {
   // Stötfångaren längst fram böjer sig som ett leende.
   delar.push(till(ror([[-0.46, 1.06, -1.62], [-0.3, 0.92, -1.86], [0, 0.86, -1.94], [0.3, 0.92, -1.86], [0.46, 1.06, -1.62]], 0.055, STAL, 24, 9), 0.9));
   // Tratten framför Echo. Skallet går in här och vidare i kablarna till raketerna.
-  delar.push(till(ror([[tx, 1.08, -1.5], [tx, 1.5, -1.82], [tx, 2, -2], [tx, ty - 0.05, tz - 0.12]], 0.05, STAL, 18, 8), 0.8));
+  delar.push(till(ror([[tx * 0.7, 1.08, -1.5], [tx, 1.5, -1.82], [tx, 2, -2], [tx, ty - 0.05, tz - 0.12]], 0.05, STAL, 18, 8), 0.8));
   delar.push(till(pa(svarv([[0, -0.12], [0.055, -0.1], [0.08, 0], [0.13, 0.1], [0.23, 0.19], [0.27, 0.2], [0.21, 0.14], [0.1, 0.06], [0, 0.04]], (x, _y, z) => (hypot(x, z) > 0.215 ? MAN.vit : VEMFARG.skall), 24), tx, ty, tz, [PI / 2 - 0.35, 0, 0])));
   // Stolpen med det gula bandet bakom Kåda: där håller han fast med svansen.
   const [sx, sz] = BIL.stolpe;

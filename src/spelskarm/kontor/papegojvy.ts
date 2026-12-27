@@ -10,6 +10,7 @@ import { GLAS, glasram, K, P, type G, type V3 } from './form';
 import { Papegojfigur } from './papegojfigur';
 import { HALV } from './rum';
 import { Samling } from './samling';
+import { VAGG as MEDHAL } from './snitt';
 import { Stel } from './stel';
 
 /**
@@ -243,7 +244,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,${glsl('#ff8a72')}*1.35,1.-smoothstep(.5,1
   const knopp = () => ihop([boll(0.27, KL, 18), pa(svarv([[0.2, 0], [0.16, 0.12], [0.08, 0.2], [0, 0.2]], '#fff6e2', 14), 0, 0.19, 0), pa(ring(0.262, 0.03, '#fff6e2', P * 2, [5, 24]), 0, 0, 0, [P / 2, 0, 0])]);
   const knoppar = DUKEN.map((d) => S.lagg(vy, knopp(), d.x, 0.27, d.z, 0.04));
   DUKEN.forEach((_, n) => vy.grepp.set(`duken${n}`, () => ({ p: knoppar[n].position.toArray() as V3, r: 0.27, ut: 0.45 })));
-  S.bygg(vy, zM, D);
+  // Bladen i dörrarna får titthål som väggarna, annars skymmer de hundarna när de står öppna.
+  S.bygg(vy, zM, D, MEDHAL);
   const rep = new Repen(130, 0.05);
   vy.rot.add(rep.g);
   vy.bitar.push({ g: rep.g, z: zM, d: D });
