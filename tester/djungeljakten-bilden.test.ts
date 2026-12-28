@@ -33,14 +33,17 @@ function hornen(led: THREE.Object3D, scen: THREE.Object3D) {
 /** Hur djupt in något når i lådan. */
 const djupt = (L: THREE.Box3, p: THREE.Vector3) => Math.min(p.x - L.min.x, L.max.x - p.x, p.y - L.min.y, L.max.y - p.y, p.z - L.min.z, L.max.z - p.z);
 
-/** Spelar jakten. `miss` är det som de inte gör något åt, en gång var. */
-async function spela(miss: number[]) {
+/** Spelar jakten. `miss` är det som de inte gör något åt, en gång var. Är `dator` satt spelar datorn den hunden, och spelaren lockar aldrig på tyrannosaurien. */
+async function spela(miss: number[], dator = -1) {
   const v = await skapa(vidSkal(skalFore('jakten'), FORE)), J = iDjungeln(v).jakt, k = [new Kompis(true), new Kompis(true)], b = await visad(v);
   const lador: THREE.Box3[] = [], p = new THREE.Vector3(), w = new THREE.Matrix4(), fel: string[] = [], utanfor: string[] = [], atna = [0, 0], kvar = [...miss];
+  if (dator >= 0) v.auto[dator] = true, v.auto[1 - dator] = false;
   let delar: [string, THREE.Object3D, THREE.Vector3[]][] = [], hoga = 0;
   for (let n = 0; n < 60 * 90 && J.lage !== 'framme' && !(miss.length && !kvar.length && J.lage === 'springer' && J.nu > 0); n++) {
     const ur = J.lage === 'springer' && kvar[0] === J.nu, fore = J.tagna;
-    v.steg([ur ? STILLA : k[0].las(v, 0), ur ? STILLA : k[1].las(v, 1)] as [Styrning, Styrning]);
+    const s = [ur ? STILLA : k[0].las(v, 0), ur ? STILLA : k[1].las(v, 1)] as [Styrning, Styrning];
+    if (dator >= 0 && J.bytet >= 0) s[1 - dator] = { ...s[1 - dator], formaga: 0 };
+    v.steg(s);
     if (J.tagna > fore) kvar.shift();
     b.rita();
     if (!J.pagar) continue;
@@ -86,6 +89,13 @@ async function spela(miss: number[]) {
 
 test('ingen hund skär i tyrannosaurien eller i träden, och båda är i bild hela vägen', async () => {
   const { J, fel, utanfor } = await spela([]);
+  expect([J.lage, J.tagna]).toEqual(['framme', 0]);
+  expect(fel).toEqual([]);
+  expect(utanfor).toEqual([]);
+});
+
+test.each([0, 1])('datorns hund duckar för huggen utan att käkarna skär i den: hund %i', async (dator) => {
+  const { J, fel, utanfor } = await spela([], dator);
   expect([J.lage, J.tagna]).toEqual(['framme', 0]);
   expect(fel).toEqual([]);
   expect(utanfor).toEqual([]);
