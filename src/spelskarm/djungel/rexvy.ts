@@ -8,7 +8,7 @@ import { Taktring } from '../oken/taktring';
 import { blanda, darr, klam, knappover, mjuk, mot, nara, Tassplats, type Del, type Scen } from './del';
 import { argt, bage, blink, blunda, rexen as rexform, stallben } from './dinos';
 import { VULKAN } from './farg';
-import { jakten } from './jaktvy';
+import { jakten, type Sittande } from './jaktvy';
 import { motkameran } from './langhalsvy';
 import { HALVT, Tuggben } from './tuggbenet';
 import { mossten, P, runtSten, type G } from './vaxter';
@@ -56,6 +56,8 @@ export function rex(s: Scen): Del {
   const spets = new THREE.Vector3(D.tugg[0], 1, D.tugg[1]);
   vy.grepp.set('tugg', () => ({ p: [spets.x, spets.y, spets.z], r: 0.2, ut: 0.35 }));
   const huvud = { sida: 0, upp: 0, fram: 0, gap: 0, blund: 0.2, vrid: 0 }, sedan = { stamp: 9, drag: 9, los: 9, fot: 9 };
+  /** Så satt den när jakten började. Därifrån reser den sig mjukt i `jaktvy.ts`. */
+  const satt: Sittande = { kropp: new THREE.Vector3(0, 2.15, -1), luta: 0, fot: [[0, 0, 0], [0, 0, 0]], svans: [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]] };
   let hopp = 0, ut = 0, snart = 0, fang = 0, ilska = 0.62, slapp = 0, rycks = 0;
   /** Vilken ring varje klump far med, och hur stor den är. En klump byter aldrig ring medan den syns. */
   const med = klump.map(() => ({ r: null as (typeof R.ringar)[number] | null, s: 0 }));
@@ -91,7 +93,7 @@ export function rex(s: Scen): Del {
       const syns = (svans.g.visible = nara(vy, -809, d.jakt.d.ut, 64, 44));
       if (!syns) return;
       if (d.jakt.lage !== 'vantar') {
-        jakten?.rex(q, ben, bild, t, dt);
+        jakten?.rex(q, ben, bild, t, dt, satt);
         return grinden(t, 0);
       }
       for (const k of Object.keys(sedan) as (keyof typeof sedan)[]) sedan[k] += dt;
@@ -105,8 +107,8 @@ export function rex(s: Scen): Del {
       snart = klam(lyfts, snart - dt / 0.066, snart + dt / 0.2);
       const slag = Math.max(0, darr(sedan.stamp, 16, 6));
       hopp = R.yr > 0 ? Math.abs(Math.sin((R.yr / N.yr) * P * 3)) : 0;
-      // Benet är borta: den tittar under foten, häpnar, får syn på det i den storas mun och ryter.
-      const under = stulet ? mjuk(T, 0.2, 0.5) * (1 - mjuk(T, 0.85, 1.05)) : 0, hapen = stulet ? mjuk(T, 0.9, 1.1) * (1 - mjuk(T, 1.65, 1.85)) : 0, morr = stulet ? mjuk(T, 1.75, 2) * (1 - mjuk(T, 2.6, 2.8)) : +rasar, vral = stulet ? mjuk(T, 2.7, 2.95) : rasar ? 1 - mjuk(T, 0.1, 0.4) : 0;
+      // Benet är borta: den tittar under foten, häpnar och får syn på det i den storas mun. Rytandet hör till jakten.
+      const under = stulet ? mjuk(T, 0.12, 0.38) * (1 - mjuk(T, 0.62, 0.8)) : 0, hapen = stulet ? mjuk(T, 0.7, 0.86) : rasar ? 1 - mjuk(T, 0.3, 0.6) : 0, morr = rasar ? mjuk(T, 0.3, 0.6) : 0, vral = 0;
       const skaka = R.fot * Math.sin(t * 23) * 0.03 * (H[stor].fast === 'tugg' ? 2.2 : 1);
       const kx = skaka + Math.sin(t * 0.7) * 0.04;
       q.kropp.position.set(kx, 2.15 + hopp * 0.75 - slag * 0.22 + Math.sin(t * 1.6) * 0.03 + under * -0.25, -1);
@@ -114,6 +116,7 @@ export function rex(s: Scen): Del {
       q.kropp.rotation.set(luta - 0.06, 0, (R.fot - snart) * 0.07);
       // Vänsterfoten står på benet: när den lyfts pekar tårna upp, och då går det att dra.
       const fy = 0.34 * +(R.drag < 3) + R.fot * 1.1 + hopp * 0.7, [tx, tz] = [D.tugg[0] - px, D.tugg[1] - pz];
+      satt.kropp.copy(q.kropp.position), (satt.luta = q.kropp.rotation.x), (satt.fot = [[tx, fy, tz - 0.6 - R.fot * 0.4], [D.stamp[0] - px, 0, D.stamp[1] - pz - 0.6]]);
       stallben(q.ben[0], q.kropp, tx, fy, tz - 0.6 - R.fot * 0.4, -0.2 - R.fot * 0.8, 0.9);
       stallben(q.ben[1], q.kropp, D.stamp[0] - px, snart * 1.7 + (R.yr > 0 ? hopp * 0.75 : 0), D.stamp[1] - pz - 0.6, -0.2 - snart * 0.5, 0.9);
       // Benet ligger snett under foten. Varje drag drar ut det en bit, och sist är det den storas.
@@ -141,7 +144,8 @@ export function rex(s: Scen): Del {
       q.armar!.forEach((l, k) => l.rotation.set(Math.sin(t * (vakt ? 3 : 8) + k * 2) * 0.25 - (hapen + vral) * 0.7 + (R.yr > 0 ? Math.sin(t * 26 + k * 3) * 0.6 : 0), 0, 0));
       // Svansen ligger som ett lock över skatten. När de har bett om det lyfter den.
       const upp = 1 - R.tass, sx = D.hog.x - px, sz = D.hog.z - pz;
-      bage(svans, [0, 1.35 + hopp * 0.6, -2.7], [2.2, -0.5, -2.4], [sx - 0.5 - upp * 0.4 + Math.sin(t * 1.4) * 0.16, 1.75 + upp * 2.5 + slag * 0.3, sz + 0.5], [-3.4, 0.5 + upp, -2.6], (u) => blanda(0.98, 0.3, mjuk(u)) - Math.max(0, u - 0.9) * 1.6);
+      satt.svans = [[0, 1.35 + hopp * 0.6, -2.7], [2.2, -0.5, -2.4], [sx - 0.5 - upp * 0.4 + Math.sin(t * 1.4) * 0.16, 1.75 + upp * 2.5 + slag * 0.3, sz + 0.5], [-3.4, 0.5 + upp, -2.6]];
+      bage(svans, ...satt.svans, (u) => blanda(0.98, 0.3, mjuk(u)) - Math.max(0, u - 0.9) * 1.6);
       grinden(t, vral);
       // Ringarna i marken.
       vall.forEach((m, k) => { const r = R.ringar[k]; m.visible = !!r; if (r) m.scale.set(r.r, 1, r.r), ((m.material as THREE.MeshBasicMaterial).opacity = 0.85 * (1 - mjuk(r.r, 8, 10.5))); });

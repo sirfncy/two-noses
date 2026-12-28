@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { INST } from '../../installningar';
 import { brus } from '../../karaktarer/pals';
-import { boll, cyl, kantad, pa, ring, ror, slump } from '../former';
+import { boll, cyl, farga, kantad, pa, ring, ror, slump } from '../former';
 import { Samling } from '../kontor/samling';
 import { VEMFARG } from '../ringar';
 import { Slang } from '../slang';
@@ -33,10 +33,13 @@ function stam(r: number, langd: number, fro: number): [G[], G[]] {
 /** Bandet på stammen säger vem som ska göra något där. */
 const band = (r: number, vem: 'skall' | 'klibb', x: number, b = 0.62, y = vem === 'skall' ? 0.1 : 0.02): G[] => [kantad(pa(cyl(r + 0.08, r + 0.08, b, vem === 'skall' ? '#2f9fff' : VEMFARG[vem], 14), x, y, y * 1.15, [0, 0, P / 2]), 0.7)];
 
+type V3 = [number, number, number];
+/** Hur tyrannosaurien satt vid sitt ben: kroppen, fötterna och svansen. */
+export interface Sittande { kropp: THREE.Vector3; luta: number; fot: [V3, V3]; svans: [V3, V3, V3, V3] }
 interface Tradbild { rot: THREE.Object3D; topp: THREE.Object3D; r: number; hog: number; kross: number; x: number; y: number; vrid: number }
 
 /** `delar` är det som hundarna aldrig får skära i. Provet `djungeljakten-bilden` mäter det: tyrannosaurien, stammarna (led, radie och längd) och stockarna som slängs. */
-export let jakten: { rex(q: ReturnType<typeof rexen>, ben: Tuggben, bild: Bilden, t: number, dt: number): void; delar: { q: ReturnType<typeof rexen> | null; stammar: { led: THREE.Object3D; k: number; r: number; fran: number; till: number }[] } } | null = null;
+export let jakten: { rex(q: ReturnType<typeof rexen>, ben: Tuggben, bild: Bilden, t: number, dt: number, satt: Sittande): void; delar: { q: ReturnType<typeof rexen> | null; stammar: { led: THREE.Object3D; k: number; r: number; fran: number; till: number }[] } } | null = null;
 /** Jakten i bild: tyrannosaurien som springer efter dem och äter upp dem, träden som faller, lianerna över klykorna och fåglarna. */
 export function jakt(s: Scen): Del {
   const { vy, d, liten, stor } = s, J = d.jakt, D = J.d, H = vy.v.hundar, sam = new Samling(0.055), n0 = D.trad.length;
@@ -54,10 +57,12 @@ export function jakt(s: Scen): Del {
     vy.rot.add(g);
     return [{ k, r: new Rullstock(g, J, k) }];
   });
+  // Stjärnorna som snurrar runt huvudet när den vacklar.
+  const stjarnor = [0, 1, 2, 3].map((n) => { const f = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = (i / 10) * P * 2 + P / 2, r = i % 2 ? 0.17 : 0.38; f[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } const g = sam.sak([kantad(farga(new THREE.ExtrudeGeometry(f, { depth: 0.12, bevelEnabled: false }).translate(0, 0, -0.06), n % 2 ? '#fff0a8' : '#ffcf3f'), 0.7)]); g.visible = false; vy.rot.add(g); return g; });
   sam.bygg(vy, (D.start + D.ut) / 2, D.start - D.ut + 14);
   const marken = jaktmark(s, J);
   // Knappen över vännen till den som den hugger efter.
-  const lockknapp = [knappover(vy, 'skall', 0, 0, 0, 0.86), knappover(vy, 'klibb', 0, 0, 0, 0.86)];
+  const lockknapp = [knappover(vy, 'skall', 0, 0, 0, 1.12), knappover(vy, 'klibb', 0, 0, 0, 1.12)];
   const gapet = new Gapet(vy);
   // Klykorna bredvid spåret. Lianen går från stammen, över klykan och ner till knoppen, så att det syns vad som lyfter vad.
   const lianer = D.trad.flatMap((q, k) => {
@@ -76,28 +81,33 @@ export function jakt(s: Scen): Del {
   const fagel = new Flygare(vy, 6, (D.start + D.ut) / 2, D.start - D.ut + 30), fagelk = D.trad.flatMap((q, k) => (q.typ === 'faglar' ? [k] : [])), skallknapp = fagelk.map((k) => knappover(vy, 'skall', D.spar[0], 3.4, D.trad[k].z + 0.6, 0.86));
   const platser = [new Tassplats(vy, 'skall', D.forbi.x[0], 0, D.start + 18), new Tassplats(vy, 'klibb', D.forbi.x[1], 0, D.start + 18)];
   const skramd = fagelk.map(() => 9), fallit = D.trad.map(() => 9);
-  const R = { x: 0, z: 0, x0: 0, z0: 0, y: 2.3, luta: 0.3, vrid: 0, fas: 0, upp: 0, sida: 0, gap: 0, ilska: 1, fran: false, hall: 0, tar: 0, small: true, vrider: 0, viftar: 9 };
+  const R = { x: 0, z: 0, x0: 0, z0: 0, y: 2.3, luta: 0.3, vrid: 0, fas: 0, upp: 0, sida: 0, gap: 0, ilska: 1, fran: false, hall: 0, tar: 0, small: true, vrider: 0, viftar: 9, snub: 0, stot: 9, ryt: 9, yr: 0 };
   let skak = 0, glod = 0, fallet = 0;
   const kast = new THREE.Vector3(), mun = new THREE.Vector3();
   jakten = {
     delar: { q: null, stammar: [...trad.flatMap((b, k) => (b ? [{ led: b.rot, k, r: b.r, fran: 0, till: MITT - ROT }, { led: b.topp, k, r: b.r * 0.94, fran: 0, till: 9 }] : [])), ...rullar.map((q) => ({ led: q.r.g, k: q.k, r: 0.5, fran: -5.6, till: 5.6 }))] },
-    rex(q, ben, bild, t, dt) {
+    rex(q, ben, bild, t, dt, satt) {
       jakten!.delar.q = q;
       const L = J.lage, T = J.tid, [rx, rz] = J.rexen, stam = D.trad[n0 - 1].z;
       if (!R.fran) (R.fran = true), Object.assign(R, { x: q.g.position.x, z: q.g.position.z, x0: q.g.position.x, z0: q.g.position.z }, L === 'framme' ? { x: rx, z: stam + 5, vrid: -P } : {});
       // Ut genom porten efter dem, tätt bakom i full fart, och till sist rakt in i jättens stam.
       const slut = L === 'stannar' ? T : L === 'framme' ? N.stannar + T : -1, gar = mjuk(slut, N.kastar[1] + 1.5, N.kastar[1] + 3.6);
-      const x0 = R.x, z0 = R.z, ut = L === 'reser' ? mjuk(T, 1, N.reser) : 1, mot_ = L === 'slukar' ? mjuk(T, S.tugg + 0.1, S.gap + 0.3) * +(T < S.svart) : 0;
+      const x0 = R.x, z0 = R.z, ut = L === 'reser' ? mjuk(T, N.vander[0] + 0.25, N.reser) : 1, mot_ = L === 'slukar' ? mjuk(T, S.tugg + 0.1, S.gap + 0.3) * +(T < S.svart) : 0;
       R.x = blanda(R.x0, rx + (L === 'springer' ? Math.sin(J.z * 0.09) * 0.4 * (1 - R.tar) - R.vrider * 0.45 : 0), ut) + gar * 11.4 + mot_ * 2.6;
       R.z = (L === 'framme' ? stam + 5 : blanda(R.z0, rz, ut)) + mot_ * 0.6 + gar * 3 + 1.6 * mjuk(slut, N.kastar[1] + 0.2, N.kastar[1] + 0.9);
-      const steg = Math.hypot(R.x - x0, R.z - z0), hopp = steg > 3, fart = L === 'springer' ? klam(J.fart / 7) : L === 'reser' || L === 'dyker' || (gar > 0 && gar < 1) ? klam(dt ? steg / dt / 5 : 0) : 0, fore = Math.floor(R.fas * 2);
-      if (!hopp) R.fas += steg / 7.4 + (L === 'reser' ? dt * 0.8 * mjuk(T, 0.3, 0.5) * (1 - ut) : 0);
+      // Den vacklar: huvudet far framåt, den blundar och skakar på sig, och benen kommer efter. Sedan ryter den och tar fart igen.
+      const vacklar = L === 'springer' && J.snubbel > 0 && !(D.trad[J.snubblade]?.typ === 'stock');
+      R.snub = mot(R.snub, L === 'springer' && J.snubbel > 0 ? (vacklar ? 1 : 0.4) : 0, vacklar ? 13 : 6, dt);
+      (R.stot += dt), (R.ryt += dt), (R.yr = raknar(R.yr, vacklar, dt, 0.25, 0.3));
+      const snub = R.snub, stot = Math.exp(-R.stot * 4.5) * +(L === 'springer'), ryt2 = L === 'springer' ? mjuk(R.ryt, 0, 0.14) * (1 - mjuk(R.ryt, 0.5, 0.75)) : 0;
+      const steg = Math.hypot(R.x - x0, R.z - z0), hopp = steg > 3, fart = L === 'springer' ? klam(J.fart / 7) * (1 - 0.45 * snub) : L === 'reser' || L === 'dyker' || (gar > 0 && gar < 1) ? klam(dt ? steg / dt / 5 : 0) : 0, fore = Math.floor(R.fas * 2);
+      if (!hopp) R.fas += steg / 7.4 + (L === 'reser' ? dt * 0.9 * mjuk(T, N.vander[0], N.vander[0] + 0.2) * (1 - ut) : 0);
       // Varje fot som landar skakar marken.
       if (Math.floor(R.fas * 2) !== fore && (fart > 0.15 || L === 'reser')) (skak = Math.max(skak, 0.35 + fart * 0.45)), rexsteg(0.5 + fart * 0.5, 0), vy.puff(R.x + (fore % 2 ? 1 : -1), 0.2, R.z, '#c9b0a0', 5, 3);
       // Glöden från vulkanen driver in vid sidorna.
       if (J.pagar && (glod -= dt) < 0) { glod = 0.16; const s = Math.random() < 0.5 ? -1 : 1; vy.puff(s * (7 + Math.random() * 6), 0.4 + Math.random() * 4, J.z - 3 + Math.random() * 14, Math.random() < 0.6 ? '#ffb347' : '#ff7a3c', 1, 1.6); }
       // Huggen är reglernas. Den siktar på en av dem, svänger dit, gapar och kastar sig fram. Lockar vännen vänder sig huvudet dit, och käkarna slår ihop i tomma luften.
-      const byte_ = J.bytet, f_ = byte_ < 0 ? 0 : J.fall[J.nu], lurad = byte_ < 0 ? 0 : mjuk(J.upp[J.nu]);
+      const byte_ = J.bytet, f_ = byte_ < 0 ? 0 : J.fall[J.nu], lurad = byte_ < 0 || J.duckar >= 0 ? 0 : mjuk(J.upp[J.nu]);
       if (byte_ >= 0) (R.hall = byte_ ? 1 : -1), lurad || (R.small = false);
       if (!R.small && (lurad > 0.6 || byte_ < 0)) (R.small = true), L === 'springer' && (kaksmall(1), (skak = Math.max(skak, 0.5)));
       R.tar = mot(R.tar, mjuk(f_, 0, 0.3), 9, dt);
@@ -118,36 +128,57 @@ export function jakt(s: Scen): Del {
       }
       if (ater) R.hall = 0, R.small = true, R.vrider = mot(R.vrider, hallet * 1.35, 22, dt);
       const tuggar = at ? mjuk(T, S.svalj + 0.05, S.svalj + 0.15) * (1 - mjuk(T, S.tugg - 0.1, S.tugg)) : 0, svaljer = at ? mjuk(T, S.tugg - 0.1, S.tugg + 0.12) * (1 - mjuk(T, S.gap - 0.2, S.gap)) : 0, spott = at ? mjuk(T, S.spott - 0.12, S.spott + 0.02) * (1 - mjuk(T, S.spott + 0.35, S.klar)) : 0;
-      const nafsar = slut >= 0 ? mjuk(slut, 0.1, 0.25) * (1 - mjuk(slut, 1.2, 1.5)) : 0, nojd = mjuk(slut, N.kastar[1], N.kastar[1] + 0.4), ryt = L === 'reser' ? 1 - mjuk(T, 0.5, 1) : 0;
+      const nafsar = slut >= 0 ? mjuk(slut, 0.1, 0.25) * (1 - mjuk(slut, 1.2, 1.5)) : 0, nojd = mjuk(slut, N.kastar[1], N.kastar[1] + 0.4), [ra, rb] = N.ryter, ryt = L === 'reser' ? mjuk(T, ra - 0.12, ra + 0.1) * (1 - mjuk(T, rb - 0.2, rb + 0.1)) : ryt2 * 0.8;
+      // Den reser sig mjukt från benet: `hemma` är hur mycket den sitter kvar.
+      const hemma = L === 'reser' ? 1 - mjuk(T, 0.1, N.vander[0]) : 0, fotter = L === 'reser' ? 1 - mjuk(T, N.vander[0] - 0.1, N.vander[0] + 0.35) : 0, sats = L === 'reser' ? mjuk(T, 0.05, ra) * (1 - mjuk(T, ra, ra + 0.25)) : 0;
       // Med hundarna i munnen snurrar den runt mot kameran, tuggar, sväljer och ryter en gång till. I mål vänder den sig om med sitt ben.
-      R.vrid = L === 'reser' ? -P * mjuk(T, 0.35, 1.75) : ater ? -P - R.vrider * 0.24 - 1.81 * mjuk(T, S.svalj + 0.02, S.svalj + 0.5) : slut >= 0 ? -P + (P + 0.35) * mjuk(slut, N.kastar[1] + 0.4, N.kastar[1] + 1.3) + 1.1 * Math.sin(gar * P) : -P - R.vrider * 0.24;
-      R.y = mot(R.y, 2.3 + fart * 0.5 - ned * 0.75 - uppat * 0.35 - fram * 0.55 + svaljer * 0.3 - nojd * 0.2, ater ? 20 : 8, dt);
-      R.luta = mot(R.luta, 0.26 + fart * 0.72 + ned * 1.05 - uppat * 0.2 + fram * 0.4 + mot_ * 0.3 + spott * 0.25 - svaljer * 0.3 + nafsar * 0.2, ater ? 20 : at ? 14 : 7, dt);
-      R.upp = mot(R.upp, -R.luta * 0.92 + 0.08 + ned * 0.35 - uppat * 0.95 + fram * 0.2 - svaljer * 0.55 - nojd * 0.42 - ryt * 0.3, ater ? 20 : at ? 14 : 9, dt);
+      R.vrid = L === 'reser' ? -P * mjuk(T, ...N.vander) : ater ? -P - R.vrider * 0.24 - 1.81 * mjuk(T, S.svalj + 0.02, S.svalj + 0.5) : slut >= 0 ? -P + (P + 0.35) * mjuk(slut, N.kastar[1] + 0.4, N.kastar[1] + 1.3) + 1.1 * Math.sin(gar * P) : -P - R.vrider * 0.24;
+      R.y = mot(R.y, 2.3 + fart * 0.5 - snub * 0.3 - stot * 0.35 + ryt * 0.25 - sats * 0.3 - ned * 0.75 - uppat * 0.35 - fram * 0.55 + svaljer * 0.3 - nojd * 0.2, ater ? 20 : 8, dt);
+      R.luta = mot(R.luta, 0.26 + fart * 0.72 + snub * 0.42 + stot * 0.3 - ryt * 0.3 + sats * 0.25 + ned * 1.05 - uppat * 0.2 + fram * 0.4 + mot_ * 0.3 + spott * 0.25 - svaljer * 0.3 + nafsar * 0.2, ater ? 20 : at ? 14 : 7, dt);
+      R.upp = mot(R.upp, -R.luta * 0.92 + 0.08 + ned * 0.35 - uppat * 0.95 + fram * 0.2 - svaljer * 0.55 - nojd * 0.42 - ryt * 0.42 + stot * 0.45, ater ? 20 : at ? 14 : 9, dt);
       // Man ser käkarna från sidan.
-      R.sida = mot(R.sida, -R.vrider * 0.62 + nafsar * Math.sin(t * 9) * 0.25 + Math.sin(t * 1.3) * 0.07, 9, dt);
-      R.gap = mot(R.gap, L === 'springer' ? stocken ? 0.42 : 0.34 + 0.08 * Math.sin(R.fas * P * 4) + tar * 0.95 - mjuk(lurad, 0.5, 0.8) * 0.4 : at ? oppen * 1.45 + tuggar * (0.13 + 0.13 * Math.sin(t * 24)) + mot_ * 1.3 + spott * 0.9 : nojd ? 0.16 : ryt * 1.05 + 0.25 + nafsar * (0.3 + 0.4 * Math.sin(t * 15)), 22, dt);
+      R.sida = mot(R.sida, -R.vrider * 0.62 + nafsar * Math.sin(t * 9) * 0.25 + Math.sin(t * 1.3) * 0.07 + snub * Math.sin(t * 13) * 0.42, 9 + snub * 9, dt);
+      R.gap = mot(R.gap, L === 'springer' ? stocken ? 0.42 : 0.34 + 0.08 * Math.sin(R.fas * P * 4) + tar * 0.95 - mjuk(lurad, 0.5, 0.8) * 0.4 + ryt * 0.95 + stot * 0.4 - snub * 0.12 : at ? oppen * 1.45 + tuggar * (0.13 + 0.13 * Math.sin(t * 24)) + mot_ * 1.3 + spott * 0.9 : nojd ? 0.16 : ryt * 1.05 + 0.25 + nafsar * (0.3 + 0.4 * Math.sin(t * 15)), 22, dt);
       R.ilska = mot(R.ilska, nojd ? 0 : tuggar ? 0.5 : 1, 7, dt);
       const stud = Math.abs(Math.sin(R.fas * P * 2)), gung = Math.sin(R.fas * P * 2);
       q.g.position.set(R.x, 0, R.z);
       q.g.rotation.y = R.vrid;
       q.kropp.position.set(0, R.y + stud * 0.3 * fart + Math.sin(t * 1.6) * 0.05, -0.5 + fram * 0.8);
-      q.kropp.rotation.set(R.luta, gung * 0.08 * fart, gung * 0.07 * fart + tuggar * Math.sin(t * 12) * 0.05);
-      q.ben.forEach((b, i) => { const f = (R.fas + (i ? 0.5 : 0)) * P * 2, l = Math.max(0, Math.cos(f)) * Math.max(fart, L === 'reser' ? 0.35 : 0); stallben(b, q.kropp, (i ? 1 : -1) * blanda(1.3, 1.0, fart), l * 1.5, Math.sin(f) * 2.2 * fart + 0.1, l * 0.7, 0.9); });
+      q.kropp.rotation.set(R.luta, gung * 0.08 * fart, gung * 0.07 * fart + tuggar * Math.sin(t * 12) * 0.05 + snub * Math.sin(t * 6.5) * 0.17);
+      if (hemma) q.kropp.position.lerp(satt.kropp, hemma), (q.kropp.rotation.x = blanda(R.luta, satt.luta, hemma));
+      q.ben.forEach((b, i) => {
+        const f = (R.fas + (i ? 0.5 : 0)) * P * 2, l = Math.max(0, Math.cos(f)) * Math.max(fart, L === 'reser' ? 0.35 : 0), s0 = satt.fot[i], ta = [(i ? 1 : -1) * blanda(1.3, 1.0, fart), l * 1.5, Math.sin(f) * 2.2 * fart + 0.1];
+        // Foten som stod på benet flyttas i ett kliv, den glider inte.
+        if (fotter) ta.forEach((v, m) => (ta[m] = blanda(v, s0[m], fotter))), (ta[1] += Math.sin(fotter * P) * 0.9 * (i ? 0.6 : 1));
+        stallben(b, q.kropp, ta[0], ta[1], ta[2], blanda(l * 0.7, -0.2, fotter), 0.9);
+      });
       q.huvud.rotation.set(R.upp, R.sida, gung * 0.06 * fart + tuggar * Math.sin(t * 12) * 0.1);
       q.kake.rotation.x = Math.max(0, R.gap) * 0.62;
       argt(q.bryn, R.ilska, nojd * (1 - R.ilska));
-      blunda(q, Math.max(blink(t, 0.4, 0.08), svaljer * 0.9));
-      q.armar!.forEach((l, k) => l.rotation.set(Math.sin(t * (8 + fart * 8) + k * P) * (0.25 + fart * 0.35) - (tar + ryt) * 0.6, 0, 0));
+      blunda(q, Math.max(blink(t, 0.4, 0.08), svaljer * 0.9, snub * 0.72, ryt * 0.4));
+      q.armar!.forEach((l, k) => l.rotation.set(Math.sin(t * (8 + fart * 8) + k * P) * (0.25 + fart * 0.35 + snub * 0.6) - (tar + ryt + snub) * 0.6, 0, 0));
       const vift = nojd * Math.sin(t * 6.5) * 1.4, sv = vift - gung * 0.8 * fart, sy = R.y + 0.1 + fart * 0.7 + nojd * 1.5;
       // Svansen följer bakdelen, även när den dyker ner med huvudet.
       const c_ = Math.cos(R.luta), s_ = Math.sin(R.luta);
-      bage(q.svans!, [0, blanda(R.y - 0.75 * c_ + 1.9 * s_ - 0.3, R.y - 0.1 + stud * 0.2, fart), blanda(-0.5 - 0.75 * s_ - 1.9 * c_, -2.6, fart)], [0, -0.1, -1.7], [sv, sy, -7.4], [-sv * 0.7, 0.1, 2], (u) => blanda(0.98, 0.26, mjuk(u)) - Math.max(0, u - 0.9) * 1.6);
+      const sp: V3[] = [[0, blanda(R.y - 0.75 * c_ + 1.9 * s_ - 0.3, R.y - 0.1 + stud * 0.2, fart), blanda(-0.5 - 0.75 * s_ - 1.9 * c_, -2.6, fart)], [0, -0.1, -1.7], [sv + snub * Math.sin(t * 6.5) * 1.6, sy, -7.4], [-sv * 0.7, 0.1, 2]];
+      if (fotter) sp.forEach((p, i) => p.forEach((v, m) => (p[m] = blanda(v, satt.svans[i][m], i ? fotter : hemma))));
+      bage(q.svans!, sp[0], sp[1], sp[2], sp[3], (u) => blanda(0.98, 0.26, mjuk(u)) - Math.max(0, u - 0.9) * 1.6);
       // Det som den sväljer syns som en bula som åker ner i halsen.
       const ner = at ? klam((T - S.tugg + 0.12) / 0.5) : 0;
       q.bula.visible = ner > 0 && ner < 1;
       if (q.bula.visible) q.bula.position.set(0, blanda(2.75, 0.5, ner), blanda(1.0, 1.35, Math.sin(ner * P * 0.6))), q.bula.scale.setScalar(0.35 + 0.65 * Math.sin(ner * P));
       if (ater) for (const n of [0, 1] as const) atas(q, bild.hundar[n ? stor : liten].f.g, n, T - J.tas(n));
+      // Stjärnorna far runt ovanför ögonen så länge den vacklar.
+      q.g.updateMatrixWorld(true);
+      stjarnor.forEach((g, n) => {
+        g.visible = R.yr > 0.02;
+        if (!g.visible) return;
+        const a = t * 5.2 + (n * P) / 2;
+        q.huvud.localToWorld(mun.set(0, 0.95, 0.5));
+        g.position.set(mun.x + Math.cos(a) * 1.5, mun.y + Math.sin(a * 2 + n) * 0.12, mun.z + Math.sin(a) * 1.3);
+        g.rotation.set(-0.35, 0, a * 0.7);
+        g.scale.setScalar(mjuk(R.yr));
+      });
       // Trädet som den biter av tar den med sig i gapet, och sedan slänger den det.
       if (rullar.length) {
         q.g.updateMatrixWorld(true);
@@ -210,7 +241,7 @@ export function jakt(s: Scen): Del {
     b.rot.position.set(ROT, b.hog, q.z);
     b.rot.rotation.set(0, 0, vinkel);
     // När tyrannosaurien kommer fram till stammen springer den rakt igenom den. Den går itu, och halvorna far åt var sitt håll.
-    if (b.kross < 0 && J.klart[k] && !jatte && J.lage !== 'framme' && R.z < q.z + 3.4) { b.kross = 0; skak = Math.max(skak, 0.8); vy.puff(MITT, 1.2, q.z, '#e8c894', 16, 7); vy.puff(MITT + 1.5, 1.6, q.z, GRON.gras, 10, 7); }
+    if (b.kross < 0 && J.klart[k] && !jatte && J.lage !== 'framme' && R.z < q.z + (q.typ === 'lian' ? 2.9 : 3.4)) { b.kross = 0; skak = Math.max(skak, 0.8); vy.puff(MITT, 1.2, q.z, '#e8c894', 16, 7); vy.puff(MITT + 1.5, 1.6, q.z, GRON.gras, 10, 7); }
     // Börjar jakten om står träden där igen.
     if (b.kross >= 0) b.kross = J.klart[k] ? b.kross + dt : -1;
     const e = Math.max(0, b.kross), m = MITT - ROT, c = Math.cos(vinkel), si = Math.sin(vinkel);
@@ -231,7 +262,7 @@ export function jakt(s: Scen): Del {
       lockknapp.forEach((k, n) => {
         const h = bild.hundar[n ? stor : liten].f.g.position, tur = J.bytet >= 0 && J.bytet !== n;
         k.g.position.set(h.x, h.y + (n ? 2.5 : 2.1), h.z);
-        k.rita(t, dt, tur && J.upp[J.nu] === 0, J.lockas);
+        k.rita(t, dt, tur && J.upp[J.nu] === 0 && J.sparat !== J.nu, true);
       });
       platser.forEach((p, n) => p.rita(t, dt, J.lage === 'vantar' && d.rex.lage === 'rasande' && !J.rasande, Math.hypot(H[n ? stor : liten].x - D.forbi.x[n], H[n ? stor : liten].z - D.start - 18) < 1.2));
       // Hundarna: full fart, med öronen bakåt. Den som är uppäten syns inte.
@@ -274,7 +305,9 @@ export function jakt(s: Scen): Del {
           const a2 = n * 1.1 + 0.4;
           // Först breder den ut vingarna och vänder sig, inte allt i en enda bild.
           const ut = mjuk(e, 0, 0.2);
-          fagel.stall(n, sx + Math.sin(a2) * e * 5, sy + e * 6 + e * e * 2, q.z - e * (7 + n), blanda(P * 0.5 + slump(n, 3) * 1.5, P, ut), ut, t);
+          // De flyger rakt i ansiktet på tyrannosaurien, fladdrar runt huvudet på den och ger sig av uppåt.
+          const dit = mjuk(e, 0.12, 0.62), bort = mjuk(e, 1.15 + n * 0.06, 2.6), a3 = t * 6 + n * 1.05, bx = R.x + Math.cos(a3) * 1.8, by = 3.7 + Math.sin(a3 * 1.7 + n) * 0.6, bz = R.z - 2 + Math.sin(a3) * 1.6;
+          fagel.stall(n, blanda(sx + Math.sin(a2) * e * 2, bx, dit) + Math.cos(a2 * 2) * bort * 13, blanda(sy + e * 4, by, dit) + bort * 10, blanda(q.z, bz, dit) - bort * 9, blanda(P * 0.5 + slump(n, 3) * 1.5, dit > 0.9 ? Math.atan2(-Math.sin(a3), Math.cos(a3)) : 0, ut), ut, t);
           fagel.djur[n].kropp.visible = e < 2.6;
         } else {
           // De kommer flygande före tyrannosaurien och slår sig ner.
@@ -289,6 +322,14 @@ export function jakt(s: Scen): Del {
       if (h.typ === 'dino:kliver') (skak = 0.8), vy.puff(h.x, 0.3, h.z, '#c9b0a0', 12, 5);
       if (h.typ === 'dino:dunsar') { fallit[h.nr ?? 0] = 0; skak = Math.max(skak, 0.6); for (let i = 0; i < 5; i++) vy.puff(-9 + i * 4, 0.3, h.z, '#c9b0a0', 6, 4); }
       if (h.typ === 'dino:jatten') { fallit[n0 - 1] = 0; skak = 1; for (let i = 0; i < 8; i++) vy.puff(-11 + i * 3.2, 0.4, h.z, i % 2 ? '#d8c3b4' : '#c9b0a0', 9, 7); }
+      if (h.typ === 'dino:vacklar') {
+        const { typ } = D.trad[h.nr ?? 0];
+        (R.stot = typ === 'stock' ? 0.25 : 0), (skak = Math.max(skak, typ === 'stock' ? 0.4 : 0.9));
+        if (typ !== 'stock') for (let i = -1; i <= 1; i++) vy.puff(h.x + i * 1.7, 0.4, h.z - 2.4, '#c9b0a0', 9, 6);
+        if (typ === 'lian') vy.puff(h.x, 2.4, h.z - 3, GRON.gras, 14, 6);
+      }
+      if (h.typ === 'dino:ikapp') R.ryt = 0;
+      if (h.typ === 'dino:duckar') vy.puff(h.x, h.y, h.z, '#fff3d6', 8, 4);
       if (h.typ === 'dino:slanger') (skak = Math.max(skak, 0.6)), vy.puff(h.x, h.y, h.z, '#e8c894', 9, 5);
       if (h.typ === 'dino:lockar') { if (h.nr) R.viftar = 0; vy.puff(h.x, h.y + 0.6, h.z, h.nr ? '#fff3d6' : '#bfe0ff', 5, 3); }
       if (h.typ === 'dino:krock') vy.puff(h.x, h.y, h.z, '#fff3d6', 14, 5);

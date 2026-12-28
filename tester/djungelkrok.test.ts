@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { INST } from '../src/installningar';
+import { KROK } from '../src/regler/djungel/krokodilfloden';
 import { iDjungeln } from '../src/regler/djungeln';
 import { Kompis } from '../src/regler/kompis';
 import { STILLA, type Styrning } from '../src/regler/styrning';
@@ -16,7 +17,6 @@ async function framme() {
   v.steg([STILLA, STILLA]);
   return { v, R, L: v.med('skall') as 0 | 1, S: v.med('klibb') as 0 | 1 };
 }
-const par = (L: 0 | 1, liten: Styrning, stor: Styrning): [Styrning, Styrning] => (L ? [stor, liten] : [liten, stor]);
 
 test.each([null, 0, 1] as const)('de kommer över floden, med datorns hund som %s', async (dator) => {
   const { v, R } = await framme(), k = ([0, 1] as const).map((i) => new Kompis(i !== dator));
@@ -75,14 +75,26 @@ test('ingen kommer förbi ett öppet gap, och den som faller i kommer inte läng
   expect(v.hundar[S].z).toBeGreaterThan(-760.2);
 });
 
-test('den lilla blir inte kvar på andra sidan när repet släpps', async () => {
-  const { v, R, L, S } = await framme();
-  stall(v, S, 0, -758);
-  kor(v, 0.3, () => [STILLA, STILLA]);
-  stall(v, L, 1, -788);
-  kor(v, 9, () => [STILLA, STILLA]);
-  expect(R.fast).toBe(false);
-  expect(v.hundar[L].z).toBeGreaterThan(-781);
-  expect(v.hundar[L].bubbla).toBe(0);
-  expect(par(L, STILLA, STILLA).length).toBe(2);
+test('det finns bara en väg, och ryggarna i vågen ligger alltid omlott', async () => {
+  const { v, R } = await framme(), [, on, slut] = R.d.strander, rad = R.rad(1);
+  // Alla ligger i samma rad, nos mot svans, från ön och hela vägen över.
+  expect(R.krokar.map((q) => q.z)).toEqual([...R.krokar.map((q) => q.z)].sort((a, b) => b - a));
+  expect(R.krokar[rad[0]].z + KROK.l).toBeCloseTo(on[1], 1);
+  expect(R.krokar[rad.at(-1)!].z - KROK.l).toBeCloseTo(slut[0], 1);
+  let mest = 0, ut = 0;
+  kor(v, N.varv * 2, () => { rad.forEach((k, n) => { ut = Math.max(ut, Math.abs(R.krokar[k].x)); if (n) mest = Math.max(mest, Math.abs(R.krokar[k].x - R.krokar[rad[n - 1]].x)); }); return [STILLA, STILLA]; });
+  expect(ut).toBeGreaterThan(0.9);
+  expect(mest).toBeLessThan(KROK.b * 2 - 0.45);
+});
+
+test('den som går i förväg till ön kan alltid komma vidare, vem det än är', async () => {
+  for (const forst of [0, 1] as const) {
+    const { v, R } = await framme(), k = new Kompis(true);
+    stall(v, forst, 0, -777.5);
+    kor(v, 0.3, () => [STILLA, STILLA]);
+    const van = new Kompis(false);
+    const tid = kor(v, 60, () => (forst ? [k.las(v, 0), van.las(v, 1)] : [van.las(v, 0), k.las(v, 1)]), () => R.klar);
+    expect(R.klar).toBe(true);
+    expect(tid).toBeLessThan(35);
+  }
 });

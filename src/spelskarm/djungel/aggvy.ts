@@ -39,10 +39,12 @@ function skalet(del: 'hel' | 'under' | 'over'): G {
   const tander = Array.from({ length: 9 }, (_, k) => { const a = (k / 9) * P * 2, u = del === 'under' ? 1 : -1; return kantad(pa(farga(new THREE.ConeGeometry(0.15, 0.2, 4), farg(Math.sin(a) * 0.48, 0, Math.cos(a) * 0.48)), Math.sin(a) * 0.46, 0.09 * u + 0.05, Math.cos(a) * 0.46, [u < 0 ? P : 0, a, 0], [1, 1, 0.3]), 0.7); });
   return ihop([g, insida(g, del === 'under' ? '#f3e2bd' : '#fff1d2'), ...tander]);
 }
-/** Bladet som de bär i: långt, med mittnerv och uppvikta kanter. Från -0,5 till 0,5 i x. */
+/** Så djupt hänger bladet på mitten, så brett är det från mittnerven och ut, och så högt viks kanterna upp runt ägget. */
+const SVACKA = 0.46, HALVBRETT = 0.86, VECK = 0.5, TJOCKT = 0.5;
+/** Bladet som de bär i: långt som en hängmatta, med mittnerv och uppvikta kanter. Från -0,5 till 0,5 i x. */
 function barblad(): G {
   const g = new THREE.PlaneGeometry(1, 1, 22, 10).rotateX(-P / 2), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), k = Math.sqrt(Math.max(0, 1 - (2 * x) ** 2)) ** 0.7, z = p.getZ(i) * 2 * k; p.setXYZ(i, x, -0.34 * (1 - (2 * x) ** 2) + z * z * 0.3 + Math.sin(x * 40) * 0.012 * Math.abs(z), z * 0.66); }
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), k = Math.sqrt(Math.max(0, 1 - (2 * x) ** 2)) ** 0.7, z = p.getZ(i) * 2 * k; p.setXYZ(i, x, -SVACKA * (1 - (2 * x) ** 2) + z * z * VECK + Math.sin(x * 40) * 0.012 * Math.abs(z), z * HALVBRETT); }
   g.computeVertexNormals();
   const f = farga(g, (x, _y, z) => (Math.abs(z) < 0.03 ? '#dcef9a' : Math.abs(((x * 11 + Math.abs(z) * 3) % 1 + 1) % 1 - 0.5) > 0.44 ? '#8fd05c' : '#55ab4c'));
   return ihop([kantad(f, 0.6), kantad(f.clone().translate(0, -0.015, 0).scale(1, 1, 1), 0)]);
@@ -83,8 +85,8 @@ export function agget(s: Scen): Del {
   tj.bygg(vy, -434, 40);
   const knapp = [knappover(vy, 'skall', 0, 0, 0, 0.72), knappover(vy, 'klibb', 0, 0, 0, 0.72)], skallknapp = knappover(vy, 'skall', 0, 0, 0, 0.62);
   // `iboet` är hur länge ägget har varit i boet. Det rullar ner dit från bladet, som krymper ihop.
-  let rull = 0, sprack = 0, iboet = 9, bladet = 1;
-  const sist = new THREE.Vector3(), bladmatt = new THREE.Vector3(1, 1, 1);
+  let rull = 0, sprack = 0, iboet = 9, bladet = 1, ner = 0;
+  const sist = new THREE.Vector3(), sistQ = new THREE.Quaternion(), vrid = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), bladmatt = new THREE.Vector3(1, 1, 1);
   const a = new THREE.Vector3(), b = new THREE.Vector3(), mun = new THREE.Vector3();
   return {
     rita(bild, t, dt) {
@@ -93,7 +95,7 @@ export function agget(s: Scen): Del {
       // Bladets ändar sitter i munnen på den som håller. Annars ligger det på marken.
       par.forEach((i, n) => {
         const [x, y, z] = agg.ande(n as 0 | 1), v = n ? b : a, f = bild.hundar[i].f;
-        if (agg.haller[n]) { bild.hundar[i].hallning.bar = true; bild.hundar[i].hallning.titta = { sida: n ? 0.3 : -0.3, upp: -0.05 }; f.g.updateMatrixWorld(true); f.huvud.localToWorld(v.copy(mun.set(0, f.gap.position.y + 0.02, f.gap.position.z + 0.06))); } else v.set(x, y + 0.34, z);
+        if (agg.haller[n]) { bild.hundar[i].hallning.bar = true; bild.hundar[i].hallning.titta = { sida: n ? 0.3 : -0.3, upp: -0.05 }; f.g.updateMatrixWorld(true); f.huvud.localToWorld(v.copy(mun.set(0, f.gap.position.y + 0.02, f.gap.position.z + 0.06))); } else v.set(x, y + SVACKA + 0.02, z);
         knapp[n].g.position.set(x, 1.9, z);
         knapp[n].rita(t, dt, agg.lage === 'ligger' && !agg.haller[n] && H[i].z < -365, Math.hypot(H[i].x - x, H[i].z - z) < 1.9);
       });
@@ -104,21 +106,27 @@ export function agget(s: Scen): Del {
         blad.rotation.set(0, Math.atan2(-dz, dx), 0);
         blad.rotation.order = 'YXZ';
         blad.rotation.z = Math.atan2(dy, L);
-        bladmatt.set(Math.max(0.5, L), 1 - Math.max(0, Math.sin(agg.y * 3)) * 0.2, 1.15);
+        bladmatt.set(Math.max(0.5, L), 1 - Math.max(0, Math.sin(agg.y * 3)) * 0.2, 1);
       } else blad.position.y = Math.max(0.25, blad.position.y - dt * 1.6);
       blad.scale.copy(bladmatt).multiplyScalar(Math.max(0.01, mjuk(bladet)));
       blad.visible = bladet > 0.01;
-      // Ägget ligger i svackan och rullar dit bladet lutar.
-      const [ex, , ez] = agg.plats, f = 0.5 + agg.u * 0.42, svacka = -0.34 * (1 - (2 * f - 1) ** 2) + 0.42;
-      rull = agg.u;
-      let ey = blad.position.y + (f - 0.5) * dy + svacka + agg.y + 0.06, ox = 0, oz = 0, vr = -rull * 1.5;
-      if (agg.lage === 'trillat') {
-        // Det trillar av, rullar en liten sväng och hoppar upp igen.
-        const u = klam(agg.tid / N.yrt), sida = Math.sign(agg.u) || 1, v = u * P * 2;
-        ox = sida * Math.sin(v * 0.5) * 1.5; oz = Math.sin(v) * 1.1; vr = -u * P * 6 * sida;
-        ey = blanda(ey, 0.52, mjuk(u, 0, 0.22) * (1 - mjuk(u, 0.8, 1))) + Math.sin(mjuk(u, 0.74, 1) * P) * 0.8;
-      }
-      if (agg.lage === 'ligger') vr = Math.sin(t * 2.2) * 0.05 * (Math.sin(t * 0.7) > 0 ? 1 : 0);
+      // Ägget ligger ner i svackan, med sidan mot bladet, och glider dit bladet lutar. Det rullar runt sig självt på vägen.
+      const trillat = agg.lage === 'trillat', yr = trillat ? klam(agg.tid / N.yrt) : 0, langs = agg.u * (1 - mjuk(yr, 0.3, 0.9)), f = 0.5 + langs * 0.4, [ex, , ez] = kvar ? [bx, 0, bz] : [a.x + dx * f, 0, a.z + dz * f];
+      const yta = -SVACKA * blad.scale.y * (1 - (2 * f - 1) ** 2), brant = Math.atan2(dy + 8 * SVACKA * blad.scale.y * (f - 0.5), Math.max(0.5, L));
+      rull = langs * 2.2;
+      let ey = blad.position.y + (f - 0.5) * dy + yta + TJOCKT + agg.y, ox = 0, oz = 0, gir = blad.rotation.y + 0.22 + langs * 0.3, lut = brant;
+      if (trillat) {
+        // Det trillar av, rullar en liten sväng på marken och hoppar upp igen.
+        const sida = Math.sign(agg.u) || 1, v = yr * P * 2, nere = mjuk(yr, 0, 0.22) * (1 - mjuk(yr, 0.8, 1));
+        // Över floden plumsar det i mellan sköldpaddorna, framför bladet, och guppar en stund.
+        const vatten = ez < A.stockar.z0 && ez > A.land;
+        ox = vatten ? -(ex - (a.x + b.x) / 2) * nere : sida * Math.sin(v * 0.5) * 1.5; oz = vatten ? 1.05 * mjuk(yr, 0, 0.12) * (1 - mjuk(yr, 0.84, 1)) : Math.sin(v) * 1.1;
+        rull += yr * P * 6 * sida; gir += Math.sin(v) * 0.9 * sida; lut *= 1 - nere;
+        ey = blanda(ey, vatten ? -0.95 + Math.sin(t * 6) * 0.05 : TJOCKT + 0.02, nere) + Math.sin(mjuk(yr, 0.74, 1) * P) * 0.8;
+        if (vatten && nere > 0.8 !== ner > 0.8) vy.plask(ex + ox, ez + oz, 0.7);
+        ner = nere;
+      } else ner = 0;
+      if (agg.lage === 'ligger') rull = Math.sin(t * 2.2) * 0.12 * mjuk(Math.sin(t * 0.7), 0, 0.3);
       let skak = 0;
       if (kvar) {
         const u = klackt ? 1 : klam(agg.tid / N.klacks);
@@ -131,10 +139,12 @@ export function agget(s: Scen): Del {
       hel.visible = !kvar || (!klackt && sprack === 0);
       under.visible = over.visible = !hel.visible;
       hel.position.set(ex + ox, ey, ez + oz);
-      hel.rotation.set(0, 0, vr + skak);
+      // I boet står det upp. På bladet ligger det, och den smala änden pekar mot den stora.
+      if (kvar) hel.rotation.set(0, 0, skak);
+      else hel.quaternion.setFromEuler(E.set(0, gir, lut - P / 2)).multiply(vrid.setFromEuler(E.set(0, rull, 0)));
       iboet = kvar ? iboet + dt : 0;
-      if (!kvar) sist.copy(hel.position);
-      else if (iboet < 0.4) { const u = mjuk(iboet, 0, 0.4); hel.position.set(blanda(sist.x, bx, u), blanda(sist.y, ey, u) + Math.sin(u * P) * 0.35, blanda(sist.z, bz, u)); hel.rotation.z += (1 - u) * 0.9; }
+      if (!kvar) sist.copy(hel.position), sistQ.copy(hel.quaternion);
+      else if (iboet < 0.4) { const u = mjuk(iboet, 0, 0.4); hel.position.set(blanda(sist.x, bx, u), blanda(sist.y, ey, u) + Math.sin(u * P) * 0.35, blanda(sist.z, bz, u)); hel.quaternion.slerp(sistQ, 1 - u); }
       else hel.position.set(bx, ey, bz);
       under.position.set(bx, 0.74, bz);
       under.rotation.set(0, 0, skak * 0.6);

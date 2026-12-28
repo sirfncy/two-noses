@@ -111,7 +111,6 @@ export const LJUD: Record<string, Rad> = {
   krokvaknar: () => ({ in: [['bubblor', 0.3, 0, { langd: 0.8 }]], ton: () => glid(131, 110, 0.4, 0.09) }),
   krokdyker: () => ({ in: [['plums-stor', 0.6], ['bubblor', 0.4, 0.2, { langd: 1 }]], annars: () => brus(0.5, 700, 0.5), ton: () => glid(262, 98, 0.45, 0.14) }),
   krokkast: () => ({ in: [['svep', 0.5, 0, { fart: 0.9 }], ['plask', 0.4, 0.05]], annars: () => brus(0.3, 900, 0.3), ton: () => glid(294, 660, 0.35, 0.12) }),
-  oglan: () => ({ in: [['rep-knak', 0.4, 0, { langd: 0.5 }], ['tra-duns', 0.4, 0.08, { fart: 1.2 }]], annars: () => ljud.duns(0.3), ton: () => spel([s(5), s(9)], 0.12, 0.1, 0.24) }),
   floden: () => ({ in: [['glitter', 0.4, 0.1]], ton: () => spel([s(5), s(7), s(9), s(10), s(12)], 0.09, 0.09, 0.24) }),
   // ---------- Pansarödlan ----------
   skalen: () => ({ in: [['sten-duns', 0.4, 0, { fart: 1.2 }]], annars: () => ljud.duns(0.3), ton: () => stav(s(3), 0, 0.2) }),
@@ -187,7 +186,6 @@ export const LJUD: Record<string, Rad> = {
   drag: (h) => ({ in: [['rep-knak', 0.5, 0, { fart: 0.9 }], ['plopp', 0.24]], ton: () => (stav(s((h.nr ?? 1) * 2 + 1), 0, 0.24), glid(330, 520, 0.24, 0.12, 0.12, 'triangle'), glid(520, 392, 0.4, 0.12, 0.36, 'triangle')) }),
   tuggloss: () => ({ in: [['plopp', 0.8, 0, { fart: 0.65 }], ['rep-knak', 0.6, 0.02, { langd: 0.5 }], ['svep', 0.5, 0.06], ['glitter', 0.4, 0.2]], annars: () => brus(0.1, 1200, 0.6), ton: () => (glid(165, 988, 0.28, 0.24), spel([s(3), s(5), s(8), s(10), s(13)], 0.3, 0.09, 0.2)) }),
   hapnar: () => ({ ton: () => glid(165, 392, 0.6, 0.14, 0, 'triangle') }),
-  morrar: () => ({ in: [['jordras', 0.24, 0, { fart: 0.5, langd: 0.9 }]], ton: () => (brum(0.42, 0.13, 0, 0.9), glid(73, 55, 0.8, 0.16, 0, 'triangle')) }),
   vral: () => ({ in: [['jordras', 0.6, 0.1], ['vingar', 0.24, 0.5]], ton: () => (vral(0.24), brum(0.4, 0.1, 0.1, 1)) }),
   porten: () => ({ in: [['sten-rullar', 0.7, 0, { fart: 0.6 }], ['jordras', 0.7, 0.1], ['sten-duns', 0.8, 0.3, { fart: 0.6 }], ['sten-duns', 0.6, 0.6, { fart: 0.7 }], ['sten-duns', 0.5, 0.95, { fart: 0.8 }]], annars: () => brus(1.6, 240, 0.9), ton: () => (duns(0.34, 70, 0.3), spel([s(0), s(3), s(5), s(8), s(10)], 1.2, 0.12, 0.2)) }),
   tassen: () => ({ in: [['svep', 0.4, 0, { fart: 0.5 }], ['glitter', 0.4, 0.3]], ton: () => (brum(0.6, 0.08), klang([s(5), s(8), s(10)], 0.3)) }),
@@ -210,6 +208,10 @@ export const LJUD: Record<string, Rad> = {
   forbi: (h) => ({ in: [['svep', 0.34, 0, { fart: 1.2 }]], ton: () => spel([s((h.nr ?? 0) + 3), s((h.nr ?? 0) + 5)], 0, 0.07, 0.2) }),
   // Huggen: den morrar och drar efter andan, vännen lockar på den, och käkarna slår ihop i luften (`kaksmall`).
   siktar: () => ({ in: [['jordras', 0.34, 0, { fart: 0.6, langd: 0.8 }], ['svep', 0.4, 0.1, { fart: 0.45 }]], annars: () => brus(0.6, 420, 0.3), ton: () => (brum(0.42, 0.15, 0, 0.8), glid(98, 175, 0.6, 0.14, 0.1, 'triangle')) }),
+  // Den tappar farten, vacklar, och sedan ryter den och tar in på dem igen. Den som duckar själv klarar sig med ett tjut.
+  vacklar: () => ({ in: [['sten-duns', 0.5, 0, { fart: 0.7 }], ['jordras', 0.34, 0.12, { langd: 0.8 }]], annars: () => ljud.duns(0.5), ton: () => (glid(233, 98, 0.75, 0.15, 0.05, 'triangle'), spel([s(13), s(10), s(12), s(8)], 0.2, 0.05, 0.16)) }),
+  ikapp: () => ({ in: [['vingar', 0.16, 0.1]], ton: () => vral(0.13) }),
+  duckar: () => ({ in: [['svep', 0.5, 0, { fart: 1.3 }]], ton: () => glid(392, 784, 0.18, 0.1) }),
   lockar: (h) => ({ in: h.nr ? [['tra-duns', 0.4, 0, { fart: 1.7 }], ['tra-duns', 0.4, 0.13, { fart: 1.9 }], ['tra-duns', 0.4, 0.26, { fart: 1.7 }]] : [['svep', 0.3, 0, { fart: 1.4 }]], ton: () => spel(h.nr ? [s(3), s(5), s(3), s(5)] : [s(8), s(10), s(12)], 0, 0.07, 0.2) }),
   nyper: () => ({ in: [['klafs', 0.5, 0, { fart: 0.9 }], ['svep', 0.5, 0.1, { fart: 0.8 }]], annars: () => ljud.duns(0.4), ton: () => glid(330, 988, 0.4, 0.13, 0.08) }),
   slanger: () => ({ in: [['tra-knak', 0.6, 0, { fart: 0.8, langd: 0.5 }], ['svep', 0.7, 0.05, { fart: 0.6 }]], annars: () => brus(0.5, 700, 0.4), ton: () => (vral(0.1), glid(196, 587, 0.5, 0.12, 0.05)) }),
@@ -294,7 +296,7 @@ export function slingorna(vy: Varldsvy, dt: number) {
 }
 /** Musiken: svagare när tyrannosaurien ryter och när helikoptern startar. */
 export function musiken(v: Varld): number {
-  const d = iDjungeln(v), vral = d.rex.lage === 'bestulen' ? mjuk(d.rex.tid, 1.6, 2.6) : d.jakt.lage === 'reser' ? 1 - mjuk(d.jakt.tid, 0.4, 1.4) : 0;
+  const d = iDjungeln(v), vral = d.jakt.lage === 'reser' ? mjuk(d.jakt.tid, 0.1, 0.35) * (1 - mjuk(d.jakt.tid, 1.4, 2.2)) : 0;
   return 1 - 0.7 * vral - 0.25 * mjuk(d.heli.rotor, 0.5, 1);
 }
 /** Vad de går på när det inte är gräs. */

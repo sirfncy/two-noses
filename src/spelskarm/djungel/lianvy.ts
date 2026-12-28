@@ -44,29 +44,39 @@ export function hangSvans(hund: Hund, till: THREE.Vector3, sving: number, strack
   const lang = hund['svans'], [x, y, z] = [till.x, till.y + 0.62, till.z + sving * 0.4];
   if (lang) lang.rita(f.svans.getWorldPosition(b), a.set(0, 1, 0), { p: [x, y, z], r: 0.11, ut: 0.16 }, t, 0);
 }
+/** Där den långa kvisten med knoppen växer ut ur stammen, räknat från knoppen. */
+const FASTE = [5.7, -0.5, -1] as const;
 /** Lianerna över gyttjan: grenarna de hänger i, knopparna man griper i, och bladen som studsar tillbaka den som släpper för tidigt. */
 export function lianerna(s: Scen): Del {
-  const { vy, d, liten, stor, fast } = s, LUFT = snitt('', 'djungelgren'), { lian: L } = d, D = L.d, H = vy.v.hundar, sam = new Samling(0.045);
+  const { vy, d, liten, stor } = s, LUFT = snitt('', 'djungelgren'), { lian: L } = d, D = L.d, H = vy.v.hundar, sam = new Samling(0.045);
   // Den extra öppningen är öppen från början. Stängs den inte blir det ett hål i grenen rakt framför kameran.
   LUFT.iris.value.w = 0;
   // Grova grenar tvärs över ravinen, från jätteträden på var sin sida. Ingen lian hänger i luften.
   const farg = (x: number, y: number, z: number) => (y > 0.1 && brus(x * 0.7, 3, z) > 0.52 ? '#93c455' : brus(x * 0.9, y * 3, z * 3) > 0.55 ? F.barkmork : F.bark);
-  const grenar: { g: THREE.Object3D; z: number; upp: number }[] = [];
+  /** En gren som sviktar upp: `ox`, `oy` är där den sitter fast i trädet, och `at` åt vilket håll den sträcker sig därifrån. */
+  interface Gren { g: THREE.Object3D; z: number; upp: number; ox: number; oy: number; at: number }
+  /** Vrider en gren `v` radianer uppåt runt fästet, så att den aldrig lossnar från trädet. */
+  const svikta = ({ g, ox, oy, at }: Gren, v: number) => { const r = at * v, c = Math.cos(r), s_ = Math.sin(r); g.rotation.z = r; g.position.set(ox - ox * c + oy * s_, oy - ox * s_ - oy * c, 0); };
+  /** Så mycket högre hamnar platsen x på grenen. */
+  const upphojd = ({ ox, at }: Gren, v: number, x: number) => Math.sin(v) * (x - ox) * at;
+  const LYFT = 0.4, grenar: Gren[] = [];
   for (const [k, z] of [...new Set(D.lianer.map((q) => q.z))].entries()) {
     const har = D.lianer.filter((q) => q.z === z), y = Math.max(...har.map((q) => q.y)) + 0.35, sida = k % 2 ? 1 : -1, slut = har.length > 1 ? 9 : 6;
     // Grenen är smal, så att den inte täcker överkanten när den är närmast kameran. Den rivs upp i ett titthål där den skymmer en hund.
-    grenar.push({ z, upp: 0, g: skarm(vy, z, 4, [ihop([
+    grenar.push({ z, upp: 0, ox: -sida * 25, oy: y + 3.4, at: sida, g: skarm(vy, z, 4, [ihop([
       kantad(ror([[-sida * 25, y + 3.4, 0], [-sida * 13, y + 1.1, 0.3], [-sida * 3, y + 0.06, 0], [sida * 5, y + 0.12, -0.1], [sida * slut, y + 1.2, 0.2]], 0.19, farg, 26, 7)),
       ...[-19, -13.5].map((x, i) => pa(lov(1 + (i % 2) * 0.4, i + k * 3, 0.55), sida * x, y + 2, 0.2)), pa(lov(0.55, k * 3 + 2, 0.5), sida * slut, y + 1.4, 0.2),
+      // Små lianer som bara hänger där. De hör till grenen och följer med när den sviktar.
+      ...[0, 1, 2, 3, 4, 5].map((i) => pa(lian([0, 0, 0], [0.2, -2.6 - slump(i, k) * 3.4, 0], 0, 0.06, 6, i + k * 7), -sida * (8 + i * 2.6), y + 0.6 + i * 0.22, 0.2)),
       ...har.map((q) => kantad(ror([[q.x - 0.25, y, 0.32], [q.x, y + 0.42, 0], [q.x + 0.2, y - 0.02, -0.34], [q.x - 0.1, y - 0.38, 0], [q.x - 0.25, y, 0.3]], 0.13, GRON.gras, 12, 7))),
     ]).translate(0, 0, z)], 0.05, LUFT) });
-    // Små lianer som bara hänger där.
-    for (let i = 0; i < 6; i++) { const x = -sida * (8 + i * 2.6); fast.pynt.lagg(lian([0, 0, 0], [0.2, -2.6 - slump(i, k) * 3.4, 0], 0, 0.06, 6, i + k * 7), x, y + 0.6 + i * 0.22, z + 0.2); }
   }
   // Knoppen som håller den sista lianen, i en egen kvist.
   const [kx, ky, kz] = D.knopp;
-  const kvist = skarm(vy, kz, 4, [ihop([// Trädet står med rötterna i stranden, där det finns mark även i viken.
-    kantad(ror([[7.1, -ky - 0.3, -2], [6.6, -ky + 2.4, -1.5], [3.6, 0.5, 0], [0.2, 0.45, 0]], 0.24, F.bark, 14, 8)), ...[0, 1, 2, 3].map((i) => kantad(ror([[7.05, -ky + 0.75, -1.95], [7.1 + Math.cos(i * 1.7) * 0.42, -ky + 0.25, -2 + Math.sin(i * 1.7) * 0.42], [7.1 + Math.cos(i * 1.7) * 0.85, -ky - 0.12, -2 + Math.sin(i * 1.7) * 0.85]], 0.12, F.barkmork, 6, 6), 0.8)), pa(lov(0.8, 5, 0.7), 3.4, 0.9, 0), pa(lov(0.6, 8, 0.7), 5.8, -1.4, 0.4)]).translate(kx, ky, kz)], 0.05, LUFT);
+  // Trädet står med rötterna i stranden, där det finns mark även i viken. Stammen står alltid kvar, och bara den långa kvisten sviktar.
+  skarm(vy, kz - 1.8, 3, [ihop([
+    kantad(ror([[7.1, -ky - 0.3, -2], [6.85, -ky + 1.6, -1.8], [6.3, -ky + 2.9, -1.35], [FASTE[0], FASTE[1], FASTE[2]], [4.9, FASTE[1] + 1.1, -0.9]], 0.26, F.bark, 14, 8)), pa(lov(0.85, 11, 0.7), 5, FASTE[1] + 1.3, -0.9), ...[0, 1, 2, 3].map((i) => kantad(ror([[7.05, -ky + 0.75, -1.95], [7.1 + Math.cos(i * 1.7) * 0.42, -ky + 0.25, -2 + Math.sin(i * 1.7) * 0.42], [7.1 + Math.cos(i * 1.7) * 0.85, -ky - 0.12, -2 + Math.sin(i * 1.7) * 0.85]], 0.12, F.barkmork, 6, 6), 0.8)), pa(lov(0.6, 8, 0.7), 6.5, FASTE[1] - 0.5, -0.7)]).translate(kx, ky, kz)], 0.05, LUFT);
+  const kvisten: Gren = { z: kz, upp: 0, ox: kx + FASTE[0], oy: ky + FASTE[1], at: -1, g: skarm(vy, kz, 4, [ihop([kantad(ror([[FASTE[0], FASTE[1], FASTE[2]], [3.9, 0.42, -0.3], [2, 0.55, 0], [0.2, 0.45, 0]], 0.2, F.bark, 12, 8)), pa(lov(0.8, 5, 0.7), 3.4, 0.9, 0)]).translate(kx, ky, kz)], 0.05, LUFT) };
   const knopp = sam.lagg(vy, [kantad(pa(farga(new THREE.SphereGeometry(0.46, 14, 10).scale(1, 1.25, 1), (_x, y) => (y > 0.2 ? '#8fd0ff' : VEMFARG.skall)), 0, 0, 0)), ...[0, 1, 2, 3].map((i) => kantad(pa(boll(0.24, GRON.gras, 7), Math.sin(i * 1.57) * 0.24, 0.44, Math.cos(i * 1.57) * 0.24, [0.5, i * 1.57, 0], [0.6, 0.3, 1.2]), 0.5))], kx, ky, kz);
   // Lianerna själva: mjuka slangar med en knopp i hundens färg där man griper.
   const ljus = new THREE.Color('#a5d45c'), mitt = new THREE.Color('#79b446'), mork = new THREE.Color('#4c8a3a');
@@ -99,9 +109,9 @@ export function lianerna(s: Scen): Del {
       // Den lossade lianen väntar in den stora innan den svingar ut. Så länge guppar den, så att det syns att skallet hjälpte.
       los = mot(los, L.lossad && !L.l[5].pa.length && !L.l[5].w ? 0.1 : 0, 5, dt);
       // Grenen sviktar upp ur bilden när båda har släppt den och är förbi, aldrig medan någon hänger i den. Lianerna följer med, annars hänger de kvar i luften.
-      for (const q of grenar) (q.upp = mot(q.upp, +(D.lianer.every((p, n) => p.z !== q.z || !L.l[n].pa.length) && forbi(q.z - 6.5, q.upp > 0)), 1.6, dt)), (q.g.position.y = q.upp * 8);
+      for (const q of grenar) (q.upp = mot(q.upp, +(D.lianer.every((p, n) => p.z !== q.z || !L.l[n].pa.length) && forbi(q.z - 6.5, q.upp > 0)), 1.6, dt)), svikta(q, q.upp * LYFT);
       slangar.forEach((q, n) => {
-        const p = D.lianer[n], l = L.l[n], tom = !l.pa.length, lyft = 8 * (grenar.find((g) => g.z === p.z)?.upp ?? 0);
+        const p = D.lianer[n], l = L.l[n], tom = !l.pa.length, gren = grenar.find((g) => g.z === p.z)!, lyft = upphojd(gren, gren.upp * LYFT, p.x);
         q.slap = mot(q.slap, klam(l.w * 0.32, -0.6, 0.6), 7, dt);
         // När båda har kommit förbi drar den ihop sig upp mot grenen, så att den inte hänger framför kameran.
         q.bort = mot(q.bort, +(tom && forbi(p.z - 6, q.bort > 0)), 3, dt);
@@ -127,8 +137,9 @@ export function lianerna(s: Scen): Del {
       knopp.scale.setScalar(L.lossad ? 0.7 : 1 + 0.06 * Math.sin(t * 4));
       knopp.rotation.z = L.lossad ? 0 : Math.sin(t * 2.2) * 0.08;
       // När båda är förbi sviktar kvisten upp ur bilden, så att den inte skymmer den stora dinosaurien.
-      kvist.position.y = 7 * mjuk(kz - Math.max(H[0].z, H[1].z), -8, 4);
-      knopp.position.y = ky + kvist.position.y;
+      const v = 1.05 * mjuk(kz - Math.max(H[0].z, H[1].z), -8, 4);
+      svikta(kvisten, v);
+      knopp.position.set(kvisten.ox + (kx - kvisten.ox) * Math.cos(v) + (ky - kvisten.oy) * Math.sin(v), kvisten.oy + (kvisten.ox - kx) * Math.sin(v) + (ky - kvisten.oy) * Math.cos(v), kz);
       skallknapp.rita(t, dt, !L.lossad && L.over[liten], Math.hypot(H[liten].x - kx, H[liten].z - kz) < 6);
       for (const i of [liten, stor]) {
         const h = H[i], hund = bild.hundar[i], n = L.nr(i);

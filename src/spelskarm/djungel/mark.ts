@@ -23,7 +23,7 @@ export const RAVINER = [
 /** Gropen dit den första stenen rullar. */
 const GROP = R.hinder.flatMap((h) => (h.typ === 'sten' ? [[R.spar[0], h.grop] as const] : []))[0];
 /** Krokodilfloden: vattnet mellan stränderna står högre än annat vatten, så att ryggarna precis sticker upp. */
-export const FLODEN = DJUNGEL.krok.strander.slice(0, 3).map((s, n): [number, number] => [s[1], DJUNGEL.krok.strander[n + 1][0]]), FLODYTA = -0.34;
+export const FLODEN = DJUNGEL.krok.strander.slice(0, 2).map((s, n): [number, number] => [s[1], DJUNGEL.krok.strander[n + 1][0]]), FLODYTA = -0.34;
 /** Ravinen som de flyger genom: mycket djupare än allt annat, med en fors längst ner. */
 export { RAVIN };
 export const RAVINDJUP = -9;

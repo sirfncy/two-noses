@@ -28,7 +28,7 @@ export interface Stampring { x: number; z: number; r: number; traff: [boolean, b
 
 /** Tyrannosaurien vaktar sitt tuggben: den står på det med ena foten. Skallet får den att lyfta på foten, och den stora drar i benet. Tre drag, och sist håller skallen i takt foten uppe. Benet håller också porten: ett rep går därifrån till stenarna, som lutar sig bakåt i det. Slinker repet av faller de. Sedan är benet hundarnas, och då blir den rasande. */
 export class Rexen extends Del {
-  /** vaktar: den står på benet. bestulen: repet slinker av och porten faller, och den ser att benet är borta och ryter. rasande: jakten kan börja. */
+  /** vaktar: den står på benet. bestulen: repet slinker av och porten faller, och den letar under foten. rasande: den har sett vem som har benet, och jakten börjar. */
   lage: 'vaktar' | 'bestulen' | 'rasande' = 'vaktar';
   tid = 0;
   /** Så högt är foten lyft, 0–1, och sekunder till innan den kommer ner. */
@@ -197,16 +197,14 @@ export class Rexen extends Del {
       });
     }
   }
-  /** Benet är borta. Repet har slunkit av, så stenarna i porten faller. Den tittar under foten, får syn på benet i den storas mun och ryter. */
+  /** Benet är borta. Repet har slunkit av, så stenarna i porten faller. Den tittar under foten, och så snart vägen är öppen springer hundarna (`jakten.ts`). Då ryter den. */
   private ryter() {
-    const t = this.tid, var_ = (nar: number) => t >= nar && t - DT < nar, [x, z] = this.d.plats;
+    const t = this.tid, fore = t - DT * 1.5, var_ = (nar: number) => t - DT / 2 >= nar && fore < nar, [x, z] = this.d.plats;
     this.fot = klam(this.fot - DT / 0.5, 0, 1);
-    if (var_(0.9)) this.bygg.hand('dino:hapnar', x, 5, z);
-    if (var_(1.8)) this.bygg.hand('dino:morrar', x, 5, z);
-    if (var_(2.7)) this.bygg.hand('dino:vral', x, 5, z);
+    if (var_(N.ser)) this.bygg.hand('dino:hapnar', x, 5, z);
     if (var_(N.faller[0])) this.bygg.hand('dino:porten', 0, 3, this.d.port);
     if (t >= N.faller[0] && this.port < 1 && (this.port = klam(this.port + DT / N.faller[1], 0, 1)) >= 1) this.porten.form.setEnabled(false);
-    if (t >= N.ryter) (this.lage = 'rasande'), (this.tid = 0), this.bygg.framsteg();
+    if (t >= N.flyr) (this.lage = 'rasande'), (this.tid = 0), this.bygg.framsteg();
   }
   override losta() {
     return this.lage === 'rasande' ? ['rexen'] : [];

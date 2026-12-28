@@ -14,10 +14,11 @@ import { lov, P, type G } from './vaxter';
  * Aningarna: långt innan tyrannosaurien syns hörs den gå. Träden knakar och böjer sig där den går, fåglar lyfter, marken skakar lite och vattnet i skålen får ringar.
  * Varje gång är den närmare. Det finns bara i bild och ljud, och inget här går att röra.
  */
-interface Aning { /** När hundarna är här börjar stegen. */ z: number; /** Sidan den går på, och hur nära den är, 0–1. */ sida: 1 | -1; nara: number; steg: number }
+interface Aning { /** När hundarna är här börjar stegen. */ z: number; /** Sidan den går på, och hur nära den är, 0–1. */ sida: 1 | -1; nara: number; steg: number; /** Så långt framför platsen träden med fåglarna står. */ bort?: number }
+// Vid krokodilerna står kameran högt. Där lyfter fåglarna på andra sidan floden, så att de aldrig flyger mellan den och hundarna.
 const ANINGAR: Aning[] = [
   { z: -46, sida: 1, nara: 0.16, steg: 2 }, { z: -177, sida: -1, nara: 0.3, steg: 3 }, { z: -369, sida: 1, nara: 0.45, steg: 3 }, { z: -429, sida: -1, nara: 0.55, steg: 3 },
-  { z: -460, sida: 1, nara: 0.68, steg: 4 }, { z: -714, sida: -1, nara: 0.8, steg: 3 }, { z: -758, sida: 1, nara: 0.95, steg: 5 },
+  { z: -460, sida: 1, nara: 0.68, steg: 4 }, { z: -714, sida: -1, nara: 0.8, steg: 3 }, { z: -758, sida: 1, nara: 0.95, steg: 5, bort: 50 },
 ];
 /** Fotspåren: tre tår och en häl, så stora att en hund får plats i en tå. Vattnet i dem får också ringar. */
 const SPAR: [x: number, z: number, vrid: number][] = [[4.6, -174.6, 0.25], [-4.4, -373.4, -0.2], [4.8, -464.8, 0.2], [-4.6, -806.6, -0.15]];
@@ -67,7 +68,7 @@ export function aningar(s: Scen): Del {
   for (const [x, z, v] of SPAR) fast.pynt.lagg(form.clone(), x, yta(x, z), z, v, SPARSKALA);
   // Vid varje ställe står två träd en bit fram längs vägen, där de syns hela. Stammen är smal, så att den svajar när något stort går förbi.
   const sam = new Samling(0.05), trad = ANINGAR.map((a, k) => [0, 1].map((n) => {
-    const h = 5.4 + n * 1.2, z = a.z - 27 - n * 6.5;
+    const h = 5.4 + n * 1.2, z = a.z - (a.bort ?? 27) - n * 6.5;
     let x = a.sida * (15.5 + n * 2.4);
     while (yta(x, z) < -0.3 && Math.abs(x) < 30) x += a.sida;
     const g = sam.lagg(vy, [kantad(ror([[0, -0.4, 0], [a.sida * 0.3, h * 0.5, 0], [0, h, 0]], 0.42, F.bark, 4, 7)), pa(lov(2.3, k * 3 + n, 0.6, undefined, 1), 0, h, 0), pa(lov(1.5, k * 5 + n, 0.6, undefined, 1), -a.sida * 1.4, h - 1.7, 0.4)], x, yta(x, z), z);

@@ -128,7 +128,7 @@ test('den som börjar vid skålen före eller efter får jakten rätt', async ()
 test('tuggbenet håller porten: den står emot tills repet slinker av, och faller innan tyrannosaurien ryter', async () => {
   const v = await skapa(vidSkal(skalFore('rexen'), FORE.filter((q) => q !== 'rexen'))), { rex: R } = iDjungeln(v), k = [new Kompis(true), new Kompis(true)], ordning: string[] = [];
   let sedan = 0, oppen = 0;
-  for (let n = 0; n < 60 * 90 && R.lage !== 'rasande'; n++) {
+  for (let n = 0; n < 60 * 90 && !ordning.includes('dino:vral'); n++) {
     v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
     ordning.push(...v.handelser.splice(0).map((h) => h.typ as string).filter((t) => ['dino:tuggloss', 'dino:porten', 'dino:vral'].includes(t)));
     if (R.lage === 'vaktar') expect(R.port).toBe(0);
@@ -139,17 +139,17 @@ test('tuggbenet håller porten: den står emot tills repet slinker av, och falle
   expect(oppen).toBeLessThan(2);
 });
 
-test.each([0, 1] as const)('den som springer igenom porten medan tyrannosaurien ryter kommer med i jakten ändå: hund %i', async (i) => {
+test.each([0, 1] as const)('den som springer mot porten i förväg kommer med i jakten ändå, och ingen står stilla framför tyrannosaurien: hund %i', async (i) => {
   const v = await skapa(vidSkal(skalFore('rexen'), FORE.filter((q) => q !== 'rexen'))), { rex: R, jakt: J } = iDjungeln(v), k = [new Kompis(true), new Kompis(true)];
   for (let n = 0; n < 60 * 90 && R.lage === 'vaktar'; n++) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
-  let langst = 0;
+  let vantat = 0;
   for (let n = 0; n < 60 * 20 && J.lage !== 'springer'; n++) {
     const s = [k[0].las(v, 0), k[1].las(v, 1)] as [Styrning, Styrning], h = v.hundar[i];
     s[i] = { ...STILLA, z: h.x > -6.4 && h.z > -833 ? -0.3 : -1, x: h.x > -6.4 && h.z > -833 ? -1 : 0 };
     v.steg(s);
-    if (J.lage === 'vantar') langst = Math.min(langst, h.z);
+    if (J.lage === 'vantar') vantat += INST.steg;
   }
-  expect(langst).toBeLessThan(R.d.port - 1);
+  expect(vantat).toBeLessThan(1.6);
   expect(J.lage).toBe('springer');
 });
 
@@ -174,11 +174,51 @@ test('den som den hugger efter kan inte rädda sig själv, det kan bara vännen'
   }
 });
 
-test('den som trycker innan den har öppnat gapet lockar inte på den', async () => {
+test('den som trycker innan knappen syns lockar inte på den, och den som trycker så fort den syns gör det', async () => {
   const k = huggen[0], { v, J, i } = await framTill(k);
   let n = 0;
-  kor(v, 4, () => [0, 1].map((m) => ({ ...STILLA, formaga: +(m === i && !J.lockas && n++ < 1) })) as [Styrning, Styrning], () => J.lage !== 'springer');
+  kor(v, 4, () => [0, 1].map((m) => ({ ...STILLA, formaga: +(m === i && J.bytet < 0 && n++ < 1) })) as [Styrning, Styrning], () => J.lage !== 'springer');
   expect(J.lage).toBe('slukar');
+  const b = await framTill(k);
+  n = 0;
+  kor(b.v, 4, () => [0, 1].map((m) => ({ ...STILLA, formaga: +(m === b.i && b.J.bytet >= 0 && n++ < 1) })) as [Styrning, Styrning], () => b.J.nu !== k || b.J.lage !== 'springer');
+  expect([b.J.lage, b.J.nu]).toEqual(['springer', k + 1]);
+});
+
+test.each([0, 1] as const)('hund %i spelas av datorn: den blir aldrig uppäten, vad spelaren än låter bli att göra', async (dator) => {
+  const { v, J } = await vidStarten(true), k = [new Kompis(true), new Kompis(true)], tagna: number[] = [], duckade: number[] = [];
+  v.auto[dator] = true;
+  v.auto[1 - dator] = false;
+  // Spelaren hoppar och styr rätt, men förstår inte att den ska locka på tyrannosaurien.
+  kor(v, 60, () => {
+    const s = [k[0].las(v, 0), k[1].las(v, 1)] as [Styrning, Styrning];
+    if (J.bytet >= 0) s[1 - dator] = { ...s[1 - dator], formaga: 0 };
+    v.handelser.splice(0).forEach((h) => { if ((h.typ as string) === 'dino:krock') tagna.push(h.nr!); if ((h.typ as string) === 'dino:duckar') duckade.push(h.hund!); });
+    return s;
+  }, () => J.lage === 'framme');
+  expect([J.lage, tagna]).toEqual(['framme', []]);
+  expect(duckade.length).toBe(2);
+  expect(new Set(duckade)).toEqual(new Set([dator]));
+});
+
+test('det som hundarna gör rätt saktar in den så att det syns, och före nästa hugg är den ikapp igen', async () => {
+  const { v, J } = await vidStarten(true), d = [new Kompis(true), new Kompis(true)], mest: number[] = J.d.trad.map(() => 0), vid: [number, number][] = [];
+  let sist = -1, gapfore = -1;
+  kor(v, 60, () => {
+    if (J.snubbel > 0) sist = J.snubblade;
+    if (sist >= 0) mest[sist] = Math.max(mest[sist], J.avst);
+    // Så nära är den när käkarna slår ihop, och så fort får den aldrig bak igen.
+    if (J.bytet >= 0 && J.z - J.d.trad[J.nu].z < 5 && gapfore !== J.nu) (gapfore = J.nu), vid.push([J.nu, J.avst]);
+    return [d[0].las(v, 0), d[1].las(v, 1)];
+  }, () => J.lage === 'framme');
+  expect(J.lage).toBe('framme');
+  const typer = J.d.trad.map((q, k) => [q.typ, k] as const), lianer = typer.filter(([t]) => t === 'lian').map(([, k]) => k), fag = typer.filter(([t]) => t === 'faglar').map(([, k]) => k), kast = typer.filter(([t]) => t === 'kast').map(([, k]) => k);
+  // Stammen, fåglarna, den egna stocken och ett hugg i luften: den blir minst tre meter efter.
+  for (const k of [...lianer, ...fag, ...kast]) expect([k, Math.max(mest[k], mest[k + 1] ?? 0) > N.avst + 2.6]).toEqual([k, true]);
+  expect(mest[1]).toBeGreaterThan(N.avst + 2.6);
+  // I nästa hugg är den lika nära som alltid.
+  expect(vid.length).toBe(huggen.length);
+  for (const [, avst] of vid) expect(avst).toBeLessThan(N.avst + 0.2);
 });
 
 test('glöden: den som inte styr undan blir tagen, och var och en har sin väg förbi', async () => {

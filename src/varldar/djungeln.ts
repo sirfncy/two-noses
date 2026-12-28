@@ -22,7 +22,7 @@ export const KLIPPA = { a: -14, b0: -24, b1: -40, b: 4.4, c1: -66, d: -83 } as c
 export const SIDOHYLLA = { x0: 10.8, z0: 1.6, z1: -2.6, topp: 4.4 } as const;
 
 /** Stigen där tyrannosaurien jagar dem på lek. Allt efter porten ligger så här mycket längre fram än det gjorde innan den fanns. */
-export const JAKTEN = 271;
+export const JAKTEN = 286;
 const fram = (z: number) => z - JAKTEN;
 /** Lavaforsen som de åker flotte i. Allt på andra sidan den, vulkanen och helikoptern, ligger så här mycket längre fram än förut. */
 export const BORTOM = JAKTEN + 140;
@@ -95,19 +95,18 @@ export const DJUNGEL: Djungelplan = {
   },
   krok: {
     krokar: [
-      ...[0, 1, 2].map((n) => ({ x: 0, z: -762.6 - n * 5.2, etapp: 0 as const })), { x: 0, z: -783, etapp: 1 },
-      ...([0, 1] as const).flatMap((rad) => [0, 1, 2].map((n) => ({ x: rad ? 4.4 : -4.4, z: -792.6 - n * 5.2, etapp: 2 as const, rad, ut: ((n + rad) % 2 ? 1 : -1) as 1 | -1 }))),
+      ...[0, 1, 2].map((n) => ({ x: 0, z: -762.6 - n * 5.2, rad: 0 as const })), ...[0, 1, 2, 3, 4].map((n) => ({ x: 0, z: -782.2 - n * 5.2, rad: 1 as const })),
     ],
-    strander: [[-755, -760], [-775.6, -780.2], [-785.8, -790], [-805.6, -813]], rep: [-5.2, -778.4], bort: 9.5, stubbe: [-1.9, -787],
+    strander: [[-755, -760], [-775.6, -779.6], [-805.6, -813]],
   },
   rex: { plats: [0, -829.6], r: 2.3, tugg: [-2.4, -825.6], stamp: [2.6, -825.6], port: -834.4, stolpe: [-4.6, -827.3], hog: { x: 9, z: -827, r: 1.8, ben: 2 } },
   jakt: {
     start: -842, forbi: { x: [-7.4, -5.75], z: [-826, -833.5] }, spar: [-5.2, 0.4],
     trad: [
-      { typ: 'stock', z: -864 }, { typ: 'gap', z: -881, pa: 'stor' }, { typ: 'lian', z: -902 }, { typ: 'faglar', z: -919 }, { typ: 'gap', z: -936, pa: 'liten' }, { typ: 'glod', z: -950, langd: 7, fritt: [1, 1] },
-      { typ: 'stock', z: -973 }, { typ: 'kast', z: -997 }, { typ: 'lian', z: -1018 }, { typ: 'faglar', z: -1022.5 }, { typ: 'gap', z: -1039, pa: 'stor' }, { typ: 'gap', z: -1050, pa: 'liten' }, { typ: 'glod', z: -1062, langd: 8, fritt: [1, -1] },
-      { typ: 'jatten', z: -1092 },
-    ], ut: -1097.5,
+      { typ: 'stock', z: -864 }, { typ: 'gap', z: -881, pa: 'stor' }, { typ: 'lian', z: -902 }, { typ: 'faglar', z: -919 }, { typ: 'gap', z: -943, pa: 'liten' }, { typ: 'glod', z: -957, langd: 7, fritt: [1, 1] },
+      { typ: 'stock', z: -980 }, { typ: 'kast', z: -1004 }, { typ: 'lian', z: -1025 }, { typ: 'faglar', z: -1029.5 }, { typ: 'gap', z: -1054, pa: 'stor' }, { typ: 'gap', z: -1065, pa: 'liten' }, { typ: 'glod', z: -1077, langd: 8, fritt: [1, -1] },
+      { typ: 'jatten', z: -1107 },
+    ], ut: -1112.5,
   },
   fors: {
     z0: STRANDEN[1], z1: HYLLOR[0].z0, halv: 7.2, platser: [0, 45, 88, 132, 166],
@@ -152,8 +151,8 @@ const block = djungelkust([
   // Riset och de trånga öppningarna med gejsrarna, och platåerna i gyttjan.
   flak(-H, H, -636, -698, 0), ...[-678, -686].flatMap((z): Block[] => [-1, 1].map((s) => ({ x: s * (H + 2.2) / 2, topp: 5, z, b: H - 2.2, h: 5.2, d: 1.4, typ: 'mur' }))),
   flak(-7, 7, -711, -715.4, 0), flak(-5, 5, -730, -734, 0), flak(-H, H, -755, -760, 0),
-  // Öarna i krokodilfloden. Resten av vägen är krokodilernas ryggar.
-  ...DJUNGEL.krok.strander.slice(1, 3).map(([a, b]) => flak(-H, H, a, b, 0)), skalmark(-805.6, -813, 0), flak(-H, H, -813, STRANDEN[1], 0),
+  // Ön i krokodilfloden. Resten av vägen är krokodilernas ryggar.
+  ...DJUNGEL.krok.strander.slice(1, 2).map(([a, b]) => flak(-H, H, a, b, 0)), skalmark(-805.6, -813, 0), flak(-H, H, -813, STRANDEN[1], 0),
   // Hyllorna uppför vulkanen.
   skalmark(HYLLOR[0].z0, HYLLOR[0].z1, 0, 10), ...HYLLOR.slice(1, -1).map(({ z0, z1, topp }) => flak(-6, 6, z0, z1, topp)), // Toppen är tät hela vägen ner, annars far den som hoppar för lågt rakt in i berget.
   flak(-6, 6, HYLLOR[6].z0, HYLLOR[6].z1, TOPPEN, TOPPEN + 3, 'mark'),
@@ -170,11 +169,11 @@ const godis: Godis[] = [
   // Vid sidan av spåret, så att man får luta sig när man rider.
   ...rad(1, [7, 0.6, -174], [-6.4, 0.7, -888, 4], [-6.4, 2.9, -195], [6.4, 2.6, -192], [-7, 0.6, -106, 6], [-3.6, 2.9, -221], [3.4, 5.9, -484, 7], [-6.4, 2.9, -238], [-5.6, 5.9, -502, 7], [-1.15, 1.2, -118.4, 6], [1.6, 0.7, -912, 4], [5.6, 5.9, -502, 7], [-6.5, 2.9, -306], [3.5, 2.6, -316], [-5, 2.9, -328], [6.5, 2.6, -335], [-3.5, 2.9, -345]),
   // Ägget: i kröken, på stockarna, i hoppen över stenarna och vid vattenfallet.
-  ...rad(2, [8, 0.6, -371], [-6.5, 0.7, -954, 4], [-9, 0.6, -389], [-8.5, 0.6, -397], [-1.5, 0.75, -406], [1.5, 0.75, -410], [-1.5, 1.6, -419], [1.5, 1.6, -423], [7, 0.6, -113, 6], [-7, 0.6, -436], [3.2, 5.9, -546, 7], [-3.2, 5.9, -589, 7], [-11.2, 0.6, -652.6], [-7.6, 0.6, -132.4, 6]),
+  ...rad(2, [8, 0.6, -371], [-6.5, 0.7, -961, 4], [-9, 0.6, -389], [-8.5, 0.6, -397], [-1.5, 0.75, -406], [1.5, 0.75, -410], [-1.5, 1.6, -419], [1.5, 1.6, -423], [7, 0.6, -113, 6], [-7, 0.6, -436], [3.2, 5.9, -546, 7], [-3.2, 5.9, -589, 7], [-11.2, 0.6, -652.6], [-7.6, 0.6, -132.4, 6]),
   // Hos rovödlorna, mellan risen och längst ner i varje svingtur.
-  ...rad(3, [4.4, 0.6, -646], [-10.8, 0.6, -659.2], [8.4, 0.6, -131.6, 6], [11.4, 0.6, -657.4], [1.15, 1.2, -139.8, 6], [1.7, 0.7, -954, 4], [-4, 2.3, -704], [4, 1.9, -704], [5, 0.6, -713], [0, 2.8, -721], [-4, 0.6, -732], [-1.7, 3.2, -738.5], [1.7, 1.9, -742.6], [1.7, 2.3, -750]),
+  ...rad(3, [4.4, 0.6, -646], [-10.8, 0.6, -659.2], [8.4, 0.6, -131.6, 6], [11.4, 0.6, -657.4], [1.15, 1.2, -139.8, 6], [1.7, 0.7, -961, 4], [-4, 2.3, -704], [4, 1.9, -704], [5, 0.6, -713], [0, 2.8, -721], [-4, 0.6, -732], [-1.7, 3.2, -738.5], [1.7, 1.9, -742.6], [1.7, 2.3, -750]),
   // Hos tyrannosaurien, i jakten och över lavaforsen.
-  ...rad(4, [10, 0.6, -812], [3.2, 5.9, -604, 7], [-5.8, 1.6, -997], [-7.4, 0.6, -788, 3], [1, 1.6, -997], [3, 0.6, iForsen(10)], [-0.4, 0.7, -1066], [-2.6, 0.6, iForsen(28)], [-6.5, 0.7, -1066], [-5.6, 0.6, iForsen(69)], [3, 0.6, iForsen(102)], [-3, 0.6, iForsen(126)]),
+  ...rad(4, [10, 0.6, -812], [3.2, 5.9, -604, 7], [-5.8, 1.6, -1004], [-7.4, 0.6, -777.4, 3], [1, 1.6, -1004], [3, 0.6, iForsen(10)], [-0.4, 0.7, -1081], [-2.6, 0.6, iForsen(28)], [-6.5, 0.7, -1081], [-5.6, 0.6, iForsen(69)], [3, 0.6, iForsen(102)], [-3, 0.6, iForsen(126)]),
   // Uppför branten, på toppen och i luften.
   ...rad(5, [-9, 0.6, -148, 6], [0, 0.6, berget(-916)], [-4, 3.5, berget(-918.7)], [4, 6.4, berget(-922)], [4.4, 9.3, berget(-925)], [-4, 12.2, berget(-930.7)], [4, 15.1, berget(-934)], [5, TOPPEN + 0.6, berget(-941)], [-5, TOPPEN + 0.6, berget(-951)], [5, TOPPEN + 0.6, berget(-953)]),
   ...[0.35, 0.7].map((f): Godis => { const [x, y, z] = iLuften(f); return { x, y: y + 1.1, z: z + 0.3, scen: 5 }; }),
@@ -206,7 +205,7 @@ const moment: Moment[] = [
   { id: 'rovodlorna', scen: 3, x: 0, z: -639.5, nara: 26, direkt: true, klar: (v) => o(v).rov.oppen && v.hundar.every((h) => h.z < -662.4), skall: (v, i) => o(v).rov.dit(i), klibb: (v, i) => o(v).rov.dit(i) },
   { id: 'chilin', scen: 3, z: -670, nara: 12, klar: (v) => o(v).chili.klar, skall: (v, i) => o(v).chili.dit(i), klibb: (v, i) => o(v).chili.dit(i) },
   { id: 'lianerna', scen: 3, z: -697, nara: 16, klar: (v) => o(v).lian.klar, skall: (v, i) => o(v).lian.dit(i), klibb: (v, i) => o(v).lian.dit(i), fel: (v, i) => o(v).lian.fel(i) },
-  { id: 'krokodilerna', scen: 3, z: -768, nara: 30, direkt: true, klar: (v) => o(v).krok.klar, skall: (v, i) => o(v).krok.dit(i), klibb: (v, i) => o(v).krok.dit(i), fel: (v, i) => o(v).krok.fel(i) },
+  { id: 'krokodilerna', scen: 3, z: -768, nara: 30, direkt: true, klar: (v) => o(v).krok.klar, skall: (v, i) => o(v).krok.dit(i), klibb: (v, i) => o(v).krok.dit(i) },
   { id: 'skatthogen', scen: 4, x: 9, z: -829, extra: true, klar: (v) => v.ben.has(2), skall: (v, i) => o(v).rex.mal(i), klibb: (v, i) => o(v).rex.mal(i) },
   { id: 'rexen', scen: 4, z: -821, nara: 14, klar: (v) => o(v).rex.lage === 'rasande', skall: (v, i) => o(v).rex.dit(i), klibb: (v, i) => o(v).rex.dit(i) },
   { id: 'jakten', scen: 4, z: -837, nara: 14, direkt: true, klar: (v) => o(v).jakt.lage === 'framme', skall: (v, i) => o(v).jakt.dit(i), klibb: (v, i) => o(v).jakt.dit(i) },
