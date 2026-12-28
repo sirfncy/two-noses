@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { INST } from '../src/installningar';
 import { HUNDAR } from '../src/karaktarer';
 import { Kompis } from '../src/regler/kompis';
 import { STILLA, type Styrning } from '../src/regler/styrning';
@@ -31,8 +32,8 @@ test('kompisen härmar varje hopp och varje förmåga', async () => {
 });
 
 test('kompisen hittar på hyss när inget händer, och stannar mellan varven', async () => {
-  const { ai } = await kor(5 * 60 + 100, () => ({}));
+  const { ai } = await kor(INST.kompis.hyssEfter * 60 + 100, () => ({}));
   expect(ai.antalHopp).toBe(1);
-  const lugn = await kor(9 * 60, () => ({}));
+  const lugn = await kor((INST.kompis.hyssEfter + 4) * 60, () => ({}));
   expect(Math.hypot(lugn.ai.vx, lugn.ai.vz)).toBeLessThan(0.1);
 });

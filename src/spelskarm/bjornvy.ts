@@ -4,7 +4,7 @@ import { brus } from '../karaktarer/pals';
 import type { Bjornen } from '../regler/bjornen';
 import type { Fjallet } from '../regler/fjallet';
 import type { Handelse } from '../regler/varld';
-import { Bjornflock, vila, type Bjornstallning } from './bjornform';
+import { Bjornflock, nackskinnet, vila, type Bjornstallning } from './bjornform';
 import type { Kallpensel } from './fjall';
 import { SNO, snofarg } from './fjallfarg';
 import { Narflock, type Klumpar } from './fjallflock';
@@ -22,6 +22,9 @@ type G = THREE.BufferGeometry;
 const V3 = THREE.Vector3, P = Math.PI;
 const klam = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mjukt = (x: number) => { const t = klam(x); return t * t * (3 - 2 * t); }, mot = (a: number, b: number, f: number) => a + (b - a) * f;
 const narmare = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), bland = (a: string, b: string, t: number) => new THREE.Color(a).lerp(new THREE.Color(b), klam(t));
+
+/** Så långt framför käkarna ungens nacke är, så att huvudet går fritt från den stora hundens kind. */
+const UT = 0.16;
 
 /** Ett rutnät av snö: varje rad är en linje av punkter, och färgen följer lutningen. */
 function snoduk(rader: P3[][]): G {
@@ -102,9 +105,8 @@ export class Bjornvy {
     const { ide } = d, ut = [Math.sin(ide.vinkel), Math.cos(ide.vinkel)], kulle = klotfalt([[[0, 0.35, 0], [0, 0.62, 0], ide.r * 1.02, ide.r * 0.86, 0.3], [[-0.9, 0.1, -0.5], [-0.9, 0.1, -0.5], 0.8, 0.8, 0.4], [[0.7, 0.05, -0.9], [0.7, 0.05, -0.9], 0.85, 0.85, 0.4]]), gang = klotfalt([[[0, 0.32, 0], [ut[0] * 2.2, 0.36, ut[1] * 2.2], 0.6, 0.7, 0.1]]);
     const idet = nat((x, y_, z) => Math.max(kulle(x, y_, z), -gang(x, y_, z)), [[-2.2, -0.1, -2.2], [2.2, 1.9, 2.2]], 0.12).toNonIndexed();
     kall.lagg(ide.z, pa(farga(idet, (x, y_, z) => { const djup = -gang(x, y_, z), langs = x * ut[0] + z * ut[1]; return djup > -0.07 && langs < 1.35 ? bland('#1d2a5c', '#5d7fc4', langs * 0.75) : bland(SNO.mellan, '#ffffff', y_ * 0.8 + 0.1); }), ide.x, y, ide.z));
-    // Smått runt om: drivor vid blocken och några granar längs kanten.
+    // Smått runt om: drivor vid blocken. Granarna längs kanten står i `GRANAR` i banfilen.
     for (const [x, z, r] of d.block.slice(0, 3)) kall.lagg(z, pa(driva(r * 1.7, 0.3, r * 1.4, Math.round(z)), x, y, z + 0.1));
-    for (const [x, z, h_, nr] of [[-9.6, -207.2, 3.2, 61], [9.7, -210.6, 3.6, 62], [9.5, -217.4, 2.9, 63], [-9.9, -213.4, 4, 64], [9.4, -225.6, 3.4, 65]] as const) kall.lagg(z, ...gran(h_, nr).map((g) => pa(g, x, y - 0.06, z, [0, nr, 0])), pa(driva(1, 0.24, 0.9, nr), x, y, z));
 
     // ---------- Isblocken, granen och högarna ----------
     const block = isen(ihop(d.block.slice(0, 3).map(([x, z, r], i) => {
@@ -112,7 +114,7 @@ export class Bjornvy {
       return pa(form.index ? form.toNonIndexed() : form, x, y, z);
     })));
     vy.lagg(block, 0, 0, 0);
-    Object.assign(vy.bitar.at(-1)!, { z: -215, d: 12 });
+    Object.assign(vy.bitar.at(-1)!, { z: d.block[0][1] - 3, d: 12 });
     for (const [i, [x, z]] of d.block.slice(0, 3).entries()) kall.lagg(z, pa(driva(0.62, 0.3, 0.55, i + 90), x - (i === 1 ? -0.2 : 0.2), y + 1.48, z));
     const [gx, gz] = d.gran.stam;
     kall.lagg(gz, ...gran(5, 57, 5).map((g) => pa(g, gx, y - 0.08, gz, [0, 1, 0])), pa(driva(1.3, 0.3, 1.2, 57), gx, y, gz));
@@ -152,7 +154,8 @@ void main(){
   #include <colorspace_fragment>
 }`,
     }));
-    this.ljus.position.set(0, y + 0.03, -213.2);
+    // Räknat från platsen där hon vaktar, så att ljuset följer med när banan byggs om.
+    this.ljus.position.set(0, y + 0.03, d.hem[1] + 3.3);
     this.ljus.renderOrder = 0;
     vy.rot.add(this.ljus);
 
@@ -334,9 +337,14 @@ void main(){
     const dx = u.x - s.x, dz = u.z - s.z, fart = s.x ? klam(Math.hypot(dx, dz) / Math.max(dt, 0.004), 0, 6) : 0, bars = u.lage === 'mun' || (u.lage === 'lyfts' && u.tid > 0.3), radd = u.lage === 'flaket' && u.radd > 0, ledsen = u.lage === 'mun' && u.humor < INST.fjall.unge.ledsen, skrattar = u.skratt < 1.3;
     s.skala = 0.42;
     s.huvud = 1.42;
-    // Hon hänger i den storas mun, precis där tänderna håller i nackskinnet.
-    const mun = this.vy.munnar[this.vy.v.med('klibb')], i_mun = bars && mun.lengthSq() > 1, fram = i_mun ? 0.1 : 0;
-    const mx = i_mun ? mun.x + Math.sin(u.vinkel) * fram : u.x, mz = i_mun ? mun.z + Math.cos(u.vinkel) * fram : u.z, B = this.byte;
+    const mun = this.vy.munnar[this.vy.v.med('klibb')], i_mun = bars && mun.lengthSq() > 1, B = this.byte;
+    const [a, o] = this.vy.v.hundar, van = Math.hypot(a.x - s.x, a.z - s.z) < Math.hypot(o.x - s.x, o.z - s.z) ? a : o;
+    // På flaket tittar den mot hundarna när de kommer, annars mot sin mamma. I munnen hänger den tvärs över, annars hamnar bakdelen inne i bröstet på den som bär.
+    const mot_ = u.lage === 'flaket' ? (Math.hypot(van.x - s.x, van.z - s.z) < 7 ? van : this.b) : null, mal = mot_ ? Math.atan2(mot_.x - s.x, mot_.z - s.z) : u.lage === 'hemma' && fart < 0.2 ? Math.atan2(this.b.x - s.x, this.b.z - s.z) + 0.7 : u.vinkel + (bars ? P / 2 : 0);
+    s.vinkel += narmare(mal - s.vinkel) * Math.min(1, dt * (bars ? 18 : 6));
+    s.reser = mjuk(s.reser, bars ? 0.62 + (ledsen ? 0.16 * Math.sin(t * 13) : 0.04 * Math.sin(t * 2.4)) : 0, bars ? 14 : 8);
+    // Den hänger i den storas mun, precis där tänderna håller i nackskinnet, med magen ner och tassarna dinglande. Är den ledsen sprattlar den.
+    const [fram, hogt] = i_mun ? nackskinnet(s) : [0, 0], mx = i_mun ? mun.x - Math.sin(s.vinkel) * fram + Math.sin(u.vinkel) * UT : u.x, mz = i_mun ? mun.z - Math.cos(s.vinkel) * fram + Math.cos(u.vinkel) * UT : u.z;
     // När den tas i munnen eller ställs ner byter den plats. Då glider den dit från där den var, den hoppar aldrig.
     if (s.x && i_mun !== B.mun) (B.x = s.x - mx), (B.z = s.z - mz), (B.t = 0);
     B.mun = i_mun;
@@ -344,12 +352,7 @@ void main(){
     const kvar = 1 - mjukt(B.t);
     s.x = mx + B.x * kvar;
     s.z = mz + B.z * kvar;
-    // I munnen hänger den i nackskinnet, med magen ner och tassarna dinglande. Är den ledsen sprattlar den.
-    s.y = mjuk(s.y || u.y, (i_mun ? mun.y - 0.62 : u.y) + (bars ? (ledsen ? 0.05 * Math.abs(Math.sin(t * 13)) : 0) : skrattar ? 0.1 * Math.abs(Math.sin(u.skratt * 11)) : 0), bars ? 30 : 14);
-    const [a, o] = this.vy.v.hundar, van = Math.hypot(a.x - s.x, a.z - s.z) < Math.hypot(o.x - s.x, o.z - s.z) ? a : o;
-    // På flaket tittar den mot hundarna när de kommer, annars mot sin mamma.
-    const mot_ = u.lage === 'flaket' ? (Math.hypot(van.x - s.x, van.z - s.z) < 7 ? van : this.b) : null, mal = mot_ ? Math.atan2(mot_.x - s.x, mot_.z - s.z) : u.lage === 'hemma' && fart < 0.2 ? Math.atan2(this.b.x - s.x, this.b.z - s.z) + 0.7 : u.vinkel;
-    s.vinkel += narmare(mal - s.vinkel) * Math.min(1, dt * (bars ? 18 : 6));
+    s.y = mjuk(s.y || u.y, (i_mun ? mun.y - hogt - 0.04 : u.y) + (!bars && skrattar ? 0.1 * Math.abs(Math.sin(u.skratt * 11)) : 0), bars ? 30 : 14);
     const gar = u.lage === 'rymmer' || u.lage === 'hemma' ? klam(fart / 1.5) : ledsen ? 1 : 0;
     s.fas += u.lage === 'rymmer' || u.lage === 'hemma' ? (fart * dt) / 0.62 : ledsen ? dt * 4.2 : 0;
     s.gar = mjuk(s.gar, gar, 8);

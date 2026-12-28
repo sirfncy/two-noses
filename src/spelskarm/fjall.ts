@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
 import type { Bana } from '../regler/bana';
 import { banhojd } from '../regler/slade';
-import { ELDEN, FJALL, GRANAR, HOJD, LYKTOR, STENAR } from '../varldar/norrskensfjallet';
+import { ELDEN, FJALL, GRANAR, HOJD, ISKANTER, LYKTOR, STENAR } from '../varldar/norrskensfjallet';
 import { kallt, KANT, KONTUR, marksno, snofarg, styrka } from './fjallfarg';
 import { himlen, himmel, molnhav, NORRSKEN } from './fjallhimmel';
 import { molntussar } from './fjallmoln';
@@ -189,6 +189,8 @@ export function bygg(vy: Varldsvy, b: Bana) {
   const tathet = (z: number) => (z > -92 ? 0.62 : z < -836 && z > -1071 ? 0.8 : 0);
   /** Där stammarna står, så att renarna kan springa mellan dem. */
   const stammar: [x: number, z: number][] = GRANAR.map(([x, , z]) => [x, z]);
+  /** Den lägsta marken under stammen. Där marken lutar svävar annars ena sidan av foten. */
+  const foten = (x: number, z: number) => Math.min(...[[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].map(([dx, dz]) => m.yta(x + dx, z + dz)));
   for (let z = 18; z > -1071; z -= 2.1) for (const s of [-1, 1]) for (const rad of [0, 1, 2]) {
     const n = Math.round(z * 10) + s * 7 + rad * 131;
     if (slump(n, 1) > tathet(z) * (rad ? (rad > 1 && z < -836 ? 0.55 : 0.75) : 1)) continue;
@@ -197,11 +199,13 @@ export function bygg(vy: Varldsvy, b: Bana) {
     if (z > 11 && zz > bakkant(x) - 1.6) continue;
     stammar.push([x, zz]);
     // I dalen kastar bara de främsta skugga på banan.
-    (rad && z < -836 ? bakom : kall).lagg(zz, ...gran(h, Math.abs(n), rad ? 3 : h > 5 ? 5 : 4, rad > 0).map((g) => pa(g, x, m.yta(x, zz) - 0.12, zz, [(slump(n, 5) - 0.5) * 0.08, slump(n, 6) * 6, (slump(n, 7) - 0.5) * 0.1])));
+    (rad && z < -836 ? bakom : kall).lagg(zz, ...gran(h, Math.abs(n), rad ? 3 : h > 5 ? 5 : 4, rad > 0).map((g) => pa(g, x, foten(x, zz) - 0.12, zz, [(slump(n, 5) - 0.5) * 0.08, slump(n, 6) * 6, (slump(n, 7) - 0.5) * 0.1])));
   }
   bakom.klar(vy, 0.045, false);
   // Klippan med stjärnans guldben står mellan kameran och platsen bakom den.
   vy.skymmare.push({ x: -8.5, z: -266.5, r: 2, botten: HOJD.I2, topp: HOJD.STJARN });
+  // Den som står tätt bakom en vall av is ser man annars inte alls. Snön buktar upp en bit över kanten.
+  for (const [z, halv, topp, hojd] of ISKANTER) for (let x = halv + 0.4; x < 14; x += 0.7) for (const s of [-1, 1]) vy.skymmare.push({ x: s * x, z: z - 0.35, r: 0.42, botten: topp, topp: topp + hojd + 0.35 });
   GRANAR.forEach(([x, y, z, h], i) => { vy.skymmare.push(...granskymd(x, y, z, h)); kall.lagg(z, ...gran(h, i + 40).map((g) => pa(g, x, y - 0.08, z, [0, i, 0])), pa(driva(1.05, 0.26, 0.95, i), x, y, z)); });
   STENAR.forEach(([x, y, z, r], i) => { kall.lagg(z, pa(klump(r * 1.15, r * 1.2, r, i + 3, z > -176), x, y + r * 0.1, z, [0, i * 1.7, 0]), pa(driva(r * 1.7, r * 0.34, r * 1.3, i + 9), x + 0.1, y, z + 0.25)); });
   for (const [z0, z1] of [[14, -90], [-184, -207], [-224.6, -232]]) for (let z = z0; z > z1; z -= 5.3) for (const s of [-1, 1]) {
@@ -234,7 +238,9 @@ export function bygg(vy: Varldsvy, b: Bana) {
   runt(4.5, -273, 5.2, 5.4, 9, 2);
   runt(-8.5, -266.5, 3.4, 3.4, 7, 3);
   runt(0, -294.5, 4.6, 4.6, 8, 4);
-  for (let i = 0; i < 46; i++) { const s = i % 2 ? 1 : -1, z = -188 - (i / 46) * 104; tussar.push([s * (13 + slump(i, 51) * 26), 10.4 + slump(i, 52) * 0.9, z, 2.4 + slump(i, 53) * 3.2]); }
+  // Inga runt den varma källan: där stack de upp ur vattnet.
+  const [k0, k1] = FJALL.kanon.kant;
+  for (let i = 0; i < 46; i++) { const s = i % 2 ? 1 : -1, z = -188 - (i / 46) * 104; if (z > k0 + 2 || z < k1 - 2) tussar.push([s * (13 + slump(i, 51) * 26), 10.4 + slump(i, 52) * 0.9, z, 2.4 + slump(i, 53) * 3.2]); }
   for (let i = 0; i < 9; i++) tussar.push([(i - 4) * 5.4 + slump(i, 61) * 2, 10.6 + slump(i, 62), -373 - Math.abs(i - 4) * 0.4 + slump(i, 63) * 2, 2.6 + slump(i, 64) * 1.6]);
   molntussar(vy, tussar, true);
   molntussar(vy, Array.from({ length: 48 }, (_, i) => { const a = (i / 48) * Math.PI * 2 + slump(i, 71), r = 21 + slump(i, 72) * 32; return [Math.cos(a) * r, 10.4 + slump(i, 73) * 1.4, -1133 + Math.sin(a) * r, 2.8 + slump(i, 74) * 3.6]; }));

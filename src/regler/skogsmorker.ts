@@ -229,8 +229,8 @@ export class Ljuset {
         let x = h.x - Math.sin(h.vinkel) * L.bak * (vid ? 0.4 : 1) + vid, z = h.z - Math.cos(h.vinkel) * L.bak * (vid ? 0.4 : 1);
         for (const k of this.hinder(h.z)) {
           const d = till(k, x, z);
-          if (d >= 0.4) continue;
-          const dx = h.x - x, dz = h.z - z, l = Math.hypot(dx, dz) || 1, f = Math.min(l, 0.4 - d);
+          if (d >= L.luft) continue;
+          const dx = h.x - x, dz = h.z - z, l = Math.hypot(dx, dz) || 1, f = Math.min(l, L.luft - d);
           x += (dx / l) * f;
           z += (dz / l) * f;
         }

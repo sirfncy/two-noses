@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { INST } from '../../installningar';
 import { OKEN, PYRAMID } from '../../varldar/oknen';
-import { boll, brada, BRUS, cyl, farga, ihop, kantad, pa, ring, ror, slump, svarv, tiden } from '../former';
+import { boll, brada, BRUS, cyl, farga, ihop, kantad, ogat, pa, ring, ror, slump, svarv, tiden } from '../former';
 import { glans } from '../kontor/guldbandet';
 import { Samling } from '../kontor/samling';
 import { Ring } from '../ringar';
@@ -21,6 +21,12 @@ import { block, lys, portram } from './tempel';
 const { sin, cos, sqrt, abs } = Math, D = OKEN.glas, N = INST.oken.glas, G0 = PYRAMID.golv, [CY, CZ] = [D.y, D.z], RI = 10.9;
 /** Platserna i hjulets egna mått: trattarna, hålen man hoppar in genom och repet. */
 const TRATT: V3[] = [[-2.0, 8.3, 0], [5.4, 6.7, 0]], HAL: [number, number][] = [[-2.6, -8.3], [2.6, -8.3]], REP = 0.78;
+
+/** Ett märke som måste ligga framför glaset men hör till något längre in. Det läggs på linjen från kameran dit, annars syns det bredvid, för kameran står långt åt sidan. */
+function framfor(g: THREE.Object3D, x: number, y: number, z: number, fram: number) {
+  const bort = ogat.z - z, k = bort > 5 ? (fram - z) / bort : 0;
+  g.position.set(x + (ogat.x - x) * k, y + (ogat.y - y) * k, fram);
+}
 
 // ---------- Sanden och glaset ----------
 const sandu = { tid: tiden, niva: { value: new THREE.Vector2(D.start, D.start) }, hog: { value: new THREE.Vector2() }, rorlig: { value: new THREE.Vector2() }, fram: { value: 0.92 } };
@@ -128,11 +134,11 @@ export function timglaset({ vy, o, liten, stor, fast }: Scen): Del {
   // Dörrarna i glaset, som slår igen när båda är inne.
   const dorrar = HAL.map(([x, y], n) => {
     const g = new THREE.Group(), k = n ? 1 : -1;
-    hjul.add((() => { const r = s.sak([kantad(ring(1.48, 0.1, FARG[n], P * 2, [8, 40])), kantad(pa(ring(1.66, 0.07, F.guld, P * 2, [7, 40]), 0, 0, 0), 0.6)]); r.position.set(x, y, 0.98); return r; })());
+    const karm = (() => { const r = s.sak([kantad(ring(1.48, 0.1, FARG[n], P * 2, [8, 40])), kantad(pa(ring(1.66, 0.07, F.guld, P * 2, [7, 40]), 0, 0, 0), 0.6)]); r.position.set(x, y, 0.98); return r; })();
     g.add(s.sak([kantad(pa(ring(1.36, 0.06, F.guld, P * 2, [7, 34]), -k * 1.44, 0, 0), 0.6), ...[0, 1, 2].map((i) => kantad(pa(farga(brada(0.05, 2.66, 0.05, '#fff'), F.guld), -k * 1.44, 0, 0, [0, 0, (i / 3) * P + P / 6]), 0.4)), kantad(pa(cyl(0.17, 0.17, 0.09, FARG[n], 16), -k * 1.44, 0, 0.03, [P / 2, 0, 0]), 0.5)]));
     g.position.set(x + k * 1.44, y, 1.02);
-    hjul.add(g);
-    return { g, k };
+    hjul.add(g, karm);
+    return { g, k, karm };
   });
   s.bygg(vy, CZ, 6, GULDSNITT);
   const bak = new THREE.Mesh(farga(new THREE.CircleGeometry(RI + 0.05, 60), '#ffffff'), BAK), sand = sandkropp(), glas = new THREE.Mesh(new THREE.CircleGeometry(RI, 60), GLASET), sandvag = new THREE.Group();
@@ -223,7 +229,13 @@ export function timglaset({ vy, o, liten, stor, fast }: Scen): Del {
       handtag.forEach((g, n) => { const h = Q.vidHandtag(H[nr[n]], nr[n]); g.rotation.z = sin(t * 1.3 + n) * 0.04 + hjul.rotation.z * -0.02; g.scale.y = mot(g.scale.y, h && Q.ihop.vantar === nr[n] ? 1.1 : 1, 12, dt); });
       const stang = !ute;
       dorr = mot(dorr, stang ? 1 : 0, 9, dt);
-      dorrar.forEach(({ g, k: kk }) => (g.rotation.y = kk * 2.1 * (1 - dorr) + (stang ? darr(dorrsedan, 24, 6) * 0.1 * kk : sin(t * 0.9) * 0.03)));
+      // När de har slagit igen drar de ihop sig till ingenting. Kvar framför glaset skulle de stå mitt framför hundarna.
+      const framme = stang ? 1 - mjuk(dorrsedan, 0.35, 0.75) : 1;
+      dorrar.forEach(({ g, k: kk, karm }) => {
+        g.rotation.y = kk * 2.1 * (1 - dorr) + (stang ? darr(dorrsedan, 24, 6) * 0.1 * kk : sin(t * 0.9) * 0.03);
+        g.position.x = karm.position.x + kk * 1.44 * framme;
+        for (const q of [g, karm]) (q.visible = framme > 0.01), q.scale.setScalar(Math.max(0.01, framme));
+      });
       // ---------- Sanden som yr ----------
       for (let i = 0; i < 70; i++) {
         if (vander) {
@@ -250,14 +262,14 @@ export function timglaset({ vy, o, liten, stor, fast }: Scen): Del {
       knappar.forEach((p, n) => p.rita(t, dt, ute && Q.vid(H[nr[n]], nr[n]), true));
       const klattrar = Q.lage === 'klattrar' && !Q.uppe, av = avsats[Math.min(Q.vaning, avsats.length - 1)], uppe = !!q0 && klattrar && q0.y > av.y + CY - 0.25 && q0.x < av.b + 0.6, snart = !!q0 && klattrar && Q.niva[0] > av.y + CY - 1.25;
       gongring.g.visible = repring.g.visible = true;
-      gongring.g.position.set(av.gx, av.gy + CY, CZ + 0.75);
+      framfor(gongring.g, av.gx, av.gy + CY, CZ + GZ, CZ + 0.95);
       gongring.q.rita(t, dt, { visa: klattrar && !Q.gong && (uppe || snart), nara: uppe });
-      repring.g.position.set(REP, (q1?.y ?? 12) + 1.05, CZ + 0.98);
+      framfor(repring.g, REP, (q1?.y ?? 12) + 1.25, CZ + 0.35, CZ + 0.98);
       repring.q.rita(t, dt, { visa: klattrar && !Q.gong && !uppe, nara: !!q1 && abs(q1.x) < N.rep, haller });
       avsatsplats.g.position.set((av.a + av.b) / 2 + 0.5, av.y + CY + 0.03, CZ + 0.25);
       avsatsplats.rita(t, dt, klattrar && snart && !uppe, false);
-      handringar.forEach(({ q, g }, n) => { g.visible = true; g.position.set(D.handtag[n][0], D.handtag[n][1], CZ + 0.9); q.rita(t, dt, { visa: Q.lage === 'klattrar' && Q.uppe, nara: Q.vidHandtag(H[nr[n]], nr[n]), haller: Q.ihop.vantar === nr[n] }); });
-      knappinne.forEach((p, n) => { const h = H[nr[n]], hand = Q.lage === 'klattrar' && Q.uppe && Q.vidHandtag(h, nr[n]), slar = !n && uppe && !Q.gong; p.g.position.set(hand ? D.handtag[n][0] : av.gx, (hand ? D.handtag[n][1] : av.gy + CY) + 1.15, CZ + 1.0); p.rita(t, dt, hand || slar, true); });
+      handringar.forEach(({ q, g }, n) => { g.visible = true; framfor(g, D.handtag[n][0], D.handtag[n][1], CZ + 0.25, CZ + 0.95); q.rita(t, dt, { visa: Q.lage === 'klattrar' && Q.uppe, nara: Q.vidHandtag(H[nr[n]], nr[n]), haller: Q.ihop.vantar === nr[n] }); });
+      knappinne.forEach((p, n) => { const h = H[nr[n]], hand = Q.lage === 'klattrar' && Q.uppe && Q.vidHandtag(h, nr[n]), slar = !n && uppe && !Q.gong; framfor(p.g, hand ? D.handtag[n][0] : av.gx, (hand ? D.handtag[n][1] : av.gy + CY) + 1.15, CZ + (hand ? 0.25 : GZ), CZ + 1.0); p.rita(t, dt, hand || slar, true); });
     },
     handelse(_v, h) {
       if (h.typ === 'oken:gong') { gongslag = pulsen = 0; slagen = h.nr ?? 0; vy.puff(h.x, h.y - 0.4, h.z + 0.5, '#ffe58a', 10, 3); }

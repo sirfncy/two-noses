@@ -1,6 +1,6 @@
 import { INST } from '../../installningar';
 import { klam, kurva, type P3 } from '../fjallvagar';
-import { ga, Ihop, Lugnet } from '../samspel';
+import { ga, Ihop, Lugnet, stjarnsmall } from '../samspel';
 import type { Styrning } from '../styrning';
 import type { Byggare, Kroppen } from '../tillagg';
 import type { HundLage, Varld } from '../varld';
@@ -219,6 +219,7 @@ export class Solbollen {
       else if (this.holl ? !haller : this.tid > 0.12) this.slapp();
     } else if (this.lage === 'studsar' && this.tid > this.flyg) this.skicka(this.sida, N.flyg[0], this.vag.at(-1)!);
     else if (this.lage === 'stiger' && this.ihop.bada) {
+      stjarnsmall(this.v, this.bygg, this.ihop.sedan, ...d.mitt);
       this.lage = 'sol';
       this.tid = 0;
       this.flyg = 0.75;

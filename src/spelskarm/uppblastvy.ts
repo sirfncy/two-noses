@@ -34,9 +34,9 @@ export function uppblast(vy: Varldsvy, hav: Havet, bubblor: Bubblor) {
   const bubblan = new THREE.InstancedMesh(bubblor.g.geometry, bubblor.g.material, 1), M4 = new THREE.Matrix4();
   bubblan.frustumCulled = false;
   bubblan.renderOrder = 4;
-  // Flötet sitter fastkilat under en bjälke uppe på muren.
-  const [fx, fy, fz] = p.flote, bas = 6.6;
-  vy.lagg(ihav(sak(ihop([bjalke([fx - 1.15, bas, fz], [fx - 0.95, fy + 1.1, fz], 0.17), bjalke([fx + 1.15, bas, fz], [fx + 0.95, fy + 1.1, fz], 0.17), bjalke([fx - 1.5, fy + 0.95, fz], [fx + 1.5, fy + 1.0, fz], 0.19), pa(ring(0.22, 0.05, MASSING), fx - 0.95, fy + 0.95, fz), pa(ring(0.22, 0.05, MASSING), fx + 0.95, fy + 0.95, fz)]), 0.045), 0.045), 0, 0, 0);
+  // Flötet sitter fastkilat under en bjälke uppe på muren. Stolparna lutar ut från krönet: kanten går in i fickor där, och rakt under bjälken finns inget att stå på.
+  const [fx, fy, fz] = p.flote, bas = p.kant.topp - 0.5, fot = fz - 1.15;
+  vy.lagg(ihav(sak(ihop([bjalke([fx - 1.15, bas, fot], [fx - 0.95, fy + 1.1, fz], 0.17), bjalke([fx + 1.15, bas, fot], [fx + 0.95, fy + 1.1, fz], 0.17), bjalke([fx - 1.5, fy + 0.95, fz], [fx + 1.5, fy + 1.0, fz], 0.19), pa(ring(0.22, 0.05, MASSING), fx - 0.95, fy + 0.95, fz), pa(ring(0.22, 0.05, MASSING), fx + 0.95, fy + 0.95, fz)]), 0.045), 0.045), 0, 0, 0);
   vy.bitar.at(-1)!.z = fz;
   const flote = ihav(sak(ihop([farga(new THREE.SphereGeometry(0.78, 22, 16), (_x, y) => (Math.abs(y) < 0.2 ? '#fff6e2' : '#ff6a4d')), pa(cyl(0.16, 0.2, 0.3, MASSING, 10), 0, -0.85, 0), pa(ring(0.15, 0.05, MASSING), 0, -1.05, 0)]), 0.045), 0.045);
   const nat = ihav(sak(natform(m.p.r * 1.12, 1.9), 0.018), 0.018), rep = ihav(sak(farga(new THREE.CylinderGeometry(0.055, 0.055, 1, 7, 24), (_x, y) => (Math.floor((y + 0.5) * 40) % 2 ? '#e9c98a' : '#c99a55')), 0.018), 0.018);

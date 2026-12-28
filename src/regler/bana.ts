@@ -194,6 +194,8 @@ export interface Moment {
   fel?: (v: Varld, hund: 0 | 1) => boolean;
   /** Så nära spelaren måste vara för att datorns hund ska börja, i meter. Större där hundarna är på olika platser och hjälper varandra på avstånd. */
   nara?: number;
+  /** Här lyssnar någon farlig. Datorns hund visar vad han vill utan att skälla. */
+  tyst?: boolean;
 }
 export interface Bana {
   id: string;

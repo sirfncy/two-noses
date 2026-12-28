@@ -69,6 +69,12 @@ function steget(fas: number, langd: number, mark: number, lyft: number): [fram: 
   return [langd * (mjukt(u) - 0.5), Math.sin(u * P) * lyft];
 }
 
+/** Var nackskinnet är, räknat från platsen där hon står: hur långt fram och hur högt. Där håller den som bär ungen. */
+export function nackskinnet(s: Bjornstallning): [fram: number, upp: number] {
+  const u = s.upp + 1.12 * s.reser + 0.44 * s.sitter, c = Math.cos(u), n = Math.sin(u), y = 0.76, z = 1.9;
+  return [(HOFT.z + 0.1 * s.reser + z * c - y * n) * s.skala, (HOFT.y - 0.5 * s.sitter - 0.04 * s.reser - s.sjunk + y * c + z * n) * s.skala];
+}
+
 export class Bjornflock {
   private kroppar: Narflock;
   private ben: Narflock;

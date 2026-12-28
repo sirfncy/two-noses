@@ -1,3 +1,4 @@
+import { stjarnsmall } from '../samspel';
 import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
@@ -96,6 +97,7 @@ export class Blacket implements Del {
       if (van !== p || !this.ihop.tryck(i)) return;
       this.svep[p] = 0;
       bygg.hand('kontor:svep', 0, 0.4, PLATTOR.z[p]);
+      stjarnsmall(v, bygg, this.ihop.isar, 0, 1.6, PLATTOR.z[p]);
     }
     if (id === 'stampel') {
       const n = this.nasta, z = STAMPLAR.z[n];
@@ -109,6 +111,7 @@ export class Blacket implements Del {
       this.redo = this.slagit = 0;
       this.lagg();
       bygg.hand('kontor:stampelfast', 0, STAMPLAR.y, z, undefined, n);
+      stjarnsmall(v, bygg, this.ihop.isar, 0, STAMPLAR.y - 1, z);
       bygg.framsteg();
     }
   }

@@ -1,6 +1,6 @@
 import { INST } from '../../installningar';
 import { klam, vand, type P3, type Skuttare } from '../fjallvagar';
-import { Ihop, Lugnet } from '../samspel';
+import { Ihop, Lugnet, stjarnsmall } from '../samspel';
 import type { Styrning } from '../styrning';
 import type { Byggare } from '../tillagg';
 import type { HundLage, Varld } from '../varld';
@@ -127,6 +127,7 @@ export class Gungan extends Del {
     const tak = 0.45 + Math.min(a, b) * 0.8;
     this.ut = klam(this.ut + (this.ut < tak || ihop < 0.1 ? ihop * N.lutar : 0) * 0.5 * DT - N.broms * this.ut * 0.35 * DT, 0.2, 1);
     if (this.ihop.bada) {
+      stjarnsmall(this.v, this.bygg, this.ihop.sedan, ...this.hjassa);
       this.ihop.glom();
       this.lage = 'klar';
       this.v.hundar.forEach((h, i) => { h.ombord = ''; this.pa[i] = false; this.y[i] = this.vy[i] = 0; this.skutt.ivag(h, i as H, this.d.av[i], 0.75, 2.4, i ? 0 : 1); });

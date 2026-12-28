@@ -1,5 +1,5 @@
 import { INST } from '../../installningar';
-import { Ihop } from '../samspel';
+import { Ihop, stjarnsmall } from '../samspel';
 import { STILLA, type Styrning } from '../styrning';
 import type { Byggare, Kroppen } from '../tillagg';
 import type { Varld } from '../varld';
@@ -55,6 +55,7 @@ export class Vakterna {
     this.ihop.tryck(i);
     this.bygg.hand('oken:vakt', x, this.d.golv, z, i, this.nr(i));
     if (!this.ihop.bada) return;
+    stjarnsmall(this.v, this.bygg, this.ihop.sedan, 0, this.d.golv + 2, this.d.z + 0.6);
     this.ihop.glom();
     this.slag++;
     this.bygg.hand('oken:vakthopp', 0, this.d.golv, this.d.z + 0.6, i, this.slag);

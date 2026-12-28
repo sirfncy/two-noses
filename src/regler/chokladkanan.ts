@@ -1,4 +1,5 @@
 import { INST } from '../installningar';
+import { dubbelt, medDatorn } from './samspel';
 import type { P3, Rum } from './fabriken';
 import { STILLA, type Styrning } from './styrning';
 import { medKlocka, type Glid, type Tillagg } from './tillagg';
@@ -397,7 +398,10 @@ export class Chokladkanan implements Tillagg {
     const v = this.virvel, { bygg } = this.rum, annan = vad === 'skall' ? v.drag : v.skall;
     v[vad] = 0;
     bygg.hand(vad === 'skall' ? 'fabrik:kantratt' : 'fabrik:taget', h.x, h.y + 0.6, h.z, this.hund(vad === 'skall' ? 0 : 1), 9);
-    if (annan > this.samtidigt) return;
+    // Drar de och skäller de precis samtidigt far proppen iväg med en gång.
+    const r: Ranna = vad === 'skall' ? 0 : 1, dubbel = dubbelt(this.rum.v, this.hund(r), annan, this.vidSaken(r) / Math.max(0.6, v.fart)) && this.inom(r ? 0 : 1);
+    if (annan > this.samtidigt && !(dubbel && medDatorn(this.rum.v))) return;
+    if (dubbel) (v.skall = v.drag = 0), (v.traff = 1), bygg.hand('dubbel', ...this.halet);
     this.lossnar();
   }
   /** Båda på samma gång: proppen hoppar ut en bit, och andra gången far den iväg. */
@@ -503,6 +507,8 @@ export class Chokladkanan implements Tillagg {
     const takt = f > -2.2 && f < 0.05 && Math.abs(kort(f - this.vidSaken(1))) < F.takt ? Math.min(3, Math.floor((f + 2.1) / 0.7)) : -1;
     if (takt !== v.takt && takt >= 0) bygg.hand('fabrik:trumma', this.d.sjo.x, 3, this.d.sjo.z, undefined, takt);
     v.takt = takt;
+    const kvar = -f - INST.dubbel.syns * v.fart;
+    if (kvar <= 0 && kvar + v.fart * DT > 0 && takt >= 0) bygg.hand('glimt', ...this.halet);
     if (f > bred + 0.15 && f < 1.6) {
       if (!this.gjort && ++v.missar > 4) (v.traff = 1), this.lossnar();
       this.gjort = true;

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { farga, ihop, malat } from './former';
 import { Ring, tassmarke, VEMFARG } from './ringar';
 import { Handlingsknapp } from './symbol';
+import { synsNu } from './undan';
 
 type P2 = [number, number];
 type Vem = keyof typeof VEMFARG;
@@ -42,6 +43,11 @@ export class Visare {
   private hall = Math.PI;
   private har = new THREE.Vector3();
   private flytt = new THREE.Vector3();
+  readonly undan = new THREE.Vector2();
+  readonly r = 0.68;
+  get rakt() {
+    return this.hall === Math.PI;
+  }
   constructor(vem: Vem) {
     // Genomskinlig i kön, annars målas isen, glaset och glansen över pilen: de ritas efter allt som är tätt.
     this.pil = new THREE.Mesh(pilform(vem, 1.15), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthTest: false, transparent: true }));
@@ -66,6 +72,7 @@ export class Visare {
     this.flytt.copy(this.har).sub(this.g.position).divideScalar(this.syns).applyQuaternion(this.g.quaternion.clone().invert());
     this.pil.position.set(-Math.sin(this.hall) * k, Math.cos(this.hall) * k, 0).add(this.flytt);
     this.g.scale.setScalar(this.syns);
+    synsNu(this);
   }
 }
 /** En böjd pil runt något som har börjat välta: så här ska det vridas rätt igen. Den pekar aldrig ut i världen, så den går inte att förväxla med en `Visare`. */

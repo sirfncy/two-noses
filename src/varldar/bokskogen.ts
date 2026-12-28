@@ -477,7 +477,7 @@ function smyga(): Moment {
     return !stilla(van) && !(v.auto[i] && v.stegNr % 72 < 18) && s.smyger(van) ? vantar : ga(x!, z!);
   };
   // Från första steget in i gläntan smyger datorns hund bara när den får. Följde den efter spelaren skulle de väcka henne.
-  return { id: 'smyga', scen: 3, z: -297, nara: 20, direkt: true, klar: (v) => ['vaknar', 'flyger', 'hemma'].includes(iSkogen(v).uggla.lage), skall: gor('skall', -1), klibb: gor('klibb', 1) };
+  return { id: 'smyga', scen: 3, z: -297, tyst: true, nara: 20, direkt: true, klar: (v) => ['vaknar', 'flyger', 'hemma'].includes(iSkogen(v).uggla.lage), skall: gor('skall', -1), klibb: gor('klibb', 1) };
 }
 /** Labyrinten i tre delar. Reglerna vet var var och en ska, hur häckarna än har flyttat sig. */
 function labyrinten(): Moment[] {

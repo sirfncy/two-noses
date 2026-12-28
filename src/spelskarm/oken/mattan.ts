@@ -148,11 +148,11 @@ export function mattan({ vy, o, liten, stor }: Scen): Del {
   const sovande = (u: number, x: number, ut: THREE.Vector3) => { const [f, y] = rulla(M.rull, u, 0.02 + 0.02 * sin(tiden * 1.9)); return ut.set(x * HALV, G0 + y - 0.02 + 0.012 * sin(u * 5 + x * 3), D.plats[2] - f); };
   const vaknar = (u: number, x: number, ut: THREE.Vector3) => { sovande(u, x, golvet); flygpunkt(u, x, luftp); return ut.lerpVectors(golvet, luftp, flyg); };
   const landad = (u: number, x: number, ut: THREE.Vector3) => {
-    // Den glider åt sidan, lägger sig ner med en suck och rullar ihop sig till hälften.
-    const T = M.tid, a = mjuk(T, 0.7, 2.6), ner = mjuk(T, 2.4, 3.2), rull = 1 - (1 - VILAR) * mjuk(T, 3.1, 4.6), andas = 0.025 * sin(tiden * 1.7) * mjuk(T, 4.4, 5);
+    // Den glider åt sidan, lägger sig ner med en suck och rullar ihop sig till hälften. Den ger sig av i samma ögonblick som hundarna hoppar av, annars skymmer den den som springer till skålen.
+    const T = M.tid, a = mjuk(T, 0, 1.5), ner = mjuk(T, 1.7, 2.5), rull = 1 - (1 - VILAR) * mjuk(T, 3.1, 4.6), andas = 0.025 * sin(tiden * 1.7) * mjuk(T, 4.4, 5);
     ft.copy(slut.t).setY(0).normalize().lerp(vilt, a).normalize();
     fh.crossVectors(ft, UPP);
-    const [fr, y] = rulla(rull, u, andas), h = (0.32 + 0.5 * sin(a * PI)) * (1 - ner) + vag(u, x, 1) * (1 - ner) + y * ner - 0.02 * ner;
+    const [fr, y] = rulla(rull, u, andas), h = (0.32 + 0.22 * sin(a * PI)) * (1 - ner) + vag(u, x, 1) * (1 - ner) + y * ner - 0.02 * ner;
     return ut.copy(slut.p).setY(PYRAMID.tak).lerp(vilp, a).addScaledVector(ft, u + (fr - u) * ner).addScaledVector(fh, x * HALV).addScaledVector(UPP, h);
   };
 

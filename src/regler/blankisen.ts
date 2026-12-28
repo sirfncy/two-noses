@@ -104,7 +104,7 @@ const bradorna = new Map<Isrum, Isbrada>();
 export const bradan = (d: Isrum) => bradorna.get(d) ?? bradorna.set(d, new Isbrada(d)).get(d)!;
 
 /** En hund på isen: rutan den är i, åt vilket håll den glider (-1 är still), hur långt mot nästa ruta (0–1, mindre än 0 på väg in i den första), farten, och hur långt bredvid rutan den är. */
-export interface Paisen { rum: number; r: number; c: number; hall: number; s: number; fart: number; vila: number; fran: [number, number] | null; hem: boolean; ox: number; oz: number; fri: number }
+export interface Paisen { rum: number; r: number; c: number; hall: number; s: number; fart: number; vila: number; fran: [number, number] | null; hem: boolean; ox: number; oz: number; fri: number; lyft: number }
 /** Istappen: 0 när den hänger och 1 när den står i isen. `skakar` klingar av efter ett skall. */
 export interface Tapplage { x: number; z: number; ner: number; faller: boolean; skakar: number }
 export interface Rumlage { d: Isrum; b: Isbrada; klar: boolean; tappar: Tapplage[]; curling: { x: number; z: number; mot: 1 | -1; vrid: number } | null; missar: number; vilse: number; basta: number; hjalpt: number }
@@ -162,7 +162,7 @@ export class Blankis {
     const rum = this.rum.findIndex((q) => !q.klar && h.z < q.d.z - 0.1 && h.z > q.b.slut + 0.1 && Math.abs(h.x) < (q.b.w * R) / 2);
     if (rum < 0 || !h.paMarken || h.ombord || h.bubbla || Math.abs(h.y - this.plan.y) > 0.4) return null;
     const { b } = this.rum[rum], r = klam(Math.floor((this.rum[rum].d.z - h.z) / R), 0, b.h - 1), bak = h.z < b.slut + R * 0.6 && h.vz > -1, c = bak ? b.d.ut : klam(Math.round(h.x / R + (b.w - 1) / 2), 0, b.w - 1);
-    const p: Paisen = { rum, r, c, hall: bak ? 1 : 0, s: ((h.z - b.z(r)) * (bak ? 1 : -1)) / R, fart: N.fart[0], vila: 0, fran: null, hem: false, ox: h.x - b.x(c), oz: 0, fri: 0 };
+    const p: Paisen = { rum, r, c, hall: bak ? 1 : 0, s: ((h.z - b.z(r)) * (bak ? 1 : -1)) / R, fart: N.fart[0], vila: 0, fran: null, hem: false, ox: h.x - b.x(c), oz: 0, fri: 0, lyft: 0 };
     // Är rutan upptagen får den vänta på snön.
     if (b.stopp(i, r, c, this.rutor(i ? 0 : 1, rum), this.mask(this.rum[rum]))) return (h.z = bak ? b.slut - 0.1 : this.rum[rum].d.z + 0.1), (h.vz = 0), null;
     this.bygg.hand('fjall:halkar', h.x, h.y, h.z, i);
@@ -176,7 +176,7 @@ export class Blankis {
     h.ombord = N.namn;
     p.fri = Math.max(0, p.fri - DT);
     p.vila = Math.max(0, p.vila - DT);
-    if (p.hall < 0 && !p.vila) {
+    if (p.hall < 0 && !p.vila && !p.lyft) {
       const x = Math.abs(s.x), z = Math.abs(s.z), hall: number = Math.max(x, z) < 0.5 ? -1 : x > z ? (s.x > 0 ? 2 : 3) : s.z < 0 ? 0 : 1;
       if (hall >= 0) {
         if (this.stopp(i, p, hall)) vand(h, Math.atan2(HALL[hall][1], -HALL[hall][0]), 9);
@@ -199,7 +199,11 @@ export class Blankis {
     const [dr, dc] = p.hall < 0 ? [0, 0] : HALL[p.hall], tona = 3 * DT;
     (p.ox -= klam(p.ox, -tona, tona)), (p.oz -= klam(p.oz, -tona, tona));
     const x = b.x(p.c) + dc * p.s * R + p.ox, z = b.z(p.r) - dr * p.s * R + p.oz, v = p.hall < 0 ? 0 : p.fart;
-    Object.assign(h, { x, y: this.plan.y, z, vx: dc * v, vy: 0, vz: -dr * v, paMarken: true, fast: '', snurr: 0 });
+    // Är den i curlingstenens spår skuttar den över stenen.
+    const c = q.curling, over = c && this.iSparet(q, p) ? Math.max(0, 1 - ((c.x - x) / N.sten.skutt[0]) ** 2) : 0, lyft = p.lyft + klam(N.sten.skutt[1] * over - p.lyft, -14 * DT, 14 * DT);
+    if (lyft > 0 && !p.lyft) this.bygg.hand('fjall:stenskutt', x, this.plan.y, z, i);
+    Object.assign(h, { x, y: this.plan.y + lyft, z, vx: dc * v, vy: (lyft - p.lyft) / DT, vz: -dr * v, paMarken: !lyft, fast: '', snurr: 0 });
+    p.lyft = lyft;
     if (v && !p.hem) vand(h, Math.atan2(h.vx, h.vz), 10);
     this.bygg.knapp(i, s);
     // Av isen, ut på snön.
@@ -227,20 +231,24 @@ export class Blankis {
   }
 
   // ---------- Isen ----------
-  /** Curlingstenen glider fram och tillbaka. Den som är i vägen får en knuff tillbaka dit den kom ifrån, och för varje gång blir stenen lugnare. */
+  /** Står hunden i curlingstenens spår, eller glider längs med det? Då ligger stenen alltid i vägen, och därför skuttar den över i stället för att bli knuffad. */
+  private iSparet(q: Rumlage, p: Paisen) { return p.r === q.d.curling && (p.hall < 0 || p.hall > 1); }
+  /** Stenens fart. Den blir lugnare för varje miss, men aldrig så långsam att den spärrar vägen. */
+  private stenfart(q: Rumlage) { return N.sten.fart / (1 + 0.22 * Math.min(5, q.missar)); }
+  /** Curlingstenen glider fram och tillbaka. Den som korsar spåret i fel ögonblick får en knuff tillbaka dit den kom ifrån, och för varje gång blir stenen lugnare. Väntar någon i spåret skyndar den sig förbi under hunden. */
   private glider(q: Rumlage, k: number) {
     const c = q.curling;
     if (!c) return;
-    const ut = q.b.x(q.b.w - 1), v = (q.klar ? 0 : N.sten.fart / (1 + 0.22 * q.missar)) * DT;
+    const ut = q.b.x(q.b.w - 1), under = this.pa.some((p) => p && p.rum === k && p.hall < 0 && this.iSparet(q, p)), v = (q.klar ? 0 : under ? N.sten.fart * 1.3 : this.stenfart(q)) * DT;
     c.x += c.mot * v;
     c.vrid += c.mot * v * 0.5;
     if (Math.abs(c.x) > ut) (c.x = klam(c.x, -ut, ut)), (c.mot = c.x > 0 ? -1 : 1), this.v.hundar.some((h) => Math.abs(h.z - c.z) < 20) && this.bygg.hand('fjall:stensnur', c.x, this.plan.y, c.z);
     ([0, 1] as const).forEach((i) => {
       const p = this.pa[i], h = this.v.hundar[i], nara = N.sten.r + 0.45 - Math.min(0.5, q.missar * 0.08);
-      if (!p || p.rum !== k || p.fri || Math.abs(h.z - c.z) > nara || Math.abs(h.x - c.x) > nara) return;
+      if (!p || p.rum !== k || p.fri || this.iSparet(q, p) || Math.abs(h.z - c.z) > nara || Math.abs(h.x - c.x) > nara) return;
       if (Math.sign(h.x - c.x) === c.mot) c.mot = c.mot > 0 ? -1 : 1;
       p.fri = 0.7;
-      if (p.hall < 0 || p.hem) return this.bygg.hand('fjall:stenstuds', c.x, this.plan.y + 0.5, c.z, i);
+      if (p.hem) return this.bygg.hand('fjall:stenstuds', c.x, this.plan.y + 0.5, c.z, i);
       q.missar++;
       this.bygg.hand('fjall:stenknuff', h.x, h.y + 0.5, h.z, i);
       // Tillbaka samma väg.
@@ -297,7 +305,7 @@ export class Blankis {
   private fritt(q: Rumlage, i: H, drag: Drag): boolean {
     const c = q.curling;
     if (!c || drag.hall > 1 || drag.typ === 'skall') return true;
-    const p = this.pa[i], h = this.v.hundar[i], x = p ? q.b.x(p.c) : q.b.x(drag.kol), mot = drag.hall ? 1 : -1, ut = q.b.x(q.b.w - 1), v = N.sten.fart / (1 + 0.22 * q.missar);
+    const p = this.pa[i], h = this.v.hundar[i], x = p ? q.b.x(p.c) : q.b.x(drag.kol), mot = drag.hall ? 1 : -1, ut = q.b.x(q.b.w - 1), v = this.stenfart(q);
     if ((c.z - h.z) * mot < 0) return true;
     // Så lång tid tar det dit, och där är stenen då.
     let t = p ? 0 : 0.12, z = h.z, f: number = N.fart[0], sx = c.x, m: number = c.mot;

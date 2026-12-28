@@ -1,6 +1,6 @@
 import { INST } from '../../installningar';
 import { klam, vand, type P3, type Skuttare } from '../fjallvagar';
-import { ga, Ihop, Lugnet } from '../samspel';
+import { ga, Ihop, Lugnet, stjarnsmall } from '../samspel';
 import type { Styrning } from '../styrning';
 import type { Byggare } from '../tillagg';
 import type { HundLage, Varld } from '../varld';
@@ -268,6 +268,7 @@ export class Lianerna extends Del {
     if (t.pa.length < 2) this.ihopSparat = false;
     else if (this.ihop.bada && !ok && this.lugnet.hjalper) this.ihopSparat = true;
     if (t.pa.length === 2 && (this.ihopSparat ? ok : this.ihop.bada)) {
+      if (ok) stjarnsmall(this.v, this.bygg, this.ihop.sedan, 0, 4.4, this.ande(2)[2]);
       this.ihop.glom();
       this.ihopSparat = false;
       for (const i of [...t.pa]) this.slapp(2, i, ok);

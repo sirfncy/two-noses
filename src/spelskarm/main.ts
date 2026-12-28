@@ -35,6 +35,7 @@ import { arSurfplatta, arTelefon, Pekstyrning } from './pekstyrning';
 import type { Linje } from './spar';
 import { Vy, type Resa } from './vy';
 import { tryggt } from './tryggt';
+import { Vinken } from './vinken';
 import { kapitelbild } from './kapitelbild';
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -75,6 +76,8 @@ const harSpelare = (i: HundNr) => !!platser.platser[i] || harSkarmen(i);
 platser.upptagen = (i) => framme && (paSkarmen(i) || ((!pek || platta) && medTangenter(i) && tangenter.anvands && tangenter.vila() < INST.kompis.taTillbaka));
 let dator: HundNr | null = null;
 let kompis = new Kompis();
+/** Datorns hund visar vad han vill, när han väntar på spelaren. */
+const vinken = new Vinken();
 function fordela() {
   // Tar vännens telefon hunden som du hade får du den andra.
   if (pek && platser.platser[pek.hund] && !platser.platser[pek.hund ? 0 : 1]) pek.hund = pek.hund ? 0 : 1;
@@ -588,6 +591,8 @@ function handelser() {
       vy.varld?.puff(h.x, h.y + 0.6, h.z, '#fff6da', 10, 5);
     }
     if (h.typ === 'ben') benregn(h.x, h.y, h.z, varld.samlat - raknat);
+    if (h.typ === 'glimt') vy.glimt(h.x, h.y, h.z);
+    if (h.typ === 'dubbel') (vy.dubbelt(h.x, h.y, h.z), vy.varld?.puff(h.x, h.y, h.z, '#ffd257', 14, 6), vy.stot(0.8));
     if (h.typ === 'klunk') vy.varld?.klunk(h.x, h.y, h.z);
     if (h.typ === 'plums') vy.varld?.plask(h.x, h.z, 0.75);
     if (h.typ === 'stenplask') (vy.varld?.plask(h.x, h.z, 1.5), vy.stot(1));
@@ -717,17 +722,20 @@ function varv(t: number) {
     HUND.forEach((i) => (varld.auto[i] = i === dator));
     varld.ensam = dator === null ? null : dator ? 0 : 1;
     rest += dt;
+    let sagt: Styrning = STILLA;
     while (rest >= INST.steg) {
       rest -= INST.steg;
       fore = kopia();
       mellan.minns(varld);
       let s = las();
-      if (dator !== null) s[dator] = slaIhop(kompis.las(varld, dator), s[dator]);
+      if (dator !== null) sagt = s[dator] = slaIhop(kompis.las(varld, dator), s[dator]);
       // Hundarna väntar tills kapitlets skylt är borta.
       if (rubrikTid > 0) s = [STILLA, STILLA];
       varld.steg([s[0], s[1]]);
       if (!provyta) vakt.steg(varld, INST.steg);
     }
+    vy.vink = lage === 'spel' && rubrikTid <= 0 && !provyta ? vinken.steg(varld, dator, sagt, dt) : null;
+    if (vy.vink && vinken.skall) (vy.vinkar(vy.vink.hund), ljud.skall(HUNDAR[vy.vink.hund].storlek === 'liten', 0, INST.hjalp.vink.styrka));
   }
   handelser();
   medaljerna(dt);

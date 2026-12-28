@@ -1,5 +1,6 @@
 import { INST } from '../../installningar';
 import type { Mal } from '../bana';
+import { dubbelt, glimtar, iTakt, medDatorn } from '../samspel';
 import type { Styrning } from '../styrning';
 import type { HundLage } from '../varld';
 import { avst, blanda, DT, HUND, Ihop, klam, mjuk, PI, vrid, type I, type P2 } from './grund';
@@ -73,6 +74,9 @@ export class Laserpekaren implements Omgang {
     if (on && this.k.missar > 1 && d > 1 && d < Math.min(7, STOLEN.r + 0.6 * this.k.missar)) (q.x += (dx / d) * DT * 5), (q.z += (dz / d) * DT * 5);
     q.x = klam(q.x + q.vx * DT, -YTA.x, YTA.x);
     q.z = klam(q.z + q.vz * DT, YTA.z1, YTA.z0);
+    // Den går runt bokhyllorna som har vält, precis som katten.
+    const p = this.k.ut(q.x, q.z, 1.1);
+    if (p) [q.x, q.z] = p;
   }
   /** Spaken under stolen. Den stora håller den, och fjädern spänns ett varv i taget. Släpper hon far stolen runt. */
   private fjadern() {
@@ -157,6 +161,8 @@ export class Laserpekaren implements Omgang {
       if (e < minst) (k.x += ((k.x - s.x) / e) * (minst - e)), (k.z += ((k.z - s.z) / e) * (minst - e));
       k.x = klam(k.x, -10, 10);
       k.z = klam(k.z, CHEFEN.z0 - 38, CHEFEN.z0 - 13);
+      const p = k.ut(k.x, k.z, 3.4);
+      if (p) (k.x += klam(p[0] - k.x, -9 * DT, 9 * DT)), (k.z += klam(p[1] - k.z, -9 * DT, 9 * DT));
       this.nos = Math.max(0, this.nos - DT);
     } else if ((this.nos += DT) > 0.55 && !this.paStolen) {
       this.nos = 0;
@@ -248,6 +254,7 @@ export class Laserpekaren implements Omgang {
   private arYr() {
     const { k } = this, { v, bygg } = k.r;
     this.yr -= DT;
+    if (glimtar(this.t, T.glans)) bygg.hand('glimt', YR.x, 3.6, YR.z + 3);
     this.redo = HUND.every((i) => this.vidBandet(v.hundar[i], i)) ? this.redo + DT : 0;
     const ensam = this.ihop.steg();
     if (ensam !== null) k.miss(), bygg.hand('kontor:kronsitter', v.hundar[ensam].x, 1.4, v.hundar[ensam].z, ensam);
@@ -297,7 +304,10 @@ export class Laserpekaren implements Omgang {
     if (id === 'kronan') {
       if (this.lage !== 'yr') return;
       this.k.r.bygg.hand('kontor:krondrag', h.x, 1.2, h.z, i);
-      if (this.ihop.tryck(i)) this.ryckte();
+      // Kronan glänser till i takt. Rycker de precis då, på en gång, lossnar den dubbelt så mycket.
+      const van = (1 - i) as I, { v } = this.k.r, dubbel = dubbelt(v, i, this.ihop.sedan[van], iTakt(this.t, T.glans)) && this.vidBandet(v.hundar[van], van);
+      if (dubbel) (this.ryck = Math.min(this.ryck + 1, RYCK[1] - 1)), this.k.r.bygg.hand('dubbel', YR.x, 3.4, YR.z + 3);
+      if (this.ihop.tryck(i) || (dubbel && medDatorn(v))) this.ihop.klart(), this.ryckte();
       return;
     }
     if (id !== 'pekaren' || i !== liten || this.uppe) return;

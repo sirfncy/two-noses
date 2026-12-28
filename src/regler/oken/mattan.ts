@@ -1,6 +1,6 @@
 import { INST } from '../../installningar';
 import { klam, kurva, mjuk, vand, type P3, type Skuttare } from '../fjallvagar';
-import { ga, Ihop, Lugnet } from '../samspel';
+import { ga, Ihop, Lugnet, stjarnsmall } from '../samspel';
 import { STILLA, type Styrning } from '../styrning';
 import type { Byggare } from '../tillagg';
 import type { Handling, HundLage, Varld } from '../varld';
@@ -171,6 +171,7 @@ export class Mattan {
     h.antalGrav++;
     this.bygg.hand('oken:tofs', h.x, h.y + 0.3, h.z, i);
     if (!this.ihop.bada || !this.v.hundar.every((q, k) => this.vidTofs(q, k as 0 | 1))) return;
+    stjarnsmall(this.v, this.bygg, this.ihop.sedan, this.d.plats[0], this.d.plats[1] + 1.4, this.d.plats[2]);
     this.ihop.glom();
     this.drag++;
     this.bygg.framsteg();
@@ -312,6 +313,7 @@ export class Mattan {
       this.bygg.hand('oken:viks', ...this.nu().p);
     }
     if (!this.ratat && this.vikt > 0.7 && this.ihop.bada) {
+      stjarnsmall(this.v, this.bygg, this.ihop.sedan, ...this.nu().p);
       this.ratat = true;
       this.extra = N.slung * 0.8;
       this.lugnet.traff();

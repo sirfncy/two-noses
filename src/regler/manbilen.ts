@@ -93,6 +93,8 @@ export class Manbilen {
   missar = 0;
   /** Så många gånger de har missat det stora hoppet. */
   private varv = 0;
+  /** Echo har skällt vid rampen, men i fel ögonblick. Efter några varv sparas skallet till nästa gång de är vid kanten. */
+  private forsokt = false;
   /** Stenarna: hur långt de har fallit, 0 till 1, och sekunder sedan de slog i. */
   readonly fall: number[];
   readonly slog: number[];
@@ -244,6 +246,7 @@ export class Manbilen {
   skall() {
     const { hand } = this.r.bygg;
     if (this.lage !== 'kor') return hand('rymd:bilhopp', this.x, this.y + 0.6, this.z);
+    this.forsokt = this.rampen >= 1;
     if (this.bage || this.virvel) return;
     if (this.nu) return this.skjut();
     // Mitt på vägen ger raketerna bara ett litet skutt.
@@ -420,6 +423,7 @@ export class Manbilen {
       if (!q.ramp) this.natt++, this.missar++;
       return void (this.ljus = 0);
     }
+    if (q.ramp && t <= 0 && this.varv >= I.sparar && this.forsokt && !this.bage && !this.virvel) return this.skjut();
     this.ljus = t < fore ? 4 : t < 0.55 ? 3 : t < 0.95 ? 2 : t < 1.4 ? 1 : 0;
     if (this.ljus > forr) this.r.bygg.hand('rymd:billjus', this.x, this.y + 1, q.lapp(this.x), undefined, this.ljus);
   }

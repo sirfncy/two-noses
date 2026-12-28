@@ -57,6 +57,10 @@ function fonster(s: number): G {
 }
 /** Var porträtten hänger längs väggarna, och hur högt lamporna över dem sitter. */
 const LAMPZ = [-957.5, -967.8, -978.1], LAMPY = 13.9;
+/** Hur starkt var och en av lamporna lyser, räknat från dörren. Slocknar de försvinner ljuset på väggen. */
+export const lampornas = { vanster: { value: new THREE.Vector3(1, 1, 1) }, hoger: { value: new THREE.Vector3(1, 1, 1) } };
+/** Var lysröret under en lampa sitter. */
+export const LAMPPLATS = (s: 1 | -1, nr: 0 | 1 | 2): V3 => [s * (HALV - 1), LAMPY - 0.17, LAMPZ[nr]];
 const golvet = malatMaterial('chefsgolv', `
 {vec2 w=vRum-vec2(0.,${(Z0 - 19.5).toFixed(1)}),q=mat2(.7071,-.7071,.7071,.7071)*w/2.3;vec2 ruta=floor(q),f=fract(q);float o=mod(ruta.x+ruta.y,2.),s=o<.5?f.x:f.y,l=o<.5?f.y:f.x,n=floor(s*4.);
 float ton=h3(vec3(ruta*1.7+n,o)+.5);vec3 tra=mix(vec3(.56,.31,.19),vec3(.72,.44,.27),ton);float k=min(min(fract(s*4.),1.-fract(s*4.))*.25,min(l,1.-l));tra*=mix(.62,1.,smoothstep(.0,.022,k));
@@ -73,8 +77,9 @@ const tapeten = malatMaterial('chefstapet', `
 {float u=vQ.x+vQ.z,b=fract(u/2.4);diffuseColor.rgb*=mix(1.,.9,step(.5,b));vec2 q=vec2(abs(fract(u/2.4+.25)-.5)*2.4,abs(fract(vQ.y/2.6)-.5)*2.6);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.83,.5),step(q.x*1.5+q.y,.3)*.8);
 // Varje porträtt har en lampa av mässing, och ljuset faller ner över väggen. Högst upp är det mörkt.
 diffuseColor.rgb*=mix(.9,.6,smoothstep(8.5,17.,vQ.y));
+float nr=floor((${(LAMPZ[0] + 5.15).toFixed(2)}-vQ.z)/10.3);vec3 lj=vQ.x>0.?lampH:lampV;float tand=nr<.5?lj.x:nr<1.5?lj.y:lj.z;
 float sida=step(abs(abs(vQ.x)-${(HALV - 0.01).toFixed(2)}),.005)*step(abs(vQ.z-(${LAMPZ[1].toFixed(1)})),15.4),z=abs(mod(vQ.z-(${LAMPZ[0].toFixed(1)})+5.15,10.3)-5.15),h=${LAMPY.toFixed(1)}-vQ.y;
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.8,.42),.72*sida*(1.-smoothstep(min(h*.3+1.4,3.),min(h*.5+2.6,5.1),z))*smoothstep(-.1,.3,h)*exp(-max(h,0.)*.07));}`);
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.8,.42),.72*tand*sida*(1.-smoothstep(min(h*.3+1.4,3.),min(h*.5+2.6,5.1),z))*smoothstep(-.1,.3,h)*exp(-max(h,0.)*.07));}`, { huvud: 'uniform vec3 lampV,lampH;\n', uniformer: { lampV: lampornas.vanster, lampH: lampornas.hoger } });
 
 /** Allt som står still i rummet. Det ligger i en egen grupp, som bara syns när dörren dit har gått upp. */
 /** Lämnar tillbaka det som står fritt på golvet. */
@@ -93,7 +98,7 @@ export function chefsrummet(rot: THREE.Group): THREE.Object3D {
     for (let i = 0; i < 7; i++) stort.push(pa(lada(0.12, 2.6, 5, '#7b442d', 0.04), s * (HALV - 0.17), 2.15, Z0 - 4.6 - i * 6.05));
     stort.push(pa(lada(1.05, UTGANG.h + 0.7, 1.1, K.vit, 0.2), s * (UTGANG.b / 2 + 0.52), (UTGANG.h + 0.7) / 2, UTGANG.z - 0.12));
     platt.push(pa(fonster(s), s * 9.3, 10.6, bak + 0.5));
-    for (const [i, z] of LAMPZ.entries()) platt.push(pa(portratt(i + (s > 0 ? 2 : 0)), s * (HALV - 0.2), 9.6, z, [0, (-s * P) / 2, 0]), pa(brada(0.5, 0.3, 2.6, GULD), s * (HALV - 0.95), LAMPY, z, [0, 0, s * 0.35]), pa(brada(0.8, 0.12, 0.16, '#c8902a'), s * (HALV - 0.45), LAMPY + 0.1, z), pa(brada(0.4, 0.05, 2.4, '#fff3c4'), s * (HALV - 1), LAMPY - 0.17, z, [0, 0, s * 0.35]));
+    for (const [i, z] of LAMPZ.entries()) platt.push(pa(portratt(i + (s > 0 ? 2 : 0)), s * (HALV - 0.2), 9.6, z, [0, (-s * P) / 2, 0]), pa(brada(0.5, 0.3, 2.6, GULD), s * (HALV - 0.95), LAMPY, z, [0, 0, s * 0.35]), pa(brada(0.8, 0.12, 0.16, '#c8902a'), s * (HALV - 0.45), LAMPY + 0.1, z));
   }
   stort.push(pa(lada(UTGANG.b + 3, 1.1, 1.3, K.vit, 0.22), 0, UTGANG.h + 0.75, UTGANG.z - 0.1), pa(lada(UTGANG.b + 3.6, 0.34, 1.6, K.vit, 0.12), 0, UTGANG.h + 1.4, UTGANG.z - 0.1), pa(lada(UTGANG.b + 0.2, 0.08, 1.1, '#e9b44c', 0.04), 0, 0.03, UTGANG.z), pa(brada(UTGANG.b + 2, 4.4, 0.7, VAGG), 0, UTGANG.h + 2.9, bak));
   stort.push(stall(klostrad(), HORNEN.klos.x, 0, HORNEN.klos.z), stall(garnkorg(), HORNEN.korg.x, 0, HORNEN.korg.z));

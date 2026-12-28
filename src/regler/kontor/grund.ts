@@ -71,6 +71,8 @@ export class Ihop {
   /** Sekunder sedan var och en tryckte, så länge trycket väntar på vännens. 99 är inget tryck. */
   readonly sedan: [number, number] = [99, 99];
   missar = 0;
+  /** Sekunder mellan trycken i den senaste träffen. */
+  readonly isar: [number, number] = [9, 0];
   /** Sekunder kvar som ett tryck kommer för sent. Det hör till missen som just var och räknas inte som en till. */
   private sent: [number, number] = [0, 0];
   /** Hur mycket lugnare allt går just nu: 1 är som vanligt. */
@@ -80,6 +82,7 @@ export class Ihop {
   tryck(i: I): boolean {
     if (this.sent[i] > 0) return false;
     const ihop = this.sedan[i ? 0 : 1] <= this.fonster;
+    this.isar[0] = this.sedan[i ? 0 : 1];
     this.sedan[i] = 0;
     if (ihop) this.klart();
     return ihop;

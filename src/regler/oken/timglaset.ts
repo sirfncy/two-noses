@@ -1,6 +1,6 @@
 import { INST } from '../../installningar';
 import { klam, mjuk, vand, type P3, type Skuttare } from '../fjallvagar';
-import { Ihop, Lugnet } from '../samspel';
+import { Ihop, Lugnet, stjarnsmall } from '../samspel';
 import type { Styrning } from '../styrning';
 import type { Byggare, Kroppen } from '../tillagg';
 import type { Handling, HundLage, Varld } from '../varld';
@@ -112,6 +112,7 @@ export class Timglaset {
     q.vy = 5;
     this.bygg.hand('oken:drar', h.x, h.y + 1.4, h.z, i);
     if (!this.ihop.bada) return void (this.vipp = this.sida(i) ? 1 : -1);
+    stjarnsmall(this.v, this.bygg, this.ihop.sedan, 0, this.d.y, this.d.z);
     this.lage = 'vander';
     this.tid = 0;
     this.inne.forEach((p) => p && ((p.fran = [p.x, p.y]), (p.a = p.x > 0 ? 0.12 : -0.12)));

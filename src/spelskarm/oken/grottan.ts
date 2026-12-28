@@ -8,7 +8,7 @@ import { glans } from '../kontor/guldbandet';
 import { Samling } from '../kontor/samling';
 import { Ring } from '../ringar';
 import { Repen } from '../slang';
-import { berg, berget, bergfarg, bergvagg, droppsten, golv, hangande, hogfarg, hogform, klippan, klump, kristaller, kristallfarg, kvar, sidvagg, tvarvagg, type Valv } from './berg';
+import { benlage, berg, berget, bergfarg, BJALKE, bergvagg, droppsten, golv, hangande, hogfarg, hogform, klippan, klump, kristaller, kristallfarg, kvar, sidvagg, tvarvagg, type Valv } from './berg';
 import { darr, klam, knappover, mjuk, mot, Tassplats, type Del, type Scen } from './del';
 import { F } from './farg';
 import { Fladdermossen, svarmhem } from './fladdermoss';
@@ -177,7 +177,7 @@ vec3 fv=normalize(normalize(cameraPosition-vQ)+normalize(fackla.xyz-vQ));bv+=vec
   // Bjälken som de sovande fladdermössen hänger i.
   const saker = new Samling(0.045), bro = saker.lagg(vy, bron(), BRO.x, 0, BRO.z0 + 0.04), snurr = [hjul1, hjul2].map((p) => saker.lagg(vy, trissa(), p.x, p.y, p.z)), eld = saker.lagg(vy, facklan(), fat[0][0], 1.1, fat[0][1]);
   saker.bygg(vy, (Z0 + Z1) / 2, Z0 - Z1 + 12);
-  mur(berget([klump(9.4, 0.9, 1.1, 8).translate(0, 5.35, fat[3][1] - 1.9)]), fat[3][1] - 1.9, 3, vaggar[7]);
+  mur(berget([klump(9.4, 0.9, 1.1, 8).translate(0, BJALKE.y, BJALKE.z)]), BJALKE.z, 3, vaggar[7]);
   const rep = new Repen(74, 0.055);
   vy.rot.add(rep.g);
 
@@ -240,12 +240,13 @@ vec3 fv=normalize(normalize(cameraPosition-vQ)+normalize(fackla.xyz-vQ));bv+=vec
       oppna(gallret, 1, GA.x, 3, bak + 16.4, 14);
       if (mz > Z0 + 70 || mz < Z1 - 26) {
         // Mörkret hör bara till grottan. Den som går härifrån lämnar det som det var.
-        if (agde) { ladan.value.w = 0; lyktor.slut.value = -1e5; lyktor.mjuk.value = 1; for (const l of lyktor.ljus.value) l.w = 0; agde = false; }
+        if (agde) { ladan.value.w = 0; lyktor.slut.value = -1e5; lyktor.mjuk.value = 1; for (const l of lyktor.ljus.value) l.w = 0; vy.imorkret = () => 1; agde = false; }
         for (const g of [lagor.g, ...sken, gnista.g, ogon.g, moss.g, rep.g, dag.g, svart]) g.visible = false;
         vitt.satt(0);
         return;
       }
       agde = true;
+      vy.imorkret = benlage;
       for (const g of [lagor.g, gnista.g, ogon.g, rep.g]) g.visible = true;
       ladan.value.set(0, Z0 - 3.4, 60, 0.98);
       lyktor.slut.value = Z1 - 0.5;

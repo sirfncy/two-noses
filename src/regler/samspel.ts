@@ -1,5 +1,6 @@
 import { INST } from '../installningar';
 import type { Styrning } from './styrning';
+import type { Byggare } from './tillagg';
 import type { HundLage, Varld } from './varld';
 
 const DT = INST.steg;
@@ -28,6 +29,22 @@ export class Lugnet {
     return 1 + 0.5 * this.lugn + 0.16 * Math.max(0, Math.min(6, this.missar - 2));
   }
 }
+
+/** Styr datorn en av hundarna? */
+export const medDatorn = (v: Varld) => v.auto[0] !== v.auto[1];
+/**
+ * Dubbelträff: båda trycker nästan exakt samtidigt, och då blir det en extra smäll. Den behövs aldrig för att komma vidare.
+ * `isar` är sekunderna mellan trycken, när `i` just har tryckt. Datorns hund svarar alltid lika fort, så med den räknas i stället hur nära det rätta ögonblicket spelaren var (`slag`, i sekunder), och då trycker den på en gång.
+ * Det ögonblicket syns alltid som ett blänk (händelsen `glimt`), som börjar `INST.dubbel.syns` sekunder före och är som störst just då.
+ */
+export const dubbelt = (v: Varld, i: 0 | 1, isar: number, slag: number) =>
+  medDatorn(v) ? !v.auto[i] && Math.abs(slag) <= INST.dubbel.slag : !(v.auto[0] && v.auto[1]) && Math.abs(isar) <= INST.dubbel.nara;
+/** Två spelare som trycker exakt samtidigt får en stjärnsmäll, var det än är. Den betyder bara att det var snyggt gjort. */
+export const stjarnsmall = (v: Varld, bygg: Byggare, [a, b]: readonly number[], x: number, y: number, z: number) => void (!v.auto[0] && !v.auto[1] && Math.abs(a - b) <= INST.dubbel.nara && bygg.hand('dubbel', x, y, z));
+/** Så långt är det till det närmaste slaget när något går i takt, i sekunder. */
+export const iTakt = (t: number, takt: number) => ((((t + takt / 2) % takt) + takt) % takt) - takt / 2;
+/** Börjar blänket före ett sådant slag i det här steget? */
+export const glimtar = (t: number, takt: number) => Math.floor((t + INST.dubbel.syns) / takt) > Math.floor((t + INST.dubbel.syns - DT) / takt);
 
 /** Båda på en gång. Den som är först väntar en kort stund på vännen, och hinner den med räknas det. För varje gång vännen inte hann med väntar den lite längre. */
 export class Ihop {

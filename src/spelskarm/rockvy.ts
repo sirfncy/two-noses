@@ -62,9 +62,10 @@ class Rockform {
       ror([[s * 0.62, 0, -1.5], [s * 0.74, 0.02, -1.95], [s * 0.6, -0.06, -2.3], [s * 0.36, -0.14, -2.42]], 0.13, (_x, y) => (y > -0.1 ? '#3b5fc4' : '#fff1d6'), 14, 9),
     ])), 0.04), 0.04);
     let forr: THREE.Object3D = this.g;
-    // Svansen: smala leder på rad.
+    // Svansen: smala leder på rad. Roten är en tjock knöl som fyller hela öppningen där kroppen slutar.
     for (let k = 0; k < 7; k++) {
-      const g = ihav(sak(pa(cyl(0.12 - k * 0.013, 0.105 - k * 0.013, 0.56, k % 2 ? '#6f9bf0' : '#3b5fc4', 9), 0, 0, 0.25, [P / 2, 0, 0]), 0.03), 0.03);
+      const led = pa(cyl(0.12 - k * 0.013, 0.105 - k * 0.013, 0.56, k % 2 ? '#6f9bf0' : '#3b5fc4', 9), 0, 0, 0.25, [P / 2, 0, 0]);
+      const g = ihav(sak(k ? led : ihop([led, pa(boll(0.23, '#3b5fc4', 14), 0, 0, 0.06, [0, 0, 0], [1, 0.86, 1.35])]), 0.03), 0.03);
       g.position.z = k ? 0.5 : 1.88;
       forr.add(g);
       this.svans.push((forr = g));

@@ -24,6 +24,8 @@ const ROD = '#cf5642', GRADDE = '#f3e5cd', JARN = '#4f587a', LJUSJARN = '#8f9ac0
 const kall = (g: G): G => (g.index ? g.toNonIndexed() : g).deleteAttribute('uv');
 /** Så långt är det mellan byglarna på linan, och så långt framför hundarna deras egen sitter fast. */
 const EMELLAN = 17, FORE = 2.5;
+/** De tomma byglarna på väg ner hänger längs med linan. Tvärs över spåret kom de mellan kameran och den stora. */
+const LANGS = 1.3;
 
 /** Bygeln: en stock att luta sig mot, och ett rör upp till trumman där snöret rullas in. Mitten av stocken är noll. */
 function bygelform(): G {
@@ -180,10 +182,10 @@ export class Liftvy {
     if (h.typ === 'fjall:bygeln') for (let i = 0; i < 6; i++) this.rok.puff([h.x, h.y - 0.4, h.z], [Math.sin(i) * 1.1, 0.7, Math.cos(i) * 1.1], 0.18, 0.5, 0.5, 2, 1.2);
   }
 
-  /** Ritar en bygel som hänger i linan vid `zg`. `mitt` är stockens mitt och `lut` hur mycket den lutar. */
-  private bygel(lx: number, zg: number, mitt: THREE.Vector3, lut: number) {
+  /** Ritar en bygel som hänger i linan vid `zg`. `mitt` är stockens mitt, `lut` hur mycket den lutar och `vrid` hur mycket den har vridit sig runt röret. */
+  private bygel(lx: number, zg: number, mitt: THREE.Vector3, lut: number, vrid = 0) {
     const fast = new V3(this.q.d.x + lx, linan(this.q.d, zg), zg), upp = fast.clone().sub(mitt), l = upp.length(), o = new THREE.Matrix4(), y = upp.clone().divideScalar(l);
-    const x = new V3(Math.cos(lut), -Math.sin(lut), 0), z = new V3().crossVectors(x, y).normalize();
+    const x = new V3(Math.cos(lut) * Math.cos(vrid), -Math.sin(lut), -Math.cos(lut) * Math.sin(vrid)), z = new V3().crossVectors(x, y).normalize();
     // Röret pekar mot linan, och stocken lutar för sig.
     this.byglar.lagg(mitt.z, o.makeBasis(x, y.clone(), z).setPosition(mitt));
     const fran = mitt.clone().addScaledVector(y, 1.2), kvar = Math.max(0.05, l - 1.2);
@@ -231,7 +233,7 @@ export class Liftvy {
       for (let k = -8; k <= 8; k++) {
         const upp = z - FORE + k * EMELLAN, ner = d.topp + d.bas - z + k * EMELLAN + 5;
         if (k !== 0 || this.slappt >= 1) if (upp < d.bas + M.nere - 1 && upp > d.topp + M.uppe + 1) this.bygel(0, upp, tom(k, upp), gung(k) * 0.4);
-        if (ner < d.bas + M.nere - 1 && ner > d.topp + M.uppe + 1) this.bygel(M.retur, ner, new V3(d.x + M.retur + gung(k), linan(d, ner) - 1.75, ner - 0.2 + gung(k + 5)), gung(k) * 0.4);
+        if (ner < d.bas + M.nere - 1 && ner > d.topp + M.uppe + 1) this.bygel(M.retur, ner, new V3(d.x + M.retur + gung(k), linan(d, ner) - 1.75, ner - 0.2 + gung(k + 5)), gung(k) * 0.4, LANGS + gung(k + 2));
       }
       // Hjulen snurrar precis så fort som linan går.
       for (const zz of [d.bas + M.nere, d.topp + M.uppe]) this.hjulen.lagg(zz, new THREE.Matrix4().makeRotationY((z - d.bas) / M.hjul).setPosition(d.x + M.retur / 2, this.q.hojd(zz) + M.station - 0.2, zz));

@@ -48,6 +48,7 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr' | 'hund'>, lit
 
   sprakar: () => ({ in: [['is-knak', 0.2, 0, { fart: 1.45 }]], annars: () => brus(0.05, 3400, 0.25), ton: () => isklang(1, 0.03) }),
   spets: () => ({ in: [['is-knak', 0.55, 0, { fart: 1.05 }], ['is-klirr', 0.3, 0.05, { fart: 1.15, langd: 0.7 }]], annars: () => (brus(0.05, 3600, 0.5), brus(0.25, 3000, 0.25, 0.05)), ton: () => [2, 0, -2].forEach((k, i) => isklang(k, 0.07, 0.05 + i * 0.08)) }),
+  hejdas: () => ({ in: [['snoras', 0.5, 0.05, { fart: 0.8, langd: 0.9 }], ['tass-sno', 0.6, 0.02, { fart: 0.45 }]], annars: () => brus(0.4, 520, 0.5, 0.05), ton: () => sinus(165, 82, 0.4, 0.14) }),
   forbi: (h) => ({ in: [['svep', 0.2, 0, { fart: 0.9 }]], annars: () => brus(0.16, 1500, 0.14), ton: () => klart(0, ((h.nr ?? 0) % 4) * 2 - 1, 0.09) }),
   uppe: () => ({ in: [['tass-sno', 0.7, 0, { fart: 0.8 }]], annars: () => brus(0.12, 900, 0.3), ton: () => (pomf(), klart(0.06)) }),
   // Den runda isen och snöbollen.
@@ -230,6 +231,7 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr' | 'hund'>, lit
   tappenstar: () => ({ in: [['is-knak', 0.6, 0, { fart: 0.8 }], ['sten-duns', 0.55, 0, { fart: 0.95 }]], annars: () => (brus(0.12, 900, 0.6), brus(0.05, 3400, 0.4)), ton: () => (sinus(150, 56, 0.24, 0.26), isklang(0, 0.1, 0.02), isklang(4, 0.07, 0.1)) }),
   // Curlingstenen vänder i snövallen, och den som står i vägen åker tillbaka dit den kom ifrån.
   stensnur: () => ({ in: [['tass-sno', 0.24, 0, { fart: 0.7 }]], annars: () => brus(0.1, 700, 0.12) }),
+  stenskutt: (_, liten) => ({ in: [['studs', 0.3, 0, { fart: liten ? 1.3 : 1 }]], ton: () => sinus(liten ? 523 : 349, liten ? 784 : 523, 0.14, 0.09) }),
   stenstuds: () => ({ in: [['sten-duns', 0.3, 0, { fart: 1.35 }]], annars: () => brus(0.05, 1500, 0.3), ton: () => pomf(0.5) }),
   stenknuff: (_, liten) => ({ in: [['studs', 0.45, 0, { fart: liten ? 1.1 : 0.85 }], ['sten-duns', 0.4, 0, { fart: 1.1 }]], annars: () => brus(0.12, 900, 0.4), ton: () => sinus(liten ? 392 : 294, liten ? 196 : 147, 0.3, 0.2) }),
   blankklar: () => ({ in: [['is-klirr', 0.24, 0.05, { langd: 0.9 }]], annars: () => brus(0.1, 2600, 0.1), ton: () => [0, 2, 3, 5].forEach((k, i) => klang(skala(k - 5), 0.7, { styrka: 0.13, om: i * 0.1 })) }),
@@ -248,6 +250,8 @@ export const LJUD: Partial<Record<string, (h: Pick<Handelse, 'nr' | 'hund'>, lit
   // Snökanonen: pumpen pyser, snön dunsar på plats och varje hylla som är klar är en ton högre.
   kanontag: (_, liten) => ({ in: [['klafs', 0.2, 0, { fart: liten ? 1.4 : 1.1 }], ['tra-knak', 0.3, 0.03, { fart: 1.2, langd: 0.4 }]], annars: () => brus(0.06, 1300, 0.24), ton: () => klang(skala(liten ? 0 : -5), 0.3, { styrka: 0.09 }) }),
   pumpar: (_, liten) => ({ in: [['svep', 0.34, 0, { fart: liten ? 1.5 : 1.05 }], ['tra-duns', liten ? 0.24 : 0.46, 0, { fart: liten ? 1.35 : 0.9 }]], annars: () => brus(0.16, liten ? 2400 : 1500, 0.3), ton: () => sinus(liten ? 262 : 147, liten ? 392 : 220, 0.13, 0.12) }),
+  skott: () => ({ in: [['tra-duns', 0.5, 0, { fart: 0.7 }], ['svep', 0.5, 0.02, { fart: 1.1 }], ['snoras', 0.25, 0.02, { fart: 1.5, langd: 0.4 }]], annars: () => brus(0.2, 900, 0.4), ton: () => sinus(196, 82, 0.24, 0.24) }),
+  kulplums: () => ({ in: [['plask', 0.5, 0, { fart: 0.95 }]], annars: () => brus(0.3, 1500, 0.35), ton: () => sinus(262, 131, 0.35, 0.12) }),
   snohylla: () => ({ in: [['tass-sno', 0.4, 0, { fart: 0.8 }]], annars: () => brus(0.12, 800, 0.3), ton: () => pomf(0.5) }),
   hyllan: (h) => ({ in: [['tass-sno', 0.6, 0, { fart: 0.65 }]], annars: () => brus(0.16, 700, 0.4), ton: () => [0, 2, 4].forEach((k, i) => klang(skala((h.nr ?? 0) * 2 - 3 + k), 0.45, { styrka: 0.1, om: i * 0.07 })) }),
   smalter: () => ({ in: [['snoras', 0.4, 0, { fart: 1.25, langd: 0.8 }], ['plask', 0.4, 0.3, { fart: 1.1 }]], annars: () => (brus(0.4, 700, 0.4), brus(0.3, 1600, 0.4, 0.3)), ton: () => sinus(330, 131, 0.5, 0.13) }),

@@ -1,6 +1,6 @@
 import { INST } from '../../installningar';
 import { klam, vand, type Skuttare } from '../fjallvagar';
-import { ga, Ihop, Lugnet } from '../samspel';
+import { ga, Ihop, Lugnet, stjarnsmall } from '../samspel';
 import type { Styrning } from '../styrning';
 import type { Byggare, Kroppen } from '../tillagg';
 import type { HundLage, Varld } from '../varld';
@@ -160,7 +160,7 @@ export class Rexen extends Del {
   /** Skatthögen: ber båda om det på en gång lyfter svansen en stund. */
   private skatten() {
     const { hog } = this.d;
-    if (this.ihop.bada) this.ihop.glom(), (this.uppTid = 4), this.hogen.form.setEnabled(false), this.bygg.hand('dino:tassen', hog.x, 1, hog.z), this.bygg.framsteg();
+    if (this.ihop.bada) stjarnsmall(this.v, this.bygg, this.ihop.sedan, hog.x, 2, hog.z), this.ihop.glom(), (this.uppTid = 4), this.hogen.form.setEnabled(false), this.bygg.hand('dino:tassen', hog.x, 1, hog.z), this.bygg.framsteg();
     this.uppTid -= DT;
     const nara = this.v.hundar.some((h) => Math.hypot(h.x - hog.x, h.z - hog.z) < hog.r + 0.7), upp = this.uppTid > 0 || (this.tass < 0.5 && nara);
     if (!upp && this.tass < 0.5) this.hogen.form.setEnabled(true);

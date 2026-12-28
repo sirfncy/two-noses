@@ -1,3 +1,4 @@
+import { stjarnsmall } from '../samspel';
 import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
@@ -84,8 +85,8 @@ export class Laset implements Del {
   private minns() { this.missar = this.ihop.missar = this.missar > 2 ? this.missar : 0; }
   /** Kolven som är näst på tur att lyftas, eller −1. */
   get nasta() { return this.del === 1 ? (this.rum < 3 ? this.rum : -1) : this.del === 2 ? 2 - this.hjul : -1; }
-  /** Hänger knoppen så lågt att den stora når den? I gången gör den alltid det. När kugghjulen går dansar knopparna upp och ner. */
-  nar(k: number) { return this.del !== 2 || this.lyft[k] >= T.nar; }
+  /** Hänger knoppen så lågt att den stora når den? I gången gör den alltid det. När kugghjulen går dansar knopparna upp och ner, men den som har missat många gånger når den allt högre upp. */
+  nar(k: number) { return this.del !== 2 || this.lyft[k] >= T.nar * (1 - 0.2 * klam(this.missar - 6, 0, 5)); }
   /** Har den stora kommit upp på den sista boken? */
   private uppe = (h: HundLage) => h.y > OVERST;
   /** De som har varit uppe på den sista boken. */
@@ -127,6 +128,7 @@ export class Laset implements Del {
     this.hack++;
     this.redo = 0;
     bygg.hand('kontor:regeln', 3.6, 11.9, LAS.z, undefined, this.hack);
+    stjarnsmall(v, bygg, this.ihop.isar, 3.6, 12.6, LAS.z);
     bygg.framsteg();
     if (this.hack < 3) return void (this.rekyl = T.rekyl);
     this.del = 4;

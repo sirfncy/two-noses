@@ -219,6 +219,6 @@ export const storbygget = tomBana({
   ],
   hyss: [{ typ: 'pol', x: 6.6, z: -9.6, r: 2.1 }, { typ: 'pol', x: 5.5, z: -127, r: 2.4 }, { typ: 'svamp', x: 9.4, z: -155, r: 1.2 }, { typ: 'pol', x: -6.5, z: -189, r: 2.2 }, { typ: 'svamp', x: 8.6, z: -226.4, r: 1.2 }],
   sak: { ...STOVEL, typ: 'stovel' }, vissling: 1.5,
-  gard: { ladugard: [-21.5, -31.5, 0.72], plan: [-19.4, -14, -28.6, -20.6], pump: [-14.9, -24.4], hagar: [{ ruta: [14.6, 26.5, -33, -11.5], djur: 'far', antal: 7 }, { ruta: [14.6, 25, -222, -206], djur: 'gris', antal: 5 }, { ruta: [-27.5, -14.6, -169, -150.5], djur: 'ko', antal: 3 }] },
+  gard: { ladugard: [-21.5, -31.5, 0.72], plan: [-19.4, -14, -28.6, -20.6], pump: [-14.9, -24.4], hagar: [{ ruta: [14.6, 26.5, -33, -11.5], djur: 'far', antal: 7 }, { ruta: [14.6, 25, -222, -206], djur: 'gris', antal: 5 }, { ruta: [-27.5, -14.6, -167.2, -150.5], djur: 'ko', antal: 3 }] },
   moment,
 });

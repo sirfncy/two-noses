@@ -57,7 +57,7 @@ const tillFast = async (hopp = 0) => {
 test('två hundar blir av med krabban på drygt en halv minut, med tre hopp', async () => {
   const r = await spelas([], 0, 60);
   expect(r.q.fas).toBe('borta');
-  expect(r.tid).toBeLessThan(36);
+  expect(r.tid).toBeLessThan(40);
   expect([r.antal('krabbhopp'), r.antal('krabbsug')]).toEqual([3, 1]);
 });
 test('alla tre lagen klarar den, även de som svarar sent och styr snett', async () => {

@@ -1,3 +1,4 @@
+import { stjarnsmall } from '../samspel';
 import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
@@ -156,7 +157,7 @@ export class Flygturen implements Del {
     if (this.i_pusten) {
       h.antalFormaga++;
       bygg.hand(v.typer[i].formaga, h.x, h.y, h.z, i);
-      if (this.ihop.tryck(i)) this.hollEmot();
+      if (this.ihop.tryck(i)) stjarnsmall(v, bygg, this.ihop.isar, h.x, h.y + 1.4, h.z), this.hollEmot();
       return;
     }
     h.antalFormaga++;

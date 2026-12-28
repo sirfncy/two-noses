@@ -1,4 +1,5 @@
 import { INST } from '../installningar';
+import { dubbelt, glimtar, iTakt, medDatorn } from './samspel';
 import type { Block } from './bana';
 import { kortast, type H2, type Handtag, type P3, type Simning } from './simning';
 import type { Styrning } from './styrning';
@@ -89,6 +90,8 @@ export class Hajen {
   syn = 0;
   /** Hur många gånger den har sett dem och tagit dem. Då blir den lite långsammare, utan att det märks. */
   sedda = 0;
+  /** Hur många gånger varje lur har tutat. Hann de inte förbi förra gången har den nosen där längre nästa gång. */
+  private tutat = [0, 0, 0];
   tagna = 0;
   /** Hunden som den är ute efter, eller har i magen. */
   bytet: H2 = 0;
@@ -230,6 +233,7 @@ export class Hajen {
     const { tratt } = this.p.lurar[n], ut: P2 = [tratt.x + Math.sin(tratt.vrid) * (NOS + 0.35), tratt.z + Math.cos(tratt.vrid) * (NOS + 0.35)];
     this.lockad = n;
     this.syn = 0;
+    const langre = J.vanare.nosar * Math.min(5, this.tutat[n]++);
     // Den tar mitten av ravinen, så att den inte simmar in i dungen.
     const via: Stopp[] = this.z < ut[1] - 5 ? [{ x: this.p.dungar[this.p.lurar[n].dunge].x > 0 ? -2.2 : 2.6, z: (this.z + ut[1]) / 2, fart: J.lockfart }] : [];
     // Den sista luren tror den inte på den första gången. Den stannar en bit ifrån, tittar, och kommer tillbaka och luktar.
@@ -238,7 +242,7 @@ export class Hajen {
       this.genomskadat = true;
       return this.borjaRond([...via, { x: fran[0], z: fran[1], fart: J.lockfart, vila: J.misstro, mot: [tratt.x, tratt.z], misstror: true }, { x: -0.9, z: d.z + 6, fart: 6, vila: J.fint.forst, mot: [d.x, d.z], nosar: true }, ...this.ronder(this.p.lurar[n].dunge)]);
     }
-    this.borjaRond([...via, { x: ut[0] + Math.sin(tratt.vrid) * 2.4, z: ut[1] + Math.cos(tratt.vrid) * 2.4, fart: J.lockfart }, { x: ut[0], z: ut[1], fart: 4.5, vila: J.lockad, mot: [tratt.x, tratt.z], lur: n }]);
+    this.borjaRond([...via, { x: ut[0] + Math.sin(tratt.vrid) * 2.4, z: ut[1] + Math.cos(tratt.vrid) * 2.4, fart: J.lockfart }, { x: ut[0], z: ut[1], fart: 4.5, vila: J.lockad + langre, mot: [tratt.x, tratt.z], lur: n }]);
   }
   private smyg() {
     const s = this.rond[this.led], dx = s.x - this.x, dz = s.z - this.z, l = Math.hypot(dx, dz), { hundar } = this.v;
@@ -521,12 +525,20 @@ export class Hajen {
   get samtidigt() {
     return Math.min(2, J.klams.samtidigt + J.klams.langre * Math.max(0, this.tagna - 1));
   }
+  /** Den trycker på i stötar, en i varje takt, och då blänker det i tänderna. */
+  get slag() {
+    return iTakt(this.tid, J.klams.takt);
+  }
+  /** Sekunder kvar som den far bakåt, när de sparkade på en gång. */
+  private bakat = 0;
   private klam() {
     const S = this.p.springa, f = klam(this.tid / this.klamTid), fram = S.z + NOS + 0.9;
     // Hajen kommer närmare och närmare, med gapet öppet.
     const mal = Math.max(fram, Math.min(this.start[2], S.z + NOS + 7.5) + (fram - Math.min(this.start[2], S.z + NOS + 7.5)) * (1 - (1 - f) ** 1.6));
     const fore = this.z;
-    this.z += klam(mal - this.z, -7 * DT, 0);
+    if (glimtar(this.tid, J.klams.takt) && this.tid > J.klams.in) this.bygg.hand('glimt', this.x * 0.5, this.y + 0.1, this.z - NOS);
+    this.bakat -= DT;
+    this.z += this.bakat > 0 ? J.klams.stot[1] * (this.bakat / J.klams.stot[0]) * DT : klam(mal - this.z, -7 * DT, 0);
     this.fart = (fore - this.z) / DT;
     this.x += (0 - this.x) * mot(3);
     // Den kommer lite uppifrån, så att gapet syns över hundarna.
@@ -548,8 +560,10 @@ export class Hajen {
     if (this.sparkTid[i] < 0.12) return;
     this.sparkTid[i] = 0;
     const h = this.v.hundar[i];
-    if (van > this.samtidigt) return this.hand('hav:sprattel', h.x, h.y + 0.5, h.z, i);
-    this.sparkar++;
+    const dubbel = dubbelt(this.v, i, van, this.slag);
+    if (van > this.samtidigt && !(dubbel && medDatorn(this.v))) return this.hand('hav:sprattel', h.x, h.y + 0.5, h.z, i);
+    this.sparkar += dubbel ? 2 : 1;
+    if (dubbel) (this.bakat = J.klams.stot[0]), this.bygg.hand('dubbel', 0, 1.6, this.p.springa.z + 0.8);
     this.sparkTid[i ? 0 : 1] = 9;
     this.sparkTid[i] = 9;
     this.hand('hav:spark', 0, 1.2, this.p.springa.z, undefined, this.sparkar);

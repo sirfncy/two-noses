@@ -120,11 +120,36 @@ test('curlingstenen knuffar tillbaka den som är i vägen, och för varje gång 
   farter.slice(1).forEach((f, k) => expect(f).toBeLessThan(farter[k]));
 });
 
+test('den som står i curlingstenens spår skuttar över den, och kommer alltid därifrån åt båda håll', async () => {
+  for (const hund of [0, 1] as const) for (const hall of [-1, 1]) {
+    const v = await skapa(vidSkal(1, [...FORRUT, BLANKA[0].id])), q = isen(v), rum = q.rum[1], c = rum.curling!, r = BLANKA[1].curling!, kol = 3;
+    stall(v, hund ? 0 : 1, 9, BLANKA[1].z + 2, HOJD.R2);
+    // Efter många missar är stenen som långsammast.
+    rum.missar = 40;
+    (c.x = rum.b.x(kol) + hall * 3), (c.mot = -hall as 1 | -1);
+    stall(v, hund, rum.b.x(kol), rum.b.z(r), HOJD.R2);
+    q.pa[hund] = { rum: 1, r, c: kol, hall: -1, s: 0, fart: 0, vila: 0, fran: null, hem: false, ox: 0, oz: 0, fri: 0, lyft: 0 };
+    let hogst = 0, over = false, inne = 9, ryck = 0, y = v.hundar[hund].y;
+    const steg = (x: number) => {
+      const s = { ...STILLA, x };
+      v.steg(hund ? [STILLA, s] : [s, STILLA]);
+      const h = v.hundar[hund];
+      (hogst = Math.max(hogst, h.y - HOJD.R2)), (ryck = Math.max(ryck, Math.abs(h.y - y))), (y = h.y), (over ||= (c.x - h.x) * hall < -2);
+      if (Math.abs(c.x - h.x) < 0.9) inne = Math.min(inne, h.y - HOJD.R2);
+    };
+    for (let n = 0; n < 3 / DT; n++) steg(0);
+    expect({ hund, hall, over, skutt: hogst > 1, genom: inne < 0.7, ryck: ryck > 0.25 }).toEqual({ hund, hall, over: true, skutt: true, genom: false, ryck: false });
+    // Och längs spåret, rakt mot stenen, glider den ända fram till väggen.
+    for (let n = 0; n < 4 / DT; n++) steg(-hall);
+    expect(Math.abs(v.hundar[hund].x + hall * rum.b.x(rum.b.w - 1))).toBeLessThan(0.1);
+  }
+});
+
 test('istappen faller aldrig på en hund, och ett skall från snön bakom når inte fram', async () => {
   const v = await skapa(vidSkal(1, FORRUT)), q = isen(v), { b, tappar } = q.rum[0], n = b.tappar[0], [r, c] = [Math.floor(n / b.w), n % b.w];
   // Den stora står mitt under den, och den lilla i rutan bredvid.
   stall(v, 1, tappar[0].x, tappar[0].z + 0.5, HOJD.R2), stall(v, 0, tappar[0].x - 2.4, tappar[0].z + 0.5, HOJD.R2);
-  const star = (kol: number): Paisen => ({ rum: 0, r, c: kol, hall: -1, s: 0, fart: 0, vila: 0, fran: null, hem: false, ox: 0, oz: 0, fri: 0 });
+  const star = (kol: number): Paisen => ({ rum: 0, r, c: kol, hall: -1, s: 0, fart: 0, vila: 0, fran: null, hem: false, ox: 0, oz: 0, fri: 0, lyft: 0 });
   (q.pa[1] = star(c)), (q.pa[0] = star(c - 1));
   v.steg([{ ...STILLA, formaga: 1 }, STILLA]);
   for (let k = 0; k < 60; k++) v.steg([STILLA, STILLA]);

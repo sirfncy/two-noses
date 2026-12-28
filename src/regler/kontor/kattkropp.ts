@@ -20,7 +20,7 @@ export const PEKAREN = { x: -10.4, z: SISTA.z - 14, b: 1.4, d: 5.2, topp: 1 } as
 /** Klösträdet och garnkorgen i de bortre hörnen. */
 export const HORNEN = { klos: { x: -11.4, z: SISTA.z - 41.6, b: 3.9, h: 12, d: 3.9 }, korg: { x: 11.4, z: SISTA.z - 41.8, b: 3.6, h: 2, d: 3.6 } } as const;
 
-export type Lage = 'sover' | 'vaknar' | 'sitter' | 'hoppar' | 'star' | 'valter' | 'rygg' | 'reser' | 'jagar' | 'siktar' | 'sprang' | 'istolen' | 'snurrar' | 'glider' | 'yr' | 'ruskar' | 'suckar' | 'puttar';
+export type Lage = 'sover' | 'vaknar' | 'sitter' | 'hoppar' | 'star' | 'valter' | 'rygg' | 'reser' | 'jagar' | 'siktar' | 'sprang' | 'istolen' | 'snurrar' | 'glider' | 'yr' | 'ruskar' | 'suckar' | 'puttar' | 'vralar';
 /** En framtass: var trampdynorna är, och hur hårt den sitter fast (0 är fri). */
 export interface Tass { x: number; y: number; z: number; fast: number }
 /** En omgång av matchen. Den som är igång får styra hundarna. */
@@ -61,6 +61,8 @@ export class Kattkropp {
   /** Sekunder kvar som en knuffad hund ligger på magen, och tills den kan bli knuffad igen. */
   readonly ligger: [number, number] = [0, 0];
   private fred: [number, number] = [0, 0];
+  /** Närmaste fria plats för den som annars hamnar i en bokhylla som har vält. */
+  ut: (x: number, z: number, r: number) => P2 | null = () => null;
   constructor(readonly r: Rum) {}
   byt(lage: Lage) { (this.lage = lage), (this.tid = 0); }
   /** 1 är som vanligt, och större är långsammare och snällare. */
@@ -83,7 +85,7 @@ export class Kattkropp {
     if (this.fred[i] > 0 || !this.fri(i)) return false;
     const { v, bygg, bagar } = this.r, h = v.hundar[i], d = Math.hypot(h.x - x, h.z - z), ux = d > 0.2 ? (h.x - x) / d : 0, uz = d > 0.2 ? (h.z - z) / d : 1;
     // Hellre framåt i rummet än in under honom.
-    const tx = klam(h.x + ux * langd, -CHEFEN.halv, CHEFEN.halv), tz = klam(h.z + Math.max(uz, 0.35) * langd, CHEFEN.z1 + 3, CHEFEN.fram);
+    const mx = klam(h.x + ux * langd, -CHEFEN.halv, CHEFEN.halv), mz = klam(h.z + Math.max(uz, 0.35) * langd, CHEFEN.z1 + 3, CHEFEN.fram), [tx, tz] = this.ut(mx, mz, v.typer[i].kropp.radie + 0.1) ?? [mx, mz];
     this.fred[i] = K.knuff.tid + K.knuff.ligger + 0.7;
     bygg.hand('kontor:kattknuff', h.x, h.y + 0.5, h.z, i);
     h.ombord = '';
@@ -117,6 +119,7 @@ export class Kattkropp {
       case 'istolen': case 'snurrar': return [[s.x, s.z, 3.6]];
       case 'sprang': return [stol];
       case 'yr': case 'ruskar': case 'glider': return [stol, [this.x, this.z, 3.6]];
+      case 'vralar': return this.y > 1 ? [[0, this.z + 1.5, 5.6]] : [stol, [this.x, this.z, 4.5]];
       case 'suckar': case 'puttar': return [stol, [this.x, this.z, 4.2]];
       default: return [stol, [this.x, this.z, 3]];
     }

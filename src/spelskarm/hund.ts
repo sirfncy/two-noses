@@ -463,6 +463,9 @@ export class Hund {
   omSvansen(ur: THREE.Vector3, fast: Grepp | null, t: number) {
     if (this.svans?.g.visible) this.svans.rita(this.f.svans.getWorldPosition(new THREE.Vector3()), ur, fast, t, 0);
   }
+  /** Hit vänder sig hela hunden medan den står still, fast bara i bild. null: som i reglerna. */
+  vandMot: readonly [number, number, number] | null = null;
+  private vandning = 0;
   /** Så djupt har den gått ner i vattnet i kanalen, i meter. */
   sank = 0;
   /** Hur marken lutar under den, i radianer. Ringen på marken följer med. */
@@ -471,7 +474,12 @@ export class Hund {
   rita(a: HundLage, b: HundLage, andel: number, t: number, dt: number, golv: number | null, blick: P3 | null = null, fast: Grepp | null = null) {
     const { f, k } = this, L = (x: number, y: number) => x + (y - x) * andel, stor = L(a.skala ?? 1, b.skala ?? 1);
     const sant = L(a.y, b.y), fart = Math.min(1.1, Math.hypot(b.vx, b.vz) / INST.rorelse.fart), iLuften = !b.paMarken && !b.ombord && !b.bubbla;
-    const vrid = Math.atan2(Math.sin(b.vinkel - a.vinkel), Math.cos(b.vinkel - a.vinkel)), nos = a.vinkel + vrid * andel;
+    const vrid = Math.atan2(Math.sin(b.vinkel - a.vinkel), Math.cos(b.vinkel - a.vinkel)), rakt = a.vinkel + vrid * andel;
+    // Datorns hund vänder sig mot det den vill visa, och rätar ut sig igen så fort den går.
+    const mot = this.vandMot && fart < 0.1 ? Math.atan2(this.vandMot[0] - b.x, this.vandMot[2] - b.z) - rakt : 0;
+    this.vandning += (Math.atan2(Math.sin(mot), Math.cos(mot)) - this.vandning) * Math.min(1, dt * (mot ? 7 : 10));
+    if (Math.abs(this.vandning) < 0.002) this.vandning = 0;
+    const nos = rakt + this.vandning;
     // Låga trappsteg blir en mjuk rörelse uppåt i stället för ett ryck.
     this.hojd = b.paMarken && a.paMarken && !b.ombord && Math.abs(sant - this.hojd) < 0.45 ? this.hojd + (sant - this.hojd) * Math.min(1, dt * 20) : sant;
     const y = this.hojd;

@@ -1,4 +1,5 @@
 import type { Handelse } from '../regler/varld';
+import { INST } from '../installningar';
 import { finns, fran, type Sa, spela } from './inspelat';
 import { brus, ljud, tonen } from './ljud';
 
@@ -36,6 +37,10 @@ export const LATER: Partial<Record<Typ, (liten: boolean, nr: number) => Later>> 
   klibb: (liten, nr) => (nr ? { in: [['svep', 0.3, 0, { fart: 0.9 }], ['klafs', 0.3, 0.1]], annars: () => ljud.duns(0.4) } : { ton: () => ljud.skall(liten) }),
   // Tänderna slår ihop, och så ett litet morr.
   bett: (liten) => ({ in: [['klick', 0.5, 0.1, { fart: 0.8 }], ['snoras', 0.3, 0.12, { fart: liten ? 1.7 : 1.1, langd: 0.35 }]], annars: () => brus(0.06, 1700, 0.35, 0.1), ton: () => tonen(liten ? 210 : 130, liten ? 170 : 105, 0.26, { typ: 'sawtooth', styrka: 0.05, om: 0.14 }) }),
+  // Något blänker till, och tonen kommer när blänket är som störst.
+  glimt: () => ({ ton: () => tonen(1567.98, 1567.98, 0.2, { typ: 'sine', styrka: 0.09, om: INST.dubbel.syns }) }),
+  // Båda precis samtidigt: en smäll och en snabb treklang uppåt, som hos en medalj men kortare.
+  dubbel: () => ({ in: [['glitter', 0.3, 0.06], ['studs', 0.45, 0, { fart: 0.8 }]], annars: () => ljud.duns(0.5), ton: () => toner([523.25, 659.25, 783.99, 1046.5], 0.2, 0.02, 0.055, 0.32) }),
   yl: () => ({ ton: () => (ljud.yl(620), ljud.yl(410, 0.12)) }),
   plums: (liten) => ({ in: [['plums-stor', 0.75, 0, { fart: liten ? 1.2 : 1 }], ['bubblor', 0.3, 0.4]], annars: () => (tonen(500, 120, 0.3, { typ: 'sine' }), brus(0.35, 1200, 0.4)) }),
   torrt: () => ({ ton: () => ljud.duns(0.5) }),

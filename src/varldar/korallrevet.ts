@@ -290,9 +290,9 @@ const moment: Moment[] = [
     return { id: 'rockan', scen: 2, x: ROCKAN.x, z: ROCKAN.z, klar: (v: Varld) => revet(v).rockan!.fas === 'klar', skall: mal, klibb: mal };
   })(),
   // Hajen: från dunge till dunge, jakten och springan. Tar den dem är de tillbaka vid jaktens början.
-  ...PLAN.haj!.dungar.map((d, n): Moment => ({ id: `tang${n}`, scen: 3, x: d.x, z: d.z, direkt: true, klar: (v) => hajen(v).forbi(n), skall: hajmal, klibb: hajmal })),
+  ...PLAN.haj!.dungar.map((d, n): Moment => ({ id: `tang${n}`, scen: 3, tyst: true, x: d.x, z: d.z, direkt: true, klar: (v) => hajen(v).forbi(n), skall: hajmal, klibb: hajmal })),
   { id: 'jakten', scen: 3, x: 0, z: PLATS.springa, direkt: true, klar: (v) => ['klams', 'fast'].includes(hajen(v).fas), skall: hajmal, klibb: hajmal },
-  { id: 'springan', scen: 3, x: 0, z: PLATS.springa, direkt: true, klar: (v) => hajen(v).klar && over(v, FORBI.springa), skall: hajmal, klibb: hajmal },
+  { id: 'springan', scen: 3, tyst: true, x: 0, z: PLATS.springa, direkt: true, klar: (v) => hajen(v).klar && over(v, FORBI.springa), skall: hajmal, klibb: hajmal },
   (() => {
     const mal = (v: Varld, i: H2): HavsMal | null => { const [x, z] = UBATEN.ombord[i]; return v.hundar[i].ombord ? null : { x, z, nara: 0.6, gor: 'skall' }; };
     return { id: 'ubaten', scen: 3, x: -10.4, z: UBATEN.z + 1, klar: (v: Varld) => havet(v)!.ubat!.framme, skall: mal, klibb: mal };

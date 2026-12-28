@@ -35,6 +35,21 @@ test('två hundar klarar labyrinten på en dryg halvminut, i rätt ordning och u
   const ordning = ['skog:tands', 'skog:hack-darrar1', 'skog:hack-darrar0', 'skog:klocka0', 'skog:skiva0', 'skog:skiva1', 'skog:klocka1', 'skog:klocka2', 'skog:klocka3', 'skog:mitten'].map((q) => typer.indexOf(q));
   expect(ordning.every((n, i) => n >= 0 && (!i || n > ordning[i - 1]))).toBe(true);
 });
+test('lyktans mitt hamnar aldrig inne i häcken, även när den stora står tätt med ryggen mot den', async () => {
+  const { v, lab } = await ny(), matt: number[] = [], R = v.typer[STOR].kropp.radie + 0.05;
+  for (const vagg of lab.vaggar()) for (const s of [-1, 1]) {
+    // Mitt på häckens långsida, med nosen rakt ut från den.
+    const { b: bred = 0, d: djup = 0 } = vagg, langs = bred > djup, x = vagg.x + (langs ? 0 : s * (bred / 2 + R)), z = vagg.z + (langs ? s * (djup / 2 + R) : 0);
+    if (lab.vaggar().some((b) => till(b, x, z) < R - 0.02)) continue;
+    medLyktan(v, lab, x, z);
+    v.hundar[STOR].vinkel = langs ? (s > 0 ? 0 : Math.PI) : (s * Math.PI) / 2;
+    kor(v, 0.8, {}, { hallerFormaga: true });
+    if (lab.lykta.lage === 'bars') matt.push(Math.min(...lab.vaggar().map((b) => till(b, lab.lykta.x, lab.lykta.z))));
+  }
+  expect(matt.length).toBeGreaterThan(5);
+  // Hela frukten får inte plats mellan hunden och häcken där, men förr låg den halvt inne i den.
+  expect(Math.min(...matt)).toBeGreaterThan(0.12);
+});
 test('datorns hund klarar båda rollerna när en spelare har den andra', async () => {
   for (const dator of [LITEN, STOR]) {
     const { v, lab } = await ny(), k = [new Kompis(dator !== LITEN), new Kompis(dator !== STOR)], tid = tills(v, () => lab.klar, 90, k);

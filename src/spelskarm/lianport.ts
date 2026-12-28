@@ -30,7 +30,7 @@ export function tofsar(vy: Varldsvy, ljus: Sken, alla: { plats: () => readonly [
 }
 
 /** Bågen som ridån hänger i: höjden på avståndet x från mitten. */
-const bage = (x: number) => 2.55 + 1.35 * Math.sqrt(Math.max(0, 1 - (x / 2.75) ** 2));
+export const bage = (x: number) => 2.55 + 1.35 * Math.sqrt(Math.max(0, 1 - (x / 2.75) ** 2));
 export function lianporten(vy: Varldsvy, { stort, smatt }: Pensel) {
   const s = iSkogen(vy.v), { lian } = s, { z } = SKOGEN.PORT, { x: hx, z: hz } = lian.h, N = 15, R = 13, BLAD = 8;
   stort(z, rotform([[-3.05, -0.3, z + 0.25], [-2.8, 1.2, z + 0.1], [-2.35, 2.9, z], [-1.2, 3.85, z + 0.05], [0, 4.1, z], [1.2, 3.85, z - 0.05], [2.35, 2.9, z], [2.8, 1.2, z + 0.1], [3.05, -0.3, z + 0.3]], (t) => 0.42 - 0.2 * Math.sin(t * P), { n: 40, sidor: 10, fro: 77, mossa: 0.5 }), rotform([[-2.6, -0.3, z - 0.3], [-2.85, 1.6, z + 0.35], [-1.8, 3.6, z + 0.25], [0.2, 3.85, z + 0.3], [2, 3.3, z + 0.3], [2.6, 1.9, z + 0.35], [3.1, 0.6, z - 0.1]], (t) => 0.2 - 0.07 * t, { n: 34, sidor: 7, fro: 78 }));

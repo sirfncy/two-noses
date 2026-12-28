@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { HUNDAR } from '../../karaktarer';
 import { UTGANG } from '../../regler/kontor/kattkropp';
+import { HYLLA, HYLLOR, liggande } from '../../regler/kontor/raseriet';
 import type { HundLage } from '../../regler/varld';
 import type { Bilden } from '../kapitelvy';
 import { akning, blanda, klam, mjuk, type Nyckel, type P3 } from '../kameravag';
@@ -43,6 +44,8 @@ const FAMN = [{ p: [-1.46, 0.36, -9.08] as P3, vinkel: P + 1.05, a: 0.98, fram: 
 
 /** Hur hundarna springer från sina platser hos katten och in genom dörren: farten, och så lång tid tar satsen och inbromsningen. Han sitter till höger, så de springer till vänster om honom. */
 const RUSA = { fart: 9.6, sats: 0.35, broms: 0.3, via: [13, 4.2] } as const;
+/** Bokhyllorna som har vält ligger kvar. Den som har en i vägen skuttar upp på den och ner igen. */
+const overHyllan = (x: number, z: number) => HYLLOR.reduce((m, _, n) => { const q = liggande(n), d = Math.hypot(Math.max(0, Math.abs(x - q.x) - q.b / 2), Math.max(0, Math.abs(z - q.z) - q.d / 2)); return Math.max(m, HYLLA.d * mjuk(1.5 - d, 0, 1.3)); }, 0);
 class Rusning {
   private vag: THREE.CatmullRomCurve3;
   private langd: number;
@@ -59,7 +62,7 @@ class Rusning {
     const f = klam(s / this.langd), p = this.vag.getPointAt(f), r = this.vag.getTangentAt(f), mot = Math.atan2(r.x, r.z), in_ = mjuk(u, 0, 0.3), a = this.h.vinkel;
     // Närmaste hållet runt, och till sist rakt in i rummet.
     const runt = a + Math.atan2(sin(mot - a), cos(mot - a)) * in_;
-    return { x: p.x, y: this.h.y * (1 - in_), z: p.z, vx: r.x * v, vz: r.z * v, vinkel: runt + Math.atan2(sin(P - runt), cos(P - runt)) * (1 - klam(kvar / 0.4)) };
+    return { x: p.x, y: Math.max(this.h.y * (1 - in_), overHyllan(p.x, p.z) * in_), z: p.z, vx: r.x * v, vz: r.z * v, vinkel: runt + Math.atan2(sin(P - runt), cos(P - runt)) * (1 - klam(kvar / 0.4)) };
   }
 }
 
@@ -77,6 +80,9 @@ const LINJERNA = [2.78, 3.2] as const;
 
 /** Slutets delar i ordning. Rummet spelas i kapitlets värld, och segerskärmen visas ovanpå det. Hemresan och morgonen har egna scener. */
 type Del = 'rummet' | 'segern' | 'hemat' | 'morgonen';
+/** Så mycket viker den stora ner svansen när husse håller den i famnen. */
+const SVANSNER = -0.9;
+
 export class Slutet implements Resa, Framkomst, Filmen {
   /** Tiden i rummet. */
   t = 0;
@@ -381,7 +387,9 @@ export class Slutet implements Resa, Framkomst, Filmen {
       if (uppe <= 0) return;
       const glad = 1 - 0.65 * mjuk(t, MOTET.lugn - 0.4, MOTET.lugn + 0.4);
       resSig(h, a * uppe + 0.05 * glad * sin(tid * 9 + i), fram, isar);
-      f.svans.rotation.y += sin(tid * 17 + i) * 0.55 * glad;
+      // Den storas svans viftar nedåt och bort från barnet, som står precis bredvid och klappar.
+      f.svans.rotation.y += sin(tid * 17 + i) * (stor ? 0.3 : 0.55) * glad;
+      if (stor) f.svans.rotation.x += SVANSNER * uppe;
       f.kropp.rotation.y += sin(tid * 17 + i + 0.7) * 0.07 * glad;
       f.huvud.rotation.x += 0.12 * sin(tid * 11 + i * 2) * glad;
     });

@@ -90,17 +90,21 @@ class Hog {
 }
 /** Där väggen är nästan slut tunnas linjen av. Annars trängs alla skikten på några centimeter, och linjen blir taggar. */
 const tunnas = (topp: number) => mjuk((topp - 0.25) / 1.1);
-/** Väggen under kanten, nerifrån och upp. `djup` är hur mycket den får gå in i fickor. */
-function brant(ut: Hog, kant: Kant[], djup: number, varv = false, fot = -0.3) {
+/** Väggen under kanten, nerifrån och upp. `djup` är hur mycket den får gå in i fickor. `matta` är hur hög marken ovanpå är, där den inte är lika hög som kanten. */
+function brant(ut: Hog, kant: Kant[], djup: number, varv = false, fot = -0.3, matta?: (x: number, z: number) => number) {
   const hogst = Math.max(...kant.map((k) => k.topp)), lager = Math.max(1, Math.ceil(hogst / LAG)), L = hogst / lager;
   const grans = (k: Kant, s: number) => (s === 0 ? 0 : s * L + 0.2 * sin(k.x * 0.6 + k.z * 0.5 + s * 2.1) + 0.09 * sin(k.x * 1.4 - k.z * 1.3 + s));
   const rader = kant.map((k): P3[] => {
     const f = ficka(k, djup), D = knolig(k, djup), rad: P3[] = [[k.x - k.ut[0] * f * 0.5, fot, k.z - k.ut[1] * f * 0.5]];
+    let slut: P3 | null = null;
     for (let s = 0; s < lager; s++) for (const u of UPP) {
-      const g0 = grans(k, s), g1 = s === lager - 1 ? k.topp + 0.1 : grans(k, s + 1), y = Math.min(k.topp - 0.03, g0 + (g1 - g0) * u);
+      const g0 = grans(k, s), g1 = s === lager - 1 ? k.topp + 0.1 : grans(k, s + 1), y = g0 + (g1 - g0) * u;
       // Varje skikt buktar ut och möter nästa i en skåra. Skikten ligger olika långt in.
       const bukt = Math.sqrt(Math.max(0, sin(P * Math.min(1, u * 0.96 + 0.02)))), knol = brus(k.x * 0.95 + s * 5, y * 1.2, k.z * 0.95), in_ = Math.min(1.1, f + D * (0.34 * (s || u > 0.1 ? 1 - bukt : 0) + 0.16 * slump(s, Math.floor(hogst * 7)) + 0.3 * mjuk((knol - 0.35) * 2)));
-      rad.push([k.x - k.ut[0] * in_, y, k.z - k.ut[1] * in_]);
+      const x = k.x - k.ut[0] * in_, z = k.z - k.ut[1] * in_, tak = Math.min(k.topp, matta?.(x, z) ?? k.topp) - 0.03;
+      // Där väggen är lägre än de andra slutar den vid den första punkten under mattan. Annars blir resten av skikten ett lock där, och lockets linje sticker upp genom algerna.
+      if (y >= tak) slut ??= [x, tak, z];
+      rad.push(slut ?? [x, y, z]);
     }
     return rad;
   });
@@ -160,7 +164,7 @@ export function vallform(q: Vall): G {
     const yttre = [...steg(q.hal + RUNDNING, YTTER, KOL), ...UTANFOR], linje: [number, number, number][] = [...yttre.slice(1).reverse().map((x): [number, number, number] => [s * x, framkant(q, s * x), over(s * x, framkant(q, s * x))]), ...zrad.map((z): [number, number, number] => [s * kanjonkant(q, z), z, Math.max(0.06, over(s * kanjonkant(q, z), z))])];
     // Reven ska ligga till vänster om linjen: för den högra halvan går den åt andra hållet.
     const kant = utat(s < 0 ? linje : [...linje].reverse());
-    brant(ut, kant, D), flikar(ut, kant, D);
+    brant(ut, kant, D, false, -0.3, over), flikar(ut, kant, D);
     // Mattan: rad för rad bakåt. Närmast kanterna följer den fickorna i väggen.
     const punkt = (x: number, z: number, fram: boolean): P3 => {
       const inne = Math.abs(x) - kanjonkant(q, z), mot = kant.reduce((a, k) => (Math.hypot(k.x - x, k.z - z) < Math.hypot(a.x - x, a.z - z) ? k : a)), l = Math.hypot(mot.x - x, mot.z - z), f = (ficka(mot, D) + 0.1) * Math.max(0, 1 - l / 1.5) ** 1.5;

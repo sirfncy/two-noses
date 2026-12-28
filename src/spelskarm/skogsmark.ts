@@ -242,7 +242,7 @@ export function vaxtlighet(b: Bana, { stort, smatt }: Pensel, upptaget: Upptaget
     if (!rad && s < 0 && slump(n, 10) < 0.7) stort(pz, topp ? krona(3.4, n, 0).scale(topp.r * 0.115, 0.5, topp.r * 0.115).translate(topp.x, topp.y, pz) : krona(3.4, n, 21).translate(x + 0.4, 0, pz));
     if (!rad && slump(n, 5) < 0.5) lagg(smatt, x, pz, 0, ...barkoga(0, 2.2 + slump(n, 6) * 2.6, r * 0.96, 0.16));
     // Lövruskor som hänger in i bilden.
-    if (!rad && slump(n, 7) < 0.45) smatt(pz, lovruska(2.6 + slump(n, 8), n).rotateY(s > 0 ? P + 0.4 : -0.4).translate(x - s * r * 0.6, 4.7 + slump(n, 9) * 1.3, pz));
+    if (!rad && slump(n, 7) < 0.45) smatt(pz, lovruska(2.6 + slump(n, 8), n).rotateY(s > 0 ? P + 0.4 : -0.4).translate(x - s * r * 0.45, 4.7 + slump(n, 9) * 1.3, pz));
   }
   for (const [z0, z1] of land) {
     const L = z0 - z1;

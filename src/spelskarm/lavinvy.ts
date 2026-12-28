@@ -181,6 +181,12 @@ export class Lavinvy {
       klumpar.kasta([x, h.y - 0.7, h.z], [x + (slump(i, 1) - 0.5) * 2, h.y - 1, h.z + (slump(i, 2) - 0.5) * 3], 0.5 + slump(i, 3) * 0.5, 0.5, 0.1 + slump(i, 4) * 0.13, 0.24, true, undefined, true);
     }
     if (h.typ === 'fjall:gravfram') this.over = 1;
+    // Snön vräks bakåt: fronten sprutar uppåt och bort från hundarna, tvärs över hela backen.
+    if (h.typ === 'fjall:hejdas') for (let i = 0; i < 30; i++) {
+      const x = ((i + slump(i, 1)) / 30 - 0.5) * HALV * 2.1, y = h.y + 1.4 + slump(i, 2) * 2.2;
+      klumpar.kasta([x, y, h.z - 0.6], [x + (slump(i, 3) - 0.5) * 3, h.y + 1.5, h.z + 3 + slump(i, 4) * 4], 2 + slump(i, 5) * 2.4, 0.8 + slump(i, 6) * 0.4, 0.2 + slump(i, 7) * 0.26, 0, true, undefined, true);
+      if (i % 2) rok.puff([x, y, h.z - 0.8], [(slump(i, 5) - 0.5) * 3, 3.4 + slump(i, 6) * 2, 4], 0.8 + slump(i, 7) * 0.5, 0.9, 0.75, 2.4, 1.2);
+    }
     if (k !== undefined && ['fjall:bommen', 'fjall:vaggen', 'fjall:porten', 'fjall:tappregn'].includes(h.typ)) this.borta[k] = 0;
     if (h.typ === 'fjall:snubblar') for (let i = 0; i < 9; i++) rok.puff([h.x, h.y, h.z], [Math.sin(i * 0.7) * 1.8, 1 + (i % 3) * 0.4, Math.cos(i * 0.7) * 1.8 - 2], 0.3, 0.7, 0.7, 2, 1);
     if (h.typ === 'fjall:muren') for (let i = 0; i < 26; i++) rok.puff([(slump(i, 1) - 0.5) * 20, this.d(d.mur) + 2 + slump(i, 2) * 2, d.mur + 2], [(slump(i, 3) - 0.5) * 3, 3 + slump(i, 4) * 3, -2.5 - slump(i, 5) * 2], 1 + slump(i, 6), 1.5 + slump(i, 7), 0.8, 2, 1.6);

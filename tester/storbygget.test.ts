@@ -196,6 +196,12 @@ test('gården ligger bredvid banan och aldrig där hundarna springer', () => {
   expect(Math.abs(g.ladugard[0])).toBeGreaterThan(halv + 6);
   for (const [i, a] of g.hagar.entries()) for (const c of g.hagar.slice(i + 1)) expect(a.ruta[2] > c.ruta[3] || c.ruta[2] > a.ruta[3] || a.ruta[0] > c.ruta[1] || c.ruta[0] > a.ruta[1]).toBe(true);
 });
+test('hagarnas staket går aldrig in i jordvallen', () => {
+  const vallar = storbygget.block.filter((b) => b.typ === 'mur' && b.h > 5 && !b.staket);
+  expect(vallar.length).toBeGreaterThan(0);
+  for (const { ruta: [, , z0, z1] } of storbygget.gard!.hagar) for (const b of vallar) expect(z0 > b.z + b.d / 2 || z1 < b.z - b.d / 2, `${z0} till ${z1} mot vallen vid ${b.z}`).toBe(true);
+});
+
 test('jordhögar och pölar ligger aldrig i vägen för ett pussel', () => {
   const b = storbygget, platser = [...b.godis.filter((g) => g.jord).map((g) => ({ x: g.x, z: g.z, r: 2 })), ...b.hyss.filter((h) => h.typ === 'pol')];
   // Vid en maskin betyder knappen att starta den eller koppla på redskapet.

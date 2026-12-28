@@ -6,6 +6,7 @@ import { Varld } from '../src/regler/varld';
 import type { Bilden } from '../src/spelskarm/kapitelvy';
 import type { Varldsvy } from '../src/spelskarm/varldsvy';
 import type { Vy } from '../src/spelskarm/vy';
+import { HYLLA, liggande } from '../src/regler/kontor/raseriet';
 import { KAPITEL } from '../src/varldar';
 import { kontoret } from '../src/varldar/kontoret';
 
@@ -147,7 +148,7 @@ test('i rummet går ingen in i någon annan, i kassen eller i golvet', async () 
 
 test('hundarna springer från sina platser, förbi katten och in genom dörren, utan hopp', async () => {
   // Var de än står när dörren går upp: långt bort, nära dörren eller bakom katten.
-  for (const platser of [[[-3.5, 24], [4, 26]], [[-12, 40], [12, 38]], [[1, 3], [-2, 5]], [[11.5, 9], [10.5, 12]], [[-9, 30], [2, 2]]] as [number, number][][]) {
+  for (const platser of [[[-3.5, 24], [4, 26]], [[-12, 40], [12, 38]], [[1, 3], [-2, 5]], [[11.5, 9], [10.5, 12]], [[-9, 30], [2, 2]], [[-8, 27], [9, 36]]] as [number, number][][]) {
     const { r, v, steg } = await scenen(platser), forra = v.hundar.map((h) => ({ ...h })), start = r.t;
     expect(start, 'börjar').toBeGreaterThan(-4.5);
     while (r.t < 4) {
@@ -158,6 +159,8 @@ test('hundarna springer från sina platser, förbi katten och in genom dörren, 
         expect(Math.abs(Math.atan2(Math.sin(h.vinkel - f.vinkel), Math.cos(h.vinkel - f.vinkel))), `hund ${i} vänder vid ${r.t.toFixed(2)}`).toBeLessThan(0.3);
         // Genom öppningen, inte genom karmen.
         if (Math.abs(h.z - DORREN) < 0.6) expect(Math.abs(h.x)).toBeLessThan(2.6);
+        // Ligger en bokhylla i vägen skuttar de över den, aldrig igenom.
+        for (const n of [0, 1]) { const q = liggande(n); if (Math.abs(h.x - q.x) < q.b / 2 && Math.abs(h.z - q.z) < q.d / 2 && r.t > start + 0.3) expect(h.y, `hund ${i} vid hyllan`).toBeGreaterThan(HYLLA.d - 0.15); }
         // Den som inte redan stod bakom katten går inte igenom honom.
         if (platser[0][0] < 10) expect(Math.hypot(h.x - 6.4, h.z - DORREN - 10.9)).toBeGreaterThan(3.2);
         Object.assign(f, h);

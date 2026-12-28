@@ -202,7 +202,7 @@ const moment: Moment[] = [
   { id: 'agget', scen: 2, z: -376, nara: 12, klar: (v) => o(v).agg.lage === 'klackt', skall: (v, i) => o(v).agg.dit(i), klibb: (v, i) => o(v).agg.dit(i) },
   { id: 'vattenfallet', scen: 2, x: 9, z: -458, extra: true, klar: (v) => v.ben.has(1), skall: (v, i) => o(v).fall.mal(i), klibb: (v, i) => o(v).fall.mal(i) },
   { id: 'flygodlorna', scen: 7, x: 0, z: -466, nara: 14, klar: (v) => o(v).odla.lage === 'klar', skall: (v, i) => o(v).odla.dit(i), klibb: (v, i) => o(v).odla.dit(i) },
-  { id: 'rovodlorna', scen: 3, x: 0, z: -639.5, nara: 26, direkt: true, klar: (v) => o(v).rov.oppen && v.hundar.every((h) => h.z < -662.4), skall: (v, i) => o(v).rov.dit(i), klibb: (v, i) => o(v).rov.dit(i) },
+  { id: 'rovodlorna', scen: 3, x: 0, z: -639.5, tyst: true, nara: 26, direkt: true, klar: (v) => o(v).rov.oppen && v.hundar.every((h) => h.z < -662.4), skall: (v, i) => o(v).rov.dit(i), klibb: (v, i) => o(v).rov.dit(i) },
   { id: 'chilin', scen: 3, z: -670, nara: 12, klar: (v) => o(v).chili.klar, skall: (v, i) => o(v).chili.dit(i), klibb: (v, i) => o(v).chili.dit(i) },
   { id: 'lianerna', scen: 3, z: -697, nara: 16, klar: (v) => o(v).lian.klar, skall: (v, i) => o(v).lian.dit(i), klibb: (v, i) => o(v).lian.dit(i), fel: (v, i) => o(v).lian.fel(i) },
   { id: 'krokodilerna', scen: 3, z: -768, nara: 30, direkt: true, klar: (v) => o(v).krok.klar, skall: (v, i) => o(v).krok.dit(i), klibb: (v, i) => o(v).krok.dit(i) },

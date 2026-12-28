@@ -87,6 +87,8 @@ function ram(d: Bojtrad, kurva: readonly (readonly [number, number, number])[], 
   return { c: new THREE.Vector3(d.rot[0] + fx * fram, y, d.rot[1] + fz * fram), S: new THREE.Vector3(-fz, 0, fx), T: new THREE.Vector3(fx * si, co, fz * si), N: new THREE.Vector3(-fx * co, si, -fz * co), r: bojradie(d, s) };
 }
 
+/** Så långt åt sidan om sin plats som klockorna under den långa roten hänger. */
+export const HANGER = [0, 0, 0.85];
 /** Kronan när trädet ligger ner: runda klungor av löv på båda sidor om stammen, så att ett titthål kan öppnas i dem (`skogssikt.ts`). */
 export function liggandeKronan(d: Bojtrad): Skymmare[] {
   const nere = bojkurva(d, 1);
@@ -250,7 +252,7 @@ function rotvagen(vy: Varldsvy, ljus: Sken, s: Skogen, { stort }: Pensel) {
   const bplatser: Plats[] = blad.map((b) => ({ x: b.bas.x, y: b.bas.y, z: b.bas.z, s: b.s_, vaken: 0, q: new THREE.Quaternion() })), bladen = new Klunga(vy, sovblad(), bplatser, 0.03), oppna = rot.vikt.slice(), fart = oppna.map(() => 0);
   const Q = new THREE.Matrix4(), upp = new THREE.Vector3(), hoger = new THREE.Vector3(), fram = new THREE.Vector3();
   // Klockorna hänger ner från bladen, och ljuset springer upp genom stjälken när den lilla skäller.
-  const HANGER = [0, 0, 0.85], klocka = d.hinder.map((q, n) => { const r = ramen(stilla, q.s); return { x: q.under[0], z: q.under[1], mot: HANGER[n], upp: r.p.clone().addScaledVector(r.S, r.r * 0.8 * Math.sign(r.S.z || 1)).addScaledVector(r.N, -r.r * 0.9) }; });
+  const klocka = d.hinder.map((q, n) => { const r = ramen(stilla, q.s); return { x: q.under[0], z: q.under[1], mot: HANGER[n], upp: r.p.clone().addScaledVector(r.S, r.r * 0.8 * Math.sign(r.S.z || 1)).addScaledVector(r.N, -r.r * 0.9) }; });
   const vantar = (n: number) => { const a = rot.gang.pa[vy.v.med('klibb')], forsta = d.hinder.findIndex((q, m_) => rot.vikt[m_] < 0.5 && (!a || a.s < q.s)); return !rot.klar && !vy.film && n === forsta && (!!rot.klatt.fas || !!a); };
   klockblommor(vy, ljus, klocka.map((q, n) => ({ x: q.x, z: q.z, hanger: true, mot: q.mot, oppen: () => rot.vikt[n], vantar: () => vantar(n), nara: 4 })));
   const sedan = d.hinder.map(() => 9);

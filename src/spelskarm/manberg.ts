@@ -31,9 +31,9 @@ function hojden(u: number, v: number) {
   return y - 9 * mjuk((NARA + 9 - v) / 9);
 }
 
-/** `varme` är 0 till 1 när det doftar hemma, och `morkt` 0 till 1 på månens mörka sida. `skum` tonar ner bergen i diset där något stort skymtar framför dem, annars ser det ut som ett svart hål. */
+/** `varme` är 0 till 1 när det doftar hemma, och `morkt` 0 till 1 på månens mörka sida. `skum` tonar ner bergen i diset där något stort skymtar framför dem, annars ser det ut som ett svart hål. `fot` är hur högt de börjar synas, räknat som höjden genom avståndet: högre när en platå i diset står framför dem, annars slutar de i en rak kant mot den. */
 export function bergen() {
-  const varme = { value: 0 }, morkt = { value: 0 }, skum = { value: 0 }, n = 260, rader = 30, lage: number[] = [], index: number[] = [];
+  const varme = { value: 0 }, morkt = { value: 0 }, skum = { value: 0 }, fot = { value: 0 }, n = 260, rader = 30, lage: number[] = [], index: number[] = [];
   for (let r = 0; r <= rader; r++) for (let k = 0; k <= n; k++) {
     const a = (k / n - 0.5) * 2 * RUNT, v = NARA + ((BORT - NARA) * r) / rader;
     lage.push(sin(a) * v, hojden(a * MITT, v), -cos(a) * v);
@@ -42,19 +42,19 @@ export function bergen() {
   const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(lage, 3)).setIndex(index);
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    uniforms: { df: dimma.farg, varme, morkt, skum },
+    uniforms: { df: dimma.farg, varme, morkt, skum, fot },
     vertexShader: 'varying vec3 vP,vN;varying float vHojd;void main(){vP=position;vN=normal;vec3 w=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;vHojd=w.y/length(w.xz)+max(cameraPosition.y,0.)/105.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `${BRUS}uniform vec3 df;uniform float varme,morkt,skum;varying vec3 vP,vN;varying float vHojd;
+    fragmentShader: `${BRUS}uniform vec3 df;uniform float varme,morkt,skum,fot;varying vec3 vP,vN;varying float vHojd;
 void main(){float drag=n3(vec3(vP.x*.2+vP.y*.35,vP.y*.6,vP.z*.2))*.62+n3(vP*vec3(.8,1.7,.8))*.38-.5;
 float l=dot(normalize(vN),normalize(vec3(-.78,.46,.42)))+drag*.22,hog=smoothstep(-7.,9.5,vP.y);
 vec3 f=mix(df,${glsl('#26244a')},hog*.7);
 f=mix(f,mix(${glsl('#3f3c69')},${glsl('#80586f')},varme*.55),smoothstep(.2,.3,l)*hog);
 f=mix(f,mix(${glsl('#67648f')},${glsl('#d79e84')},varme*.7),smoothstep(.55,.64,l)*hog*(.9-.3*morkt*(1.-varme)));
 // Foten tonar ut strax ovanför den mörka marken, hur högt kameran än står. Annars blir det en rak kant där.
-gl_FragColor=vec4(mix(df,f,smoothstep(.0,.055,vHojd)*(1.-skum)),1.);
+gl_FragColor=vec4(mix(df,f,smoothstep(fot,fot+.055,vHojd)*(1.-skum)),1.);
 #include <colorspace_fragment>
 }`,
   }));
   m.frustumCulled = false;
-  return { m, varme, morkt, skum };
+  return { m, varme, morkt, skum, fot };
 }

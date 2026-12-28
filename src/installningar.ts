@@ -285,7 +285,7 @@ export const INST = {
     /** Mörkret: så länge går den som lämnar ljuset innan den blir rädd, så mycket längre lyser skallet för varje gång efter de två första, så länge darrar den, i den farten går den tillbaka (som spaken) och så länge väntar den innan en bubbla hämtar den. irrat är hur länge den får irra ut och in i mörkret innan samma sak händer, och glomt hur fort det glöms i ljuset. skall är vågen av ljus: farten, hur långt den når och hur länge allt som kan glöda svarar. */
     mork: { radd: 0.45, langre: 0.3, darrar: 0.5, hem: 0.62, hamtas: 4, irrat: 6, glomt: 0.25, skall: { fart: 16, r: 9, kvar: 3.6 } },
     /** Den stora lyktan: hur långt den lyser när den bärs eller hänger och när den står på marken, hur stor del av farten den som bär har kvar, så nära tas den och hängs den på en krok, och var den hänger bakom hunden. */
-    lykta: { bars: 5.6, star: 4.8, tungt: 0.66, tag: 2.2, krok: 2.3, bak: 1, svans: 0.68, hojd: 0.46 },
+    lykta: { bars: 5.6, star: 4.8, tungt: 0.66, tag: 2.2, krok: 2.3, bak: 1, svans: 0.68, hojd: 0.46, /** Så långt från en häck eller sten hålls den medan den bärs: frukten är en halv meter tjock, och häckens löv sticker ut. */ luft: 0.66 },
     /** Labyrinten: s som en häck darrar innan den rör sig och tar på sig, farten den knuffar undan en hund med, s för en rotport att öppnas och stängas, så nära blomman måste skallet komma, s som den stora har på sig genom porten i sin gång och hur mycket längre efter två missar. snabb är hur länge en häck darrar när den stängs mitt framför nosen. Efter visar sekunder utan framsteg flyger eldflugorna före, och efter genvag öppnar sig en genväg. sjunker sekunder efter att trädet har vaknat är häckarna borta. */
     labyrint: { sjunker: 1.5, darrar: 1, ror: 0.85, knuff: 3.2, port: 0.75, stanger: 0.7, hor: 3.4, oppen: 4.5, lugnare: 1.6, snabb: 0.4, visar: 30, genvag: 60, skiva: { still: 0.4, darrar: 0.7, vrider: 2.1 } },
     /** Jätteträdet: s som greppen lyser efter ett skall och som en hylla tar på sig att fällas ut, andetaget (in, håller andan, ut, vilar), så länge vinden bär uppåt, hur långt över hyllan den når, hur länge man svävar där, farten i sidled, hur fort luften själv drar in den mot hyllan när spaken är släppt, farten ner igen, så långt får den lilla ramla innan eldflugorna fångar den, så länge får den hänga på en kant, så länge får den stå kvar under vinden när ingen längre kan täppa till hålet, så länge hänger den stora i mörkret innan eldflugorna lyser upp de sista greppen själva när den lilla redan är i klykan, och så länge bärs den (dubbelt så länge när det är långt), s för den stora att dra upp lyktan, s mellan skallen för datorns hund, när löven lyfter från klykan och när allt är klart. */
@@ -356,22 +356,24 @@ export const INST = {
     },
     /**
      * Lavinen. Sekunder: när snön släpper och hundarna vänder sig om, när allt är vitt, när de skakar av sig, när de bromsar bakom muren, och hur länge den som snubblar är ur spel. fart är från början till slut (m/s), sidled och langs hur fort spaken flyttar dem.
-     * spann är hur långt före eller efter varandra de kan springa. Snön ligger `avst` meter bakom, närmar sig `traff` meter när någon snubblar och tappar `hamtar` m/s igen. Närmare än `narmast` är den framme. hopp är höjd och tid.
+     * spann är hur långt före eller efter varandra de kan springa. Snön ligger `avst` meter bakom, närmar sig `traff` meter när någon snubblar och tappar `hamtar` m/s igen. Närmare än `narmast` är den framme. När hundarna slår upp ett hinder vräks den `hejdas` meter tillbaka och tar sedan in på dem med `tarin` m/s. hopp är höjd och tid.
      * stot är den storas stöt: hur långt före väggen den räknas, hur länge den varar, farten framåt och vilan. skall är hur långt skallet når. port: så nära ska de vara, och så tätt ska skallet och stöten komma.
      * latt är hur mycket lättare det blir för varje miss, lugnt hur mycket långsammare, vidare hur många missar varje gång under snön räknas som vid alla hinder, och efter `sjalv` missar på samma ställe löser det sig ändå. kropp är hur nära hindret man tar i det.
      */
-    lavin: { rasar: 3.6, vitt: 1.2, skakar: 1.5, stannar: 1.1, snubblar: 0.6, fart: [5.5, 7.2], sidled: 5, langs: 4.4, spann: 2.4, avst: 12, langt: 34, traff: 6.2, hamtar: 0.75, /** Så fort rullar snön fram efter en miss, och över hundarna när den är framme (m/s). */ rullar: 17, over: 26, narmast: 3, hopp: [1.15, 0.74], stot: { nar: 6, tid: 0.5, fart: 5, vila: 0.3 }, skall: 7, port: { nar: 9, ihop: 0.35 }, latt: 0.25, lugnt: 0.15, vidare: 2, sjalv: 5, oppnas: 0.28, sten: 0.85, djup: 0.72, bom: 5, kropp: { vagg: 0.8, bom: 0.5, tappar: 0.6, spricka: 0.9, sten: 0.5, port: 0.8 } },
+    lavin: { rasar: 3.6, vitt: 1.2, skakar: 1.5, stannar: 1.1, snubblar: 0.6, fart: [5.5, 7.2], sidled: 5, langs: 4.4, spann: 2.4, avst: 12, langt: 34, traff: 6.2, hamtar: 0.75, hejdas: 3.6, tarin: 1.9, /** Så fort rullar snön fram efter en miss, och över hundarna när den är framme (m/s). */ rullar: 17, over: 26, narmast: 3, hopp: [1.15, 0.74], stot: { nar: 6, tid: 0.5, fart: 5, vila: 0.3 }, skall: 7, port: { nar: 9, ihop: 0.35, slag: 2.8, trycks: 4.5 }, latt: 0.25, lugnt: 0.15, vidare: 2, sjalv: 5, oppnas: 0.28, sten: 0.85, djup: 0.72, bom: 5, kropp: { vagg: 0.8, bom: 0.5, tappar: 0.6, spricka: 0.9, sten: 0.5, port: 0.8 } },
     /**
      * Snökanonen över den varma källan. nar är hur långt strålen når utan tryck och med fullt tryck, tag hur mycket ett hopp på pumpen ger och pyser hur fort trycket sjunker. vrider är radianer i sekunden och vid hur långt åt sidorna den pekar.
-     * arm är avståndet från vridpunkten till den som håller, r hyllornas radie, traff hur nära strålen måste landa, fyller sekunderna det tar att bygga en hylla och packar att göra den hård, star hur länge den står och smalter hur lång tid den tar på sig att försvinna.
+     * arm är avståndet från vridpunkten till den som håller, r hyllornas radie, traff hur nära strålen måste landa, fyller sekunderna det tar att bygga en hylla, star hur länge den står och smalter hur lång tid den tar på sig att försvinna.
      * Efter trogt sekunder utan framsteg blir det lite lättare.
      */
-    kanon: { nar: [3.5, 16.5], tag: 0.3, pyser: 0.46, vrider: 0.8, vid: 0.6, arm: [2.35, 1.85], pump: 0.85, r: 1.8, traff: 1.15, fyller: 1.9, packar: 1.7, star: 10, smalter: 4, trogt: 9 },
+    kanon: { nar: [3.5, 16.5], tag: 0.3, pyser: 0.46, vrider: 0.8, vid: 0.6, arm: [2.35, 1.85], pump: 0.85, r: 1.8, traff: 1.15, fyller: 1.45, star: 10, smalter: 4, trogt: 9,
+      /** Snöbollarna ur den bortre kanonen: farten, hur många meter snett det får vara, sekunder mellan skotten, hur länge en hylla som har träffats står sig, hur lång tid den storas hopp tar, och efter hur många missar snöbollen hittar rätt själv. */
+      kula: { fart: 24, traff: 1.3, laddar: 0.35, star: 22, hopp: 0.66, sjalv: 5 } },
     /**
      * Den blanka isen för två. ruta är rutornas storlek i meter, fart hur fort hundarna glider (från och till) och drag hur fort farten växer, vila en liten paus när det tar stopp, och faller sekunderna innan en istapp står i isen.
      * sten är curlingstenen: farten och hur stor den är. ledtrad är sekunderna utan framsteg innan en pil växer fram i isen, först och när den har behövts många gånger. tanker är hur länge datorns hund tänker före varje drag, den lilla och den stora.
      */
-    blank: { namn: 'blankis', ruta: 2.4, fart: [6.5, 10], drag: 7, vila: 0.12, faller: 0.35, sten: { fart: 3, r: 0.75 }, ledtrad: [14, 4], tanker: [0.4, 0.7] },
+    blank: { namn: 'blankis', ruta: 2.4, fart: [6.5, 10], drag: 7, vila: 0.12, faller: 0.35, sten: { fart: 3, r: 0.75, /** Så långt från stenen börjar skuttet över den, och så högt är det. */ skutt: [1.6, 1.25] }, ledtrad: [14, 4], tanker: [0.4, 0.7] },
     /**
      * Ankarliften: farten upp (m/s), hur fort den kommer i gång, hur fort hundarna flyttar sig längs bygeln och hur långt ut de når (minus är över på vännens sida).
      * Bygeln: hur mycket tyngre den stora är, hur snabbt det väger över, hur mycket det bromsar och reser sig självt, och vid vilken lutning den tippar. isar är hur nära varandra de får stå.
@@ -408,7 +410,7 @@ export const INST = {
     bil: {
       g: 5.4, tungt: 2.3, fart: 6.9, max: 11.5, motor: 1.2, rull: 0.13, nedfor: [1, 2.6], uppfor: [0.6, 2.2], sida: 4.8, bred: 5.2, fil: 3.5,
       lut: { kraft: 5.2, trog: 1.5, driv: 7, mest: 0.95 }, rakt: 0.24, snett: 0.52, kast: 1.15,
-      fonster: [0.22, 0.12], sent: [0.08, 0.6], tidigt: [0.12, 0.8], nos: 1.32, efter: 4, hojd: 2.6, fjader: [0.9, 2.5], litet: 2.1, stort: 8.5, storfart: 8, slir: 9,
+      fonster: [0.22, 0.12], sent: [0.2, 0.85], tidigt: [0.24, 1], /** Efter så många varv vid rampen räknas också ett skall i fel ögonblick. */ sparar: 3, nos: 1.32, efter: 4, hojd: 2.6, fjader: [0.9, 2.5], litet: 2.1, stort: 8.5, storfart: 8, slir: 9,
       vikt: 0.55, platta: 1.3, pall: 1.85, pallx: -0.55, kommer: 1.5, ut: 2.2, falls: 0.82, ramlar: 0.85, lossnar: 1.27, glider: 2.3, stannar: 2.7, ligger: -1.3, djupt: -11, virvel: 2.4, om: 16,
     },
     /**
@@ -486,7 +488,11 @@ export const INST = {
     hyss: { ost: 2, dyker: 2, boll: 3.4 },
   },
   /** Sekunder utan framsteg. Tassarna som visar vägen syns bara en kort stund åt gången. */
-  hjalp: { sparEfter: 45, sparTid: 6, sparPaus: 24, bildEfter: 90 },
+  hjalp: {
+    sparEfter: 45, sparTid: 6, sparPaus: 24, bildEfter: 90,
+    /** Datorns hund visar vad han vill: så länge väntar han, så mycket längre för varje gång (och högst hur många), så länge har han stått still, när han tittar på saken och när han skäller. `nara` är hur nära saken spelaren räknas som framme. */
+    vink: { efter: 3.4, paus: 2.6, mest: 4, still: 0.8, nara: 0.9, sak: [0.7, 2.5], skall: 1.05, slut: 3.2, styrka: 0.5 },
+  },
   /** Var bilden börjar blekna och var allt är borta, i meter från kameran. Det som inte syns ritas inte. */
   dimma: { nara: 21, langt: 50, flygMer: 34 },
   /** Går det trögt sänks bildens skärpa ett steg i taget. Tider i millisekunder: en bild som tar längre än `trog` är för långsam, och varje mätning tar `mat`. Har en bild inte blivit kortare än `hjalper` av vad den var så hjälpte det inte. Bilden blir aldrig lägre än `minst` bildpunkter. */
@@ -588,7 +594,7 @@ export const INST = {
       ser: 13, vinkel: 0.5, synTid: 0.8, lugn: 0.5, nad: 2.4, // hajens blick: hur långt och brett den ser, hur länge man får synas, och hur mycket snällare den blir för varje gång den har sett dem
       fint: { forst: 1.2, sedan: 0.7 }, // vid den första dungen luktar den, låtsas ge sig, vänder och luktar en gång till
       nosar: 6.5, vridfart: 2.6, lockfart: 10.5, lockad: 1.9, lur: 1.5, // hur länge den luktar vid dungen, hur fort den vänder och far till luren, och hur länge den har nosen i tratten
-      vanare: { tang: 1.4, inne: 1.8, lur: 1, blind: 1.2 }, // den som har blivit sedd många gånger: så mycket längre står tången tät, så mycket längre ut är man gömd, så mycket längre från munstycket hörs skallet, och så mycket sämre ser hajen
+      vanare: { tang: 1.4, inne: 1.8, lur: 1, blind: 1.2, nosar: 0.6 }, // nosar: så mycket längre har den nosen i en lur för varje gång den redan har tutat. Resten är för den som har blivit sedd många gånger: så mycket längre står tången tät, så mycket längre ut är man gömd, så mycket längre från munstycket hörs skallet, och så mycket sämre ser hajen
       fnyser: { fran: 2.6, kraft: 7, mest: 9 }, // vattnet ur springan när den sitter fast: så långt ifrån det börjar trycka, och hur hårt
       misstro: 0.85, // vid den sista luren tror den inte på tutan den första gången: så länge tittar den på tratten innan den vänder
       hugg: { sats: 0.35, svep: 0.85, landar: 1.5, slut: 2 },
@@ -600,7 +606,7 @@ export const INST = {
       simtag: 2.6, simtagVila: 0.38, samtidigt: 0.3, takt: 1.7, // ett simtag framåt, och hur mycket fortare det går när båda tar det inom så här många sekunder
       ryck: [0.6, 0.85], smack: 1, bonk: 1.7, fisk: 3.6, laddad: 1.2, // hur länge den stora drar i varje gren, hur länge hajen är yr, och hur nära fisken man skäller
       slukar: { svalj: 0.35, grimas: 0.8, rapar: 1.45, om: 2, klar: 2.7 },
-      klams: { tid: 4, mer: 1.5, sparkar: 3, in: 0.45, samtidigt: 0.34, langre: 0.2, takt: 0.8 }, // springan: så länge har de på sig, och så många sparkar tillsammans behövs
+      klams: { stot: [0.3, 6], tid: 4, mer: 1.5, sparkar: 3, in: 0.45, samtidigt: 0.34, langre: 0.2, takt: 0.8 }, // springan: så länge har de på sig, och så många sparkar tillsammans behövs
       ut: { hugg: 0.22, flyger: 0.8, langt: 4.6, klapp: [0.5, 0.95, 1.5, 2.1], stjarna: 1.5, nyser: 3.05, tittar: 3.4 }, // efter springan: hajen hugger och fastnar, sjöstjärnan sätter sig på nosen, och när den har nyst får hundarna simma själva igen
     },
     /** Ubåten: meter per sekund och sekunder. sjalv är farten när ingen styr, och flykt när vraket glider ner i djupet. */
@@ -622,6 +628,8 @@ export const INST = {
       sits: [[1.12, 0.46], [-0.52, 0.1]], // m framför och bakom mitten sitter den lilla och den stora
     },
   },
+  /** Dubbelträff: så många sekunder får det skilja mellan två spelares tryck, och så nära det rätta ögonblicket ska spelaren vara när datorn har den andra hunden. `syns` är hur länge före ögonblicket blänket börjar växa. */
+  dubbel: { nara: 0.12, slag: 0.17, syns: 0.3 },
   /** Den datorstyrda medspelaren. Meter och sekunder. */
   kompis: {
     foljFran: 3.2,
@@ -635,7 +643,7 @@ export const INST = {
     gravKvar: 14, // … och så långt bort får vännen gå när dess egen halva är klar
     gravGerSig: 12, // s som den försöker komma fram till en hög innan den ger sig, tills vännen gräver igen
     gravPaus: 0.9,
-    hyssEfter: 5,
+    hyssEfter: 8, // s som vännen har stått still. Först hinner den visa vad den vill (`vink`)
     hyssTid: 2.2,
     hyssPaus: 5,
     hyssRadie: 2.2,
@@ -760,6 +768,7 @@ export const INST = {
       /** Magen: andetagen, hur mycket den höjer sig, hur nära toppen man måste trycka, hur högt och hur länge de flyger, det lilla skuttet, och när i luften den lilla når spännet. */
       mage: { puls: [1.6, 1.35, 1.15], hojd: 0.9, fonster: 0.2, kast: [2.4, 3.8, 5.4], luft: [1.05, 1.3, 1.9], skutt: 0.42, bett: [0.28, 0.8], /** Så mycket längre hänger de där uppe för varje gång han har missat spännet. */ langre: 0.22 },
       laser: {
+        glans: 1.1, // så ofta glänser kronan till när han är yr: rycker båda precis då räknas det dubbelt
         /** Så länge välter han runt och reser sig. */ reser: 1.7,
         /** Prickens fart, och hur fort han jagar den, första och andra gången. */ prick: 11, fart: [5.2, 6.6],
         /** Så nära stolen måste han vara för att vilja upp på den, så länge vickar han på rumpan, och så lång tid tar språnget. */ ser: 9.5, siktar: 0.95, hopp: 0.55,
@@ -768,7 +777,9 @@ export const INST = {
         /** Karusellen, turen tillbaka över golvet, så länge är han yr, och så snart måste nästa ryck komma. */ snurrar: 1.8, glider: 0.7, yr: [4.6, 4.2], nasta: 2.2,
       },
       /** Slutet: när kronan landar på den storas huvud, när han reser sig, hur lång tid han tar till dörren, och när den går upp. */
-      slut: { landar: 1.7, reser: 2.2, gar: 1.5, oppnar: 4.4 },
+      slut: { landar: 1.7, reser: 2.2, gar: 1.5, oppnar: 4.4, /** Lamporna tänds igen från den här tiden, en i taget. */ tander: 1.9, lampa: 0.26 },
+      /** När han blir rasande mellan omgångarna: från när till när han vrålar, tiden mellan lamporna som slocknar, vinden ur gapet i m/s, när han stampar, hur länge hyllan faller, och när det är över. */
+      raseri: { vral: [0.55, 1.75], lampor: 0.34, vind: 4.5, stampar: 1.95, faller: 0.85, klar: 3.6 },
     },
     /** När pärmarna och böckerna landar efter skallet, hur fort vagnen rullar, och hur länge den står kvar innan den rullar ut igen. */
     trappa: { /** När varje steg landar, i sekunder efter skallet. */ faller: { parmar: [0.7, 1.05], bocker: [0.8], overst: [0.95, 1.35] }, vagnFart: 3.2, vantar: 2.6, /** Så länge efter att dörren har börjat gå upp skuttar de in. */ in: 0.55, /** Så länge lamporna tänds efter ylet. */ tands: 3.6 },
@@ -832,7 +843,7 @@ export const INST = {
      * Ritten genom oasen: hur länge kamelen reser sig, farten, hur mycket fortare den kan gå, vad varje skall och ryck ger och hur fort det försvinner.
      * Hur långt före linan man kan säga till, var den tar sats, hoppet (längden, höjden och tiden) och hur långt varje steg är.
      */
-    oasritt: { reser: 1.3, fart: 5.8, extra: 2.4, knuff: 0.9, avtar: 0.8, zon: 5, ansats: 3.4, hopp: [6.8, 2.3, 1.05], steg: 3.2 },
+    oasritt: { reser: 1.3, fart: 5.8, extra: 2.4, knuff: 0.9, avtar: 0.8, zon: 5, ansats: 3.4, slag: 0.1, hog: 1.75, hopp: [6.8, 2.3, 1.05], steg: 3.2 },
     /** Kameler att stå på: farten på ryggen, hur mycket man glider när den lutar, hur långt under ryggen man ändå får tag, hur länge man trycker utåt innan man kliver av, fjädringen när någon landar, och hur halsen lutar (radianer) som brygga och när den duckar. */
     rygg: { fart: 4.4, glider: 2.4, under: 0.42, av: 0.28, fjader: [130, 10], hals: 0.85, duck: 1.3 },
     /** De vilande kamelerna: hur länge de reser sig och lägger sig, hur mycket längre under den som är tung, hur länge de står efter dadlarna och efter ett skall, hur långt skallet når, hur långt från korgen man tar dadlarna, och antal skall innan den spottar. */
@@ -904,7 +915,7 @@ export const INST = {
      * En miss betyder uppäten, och hela jakten börjar om. Varje miss vid ett träd gör det `latt` lättare, och `vidare` av de andra missarna räknas också. Efter `sjalv` går det av sig självt. `sluk` är när den nyper tag i den ena och den andra (`tar`, eller `hugg` när gapet redan är framme), hur långt efter det den kastar upp hunden och fångar den i gapet (`kast`), hur nära den är då, och sedan tiderna när båda är i munnen, den har tuggat klart, gapet täcker bilden, allt är tillbaka från början och de spottas ut.
      * På slutet stannar de så länge, och den stora kastar tillbaka benet: när hon släpper det och när det är fångat.
      */
-    jakt: { fart: [7.8, 10.6], tarIn: 1.1, gap: { siktar: 14, lockas: 12.4, duckar: 2.6, vander: 0.34, fram: 1.1, minst: 5.8 }, kast: { fran: 17, slar: 9.5, rullar: 0.4 }, glod: { ut: 0.8, inat: 0.35, syns: 17 }, rycker: 0.25, reser: 3.1, ryter: [0.3, 1.25], vander: [0.95, 2.1], sida: 1.9, inat: 0.8, hopp: [1.95, 0.88], over: { topp: 1.02, bred: 1.15, nara: 2.4, sist: [2.4, 1.6], under: 1.95 }, faller: [21, 5.6], vantar: 0.62, tag: [3.6, 3], knopp: 9, horn: [2.6, 13], lyfter: 0.4, avst: 6.8, snubbel: { stock: 0.3, lian: 1.5, faglar: 1.1, kast: 1.2, gap: 1.2, bort: 4.8, bromsar: 0.75, ikapp: 1.5, slapp: 1.2, slar: 0.22 }, latt: 0.24, vidare: 0.5, sjalv: 4, dyker: 1.15, stannar: 4.6, kastar: [1.7, 2.3], sluk: { hugg: 0.14, tar: [0.5, 1.45], kast: [0.22, 0.8], nara: 4.4, svalj: 2.25, tugg: 2.9, gap: 3.35, svart: 3.7, spott: 4.05, klar: 4.9 } },
+    jakt: { fart: [7.8, 10.6], tarIn: 1.1, gap: { siktar: 14, lockas: 12.4, slag: 6.2, duckar: 2.6, vander: 0.34, fram: 1.1, minst: 5.8 }, kast: { fran: 17, slar: 9.5, rullar: 0.4 }, glod: { ut: 0.8, inat: 0.35, syns: 17 }, rycker: 0.25, reser: 3.1, ryter: [0.3, 1.25], vander: [0.95, 2.1], sida: 1.9, inat: 0.8, hopp: [1.95, 0.88], over: { topp: 1.02, bred: 1.15, nara: 2.4, sist: [2.4, 1.6], under: 1.95 }, faller: [21, 5.6], vantar: 0.62, tag: [3.6, 3], knopp: 9, horn: [2.6, 13], lyfter: 0.4, avst: 6.8, snubbel: { stock: 0.3, lian: 1.5, faglar: 1.1, kast: 1.2, gap: 1.2, bort: 4.8, ramlar: 2.1, ramlarBort: 5.4, bromsar: 0.75, ikapp: 1.5, slapp: 1.2, slar: 0.22 }, latt: 0.24, vidare: 0.5, sjalv: 4, dyker: 1.15, stannar: 4.6, kastar: [1.7, 2.3], sluk: { hugg: 0.14, tar: [0.5, 1.45], kast: [0.22, 0.8], nara: 4.4, svalj: 2.25, tugg: 2.9, gap: 3.35, svart: 3.7, spott: 4.05, klar: 4.9 } },
     /**
      * Lavaforsen. Flottens radie när den är kall och när den nästan spricker, hur högt den ligger, och farten i början och på slutet (m/s). `sida` är hur fort den svänger när båda lutar sig, `ensam` vad en ensam orkar och `trog` hur fort den svarar.
      * Hundarna: hur fort de går på stenen, hur nära kanten och varandra de kommer, hoppets höjd och tid, och studsen när de bränner sig.

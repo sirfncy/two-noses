@@ -21,6 +21,8 @@ import type { Varldsvy } from './varldsvy';
  * Lyktans ljus räknas ut i alla tre riktningarna här, så att bara den våning som hon har kommit till lyser. När hjärtknoppen slår ut går en våg av guld genom barken och kronan.
  */
 const P = Math.PI, klam = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), T = INST.skog.trad;
+/** Så högt upp sitter hjärtknoppens blad fast. */
+const KNOPP = 17.2;
 const HJARTA = new THREE.Vector3(HJARTAT.x, HJARTAT.y + 0.6, HJARTAT.z);
 
 // ---------- Ljuset ----------
@@ -70,6 +72,8 @@ function stammen(): G[] {
   del.push(lys(rotform([[-1.9, 8.5, -490.2], [-2.7, 12.5, -490.3], [-4, 17, -490.6], [-6, 21, -491], [-8.6, 25, -491.4]], (t) => 2.5 - 2 * t, { n: 26, sidor: 14, fro: 303, ton: '#8f9fa6', mossa: 0.2 }), 0));
   del.push(lys(rotform([[2, 8.5, -491], [3.6, 13, -491.3], [5.6, 17, -491.4], [8, 21, -491.2], [11, 24, -491]], (t) => 2.1 - 1.7 * t, { n: 24, sidor: 12, fro: 304, ton: '#8f9fa6', mossa: 0.2 }), 0));
   del.push(lys(rotform([[-4.2, 16.4, -490], [-2.2, 18.2, -488.9], [0.4, 18.5, -487.9], [2.5, 17.95, HJARTAT.z], [4.6, 17.5, -487.7], [6.4, 17.4, -489.6], [7, 18.6, -491.2]], (t) => 0.62 - 0.32 * Math.sin(t * P), { n: 34, sidor: 9, fro: 305, ton: '#93a2a8', mossa: 0.45 }), 0));
+  // Knoppen hänger en bit ner på ett kort skaft, så att bladen får plats under grenen när de slår ut.
+  del.push(lys(rotform([[HJARTAT.x - 0.08, 17.85, HJARTAT.z], [HJARTAT.x + 0.03, 17.5, HJARTAT.z], [HJARTAT.x, KNOPP - 0.08, HJARTAT.z]], (t) => 0.17 - 0.05 * t, { n: 6, sidor: 7, fro: 306, ton: '#93a2a8', mossa: 0.3 }), 0));
   for (const [i, p] of ([[[-5.4, 20, -491], [-9, 22.4, -488], [-13, 23, -486]], [[7, 19.4, -491.2], [11, 20.4, -487.6], [14, 20.6, -485]], [[-3.6, 16.4, -491.4], [-7, 17.4, -495], [-9.6, 16, -498.5]], [[5.4, 17, -492], [8, 18, -495.4], [10, 16.4, -498.6]], [[-3.6, 16, -489.6], [-8, 18.4, -486], [-11, 18.6, -483]]] as P3[][]).entries()) del.push(lys(rotform(p, (t) => 0.85 - 0.62 * t, { n: 12, sidor: 7, fro: 310 + i, ton: '#8f9fa6', mossa: 0.3 }), 0));
   // Golvet i klykan: en tuva av mossa där den stora stammen en gång bröts av. Den når ut i hörnen, lika långt som det går att gå.
   const g = [[0.02, 0.03], [0.6, 0.03], [1.2, 0.02], [1.75, 0], [2.08, -0.05], [2.2, -0.2], [2.1, -0.42], [1.5, -0.56], [0.8, -0.62], [0.02, -0.64]];
@@ -178,7 +182,7 @@ export function jattetradet(vy: Varldsvy, ljus: Sken) {
   // ---------- Hjärtknoppen och repet ----------
   const N = 14, blad = lys(tjocktlov(2.1, '#ffcf7a', 0.3, 0.36, 7).translate(0, 0, 1.05).rotateX(P / 2), 0.95), bp = blad.attributes.position, bc = blad.attributes.color, rosa = new THREE.Color('#ff9f8a'), gul = new THREE.Color('#ffe9a8'), f = new THREE.Color();
   for (let i = 0; i < bp.count; i++) f.lerpColors(gul, rosa, klam(-bp.getY(i) / 2)).toArray(bc.array as Float32Array, i * 3);
-  const TOPP = 17.55, bladen: Plats[] = Array.from({ length: N }, () => ({ x: HJARTAT.x, y: TOPP, z: HJARTAT.z, s: 1, vaken: 0, q: new THREE.Quaternion() })), knopp = new Klunga(vy, blad, bladen, 0.035, { skugga: true }), e = new THREE.Euler(0, 0, 0, 'YXZ');
+  const bladen: Plats[] = Array.from({ length: N }, () => ({ x: HJARTAT.x, y: KNOPP, z: HJARTAT.z, s: 1, vaken: 0, q: new THREE.Quaternion() })), knopp = new Klunga(vy, blad, bladen, 0.035, { skugga: true }), e = new THREE.Euler(0, 0, 0, 'YXZ');
   const karna = ljus.ny({ x: HJARTAT.x, y: HJARTAT.y, z: HJARTAT.z, r: 1, gloria: 3, bak: true, farg: '#ffd98a', lampa: 9, fri: true }), krokljus = ljus.ny({ x: HJARTKROK.x, y: HJARTKROK.y + 0.9, z: HJARTKROK.z, r: 1, gloria: 0.8, farg: LJUS.kada, fri: true });
   const rep = new Strangar(vy, 3, 30, 7, (_k, i, j) => new THREE.Color((i + j) % 4 ? '#c7ab84' : '#a98a63'), { kant: 0.032 });
   let ogla: P3 = [d.ogla.x, 14.2, d.ogla.z], oppen = trad.lyft, drag = 0, stilla = 0;
@@ -236,7 +240,7 @@ export function jattetradet(vy: Varldsvy, ljus: Sken) {
     droppar.rita(zm);
     droppar.g.visible &&= !dolt;
     // Knoppen öppnar sig när lyktan åker upp i den, och slår ut helt när allt vaknar.
-    const vill = vaknar || klar ? 1.45 : 0.62 * mjuk(trad.lyft) + (trad.gasp < 1.1 ? 0.22 * Math.sin((trad.gasp / 1.1) * P) : 0);
+    const vill = vaknar || klar ? 1.2 : 0.62 * mjuk(trad.lyft) + (trad.gasp < 1.1 ? 0.22 * Math.sin((trad.gasp / 1.1) * P) : 0);
     oppen += (vill - oppen) * Math.min(1, dt * (vaknar ? 2.6 : 5));
     bladen.forEach((q, i) => { const inre = i % 2, v = (i / N) * 2 * P; q.q!.setFromEuler(e.set(0.12 + inre * 0.05 + oppen * (inre ? 0.72 : 1.05) + 0.02 * Math.sin(t * 1.5 + i), v, 0)); q.s = (inre ? 0.86 : 1) * (0.86 + 0.18 * oppen); q.vaken = klam(0.1 + 0.9 * trad.lyft + (vaknar ? 1 : 0)); });
     knopp.rita(zm);

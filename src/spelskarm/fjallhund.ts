@@ -178,6 +178,8 @@ gl_FragColor=vec4(f,(inne*.8+vall*.55)*syns);
 
 /** Så högt över tassarnas plats i reglerna sitter svansens fäste på den som hänger i repet. */
 const HANG = 0.99;
+/** Den stora är längre än den lilla och står därför så här mycket längre fram på ankarliften. Då ligger bygeln mot baken på båda, i stället för rakt genom den stora. */
+const LANGRE = 0.3;
 type Typ = 'liften' | 'rullar' | '' | 'halkar' | 'blasten' | 'repet' | 'lyfts' | 'vinschen' | 'kana' | 'moln' | 'slungan' | 'slade' | 'halsduken';
 /** Hundarnas egna ställningar på fjället, tassavtrycken efter dem, andedräkten i kylan och snön som blir liggande på nosen. */
 export class Fjallhundar {
@@ -367,6 +369,7 @@ export class Fjallhundar {
           d.kropp.position.y -= (d.kropp.userData.mage as number) * w * (0.1 + ner * 0.76);
           this.kring(hund, bas, hoger, (0.16 * gar * (1 - ner) - (luften ? klam(h.vy * 0.05, -0.2, 0.2) : 0)) * w);
           this.kring(hund, bas, fram, (q_.lut * (n ? 0.9 : 0.9) + sned + skak * 0.3) * w);
+          if (n) d.g.position.z -= LANGRE * w;
           this.ben(hund, w, (fram_, sida) => luften ? { x: fram_ > 0 ? -0.75 : 0.85, z: 0.12, ner: 0.45 } : { x: mot(fram_ > 0 ? -0.34 : -0.2, fram_ > 0 ? -1.3 : 1.25, ner) + skak * sida, z: 0.1 + ner * 0.16, ner });
           d.huvud.rotation.x = mot(d.huvud.rotation.x, 0.04 - 0.22 * ner, w);
           const small = klam(1 - q_.snopen[n] / 0.7);

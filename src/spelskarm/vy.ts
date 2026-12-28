@@ -13,7 +13,11 @@ import { Mjukstart } from './mjukstart';
 import { packa } from './packa';
 import { stadigSkugga } from './skuggan';
 import { Skarpa } from './skarpa';
+import { Blank, Dubbelsmall } from './dubbelsmall';
+import { Skallstreck } from './skallstreck';
 import { Doftspar } from './spar';
+import { gaUndan } from './undan';
+import type { Vink } from './vinken';
 import { underlag } from './underlag';
 import { utanSlingor } from './utskrivet';
 import { Varldsvy } from './varldsvy';
@@ -105,6 +109,11 @@ export class Vy {
   varld: Varldsvy | null = null;
   /** Tassarna som visar vägen när någon har kört fast. */
   readonly spar: Doftspar;
+  /** Vad datorns hund vill visa just nu, och strecken ur nosen när han skäller. */
+  vink: Vink | null = null;
+  private strecken: Skallstreck[];
+  private readonly small: Dubbelsmall;
+  private readonly blank = new Blank();
 
   constructor(canvas: HTMLCanvasElement, private karaktarer: readonly [Karaktar, Karaktar]) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -130,6 +139,9 @@ export class Vy {
     }));
     this.spar = new Doftspar(karaktarer);
     this.scen.add(this.spar.g);
+    this.strecken = karaktarer.map((k) => new Skallstreck(k));
+    this.small = new Dubbelsmall(karaktarer);
+    this.scen.add(...this.strecken.map((q) => q.g), this.small.g, this.blank.g);
   }
 
   /** Kameran börjar lågt bakom hundarna, som om den kom ut genom luckan, och stiger till sin plats. */
@@ -140,6 +152,22 @@ export class Vy {
   /** En hund öppnar munnen och skäller, utan vågen på marken. */
   skallar(hund: number) {
     this.hundar[hund].skaller();
+  }
+
+  /** Det blänker till: snart är det rätta ögonblicket. */
+  glimt(x: number, y: number, z: number) {
+    this.blank.borja(x, y, z);
+  }
+
+  /** Båda träffade precis samtidigt. */
+  dubbelt(x: number, y: number, z: number) {
+    this.small.borja(x, y, z);
+  }
+
+  /** Datorns hund skäller till för att visa något. */
+  vinkar(hund: number) {
+    this.hundar[hund].skaller();
+    this.strecken[hund].borja();
   }
 
   /** Hundarna ylar ihop, eller bara en av dem. */
@@ -264,7 +292,9 @@ export class Vy {
         this.titta[i] = t + 1.6;
       }
       // Hundarna tittar på varandra ibland, och alltid när den andra gör något.
-      const blick = t < this.titta[i] || Math.sin(t * 0.55 + i * 2.4) > 0.25 ? ([van.x, van.y + this.karaktarer[i ? 0 : 1].kropp.hojd, van.z] as [number, number, number]) : null;
+      const vink = this.vink?.hund === i ? this.vink : null;
+      this.hundar[i].vandMot = vink?.vander && !Object.keys(this.hundar[i].hallning).length ? vink.dit : null;
+      const blick = vink ? vink.dit : t < this.titta[i] || Math.sin(t * 0.55 + i * 2.4) > 0.25 ? ([van.x, van.y + this.karaktarer[i ? 0 : 1].kropp.hojd, van.z] as [number, number, number]) : null;
       // Den hittade saken luktar så gott att de måste nosa på den.
       const sak = v.sakHittad && !v.klar ? v.bana.sak : null;
       this.hundar[i].nosar = !!sak && Math.hypot(b.x - sak.x, b.z - sak.z) < 3.4;
@@ -278,6 +308,10 @@ export class Vy {
       const varld = this.varld, kapitel = KAPITELVYER[v.bana.miljo];
       if (kapitel?.rita) tryggt(kapitel, () => kapitel.rita!(varld, { scen: this.scen, kam: this.kam, sol: this.sol, luft: this.luft, hundar: this.hundar }, t, dt));
       if (v.bana.miljo !== 'kontor' && !varld.film) this.mjukhopp.rita(this.hundar, dt);
+      gaUndan(this.kam, this.hundar.map((h, i) => ({ g: h.f.g, hojd: this.karaktarer[i].kropp.hojd })), dt);
+      this.strecken.forEach((q, i) => q.rita(this.hundar[i].munnen(this.a), this.vink?.dit ?? null, this.kam, dt));
+      this.small.rita(this.kam, dt);
+      this.blank.rita(this.kam, dt);
       if (this.skylt) this.ritade = this.hundar.map((h) => h.f.g.position.clone());
       stadigSkugga(this.sol);
     } else this.passaYta();
@@ -372,10 +406,10 @@ export class Vy {
     if (!rullar && v.hundar.some((h) => h.ombord === 'rullen')) (mal.y = 2.6), (mal.z += 1.5), (bort = 9.5);
     // Rullar pumpan vidare själv följer bilden med en bit och lyfter blicken, så att krocken med trädet syns.
     const krocken = v.rull.framme && v.rull.krasch < 1.8;
-    if (krocken) (mal.z -= 3), (bort = 6);
+    if (krocken) (mal.z -= 1.6), (bort = 7.4);
     const egen = KAPITELVYER[v.bana.miljo]?.kamera?.(v);
     if (egen) (mal.x = egen.x ?? mal.x), (mal.y = egen.y ?? mal.y), (mal.z = egen.z ?? mal.z), (bort = egen.bort ?? bort);
-    this.titt += ((krocken ? 2.6 : egen?.titt ?? 0) - this.titt) * Math.min(1, dt * 2.4);
+    this.titt += ((krocken ? 2.2 : egen?.titt ?? 0) - this.titt) * Math.min(1, dt * 2.4);
     this.hojd += ((egen?.hojd ?? 0.68) - this.hojd) * (this.nyss ? 1 : Math.min(1, dt * 2.4));
     this.langre += ((egen?.mer ?? 0) + (KAPITELVYER[v.bana.miljo]?.sikt?.(v) ?? 0) - this.langre) * (this.nyss ? 1 : Math.min(1, dt * 1.6));
     const avst = (12.5 + bort + Math.max(0, isar - 6) * 0.75) * smal, f = this.nyss || KAPITELVYER[v.bana.miljo]?.genast?.(v) ? 1 : Math.min(1, dt * (maskin ? 2.6 : 4));

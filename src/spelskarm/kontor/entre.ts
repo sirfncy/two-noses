@@ -127,7 +127,8 @@ function gatan({ vy, pensel }: Scen): Del {
 function svangdorren({ vy, k, liten, stor }: Scen): Del {
   const { x, z, r } = DORR, H = 3.9, g = new THREE.Group(), vingar = new THREE.Group();
   const bage = (a: number) => [pa(farga(new THREE.CylinderGeometry(r, r, 0.34, 16, 1, true, a, 1.08), K.vit), 0, 0.17, 0), pa(farga(new THREE.CylinderGeometry(r + 0.12, r + 0.12, 0.3, 16, 1, false, a, 1.08), K.vit), 0, H, 0), ...[0, 1.08].map((d) => pa(cyl(0.13, 0.13, H, K.vit, 10), sin(a + d) * r, H / 2, cos(a + d) * r))];
-  g.add(sak(ihop([...bage(P / 2 - 0.54), ...bage(P * 1.5 - 0.54)]), 0.05), sak(ihop(Array.from({ length: 9 }, (_, i) => pa(cyl(r * (1 - i * 0.11) - 0.06, r * (1 - i * 0.11) - 0.06, 0.02, i % 2 ? '#7683ad' : '#5b6797', 44), 0, 0.012 + i * 0.004, 0))), 0));
+  // Stolparna och vingarna får titthål som taket: hundarna går mitt ibland dem.
+  g.add(snittsak(ihop([...bage(P / 2 - 0.54), ...bage(P * 1.5 - 0.54)]), 0.05), sak(ihop(Array.from({ length: 9 }, (_, i) => pa(cyl(r * (1 - i * 0.11) - 0.06, r * (1 - i * 0.11) - 0.06, 0.02, i % 2 ? '#7683ad' : '#5b6797', 44), 0, 0.012 + i * 0.004, 0))), 0));
   for (const a of [P / 2 - 0.54, P * 1.5 - 0.54]) { const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r, H - 0.4, 18, 1, true, a, 1.08), GLAS); q.position.y = H / 2; q.renderOrder = 2; g.add(q); }
   // Taket är en ring med ett ljust kryss, så att den som går under syns.
   const tak = snittsak(ihop([pa(ring(r - 0.1, 0.3, K.bla, P * 2, [10, 48]), 0, H + 0.3, 0, [P / 2, 0, 0], [1, 1, 1]), pa(ring(r - 0.42, 0.14, K.gul, P * 2, [8, 44]), 0, H + 0.34, 0, [P / 2, 0, 0]), pa(cyl(0.5, 0.5, 0.4, K.gul, 22), 0, H + 0.3, 0)]), 0.05);
@@ -140,7 +141,7 @@ function svangdorren({ vy, k, liten, stor }: Scen): Del {
   }
   const ruta = new THREE.Mesh(ihop(rutor), GLAS);
   ruta.renderOrder = 2;
-  vingar.add(sak(ihop(del), 0.04), ruta);
+  vingar.add(snittsak(ihop(del), 0.04), ruta);
   g.add(vingar);
   g.position.set(x, 0, z);
   vy.rot.add(g);

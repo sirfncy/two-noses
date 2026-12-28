@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
 import type { Block } from '../regler/bana';
 import { banhojd, BOJ, djupet, rannan, type Sladbana, type Spricka } from '../regler/slade';
+import { FJALL } from '../varldar/norrskensfjallet';
 import { BACKENS, backtopp } from './backmark';
 
 /**
@@ -31,6 +32,8 @@ interface Skiva {
 }
 /** Så långt ut åt sidorna marken fortsätter, utanför det som går att nå. */
 const VIDD = 40, KANT = 13.9, HOGT = 19;
+/** Så långt från mitten möts stränderna runt den varma källan. */
+const KALLAN = 17;
 /** Väggarna i istunnlarna: kanten de utgår från, och hur långt ut en hund når med hela kroppen. */
 export const TUNNEL = { vagg: 14.6, nar: 13.9 };
 const rutavstand = ([x0, x1, z0, z1]: Yta4, x: number, z: number, r = 0) => {
@@ -91,6 +94,12 @@ export class Marken {
       }
       const nyckel = Math.round(q.topp * 100);
       plana.set(nyckel, [...(plana.get(nyckel) ?? []), r]);
+    }
+    // Den varma källan ligger i en gryta: utanför det som går att nå möts de två stränderna, i en ojämn båge på var sida. Annars slutar vattnet rakt av i luften.
+    const { kant: [kall0, kall1], y: strand } = FJALL.kanon;
+    if (plana.has(Math.round(strand * 100))) {
+      plana.get(Math.round(strand * 100))!.push([-VIDD, -KALLAN, kall1, kall0], [KALLAN, VIDD, kall1, kall0]);
+      for (const [x, ner, r] of [[-KALLAN, 0.2, 2], [-KALLAN - 0.6, 0.74, 2.9], [KALLAN + 0.4, 0.34, 2.6], [KALLAN, 0.86, 1.8]]) rundor.push({ x, z: kall0 + (kall1 - kall0) * ner, topp: strand, b: r * 2, d: r * 2, h: 6, typ: 'osynlig', rund: true });
     }
     // Där två lika höga bitar möts läggs en bit över skarven, så att kanten inte rundas av där.
     const skarv = (a: Yta4, b: Yta4, in_ = 1.4): Yta4 | null => {

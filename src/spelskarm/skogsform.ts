@@ -160,9 +160,9 @@ export function tjocktlov(l: number, f: string, kupa = 0.16, bred = 0.32, n = 6)
   g.computeVertexNormals();
   return g;
 }
-/** En lövruska: en gren med stora löv som hänger ner i bilden. */
+/** En lövruska: en gren med stora löv som hänger ner i bilden. Grenen är grov där den börjar, för är den tunn ser löven ut att sväva bredvid stammen. */
 export function lovruska(l: number, n: number): G {
-  const del: G[] = [rotform([[0, 0, 0], [l * 0.35, -l * 0.02, 0], [l * 0.7, -l * 0.12, 0.05], [l, -l * 0.3, 0]], (t) => 0.07 * (1 - t * 0.8), { n: 7, sidor: 5, mossa: 0, ton: '#75848a', fro: n })];
+  const del: G[] = [rotform([[0, 0, 0], [l * 0.35, -l * 0.02, 0], [l * 0.7, -l * 0.12, 0.05], [l, -l * 0.3, 0]], (t) => 0.14 * (1 - t * 0.86), { n: 7, sidor: 5, mossa: 0, ton: '#75848a', fro: n })];
   for (let k = 0; k < 13; k++) {
     const t = 0.18 + (k / 13) * 0.85, x = l * t, y = -l * (0.02 + 0.28 * t * t), s = k % 2 ? 1 : -1;
     del.push(pa(tvasidig(boklov(l * (0.3 + slump(n, k) * 0.12), LOV[(k + n) % 3], 0.1)), x + 0.05, y - l * 0.06, s * l * 0.13, [0.5 + slump(n, k + 5) * 0.5, s * (0.5 + slump(n, k + 3) * 0.6), s * 0.5]));

@@ -289,8 +289,12 @@ function ljuset(vy: Varldsvy, { sol, luft }: Bilden) {
   const horisont = horisonter.get(vy)!;
   horisont.varme.value = varme;
   horisont.morkt.value = morkt;
-  // Så länge planeten eller stjärnans krater bara skymtar i diset går bergen bakom ner i samma mörker. De kommer fram igen när det stora är framme.
-  horisont.skum.value = max(0.72 * mjuk((-98 - z) / 20) * mjuk((z + 190) / 24) * (1 - mjuk((vy.v.egna as Rymd).planet.kom)), 0.66 * mjuk((-229 - z) / 11) * mjuk((z + 274) / 14));
+  // Så länge planeten, stenarna runt den eller bergen bakom stjärnans krater bara skymtar i diset går bergen bakom ner i samma mörker, annars syns de som svarta hål. När planeten är framme och under färden kommer de fram igen, men svagt, för längst bort finns det alltid något som bara skymtar.
+  const planeten = mjuk((-98 - z) / 20) * mjuk((z + 190) / 24) * (1 - 0.5 * mjuk((vy.v.egna as Rymd).planet.kom)), kratern = mjuk((-229 - z) / 11) * (0.6 + 0.4 * mjuk((z + 318) / 14)) * mjuk((z + 404) / 16);
+  horisont.skum.value = max(planeten, kratern);
+  // Klippan efter stenregnet är platt ovanpå och syns inte alls i diset. Då börjar bergen ovanför den.
+  const { y: ky, z: kz } = vy.kamera!.position, platan = (KLIPPAN.topp - ky) / max(1, kz - KLIPPAN.slut) + max(ky, 0) / 105 + 0.012;
+  horisont.fot.value = max(0, platan) * mjuk((KLIPPAN.z + 100 - kz) / 12) * mjuk((kz - KLIPPAN.slut - 40) / 16);
   // Solen står lägre än på jorden, så att allt får långa, hårda skuggor.
   sol.position.copy(sol.target.position).add(SOLEN);
 }

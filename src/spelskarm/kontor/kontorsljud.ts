@@ -310,6 +310,15 @@ export const LJUD: Record<string, (h: Pick<Handelse, 'nr' | 'z'>, liten: boolean
   // ---------- Kung Katt: han jamar före det han tänker göra, fräser när han blir snuvad och spinner när kronan är av ----------
   chefsdorren: () => ({ in: [['las', 1, 0, { fart: 0.55 }], ['dorr', 0.9, 0.1, { fart: 0.6 }], ['gnissel', 0.3, 0.3, { fart: 0.42, langd: 3 }]], annars: () => brus(0.4, 500, 0.9), ton: () => [98, 147, 196, 233, 294].forEach((q, i) => tonen(q, q, 2.8, { typ: i < 2 ? 'sine' : 'triangle', styrka: 0.1, om: 0.4 + i * 0.22 })) }),
   kattvaknar: () => ({ in: [['snark', 0.5, 0, { langd: 0.9 }], ['gnissel', 0.2, 0.9, { fart: 0.6, langd: 0.7 }]], annars: () => brus(0.5, 700, 0.3), ton: () => (ljud.kattjam(), [147, 175, 220].forEach((q, i) => tonen(q, q, 1, { styrka: 0.12, om: 1.3 + i * 0.28 }))) }),
+  // Han blir rasande: ett morr ur bröstet, ett vrål, lamporna som knäpper till, golvet som skakar och hyllan som brakar ihop.
+  kattmorrar: (h) => ({ in: [['bjorn', 0.4, 0, { fart: 0.8 + (h.nr ?? 0) * 0.06 }]], annars: () => tonen(70, 60, 0.6, { typ: 'sawtooth', styrka: 0.1 }), ton: () => sinus(65, 110, 0.6, 0.2) }),
+  kattvral: (h) => ({ in: [['bjorn', 0.95, 0, { fart: 0.92 - (h.nr ?? 0) * 0.08 }], ['katt-fras', 0.5, 0.05, { fart: 0.6 }], ['skaka', 0.4, 0.1, { langd: 1.1 }]], annars: () => (brus(1.1, 900, 0.4), tonen(150, 82, 1.1, { typ: 'sawtooth', styrka: 0.16 })), ton: () => sinus(147, 73, 1.2, 0.24) }),
+  kattfnyser: (h) => ({ in: [['snoras', 0.2 + 0.05 * (h.nr ?? 0), 0, { fart: 0.7 }]], annars: () => brus(0.3, 900, 0.14) }),
+  kattstamp: () => ({ in: [['tra-duns', 1, 0, { fart: 0.42 }], ['sten-duns', 0.8, 0, { fart: 0.55 }], ['skaka', 0.4, 0.05, { langd: 0.9 }]], annars: () => ljud.duns(1), ton: () => sinus(98, 36, 0.6, 0.4) }),
+  lampan: (h) => ({ in: [['klick', 0.5, 0, { fart: h.nr ? 1.2 : 0.75 }]], annars: () => ljud.klick(), ton: () => (h.nr ? knack(784, 0, 0.1) : sinus(392, 131, 0.3, 0.12)) }),
+  hyllanfaller: () => ({ in: [['tra-knak', 0.7, 0, { fart: 0.75 }], ['gnissel', 0.3, 0.1, { fart: 0.6, langd: 0.6 }]], annars: () => brus(0.6, 500, 0.25), ton: () => sinus(220, 98, 0.8, 0.12) }),
+  hyllan: () => ({ in: [['tra-brak', 1, 0, { fart: 0.8 }], ['tra-duns', 1, 0, { fart: 0.5 }], ['bok', 0.6, 0.1], ['bok', 0.5, 0.24, { fart: 0.85 }], ['papper', 0.35, 0.3]], annars: () => ljud.duns(1), ton: () => sinus(82, 34, 0.7, 0.36) }),
+  garnduns: (h) => ({ in: [['studs', h.nr ? 0.5 : 0.3, 0, { fart: h.nr ? 0.8 : 1.2 }]], annars: () => ljud.duns(0.15), ton: () => sinus(h.nr ? 220 : 392, h.nr ? 131 : 262, 0.18, 0.12) }),
   kattknuff: (_, liten) => ({ in: [['studs', 0.5, 0, { fart: liten ? 1.25 : 0.9 }], ['svep', 0.3]], annars: () => brus(0.18, 1500, 0.25), ton: () => sinus(liten ? 700 : 480, liten ? 300 : 210, 0.3, 0.14) }),
   kattlyfter: (h) => ({ in: [['svep', 0.3, 0, { fart: 0.6 }]], annars: () => brus(0.3, 700, 0.15), ton: () => (ljud.kattjam(), tonen(110, 165 + (h.nr ?? 0) * 25, 0.9, { styrka: 0.09 })) }),
   kattfint: () => ({ in: [['svep', 0.6, 0, { fart: 1.1 }]], annars: () => brus(0.2, 1800, 0.3), ton: () => ljud.kattfras() }),

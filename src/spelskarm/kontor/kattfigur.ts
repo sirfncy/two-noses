@@ -34,6 +34,9 @@ export const STALLNING = {
   smyger: { kropp: [0, 3.2, -1.7], lut: 0.55, roll: 0, skala: [1, 0.94, 1], huvud: [0, 3.9, 3.2], fot: [2.8, 0.8, -3], fotlut: 0, tass: [2, 0.85, 3.8] },
   // Han hukar sig med hakan lågt och följer garnet med blicken.
   hukar: { kropp: [0, 2.8, -0.9], lut: 0.4, roll: 0, skala: [1.06, 0.86, 1.06], huvud: [0, 3.7, 2.9], fot: [3.1, 0.8, -2.3], fotlut: 0, tass: [2.1, 0.85, 4.3] },
+  // Han vrålar: bröstet fram och tassarna högt. På golvet står han på bakbenen, och i stolen sitter han.
+  vralar: { kropp: [0, 3.75, -0.7], lut: -0.12, roll: 0, skala: [1.03, 1.08, 1.03], huvud: [0, 7.1, 2.5], fot: [2.9, 0.8, 2.4], fotlut: -0.35, tass: [5.4, 7.6, 2.6] },
+  vralsitter: { ...VILA, kropp: [0, 2.95, 0.8], skala: [1.02, 1.06, 1.02], huvud: [0, 6.4, 4.2], tass: [5.3, 6.9, 4.4] },
   siktar: { kropp: [0, 3.5, -1.9], lut: 0.75, roll: 0, skala: [1, 0.95, 1], huvud: [0, 2.95, 3.5], fot: [2.7, 0.8, -3.2], fotlut: 0, tass: [2.2, 0.85, 4.5] },
   sprang: { kropp: [0, 3, -0.6], lut: 0.9, roll: 0, skala: [0.92, 1.12, 0.92], huvud: [0, 4.6, 3.6], fot: [2.2, 1.6, -5.2], fotlut: 0.9, tass: [1.9, 3.4, 6.6] },
   snurrar: { ...VILA, tass: [6.2, 4.6, 2.4], fot: [3.4, 1.4, 5], roll: 0 },
@@ -236,7 +239,7 @@ export class Kattfigur {
   visa(m: Min, t: number, dt: number, blick: { x: number; y: number }) {
     const q = this.min;
     for (const k of Object.keys(m) as (keyof Min)[]) q[k] = mot(q[k], m[k], k === 'gap' ? 16 : 11, dt);
-    const blink = sin(t * 0.83 + 1) > 0.992 && q.glad < 0.3 && q.yr < 0.3 ? 1 : 0, stangd = max(blink, q.blund, q.arg * 0.34 + 0.1), gladt = q.glad > 0.5, yr = q.yr > 0.5;
+    const blink = sin(t * 0.83 + 1) > 0.992 && q.glad < 0.3 && q.yr < 0.3 ? 1 : 0, stangd = max(blink, q.blund, min(0.6, q.arg) * 0.34 + 0.1), gladt = q.glad > 0.5, yr = q.yr > 0.5;
     for (const { s, vit, pupill, lock, glad, spiral: sp } of this.ogon) {
       vit.visible = !gladt;
       lock.visible = !gladt && !yr;
@@ -253,6 +256,8 @@ export class Kattfigur {
     this.bryn.forEach((b, i) => { const s = i ? 1 : -1; b.rotation.z = s * (0.42 * q.arg - 0.3 * q.glad); b.position.set(s * (1.16 - 0.1 * q.arg), 1.5 - 0.2 * q.arg + 0.3 * q.glad - 0.15 * q.blund, 2.24); });
     this.oron.forEach((o, i) => { const s = i ? 1 : -1; o.rotation.z = -s * (0.42 + 0.5 * max(0, q.arg) + 0.35 * q.yr + (sin(t * 1.7 + i * 2) > 0.97 ? 0.2 : 0)); });
     this.gapet.scale.set(0.75 + 0.3 * q.gap, max(0.02, q.gap), max(0.1, 0.5 + 0.5 * q.gap));
+    // Vrålar han är gapet större än ett, och då växer det neråt.
+    this.gapet.position.y = -1.42 - 0.34 * max(0, q.gap - 1);
     this.gapet.visible = q.gap > 0.04;
     this.tungan.visible = q.gap > 0.25;
     this.tungan.scale.set(0.95, 0.45 * q.gap, 0.8);

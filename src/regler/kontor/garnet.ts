@@ -18,7 +18,7 @@ export const SVANSEN = { x: KX, z: KZ - 4, l: 7.2, r: 0.42 } as const;
 /** Magen när han ligger på rygg, och spännet på andra sidan av den. */
 export const MAGEN = { x: KX, z: KZ + 0.6, y: 5.2, halv: 2.6, spanne: [1.6, 9, KZ - 5.6] as P3 } as const;
 /** Ett nystan som rullar över golvet. */
-export interface Boll { x: number; z: number; r: number; vx: number; vz: number; rullat: number; trad: boolean }
+export interface Boll { x: number; z: number; r: number; vx: number; vz: number; rullat: number; trad: boolean; /** Sekunder kvar för det som har studsat mot en bokhylla. */ kvar?: number }
 
 /** I vilken ordning han kastar: när, om det är ett litet att hoppa över eller ett stort att springa undan för, och mot vem (0 den lilla, 1 den stora). */
 const KAST: { t: number; stor: boolean; mot: 0 | 1 }[] = [{ t: 0.5, stor: false, mot: 0 }, { t: 1.7, stor: true, mot: 1 }, { t: 3.1, stor: false, mot: 1 }, { t: 3.9, stor: true, mot: 0 }, { t: 5.3, stor: false, mot: 0 }, { t: 5.3, stor: false, mot: 1 }];
@@ -111,6 +111,7 @@ export class Garnet implements Omgang {
     const { k } = this, { v } = k.r;
     for (const b of this.bollar) {
       (b.x += b.vx * DT), (b.z += b.vz * DT), (b.rullat += (Math.hypot(b.vx, b.vz) * DT) / b.r);
+      this.motHyllan(b);
       if (Math.abs(b.x) > 13.6 - b.r) (b.vx = -Math.sign(b.x) * Math.abs(b.vx)), (b.x = Math.sign(b.x) * (13.6 - b.r));
       for (const i of HUND) {
         const h = v.hundar[i];
@@ -119,7 +120,19 @@ export class Garnet implements Omgang {
         if (!h.ombord && h.y < b.r * 0.95 && avst(h, b.x, b.z) < b.r * 0.7 + v.typer[i].kropp.radie * 0.5 && k.knuff(i, b.x, b.z, 3)) k.miss();
       }
     }
-    for (let n = this.bollar.length; n--;) if (this.bollar[n].z > CHEFEN.z0 - 1.5) this.bollar.splice(n, 1);
+    for (let n = this.bollar.length; n--;) if (this.bollar[n].z > CHEFEN.z0 - 1.5 || (this.bollar[n].kvar ?? 1) <= 0) this.bollar.splice(n, 1);
+  }
+  /** Bokhyllan som har vält stoppar nystanen. Den som står bakom den går fri. */
+  private motHyllan(b: Boll) {
+    if (b.kvar !== undefined) return void (b.kvar -= DT);
+    const p = this.k.ut(b.x, b.z, b.r);
+    if (!p) return;
+    const langs = Math.abs(p[0] - b.x) > Math.abs(p[1] - b.z), fart = Math.hypot(b.vx, b.vz);
+    (b.x = p[0]), (b.z = p[1]);
+    if (langs) (b.vx = -b.vx * 0.6);
+    else (b.vz = -b.vz * 0.3), (b.vx *= 0.5), (b.kvar = 0.9);
+    this.k.r.bygg.hand('kontor:garnduns', b.x, b.r, b.z, undefined, b.r > 1 ? 1 : 0);
+    if (fart < 0.5) b.kvar = 0.4;
   }
 
   // ---------- Tråden ----------
@@ -169,7 +182,8 @@ export class Garnet implements Omgang {
     if (!over || L.y > 0.35 || !this.spand || !this.k.fri(liten)) return;
     bygg.hand('kontor:garnsnubbel', L.x, 0.4, L.z, liten);
     const fram = Math.sign(d);
-    bagar.starta(liten, [L.x + Math.cos(a) * fram * 1.9, 0, L.z - Math.sin(a) * fram * 1.9], 0.5, 0.5, { snurr: 1 });
+    const mx = L.x + Math.cos(a) * fram * 1.9, mz = L.z - Math.sin(a) * fram * 1.9, [tx, tz] = this.k.ut(mx, mz, 0.5) ?? [mx, mz];
+    bagar.starta(liten, [tx, 0, tz], 0.5, 0.5, { snurr: 1 });
   }
   /** Är tråden så spänd att den lilla måste hoppa över den? Går den stora närmare katten ligger den på golvet. */
   get spand() { return this.haller && avst(this.ande, KX, KZ) > T.spand; }

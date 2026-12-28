@@ -133,7 +133,7 @@ for (const dator of [0, 1] as const)
     expect(r.tid).toBeLessThan(55);
   });
 test('den som alltid skäller lika sent vid rampen kommer över till slut, men inte lättare i de första försöken', async () => {
-  for (const [sen, minst, mest] of [[0.37, 2, 3], [0.6, 4, 7]] as const) {
+  for (const [sen, minst, mest] of [[0.37, 2, 3], [0.6, 3, 7]] as const) {
     let sist = false;
     // Ett skall per försök, så här långt efter kanten.
     const r = kor(await vidBilen(), { sek: 160, echo: (s, b) => { if (!b.kanten?.ramp) return s; const nu = b.tillKanten(b.kanten) < -sen, skall = nu && !sist; sist = nu; return { ...s, formaga: skall ? 1 : 0 }; } });

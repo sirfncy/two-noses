@@ -13,6 +13,8 @@ import { klam, skev, type G } from './form';
  * Facklan är ett riktigt ljus i stenens skuggare. Hundarna är några klot som står i vägen för det, och därför far deras skuggor stora och fladdriga över väggarna.
  */
 const { galler: GA, z0: Z0 } = GROTTA, B = brus;
+/** Bjälken tvärs över det sista rummet, där fladdermössen sover: undersidan och mitten. */
+export const BJALKE = { y: 5.35, z: GROTTA.fat[3][1] - 1.9 };
 export const berg = {
   /** Lågans plats, och hur starkt den lyser. */
   fackla: { value: new THREE.Vector4(0, -50, 0, 0) },
@@ -70,7 +72,9 @@ if(${W}.z<${(Z0 - 2).toFixed(1)}&&${W}.y<2.4&&${W}.y>-1.){float md=smoothstep(4.
 if(md>.002){float mn=n3(vec3(${W}.x*.2+tid*.09,${W}.y*.7,${W}.z*.36-tid*.05)),mf=n3(vec3(${W}.x*.7-tid*.12,${W}.y*1.6+tid*.05,${W}.z*1.1));gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.25,.25,.47),md*smoothstep(.34,.74,mn*.75+mf*.25)*.62);}}
 gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(bak+2.6,bak+5.4,${W}.z+n3(${W}*3.1)*.8)*step(${W}.z,${(W === 'vQ' ? Z0 + 0.6 : Z0 - 0.6).toFixed(2)}));
 // Långt uppe når ljuset inte. Annars syns det att väggarna tar slut, när hundarna är långt isär och kameran står högt.
-if(${W}.z<${(Z0 - 2).toFixed(1)})gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(2.7,5.,${W}.y+n3(${W}*1.3)*.7-.35)*(1.-smoothstep(.02,.2,fogColor.r)));
+// Bjälken som fladdermössen hänger i sitter ändå så högt upp. Den syns nertill och tonar ut uppåt och mot ändarna, annars är den en svart kloss med rak kant framför väggen.
+float hojden=${W}.y;${W === 'vV' ? `if(abs(vV.z-(${BJALKE.z.toFixed(2)}))<1.&&hojden>${(BJALKE.y - 0.2).toFixed(2)})hojden=2.6+(hojden-${BJALKE.y.toFixed(2)})*3.+2.6*smoothstep(1.4,3.9,abs(vV.x));` : ''}
+if(${W}.z<${(Z0 - 2).toFixed(1)})gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(2.7,5.,hojden+n3(${W}*1.3)*.7-.35)*(1.-smoothstep(.02,.2,fogColor.r)));
 // De två sista rummen är smalare än det förra. Där tonar den första biten ut, annars syns kanten på golvet och väggarna.
 if(dar<-142.&&dar>-1e4)gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,min(1.,borta)*smoothstep(max(bak+.6,dar-2.2),max(bak+1.6,dar-.3),${W}.z+n3(${W}*2.3)*.7-.35));
 #endif
@@ -97,7 +101,21 @@ export const hogfarg = varmt('okenhog', `vec3 hW=vec3(vRum.x,vQ.y*1.6,vRum.y);${
 /** Kristaller som gnistrar till när ljuset från facklan sveper förbi. */
 export const kristallfarg = varmt('okenkristall', `vec3 kd=fackla.xyz-vQ;float kl=fackla.w*exp(-dot(kd,kd)*.035)+max(lyktor[1].w*(1.-smoothstep(.3,1.,distance(vQ.xz,lyktor[1].xy)/max(lyktor[1].z,.01))),0.)*.6;
 vec3 kn=normalize(cross(dFdx(vQ),dFdy(vQ)));float kg=pow(.5+.5*sin(dot(kn,vec3(41.,27.,33.))+dot(fackla.xyz,vec3(3.1,2.,2.7))),18.);
-diffuseColor.rgb*=.8+.35*kn.y;glod=diffuseColor.rgb*(.1+.55*kl)+vec3(1.,.93,.8)*kg*kl*1.5;`, { huvud: 'uniform vec4 fackla;', uniformer: { fackla: berg.fackla } });
+diffuseColor.rgb*=.8+.35*kn.y;glod=diffuseColor.rgb*(.1+.55*kl)+vec3(1.,.93,.8)*kg*kl*1.5;`, { huvud: 'uniform vec4 fackla;uniform float bak,dar,borta;', uniformer: { fackla: berg.fackla, bak: berg.bak, dar: berg.dar, borta: berg.borta } });
+{
+  // De tonar ut i mörkret tillsammans med golvet som de växer ur, annars hänger de kvar i luften bakom hundarna.
+  const fore = kristallfarg.onBeforeCompile;
+  kristallfarg.onBeforeCompile = (s, r) => { fore.call(kristallfarg, s, r); s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', `#include <fog_fragment>
+#ifdef USE_FOG
+if(vQ.z<${(Z0 - 0.6).toFixed(2)})gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,max(smoothstep(bak+2.6,bak+5.4,vQ.z),dar<-142.&&dar>-1e4?min(1.,borta)*smoothstep(max(bak+.6,dar-2.2),max(bak+1.6,dar-.3),vQ.z):0.));
+#endif
+`); };
+}
+/** Samma sak för benen: så mycket syns av det som ligger vid `z`. */
+export const benlage = (z: number) => {
+  const { bak: { value: bak }, dar: { value: dar }, borta: { value: borta } } = berg, tona = (a: number, b: number) => { const f = Math.max(0, Math.min(1, (z - a) / (b - a))); return f * f * (3 - 2 * f); };
+  return z > Z0 - 0.6 ? 1 : 1 - Math.max(tona(bak + 2.6, bak + 5.4), dar < -142 && dar > -1e4 ? Math.min(1, borta) * tona(Math.max(bak + 0.6, dar - 2.2), Math.max(bak + 1.6, dar - 0.3)) : 0);
+};
 /** En klunga kristaller som växer ut från en vägg eller ur golvet. */
 export function kristaller(fro: number, farg: string): G {
   const ut: G[] = [];

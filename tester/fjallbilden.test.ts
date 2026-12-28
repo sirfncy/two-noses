@@ -7,7 +7,7 @@ import type { Fjallet } from '../src/regler/fjallet';
 import { Kompis } from '../src/regler/kompis';
 import { STILLA } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
-import { FJALL, HOJD, SKALNR, norrskensfjallet as bana } from '../src/varldar/norrskensfjallet';
+import { FJALL, HOJD, ISKANTER, SKALNR, norrskensfjallet as bana } from '../src/varldar/norrskensfjallet';
 import { Marken } from '../src/spelskarm/fjallmark';
 import { Slang } from '../src/spelskarm/slang';
 import { spelare, stall } from './spela';
@@ -120,5 +120,19 @@ test('den som står precis bakom det sista valvet syns över snön', async () =>
     // Så högt över valvets snö går blicken från kameran till hundens hjässa.
     const p = b.hundar[i].f.g.position, k = b.kam.position, u = (z - p.z) / (k.z - p.z), topp = p.y + v.typer[i].kropp.hojd;
     expect(topp + (k.y - topp) * u - snon).toBeGreaterThan(0.4);
+  }
+}, 60000);
+
+test('en hund som är helt gömd bakom en vall av is syns genom ett titthål', async () => {
+  const { Sikten } = await import('../src/spelskarm/sikten');
+  // Den höga vallen vid stubben gömmer båda, de två låga bara den lilla.
+  for (const [n, vem] of [[0, [L, S]], [1, [L]], [2, [L]]] as const) {
+    const [z, halv, topp] = ISKANTER[n], v = await skapa(vidSkal(n < 2 ? 1 : 2, n ? ['proppen', 'stoppet'] : ['proppen']));
+    stall(v, L, halv + 1.9, z - 1.4, topp);
+    stall(v, S, halv + 4, z - 1.5, topp);
+    const b = await visad(v);
+    for (let k = 0; k < 2 / INST.steg; k++) v.steg([STILLA, STILLA]), b.rita();
+    const { skymmare } = (b.vy as unknown as { varld: { skymmare: ConstructorParameters<typeof Sikten>[2] } }).varld, s = new Sikten(v, new THREE.Group(), skymmare);
+    for (const i of vem) expect({ z, i, skymd: s.skymd(i, b.kam.position, 3) }).toEqual({ z, i, skymd: true });
   }
 }, 60000);

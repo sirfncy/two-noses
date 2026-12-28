@@ -45,11 +45,9 @@ const TERRASS = AVSATS.z - 9.4;
 export function pyramiden({ vy, o, fast }: Scen): Del {
   const H = vy.v.hundar, ute = new Stilla(terrassfarg), inne = new Stilla(tempelfarg, 0.05, false), mur: G[] = [];
   // ---------- Utsidan ----------
-  // Sockeln som ormen är trappan upp på, och terrassen ovanpå.
-  for (const x of [-34.5, -11.5, 11.5, 34.5]) {
-    ute.lagg(block(23, G0 - 0.2, 4), x, -0.3, AVSATS.z - 2).lagg(block(23, 0.02, AVSATS.z - TERRASS), x, G0 - 0.02, (AVSATS.z + TERRASS) / 2);
-    fast.sten.lagg(sten(23.02, 0.62, 4.3, x, ['#fff4dc', STEN.mellan], 0.16), x, G0 - 0.67, AVSATS.z - 2.02);
-  }
+  // Sockeln som ormen är trappan upp på, och terrassen ovanpå. De är hela från kant till kant: i en skarv tittar linjen runt varje bit fram som ett prickat streck. Listen ligger en bit under golvet, annars sticker linjen vid dess bakkant upp ur det.
+  ute.lagg(block(92, G0 - 0.2, 4), 0, -0.3, AVSATS.z - 2).lagg(block(92, 0.2, AVSATS.z - TERRASS), 0, G0 - 0.2, (AVSATS.z + TERRASS) / 2);
+  fast.sten.lagg(sten(92.02, 0.62, 4.3, 11.5, ['#fff4dc', STEN.mellan], 0.16), 0, G0 - 0.76, AVSATS.z - 1.94);
   // En fris med tecken i guld och blått längs sockeln.
   fast.sten.lagg(ihop([kantad(pa(farga(brada(92, 0.16, 0.1, '#fff'), F.guld), 0, 8.02, 0), 0.5), kantad(pa(farga(brada(92, 0.34, 0.08, '#fff'), F.lapis), 0, 7.74, 0), 0.4), kantad(pa(farga(brada(92, 0.1, 0.1, '#fff'), F.korall), 0, 7.48, 0), 0.4)]), 0, 0, AVSATS.z + 0.03);
   // På muren bakom ormen finns en gammal relief: två hundar som följer skalbaggen med solen.

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { lostaFore } from '../src/regler/bana';
 import { havet } from '../src/regler/havet';
 import { Kompis } from '../src/regler/kompis';
-import { korallrevet as b, PLATS, ROCKAN } from '../src/varldar/korallrevet';
+import { korallrevet as b, PLATS, ROCKAN, VALLAR } from '../src/varldar/korallrevet';
 import { spelare, stall } from './spela';
 
 /** Det som syns i Korallrevet: hundarna är kvar i bilden och skyms inte av stenen, varken på en bred skärm eller på en surfplatta. */
@@ -106,4 +106,41 @@ test('det som ritas i flera exemplar har plats för alla, även pärlorna och m�
   expect([...fel]).toEqual([]);
   // Tre pärlor i lyktan och mässingslampan på en gång: det är då platserna räknas.
   expect(lampan).toBe(4);
+});
+
+test.each([...SKARMAR, ['liggande telefon', 844, 390]] as const)('knapparna vid båten sitter bredvid hundarna, aldrig på dem (%s)', async (_, w, h) => {
+  skarm(w, h);
+  const { skapa: ny, vidSkal: fran } = spelare(b), v = await ny(fran(1, [...lostaFore(b, 1)])), k = [new Kompis(true), new Kompis(true)], q = await visad(v), c = new THREE.Vector3(), kant = new THREE.Vector3();
+  let bilder = 0, narmast = 9;
+  for (let n = 0; n < 60 * 40; n++) {
+    q.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+    if (n % 6 || v.moment()?.id !== 'baten') continue;
+    q.scen.updateMatrixWorld(), q.kam.updateMatrixWorld();
+    q.scen.traverse((o) => {
+      if (o.name !== 'batknapp' || !o.visible || o.scale.x < 0.3) return;
+      bilder++;
+      const matt = (o.getWorldPosition(c), kant.copy(c).add(new THREE.Vector3(0.8, 0, 0).applyQuaternion(q.kam.quaternion)), c.project(q.kam), kant.project(q.kam), Math.hypot((kant.x - c.x) * w, (kant.y - c.y) * h));
+      for (const i of [0, 1]) for (const y of [0.45, 0.9]) {
+        const d = (p.set(0, y, 0.2), q.hundar[i].f.g.localToWorld(p), p.project(q.kam), Math.hypot((p.x - c.x) * w, (p.y - c.y) * h));
+        narmast = Math.min(narmast, d / matt);
+      }
+    });
+  }
+  expect(bilder).toBeGreaterThan(10);
+  expect(narmast).toBeGreaterThan(1);
+});
+
+test.each(VALLAR.map((q) => [q.id, q] as const))('klippväggen slutar där algerna börjar, utan ett lock som sticker upp: %s', async (_, vall) => {
+  const { vallform } = await import('../src/spelskarm/revform'), g = vallform(vall), P = g.attributes.position, Y = g.attributes.yta, index = g.index, h = [0, 1, 2].map(() => new THREE.Vector3());
+  let lock = 0;
+  for (let i = 0, n = index ? index.count : P.count; i < n; i += 3) {
+    const nr = [i, i + 1, i + 2].map((q) => (index ? index.getX(q) : q));
+    if (nr.some((q) => Y.getX(q) > 1.5)) continue;
+    nr.forEach((q, k) => h[k].fromBufferAttribute(P, q));
+    const ut = h[1].clone().sub(h[0]).cross(p.copy(h[2]).sub(h[0])), yta = ut.length() / 2;
+    // Bara det som ligger platt uppe vid kanten: resten av väggen har också små hyllor.
+    if (yta > 0 && Math.abs(ut.y) / (yta * 2) > 0.93 && Math.min(...h.map((q) => q.y)) > vall.topp * 0.4) lock += yta;
+  }
+  // Förr var det 1,6 till 3 kvadratmeter på murarna och 5 till 8 på ryggarna i ravinen, som är knöliga.
+  expect(lock).toBeLessThan(vall.knolar ? 4 : 1);
 });

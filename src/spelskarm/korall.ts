@@ -96,14 +96,17 @@ export const sjogras = (h: number, n: number, antal = 7): G[] => Array.from({ le
 /** Högt band av kelp med blad på båda sidor. Växer där ingen går. */
 export function kelp(h: number, n: number): G {
   const f = TANG[Math.floor(slump(n, 1) * 3)], mork = new THREE.Color(f).multiplyScalar(0.62), ljus = new THREE.Color('#b9ea8a'), bas = new THREE.Color(f), c = new THREE.Color(), blad = Math.round(h * 1.3), vid = (y: number): P3 => [sin(y * 0.55 + n) * 0.34, y, cos(y * 0.4 + n * 2) * 0.24];
+  // Stjälken smalnar av, och det sista bladet växer rakt upp ur spetsen. Annars ser den avklippt ut med ett löst blad ovanför.
+  const stjalk = ror(Array.from({ length: 6 }, (_, i) => vid((h * i) / 5)), 0.055, '#3f8a5c', 8, 4), sp = stjalk.attributes.position;
+  for (let i = 0; i < sp.count; i++) { const y = Math.min(h, Math.max(0, sp.getY(i))), [x, , z] = vid(y), k = 1 - 0.65 * mjuk(0.3, 1, y / h); sp.setX(i, x + (sp.getX(i) - x) * k), sp.setZ(i, z + (sp.getZ(i) - z) * k); }
   return vajande(ihop([
-    ror(Array.from({ length: 6 }, (_, i) => vid((h * i) / 5)), 0.055, '#3f8a5c', 8, 4),
+    stjalk,
     ...Array.from({ length: blad }, (_, i) => {
-      const y = 0.5 + ((h - 0.4) * i) / (blad - 1), s = i % 2 ? 1 : -1, l = 0.95 - 0.45 * (i / blad) + slump(n, i) * 0.3, g = new THREE.SphereGeometry(0.5, 5, 5).scale(0.32, l, 0.06).translate(0, l / 2, 0), p = g.attributes.position;
+      const sist = i === blad - 1, y = 0.5 + ((h - 0.58) * i) / (blad - 1), s = i % 2 ? 1 : -1, l = 0.95 - 0.45 * (i / blad) + slump(n, i) * 0.3, g = new THREE.SphereGeometry(0.5, 5, 5).scale(0.32, l, 0.06).translate(0, l / 2, 0), p = g.attributes.position;
       for (let k = 0; k < p.count; k++) { const q = p.getY(k) / l; p.setZ(k, p.getZ(k) + sin(q * 6 + n) * 0.07); p.setX(k, p.getX(k) + q * q * 0.25 * s); }
       g.computeVertexNormals();
       const [x, , z] = vid(y);
-      return pa(farga(g, (_x, yy) => c.copy(mork).lerp(bas, mjuk(0, 0.4, yy / l)).lerp(ljus, mjuk(0.5, 1, yy / l) * 0.45)), x, y, z, [slump(n, i + 40) * 0.7 - 0.2, slump(n, i + 60) * 1.6 - 0.8, -s * (0.85 + slump(n, i + 80) * 0.4)]);
+      return pa(farga(g, (_x, yy) => c.copy(mork).lerp(bas, mjuk(0, 0.4, yy / l)).lerp(ljus, mjuk(0.5, 1, yy / l) * 0.45)), x, y, z, sist ? [0.1, slump(n, 60) * 3, -s * 0.2] : [slump(n, i + 40) * 0.7 - 0.2, slump(n, i + 60) * 1.6 - 0.8, -s * (0.85 + slump(n, i + 80) * 0.4)]);
     }),
   ]), h, 0.075);
 }

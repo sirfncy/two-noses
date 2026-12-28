@@ -77,6 +77,7 @@ export class Grottan {
   /** Så länge var och en har försökt gå ut i mörkret. Då darrar den. */
   readonly radd: [number, number] = [0, 0];
   readonly lugnet = new Lugnet();
+  private sparat = [false, false, false];
   private vill = false;
   private hem: [boolean, boolean] = [false, false];
   private buffad = [0, 0];
@@ -247,16 +248,22 @@ export class Grottan {
       if (q.lage !== 'virvlar' || Math.hypot(h.x - q.x, h.z - q.z) > M.hor) return;
       if (q.samlad < M.tatt / this.lugnet.marginal) {
         this.lugnet.miss();
+        // Efter några missar sparas skallet tills de flyger tätt nästa gång.
+        if (this.lugnet.hjalper) this.sparat[n] = true;
         q.dit ||= DT;
         this.bygg.hand('oken:fladdrar', q.x, 2, q.z, this.liten, n);
         return;
       }
-      this.lugnet.traff();
-      Object.assign(q, { lage: 'borta', tid: 0, dit: 0 });
-      this.kroppar();
-      this.bygg.hand('oken:skingras', q.x, 2, q.z, this.liten, n);
-      this.bygg.framsteg();
+      this.skingras(n);
     });
+  }
+  private skingras(n: number) {
+    const q = this.svarm[n];
+    this.lugnet.traff();
+    Object.assign(q, { lage: 'borta', tid: 0, dit: 0 });
+    this.kroppar();
+    this.bygg.hand('oken:skingras', q.x, 2, q.z, this.liten, n);
+    this.bygg.framsteg();
   }
 
   // ---------- Varje steg ----------
@@ -356,6 +363,7 @@ export class Grottan {
       q.lockad = klam(q.lockad + (vag || (this.lyft > 0.5 && avst < M.lockas) ? 2.6 : -1.8) * DT, 0, 1);
       const takt = M.takt * this.lugnet.tid, puls = 0.5 - 0.5 * Math.cos((2 * Math.PI * q.tid) / takt);
       q.samlad = Math.max(puls * (n ? Math.min(1, 0.4 + q.tid / 24) : 1), mjuk(q.lockad));
+      if (this.sparat[n] && !this.slocknat && avst < 9 && q.samlad >= M.tatt / this.lugnet.marginal) return void (this.sparat[n] = false), this.skingras(n);
       // En i taget ger de sig av mot lågan, och varje gång blir den lite mindre.
       if (!q.dit && !this.slocknat && avst < 9 && Math.floor(q.tid / takt) > Math.floor(fore / takt)) q.dit = DT;
       if (q.dit && (q.dit += DT) > M.dit) {

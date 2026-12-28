@@ -5,6 +5,7 @@ import type { Fabriken } from '../regler/fabriken';
 import { benform, boll, cyl, farga, ihop, pa, ring, ror, sak, slump, svarv, utanSkugga } from './former';
 import { avrunda, gele, glaset, glasklot, grupp, klam, kragror, mjuk, P, polkapinne, polkaror, randsvarv, Skara, skumform, synsVid, TON, v3, virvel, type G, type P3 } from './fabriksform';
 import { hoppain } from './fabriksband';
+import { YTA as HAVET } from './fabrikshall';
 import { VEMFARG } from './ringar';
 import { Slang } from './slang';
 import type { Pensel, Varldsvy } from './varldsvy';
@@ -41,8 +42,8 @@ function rorvy(vy: Varldsvy, f: Fabriken, pensel: Pensel) {
     krage(k + 0.09, band(0.14, farg, 0.17)), pa(cyl(0.2, 0.24, 0.9, ljus, 14), vid(k + 0.09).x, vid(k + 0.09).y + RAD + 0.4, vid(k + 0.09).z),
   ]; };
   pensel.stort(mitt, ...kran(gul, 1, GUL, '#ffd277'), ...kran(bla, 2, BLA, '#7dbdf5'), ...[0.12, 0.55, 1.5, 2.55].map((k) => krage(k, band(0.1, TON.rosamork))),
-    // Tratten där benet har fastnat, och munnen där det kommer ut.
-    pa(svarv([[RAD, 0], [RAD + 0.12, 0.1], [RAD + 0.5, 0.75], [RAD + 0.62, 0.86], [RAD + 0.54, 0.92], [RAD + 0.3, 0.72], [RAD - 0.06, 0.2]], (_x, y) => (y > 0.8 ? TON.gradde : TON.rosamork), 24), tratt[0], tratt[1] + 0.1, tratt[2]), krage(2.94, ring(RAD + 0.08, 0.15, GUL).rotateX(P / 2)), polkapinne(tratt[1] - 0.5, 0.16, { sidor: 10 }).translate(tratt[0] + 0.62, 0, tratt[2] - 0.3), ...[0, 1, 2, 3, 4].map((i) => pa(boll(0.24, ['#ff8fab', '#7fd257', '#ffd257', '#b48cf2', '#6fc7dd'][i], 10), tratt[0] + Math.cos(i * 1.26) * 0.62, tratt[1] + 0.78, tratt[2] + Math.sin(i * 1.26) * 0.62)));
+    // Tratten där benet har fastnat, och munnen där det kommer ut. Stolpen går från sockerhavet ända upp till trattens sida, utanför glaset.
+    pa(svarv([[RAD, 0], [RAD + 0.12, 0.1], [RAD + 0.5, 0.75], [RAD + 0.62, 0.86], [RAD + 0.54, 0.92], [RAD + 0.3, 0.72], [RAD - 0.06, 0.2]], (_x, y) => (y > 0.8 ? TON.gradde : TON.rosamork), 24), tratt[0], tratt[1] + 0.1, tratt[2]), krage(2.94, ring(RAD + 0.08, 0.15, GUL).rotateX(P / 2)), polkapinne(tratt[1] + 0.44 - HAVET, 0.16, { sidor: 10 }).translate(tratt[0] + 0.78, HAVET, tratt[2] - 0.4), pa(gele(0.6, 0.34, GUL), tratt[0] + 0.78, HAVET - 0.05, tratt[2] - 0.4), ...[0, 1, 2, 3, 4].map((i) => pa(boll(0.24, ['#ff8fab', '#7fd257', '#ffd257', '#b48cf2', '#6fc7dd'][i], 10), tratt[0] + Math.cos(i * 1.26) * 0.62, tratt[1] + 0.78, tratt[2] + Math.sin(i * 1.26) * 0.62)));
   // Utan färg i formen läcker ett värde över till konturernas vind, och då flyttar sig alla linjer i bilden.
   const glas = new THREE.Mesh(farga(new THREE.TubeGeometry(kurva, 54, RAD, 18), '#ffffff'), glaset);
   glas.renderOrder = 2;

@@ -1,6 +1,6 @@
 import { INST } from '../installningar';
 import { klam, mjuk, vand, type P3 } from './fjallvagar';
-import { ga, Ihop } from './samspel';
+import { dubbelt, ga, Ihop, medDatorn } from './samspel';
 import { hojdlinje } from './slade';
 import type { Styrning } from './styrning';
 import type { Byggare, Kroppen } from './tillagg';
@@ -45,6 +45,8 @@ export class Lavinen {
   forrAvst: number = N.avst;
   /** Så många meter till ska snön rulla fram efter en miss. Den tar in dem på en liten stund, aldrig med ett hopp. */
   private skuld = 0;
+  /** Meter som snön ska slås tillbaka efter en dubbelträff. */
+  tryckt = 0;
   /** Hur mycket snön täcker hundarna när den har hunnit ikapp, från 0 till 1. */
   get tackt() { return this.lage === 'vitt' ? klam((2.5 - this.avst) / 3, 0, 1) : this.lage === 'skakar' ? 1 : 0; }
   /** Bommen på platån, 0 är nere och 1 är uppe. */
@@ -126,8 +128,12 @@ export class Lavinen {
     // Porten: den som är först väntar en kort stund på vännen.
     const p = this.nasta('port');
     if (p >= 0 && this.kvar(i, p) < N.port.nar * this.latt(p)) {
+      // Trycker de precis samtidigt slår smällen också tillbaka snön.
+      const o = (1 - i) as H, dubbel = dubbelt(this.v, i, this.ihop.sedan[o], (this.kvar(i, p) - N.port.slag) / Math.max(3, this.fart));
       this.ihop.bas = N.port.ihop * this.latt(p);
       this.ihop.tryck(i);
+      if (dubbel && medDatorn(this.v)) this.ihop.tryck(o);
+      if (dubbel) (this.tryckt = N.port.trycks), this.bygg.hand('dubbel', 0, h.y + 3.4, hinder[p].z + 1);
       this.bygg.hand('fjall:knakar', 0, h.y + 1, hinder[p].z, i, p);
       if (this.ihop.bada) this.ihop.glom(), this.oppna(p, i);
     }
@@ -142,7 +148,12 @@ export class Lavinen {
     const q = this.d.hinder[k];
     this.tagna[k] = true;
     this.bygg.hand(q.typ === 'bom' ? 'fjall:bommen' : q.typ === 'tappar' ? 'fjall:tappregn' : q.typ === 'port' ? 'fjall:porten' : 'fjall:vaggen', 0, this.hojd(q.z) + 1, q.z, i, k);
-    if (i !== undefined) this.bygg.framsteg();
+    if (i === undefined) return;
+    this.bygg.framsteg();
+    // Det som hundarna slår upp smäller emot snön: den vräks tillbaka en bit, och sedan tar den in på dem igen.
+    if (this.lage !== 'springer') return;
+    this.tryckt = Math.max(this.tryckt, N.hejdas);
+    this.bygg.hand('fjall:hejdas', 0, this.hojd(this.z + this.avst), this.z + this.avst, undefined, k);
   }
 
   // ---------- Hundarna ----------
@@ -254,9 +265,13 @@ export class Lavinen {
     const vill = ((f0 + (f1 - f0) * vag) / (1 + N.lugnt * Math.max(0, this.missar[k] - 1))) * (snubblar ? 0.62 : 1);
     this.fart += (vill - this.fart) * Math.min(1, 3 * DT);
     this.z -= this.fart * DT;
+    const bakat = Math.min(this.tryckt, N.rullar * 0.8 * DT), port = this.nasta('port');
+    this.tryckt -= bakat;
+    this.avst += bakat;
+    if (port >= 0) { const nar = Math.min(this.kvar(0, port), this.kvar(1, port)) - N.port.slag - INST.dubbel.syns * this.fart; if (nar <= 0 && nar + this.fart * DT > 0) this.bygg.hand('glimt', 0, this.hojd(d.hinder[port].z) + 1.5, d.hinder[port].z + 0.5); }
     const narmare = Math.min(this.skuld, N.rullar * DT);
     this.skuld -= narmare;
-    this.avst += narmare ? -narmare : Math.max(-9 * DT, Math.min(N.hamtar * DT, N.avst - this.avst));
+    this.avst += narmare ? -narmare : Math.max(-N.tarin * DT, Math.min(N.hamtar * DT, N.avst - this.avst));
     for (const i of [0, 1] as const) d.hinder.forEach((q, n) => { if (!this.forbi[n][i] && this.kvar(i, n) < N.kropp[q.typ]) this.moter(i, n); });
     if (this.lage !== 'springer') return;
     if (this.hundZ(0) < d.mur - 1.4 && this.hundZ(1) < d.mur - 1.4) {

@@ -1,6 +1,6 @@
 import { INST } from '../../installningar';
 import { vand, type P3, type Skuttare } from '../fjallvagar';
-import { Ihop, Lugnet } from '../samspel';
+import { Ihop, Lugnet, stjarnsmall } from '../samspel';
 import type { Styrning } from '../styrning';
 import type { Byggare } from '../tillagg';
 import type { HundLage, Varld } from '../varld';
@@ -238,6 +238,7 @@ export class Flygodlorna extends Del {
     const framme = this.z < q.z + N.framfor + 0.8 && this.bada;
     this.hakad = klam(this.hakad + (framme && (this.spand || this.hakad >= 1) ? DT / 0.5 : -DT / 0.4));
     if (this.hakad >= 1 && this.rycker <= 0 && this.ihop.bada) {
+      stjarnsmall(this.v, this.bygg, this.ihop.sedan, 0, N.hojd + 1, q.z);
       this.ihop.glom();
       this.rycker = N.rycker;
       this.lugnet.traff();

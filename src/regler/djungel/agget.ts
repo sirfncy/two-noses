@@ -1,6 +1,6 @@
 import { INST } from '../../installningar';
 import { klam, vand, type P3, type Skuttare } from '../fjallvagar';
-import { Ihop, Lugnet } from '../samspel';
+import { Ihop, Lugnet, stjarnsmall } from '../samspel';
 import type { Styrning } from '../styrning';
 import type { Byggare, Kroppen } from '../tillagg';
 import type { HundLage, Varld } from '../varld';
@@ -183,7 +183,7 @@ export class Agget extends Del {
     this.flyt();
     if (Math.abs(this.u) > 1) return this.trillar();
     this.tjuvarna(L, S);
-    if (this.ihop.bada) this.hoppa();
+    if (this.ihop.bada) stjarnsmall(this.v, this.bygg, this.ihop.sedan, (L.x + S.x) / 2, 2.4, (L.z + S.z) / 2), this.hoppa();
     else {
       // Hoppade bara den ena studsar ägget till och rullar mot den.
       for (const i of [0, 1] as const) if (this.ihop.sedan[i] >= this.ihop.tid && this.ihop.sedan[i] < this.ihop.tid + DT) this.w += (this.nr(i) ? 1 : -1) * N.hopp, this.bygg.hand('dino:otakt', ...this.plats, i);

@@ -14,6 +14,7 @@ import { dorrbild, forstaVaggen, gavelsnitt, golvljuset } from './dorrvy';
 import { P, type V3 } from './form';
 import { film } from './film';
 import { glans } from './guldbandet';
+import { raseribilden } from './rasvy';
 import { kattglans } from './kattglans';
 import { gung, Kattfigur, kronan, RAND, spannet, STALLNING, stjarna, type Min, type Stallning } from './kattfigur';
 import { Samling } from './samling';
@@ -104,6 +105,7 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
   ror.position.set(PEKAREN.x, 0, PEKAREN.z);
   kula.position.set(PEKAREN.x, 0.62, PEKAREN.z - 2.15);
   rum.add(ror, kula);
+  const RAS = raseribilden(rum, SAKER, vy, q, figur);
   const stjarnor = Array.from({ length: 5 }, (_, i) => { const m = L2.sak(stjarna(0.5, i % 2 ? '#fff3b8' : '#ffd23f'), 0.05); rum.add(m); return m; }), zz = [0.7, 0.95, 1.25].map((s) => { const m = L2.sak(zat(s), 0.05); rum.add(m); return m; });
   const rysning = L2.sak([pa(ring(1.28, 0.3, RAND, P * 2, [7, 26]), 0, 0, 0), ...Array.from({ length: 14 }, (_, i) => { const v = (i / 14) * P * 2; return pa(piller(0.09, 0.5, '#c5cdea'), cos(v) * 1.55, sin(v) * 1.55, 0.1, [0.5, 0, v - P / 2]); })]);
   rum.add(rysning);
@@ -119,7 +121,7 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
   rum.add(allt, saker, losa);
   ibland.push(...bollar, nystan, ...stjarnor, ...zz, rysning);
   // I slutet åker kameran förbi honom och in genom dörren. När varken han eller stolen syns ritas de inte.
-  const rutor = [new THREE.Box3(), new THREE.Box3()], synfalt = new THREE.Frustum(), vyn = new THREE.Matrix4(), c0 = new V(), c1 = new V();
+  const rutor = [new THREE.Box3(), new THREE.Box3(), ...RAS.rutor], synfalt = new THREE.Frustum(), vyn = new THREE.Matrix4(), c0 = new V(), c1 = new V();
   kattrummet.forbi = (kam) => {
     rutor[0].set(c0.set(B.x - 3.1, 0, B.z - 4), c1.set(B.x + 4, 11, B.z + 5));
     rutor[1].set(c0.set(stol.position.x - 3.1, 0, stol.position.z - 3.1), c1.set(stol.position.x + 3.1, 12.5, stol.position.z + 3.1));
@@ -158,6 +160,11 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
       const typ = h.typ.slice(7);
       if (typ === 'kattsmack' || typ === 'kattfast') { sc.stot(typ === 'kattfast' ? 0.5 : 0.75); slag = 0; sc.varld?.puff(h.x, 0.3, h.z + 1, '#f4e2c4', 9, 4); G_.damm(h.x, h.z, typ === 'kattfast' ? 3.2 : 4); }
       if (typ === 'kattduns') G_.damm(B.x, B.z, 9, 0.9), sc.stot(1.3), figur.dallra(3.4), sc.varld?.puff(h.x, 0.3, h.z + 3, '#f4e2c4', 14, 6);
+      if (typ === 'kattvral') sc.stot(1.1), figur.dallra(3.2);
+      if (typ === 'kattstamp') (slag = 0), sc.stot(1.35), figur.dallra(3), [-1, 1].forEach((s) => G_.damm(h.x + s * 2.4, B.y > 1 ? CHEFEN.z0 - 28 : h.z - 0.6, 5.5)), sc.varld?.puff(h.x, 0.3, h.z + 1.5, '#f4e2c4', 10, 5);
+      if (typ === 'hyllan') sc.stot(1.1), G_.damm(h.x, h.z, 7.5, 0.95), [-2.4, 0, 2.4].forEach((x) => sc.varld?.puff(h.x + x, 0.4, h.z + 2.3, '#f4e2c4', 7, 4.5)), sc.varld?.puff(h.x, 1.2, h.z, '#fff8ea', 8, 5);
+      if (typ === 'kattfnyser' || typ === 'kattmorrar') RAS.ryk(4 + (h.nr ?? 0) * 2);
+      if (typ === 'garnduns') sc.varld?.puff(h.x, h.y, h.z, '#ffd0a0', h.nr ? 9 : 4, 3);
       if (typ === 'kattvalter') figur.dallra(2), G_.damm(B.x, B.z + 2, 7);
       if (typ === 'kattrygg') G_.damm(B.x, B.z, 10, 0.95), sc.stot(0.9), figur.dallra(3), sc.varld?.puff(B.x, 0.3, B.z + 5, '#f4e2c4', 12, 5);
       if (typ === 'kattstuds' || typ === 'kattmage') figur.dallra(2.4);
@@ -200,12 +207,21 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
         bild.luft.intensity += (1.42 - bild.luft.intensity) * inne;
         bild.sol.color.lerp(farg.set('#ffe2b4'), inne);
         bild.sol.intensity += (1.75 - bild.sol.intensity) * inne;
+        // För varje lampa som slocknar blir det mörkare och kallare. Till sist är det nästan bara månen som lyser.
+        const mork = RAS.mork * inne;
+        fog.color.lerp(farg.set('#2b2446'), 0.85 * mork);
+        bild.luft.color.lerp(farg.set('#b3aef2'), 0.8 * mork);
+        bild.luft.groundColor.lerp(farg.set('#52487a'), 0.75 * mork);
+        bild.luft.intensity -= 0.42 * mork;
+        bild.sol.color.lerp(farg.set('#cdd6ff'), 0.75 * mork);
+        bild.sol.intensity -= 0.7 * mork;
         // När kronan är av blir hela rummet varmare och ljusare.
         glad = forst ? +(D >= 4) : mot(glad, +(D >= 4), 0.9, dt);
         fog.color.lerp(farg.set('#b87a55'), glad * 0.6);
         bild.luft.color.lerp(farg.set('#fff4d2'), glad * 0.7);
         bild.luft.intensity += 0.16 * glad;
       }
+      RAS.rita(t, dt, forst);
       golv.u.styrka.value = 0.75 + 0.05 * sin(t * 1.3);
       golv.u.fot.value.set(sin(t * 0.7) * 2.2, 2 - cos(t * 0.5) * 1.3, 0);
       const lucka = D === 4 ? mjuk(q.sedan, INST.kontor.katten.slut.oppnar - 0.75, INST.kontor.katten.slut.oppnar) * GLANT : 0, slut_ = film.nu as { t?: number } | null, sl = D === 5 ? slut_?.t ?? 0 : 0;
@@ -223,21 +239,22 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
 
       // ---------- Hur han sitter och ser ut ----------
       slag += dt; ryck += dt; traff += dt;
-      const s = D === 2 && G.lage === 'trad' ? STALLNING.hukar : LAGET[lage], tid = B.tid, mage = lage === 'rygg', pust = 0.5 - 0.5 * cos(G.andas * 2 * P), yr = lage === 'yr' || lage === 'snurrar' || lage === 'glider';
+      const vralar = lage === 'vralar', uppat = vralar && q.ras.t < INST.kontor.katten.raseri.stampar - 0.1, ilsk = q.vrede, s = vralar ? (B.y > 1 ? (uppat ? STALLNING.vralsitter : STALLNING.sitter) : uppat ? STALLNING.vralar : STALLNING.star) : D === 2 && G.lage === 'trad' ? STALLNING.hukar : LAGET[lage], tid = B.tid, mage = lage === 'rygg', pust = 0.5 - 0.5 * cos(G.andas * 2 * P), yr = lage === 'yr' || lage === 'snurrar' || lage === 'glider';
       figur.g.position.set(B.x, B.y, B.z);
       figur.g.rotation.y = B.vinkel;
-      const vickar = lage === 'siktar' ? sin(t * 17) * 0.34 : 0, ruskar = lage === 'ruskar' ? 0.5 * exp(-tid * 1.2) : T.lage === 'biten' && D === 1 ? 0.4 : 0;
+      const vickar = lage === 'siktar' ? sin(t * 17) * 0.34 : 0, ruskar = lage === 'ruskar' ? 0.5 * exp(-tid * 1.2) : T.lage === 'biten' && D === 1 ? 0.4 : 0.13 * q.ras.vral;
       // Skakningen är en enda lång våg, så att huvudet aldrig hoppar när den börjar, slutar eller byter styrka.
       ruskfas += dt * 23;
       ruskar_ = mot(ruskar_, ruskar, 16, dt);
       const rusk = sin(ruskfas) * ruskar_;
       const gunga = yr && lage !== 'snurrar' ? sin(t * 2.2) * 0.05 : lage === 'valter' ? sin(min(1, tid / 1.05) * P) * 0.5 : T.lage === 'fast' && D === 1 ? sin(t * 19) * 0.02 : 0;
-      figur.stall(s, dt, lage === 'hoppar' || lage === 'sprang' ? 11 : lage === 'valter' ? 5 : lage === 'suckar' ? 3 : 6.5, {
-        titta: lage === 'sover' || yr || mage ? null : B.blick, nick: lage === 'sover' ? 0.42 + sin(t * 1.3) * 0.05 : yr ? 0.1 : mage ? 0.42 : lage === 'suckar' ? -0.35 * exp(-tid) : 0,
+      figur.stall(s, dt, lage === 'hoppar' || lage === 'sprang' ? 11 : lage === 'valter' ? 5 : lage === 'suckar' ? 3 : vralar && !uppat ? 13 : 6.5, {
+        titta: lage === 'sover' || yr || mage ? null : B.blick, nick: lage === 'sover' ? 0.42 + sin(t * 1.3) * 0.05 : yr ? 0.1 : mage ? 0.42 : lage === 'suckar' ? -0.35 * exp(-tid) : vralar ? -0.2 + 0.32 * q.ras.vral : 0,
         skak: rusk, vicka: vickar, gunga, luta: yr ? sin(t * 2.2) * 0.12 : lage === 'suckar' ? 0.12 : 0, hojd: mage ? 0.2 * pust : (lage === 'sover' ? 0.03 : 0.012) * sin(t * 1.3),
       });
       Object.assign(min_, { blund: 0, arg: 0.45, gap: 0, glad: 0, yr: 0, pupill: 0.45 });
-      if (lage === 'sover') Object.assign(min_, { blund: 1, arg: 0.15, gap: 0.1 + 0.12 * max(0, sin(t * 1.3)) });
+      if (vralar) Object.assign(min_, { arg: 1.3, pupill: 0.1, gap: 0.25 + 2.1 * q.ras.vral });
+      else       if (lage === 'sover') Object.assign(min_, { blund: 1, arg: 0.15, gap: 0.1 + 0.12 * max(0, sin(t * 1.3)) });
       else if (lage === 'vaknar') Object.assign(min_, { blund: tid < 0.5 ? 1 : tid < 1.5 ? 0.55 : 0, gap: tid > 0.35 && tid < 1.35 ? 1 : 0, arg: tid > 1.5 ? 0.8 : 0 });
       else if (D === 1) {
         const l = T.lage;
@@ -258,6 +275,8 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
         if (yr) Object.assign(min_, { arg: -0.5, yr: 1, gap: lage === 'yr' ? 0.3 : 0.9 });
         if (lage === 'ruskar') Object.assign(min_, { arg: 0.7 });
       } else if (D >= 4) Object.assign(min_, { arg: -0.7, blund: q.sedan < 1.4 ? 0.8 : 0, glad: q.sedan > 1.6 ? 1 : 0, gap: q.sedan < 1.3 ? 0.55 * mjuk(q.sedan, 0, 0.3) : 0.12 });
+      // För varje omgång är han argare, utom när han är yr, nöjd eller skrämd.
+      if (!vralar && ilsk > 0 && min_.arg > 0 && !min_.yr && !min_.glad) min_.arg = min(1.3, min_.arg + 0.32 * ilsk);
       figur.g.worldToLocal(a.set(...B.blick));
       figur.visa(min_, t, dt, { x: klam(a.x / 9, -1, 1), y: klam((a.y - 7) / 12, -1, 0.4) });
       if (lage === 'sover' || lage === 'suckar') { if (sin(t * 1.3) > 0.995) figur.dallra(0.12); }
@@ -274,7 +293,7 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
         c.y += max(0, sin(f)) * 1.1 * gar;
         c.z += cos(f) * 0.9 * gar;
         if (lage === 'snurrar') c.y += sin(t * 11 + i) * 0.5;
-        let fart = lage === 'sprang' || lage === 'hoppar' || lage === 'snurrar' ? 20 : 9;
+        let fart = vralar && !uppat ? 26 : lage === 'sprang' || lage === 'hoppar' || lage === 'snurrar' ? 20 : 9;
         luta(i, lage === 'sitter' || lage === 'vaknar' || lage === 'sover' || lage === 'istolen' ? 0.55 : mage ? -1.1 : 0, B.vinkel + (mage ? 0 : -sida * 0.12), mage ? -sida * 0.9 : 0, dt);
         if (D === 1 && T.lage !== 'vilar' && T.lage !== 'lyfter') {
           if (T.lage === 'lurar' && abs(T.skugga.x) > 0.7) senast = T.skugga.x < 0 ? 0 : 1;
@@ -526,7 +545,7 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
         bandknapp[i].g.position.set(bx + (i ? 1.7 : -1.6), 1.5, bz + 0.4);
         bandknapp[i].rita(t, dt, vid, L.vidBandet(h, hi));
       });
-      const lek = D === 3 && ['lek', 'siktar', 'hoppar', 'istolen', 'av'].includes(L.lage), [px, pz] = L.spaken;
+      const lek = D === 3 && !q.ras.pa && ['lek', 'siktar', 'hoppar', 'istolen', 'av'].includes(L.lage), [px, pz] = L.spaken;
       pekring.g.position.set(PEKAREN.x + 1.6, 0.1, PEKAREN.z + 1.2);
       pekring.rita(t, dt, { visa: lek && !L.uppe, nara: nara_(sm, PEKAREN.x, PEKAREN.z, 5) });
       pekknapp.rita(t, dt, lek && !L.uppe, nara_(sm, PEKAREN.x, PEKAREN.z, 5));

@@ -1,3 +1,4 @@
+import { stjarnsmall } from '../samspel';
 import { INST } from '../../installningar';
 import type { Mal } from '../bana';
 import type { Styrning } from '../styrning';
@@ -80,6 +81,7 @@ export class Vikningen implements Del {
     // Båda i samma ögonblick: nu är pappret mjukt en liten stund.
     this.kvar = (this.nr === 1 ? V.loper : 9) * lugn;
     bygg.hand('kontor:nu', 0, 0.6, ARKET.z);
+    stjarnsmall(this.r.v, bygg, this.ihop.isar, 0, 1.6, ARKET.z);
   }
   private lugn = 1;
   /** Den som sitter på pappret eller håller i en vinge står still så länge knappen är nere. */

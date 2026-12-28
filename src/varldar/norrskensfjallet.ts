@@ -29,8 +29,9 @@ const skalmark = (z0: number, z1: number, topp: number) => flak(-H + 0.5, H - 0.
 const backe = (x0: number, x1: number, z0: number, z1: number, topp: number, slutt: number): Block => ({ ...flak(x0, x1, z0, z1, topp, Math.max(topp, slutt) + 3), slutt });
 
 const { A, AS, T, R2, R3, I2, SJO, STJARN, B, S, TOPP, D } = HOJD;
-/** En vall av is på en avsats, med en öppning i mitten där man kommer upp. Den är för hög att hoppa över och så låg att hundarna syns bakom den. */
-const iskant = (z: number, halv: number, topp: number, hojd = 1): Block[] => [flak(-H, -halv, z, z - 0.7, topp + hojd), flak(halv, H, z, z - 0.7, topp + hojd)];
+/** Vallar av is på en avsats, med en öppning i mitten där man kommer upp: var framsidan är, halva öppningen, marken och hur hög vallen är. De är för höga att hoppa över, och den som står bakom dem syns genom ett titthål. */
+export const ISKANTER: [z: number, halv: number, topp: number, hojd: number][] = [[-93, 2.1, T, 2.1], [-105, 1.8, R2, 1], [-181.4, 3.4, R3, 1]];
+const iskant = ([z, halv, topp, hojd]: (typeof ISKANTER)[number]): Block[] => [flak(-H, -halv, z, z - 0.7, topp + hojd), flak(halv, H, z, z - 0.7, topp + hojd)];
 // ---------- Isväggen ----------
 /** Hyllan på andra sidan klyftan, där vinschen står, och hur hög den är. */
 const HYLLAN: Yta = [5.2, H, -73, -68.9], HY = 5.2;
@@ -62,9 +63,9 @@ const MARKEN: Block[] = fjallkust(HOJD, [
   { x: 8, z: -44.4, topp: 5.1, b: 2.4, d: 2.4, h: 4, typ: 'osynlig', rund: true }, { x: 11, z: -44.6, topp: 6.3, b: 3.4, d: 3.4, h: 5, typ: 'osynlig', rund: true },
   // ---------- Istunnlarna ----------
   // Väggen med mynningen där isproppen sitter.
-  flak(-H, H, -94.5, -105, T), ...iskant(-93, 2.1, T, 2.1), flak(-H, H, -105, -121, R2), ...iskant(-105, 1.8, R2),
+  flak(-H, H, -94.5, -105, T), ...iskant(ISKANTER[0]), flak(-H, H, -105, -121, R2), ...iskant(ISKANTER[1]),
   // Sprickan som isblocket ska kila fast sig i.
-  flak(-H, H, -126.2, -181.4, R2), flak(-H, H, -181.4, -209, R3), ...iskant(-181.4, 3.4, R3), skalmark(-185, -201, R3),
+  flak(-H, H, -126.2, -181.4, R2), flak(-H, H, -181.4, -209, R3), ...iskant(ISKANTER[2]), skalmark(-185, -201, R3),
   // Vallarna runt den blanka isen. Bortom varje rum är det en öppning i dem.
   ...BLANKA.flatMap((d) => vallarna(d)), flak(-H, -8.4, BLANKA[0].z, bradan(BLANKA[1]).slut - 0.7, R2 + 1.2), flak(8.4, H, BLANKA[0].z, bradan(BLANKA[1]).slut - 0.7, R2 + 1.2),
   // Ravinen med den varma källan. Över den går bara trappan av snö som hundarna skjuter upp med snökanonen.
@@ -143,8 +144,10 @@ const GONDOLSTOLPAR: [number, number][] = [[-12.9, -376], [12.9, -376]];
 const LINPALE: [number, number, number] = [4.4, B, -372.6];
 /** Lyktor med varmt ljus, granar och stenar som står där man kan gå: x, höjden på marken, z och för granarna hur höga de är. Allt har en kropp. */
 export const LYKTOR: P3[] = [[5.6, A, 1.4], [-7.4, A, -21.9], [-9.2, A, -66.4], [5.6, T, -84.6], [-6.4, T, -91.2], [-5.4, R3, -191.4], [-6.3, R3, -250.6], [-8.4, I2, -271.4], [5.2, S, -380.6]];
-export const GRANAR: [...P3, number][] = [[-12, A, -0.4, 4.4], [12.4, A, -0.8, 3.6], [-12.9, A, -23, 5], [12.4, A, -49.4, 4.2], [-12.4, A, -47.6, 5.2], [-12.6, A, -68.6, 4.6], [11.8, T, -80.6, 4.4], [-12.4, T, -82.6, 5], [12.3, R3, -188.4, 3.8], [-12.2, R3, -196.6, 4.4], [-11.8, S, -385.6, 4.2], [11.9, S, -381.4, 3.6]];
-export const STENAR: [...P3, number][] = [[10.2, A, 1.2, 0.9], [-12.7, A, -15.2, 0.7], [-10.4, A, -39.4, 0.9], [11.6, A, -56.2 + 4, 0.8], [9.8, 0, -66.4, 0.9], [9.4, T, -89, 0.8], [-10.6, R3, -188, 0.9], [9.8, R3, -197.6, 0.8], [12.6, S, -387.4, 0.7]];
+export const GRANAR: [...P3, number][] = [[-12, A, -0.4, 4.4], [12.4, A, -0.8, 3.6], [-12.9, A, -23, 5], [12.4, A, -49.4, 4.2], [-12.4, A, -47.6, 5.2], [-12.6, A, -68.6, 4.6], [11.8, T, -80.6, 4.4], [-12.4, T, -82.6, 5], [12.3, R3, -188.4, 3.8], [-12.2, R3, -196.6, 4.4], [-11.8, S, -385.6, 4.2], [11.9, S, -381.4, 3.6],
+  // Längs kanten på isbjörnens platå.
+  [-9.6, I2, -275.2, 3.2], [9.7, I2, -278.6, 3.6], [9.5, I2, -285.4, 2.9], [-9.9, I2, -281.4, 4], [9.4, I2, -293.6, 3.4]];
+export const STENAR: [...P3, number][] = [[10.2, A, 1.2, 0.9], [-12.7, A, -15.2, 0.7], [-10.4, A, -39.4, 0.9], [11.6, AS, -53.7, 0.8], [9.8, 0, -66.4, 0.9], [9.4, T, -89, 0.8], [-10.6, R3, -188, 0.9], [9.8, R3, -197.6, 0.8], [12.6, S, -387.4, 0.7]];
 /** Älgen som står mellan granarna uppe på väggen och tuggar. Den står på samma ställe hela tiden, så den har en kropp: bakdelen och bogen. */
 export const ALGEN = { x: 11.7, y: T, z: -84.1, vinkel: -1.22 };
 const algkropp = [-0.62, 0.56].map((fram) => ({ x: ALGEN.x + Math.sin(ALGEN.vinkel) * fram, y: ALGEN.y, z: ALGEN.z + Math.cos(ALGEN.vinkel) * fram, r: 0.6, h: 1.15 }));
@@ -471,7 +474,7 @@ const moment: Moment[] = [
   bagen('bage1', -233, -245.4), bagen('bage2', -255, -270.4),
   { id: 'hogstjarnan', scen: 2, z: -256, x: -2.4, extra: true, nara: 20, klar: (v) => v.ben.has(2), skall: ljusvagen('bage2', 1, [-8.5, -266.5]), klibb: (v, i) => (bage(v, 'bage2').klar ? null : hallbandet('bage2')(v, i)) },
   // Isbjörnen: rulla dig vit, locka åt varandra och spring mot linbanan när hon har märkt er.
-  { id: 'bjornen', scen: 2, z: -280, direkt: true, nara: LANGT, klar: (v) => f(v).bjornen.lost, skall: (v, i) => langsBagen(v, i, 'bage2') ?? f(v).bjornen.mal(i), klibb: (v, i) => langsBagen(v, i, 'bage2') ?? f(v).bjornen.mal(i) },
+  { id: 'bjornen', scen: 2, tyst: true, z: -280, direkt: true, nara: LANGT, klar: (v) => f(v).bjornen.lost, skall: (v, i) => langsBagen(v, i, 'bage2') ?? f(v).bjornen.mal(i), klibb: (v, i) => langsBagen(v, i, 'bage2') ?? f(v).bjornen.mal(i) },
   // Björnens unge: den lilla knuffar flaket i land, och den stora bär ungen hem. Allt styrs av `bjornungen.ts`.
   { id: 'bjornungen', scen: 2, z: -330, direkt: true, nara: LANGT, klar: (v) => f(v).ungen.klar, skall: (v, i) => f(v).ungen.mal(i), klibb: (v, i) => f(v).ungen.mal(i) },
   // Linbanan: den stora drar och den lilla skäller loss isen. Allt styrs av `gondolen.ts`.

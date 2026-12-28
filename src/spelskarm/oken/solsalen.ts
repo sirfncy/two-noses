@@ -175,8 +175,9 @@ export function solsalen(s: Scen): Del {
   guld.bygg(vy, -362, 34, GULDSNITT);
   const ray = strale(17, 1.5, 3.4), damm = new Korn(34), svans = new Korn(26), sikt = new Korn(16, false);
   vy.lagg(ray.g, D.oga[0], G0, D.oga[2] - 0.6);
-  const flack = glans('#ffcf7a', 3.4, 0.34);
-  vy.lagg(flack, D.oga[0], G0 + 0.4, D.oga[2] + 0.4);
+  // Ljusfläcken där strålen når golvet.
+  const flack = glans('#ffcf7a', 3.4, 0.34, true);
+  vy.lagg(flack, D.oga[0], G0 + 0.03, D.oga[2] - 0.4);
   vy.rot.add(damm.g, svans.g, sikt.g);
   const sol = new Solboll(), solen = sol.g, storring = new Ring(1.75, 'alla', 'klick'), sg = new THREE.Group();
   storring.g.rotation.x = P / 2;

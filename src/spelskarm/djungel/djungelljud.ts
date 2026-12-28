@@ -210,6 +210,8 @@ export const LJUD: Record<string, Rad> = {
   siktar: () => ({ in: [['jordras', 0.34, 0, { fart: 0.6, langd: 0.8 }], ['svep', 0.4, 0.1, { fart: 0.45 }]], annars: () => brus(0.6, 420, 0.3), ton: () => (brum(0.42, 0.15, 0, 0.8), glid(98, 175, 0.6, 0.14, 0.1, 'triangle')) }),
   // Den tappar farten, vacklar, och sedan ryter den och tar in på dem igen. Den som duckar själv klarar sig med ett tjut.
   vacklar: () => ({ in: [['sten-duns', 0.5, 0, { fart: 0.7 }], ['jordras', 0.34, 0.12, { langd: 0.8 }]], annars: () => ljud.duns(0.5), ton: () => (glid(233, 98, 0.75, 0.15, 0.05, 'triangle'), spel([s(13), s(10), s(12), s(8)], 0.2, 0.05, 0.16)) }),
+  // Raklång på magen: en tung duns, och sedan glider den en bit i gruset.
+  ramlar: () => ({ in: [['sten-duns', 0.7, 0.12, { fart: 0.55 }], ['jordras', 0.5, 0.18, { langd: 1.4 }], ['tra-knak', 0.3, 0.1, { fart: 0.7 }]], annars: () => ljud.duns(0.8), ton: () => (glid(294, 73, 0.6, 0.16, 0, 'triangle'), spel([s(13), s(10), s(12), s(8), s(10), s(5)], 0.2, 0.05, 0.4)) }),
   ikapp: () => ({ in: [['vingar', 0.16, 0.1]], ton: () => vral(0.13) }),
   duckar: () => ({ in: [['svep', 0.5, 0, { fart: 1.3 }]], ton: () => glid(392, 784, 0.18, 0.1) }),
   lockar: (h) => ({ in: h.nr ? [['tra-duns', 0.4, 0, { fart: 1.7 }], ['tra-duns', 0.4, 0.13, { fart: 1.9 }], ['tra-duns', 0.4, 0.26, { fart: 1.7 }]] : [['svep', 0.3, 0, { fart: 1.4 }]], ton: () => spel(h.nr ? [s(3), s(5), s(3), s(5)] : [s(8), s(10), s(12)], 0, 0.07, 0.2) }),

@@ -71,6 +71,8 @@ function klubbor(pensel: Pensel, K: Chokladkanan) {
   }
 }
 
+/** Benet under en stolpe som står bredvid rännan, från stolpens fot ner i chokladen. Annars slutar stolpen i luften. */
+const benet = (fot: THREE.Vector3, r: number, farger: typeof GULA | typeof BLAA) => [polkapinne(fot.y + 1.5, r, farger).translate(fot.x, -1.5, fot.z), boll(r * 1.5, farger.farger[0], 10).translate(...lista(fot)), pa(gele(0.6, 0.4, farger.farger[0]), fot.x, -1.4, fot.z)];
 /** En kexlucka hos den lilla: stolparna, den storas rep runt sina trissor och linan däremellan. */
 function luckform(pensel: Pensel, K: Chokladkanan, n: number) {
   const { d, rannor: R } = K, { u } = d.luckor[n], s = R.inat(0, u), k = R.inat(1, u), m = stall(R, 0, u), [a, b] = K.repet(n), lang = b - a, N = Math.ceil(lang / 1.2);
@@ -78,7 +80,7 @@ function luckform(pensel: Pensel, K: Chokladkanan, n: number) {
   const trumma = rep(b, -0.28), narmast = hit(m, s * NARA.w, NARA.y, -0.1), langst = hit(m, s * BORTA.w, BORTA.y, -0.1);
   pensel.stort(d.z - u, ...[uppe, nere].map((p) => ror(p.map(lista), 0.055, REP, N * 2, 6)), ...[[trumma, narmast], [narmast, langst]].map((p) => ror(p.map(lista), 0.045, REP, 1, 6)),
     ...[a, b].map((v) => polkapinne(1.15, 0.12, GULA).translate(...lista(rep(v, -1.15)))),
-    polkapinne(NARA.y + 0.5, 0.15, GULA).applyMatrix4(m.clone().multiply(new M4().makeTranslation(s * NARA.w, -0.5, -0.1))),
+    polkapinne(NARA.y + 0.5, 0.15, GULA).applyMatrix4(m.clone().multiply(new M4().makeTranslation(s * NARA.w, -0.5, -0.1))), ...benet(hit(m, s * NARA.w, -0.5, -0.1), 0.15, GULA),
     polkapinne(langst.y + 1.5, 0.2, { ...GULA, steg: 0.7, varv: 0.2 }).translate(langst.x, -1.5, langst.z), pa(gele(0.8, 0.5, '#ffd257'), langst.x, -1.4, langst.z),
     boll(0.2, GUL, 10).translate(...lista(hit(m, -s * LED, 0.42, 0))));
   return { n, u, s, m, a, b, uppe, nere, rep, narmast, langst, lina: [trumma, narmast, langst], vinkel: 0, fart: 0 };
@@ -88,7 +90,7 @@ function proppform(pensel: Pensel, K: Chokladkanan, n: number) {
   const { d, rannor: R } = K, { u } = d.luckor[n], ut = K.trattU(n), s = R.inat(0, ut), k = R.inat(1, u), t = stall(R, 0, ut), m = stall(R, 1, u), mun = hit(m, k * 1.5, 2.86, 0.1), mitt = hit(m, 0, 0.95, 0);
   const vag = [hit(t, s * 2.05, 0.9, -0.12), hit(t, s * 2.05, 0.72, -0.5), hit(t, s * 2.2, 0.1, -0.62), hit(m, k * 2.35, 0.2, 0.55), hit(m, k * 2.45, 1.6, 0.16), hit(m, k * 2.3, 2.9, 0.1), hit(m, k * 1.85, 3.22, 0.1), mun];
   const lur = new M4().compose(mun, new THREE.Quaternion().setFromUnitVectors(new V3(0, 0, 1), mitt.clone().sub(mun).normalize()), new V3(0.86, 0.86, 0.86));
-  pensel.stort(d.z - u, kragror(vag.map(lista), 0.13, '#57a8ee', BLA, { sidor: 9, var_: 1.7 }), klocka().applyMatrix4(lur), polkapinne(1.3, 0.12, BLAA).applyMatrix4(t.clone().multiply(new M4().makeTranslation(s * 2.05, -0.5, -0.12))));
+  pensel.stort(d.z - u, kragror(vag.map(lista), 0.13, '#57a8ee', BLA, { sidor: 9, var_: 1.7 }), klocka().applyMatrix4(lur), polkapinne(1.3, 0.12, BLAA).applyMatrix4(t.clone().multiply(new M4().makeTranslation(s * 2.05, -0.5, -0.12))), ...benet(hit(t, s * 2.05, -0.5, -0.12), 0.12, BLAA));
   return { n, u, m, mitt, klocka: t.clone().multiply(new M4().makeTranslation(s * 2.05, 0.9, 0)), vag: new THREE.CatmullRomCurve3(vag, false, 'catmullrom', 0.35) };
 }
 

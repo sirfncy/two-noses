@@ -1,6 +1,6 @@
 import { INST } from '../../installningar';
 import { klam, mjuk, vand, type P3, type Skuttare } from '../fjallvagar';
-
+import { dubbelt } from '../samspel';
 import type { Styrning } from '../styrning';
 import type { Byggare, Kroppen } from '../tillagg';
 import type { HundLage, Varld } from '../varld';
@@ -77,6 +77,13 @@ export class Jakten extends Del {
   sparat = -1;
   /** Hunden som duckar själv, 0 är den lilla och 1 den stora. Bara den som datorn spelar kan det. */
   duckar: -1 | 0 | 1 = -1;
+  /** Hugget där vännen lockade och bytet hoppade undan i samma ögonblick. Då ramlar den raklång när den har huggit. */
+  dubbel = -1;
+  /** Ligger den raklång just nu? */
+  ramlar = false;
+  /** Sekunder sedan vännen lockade, och sedan bytet hoppade eller tryckte. */
+  private lockade = 9;
+  private undan = 9;
   /** Har den sett att benet är borta? Då börjar jakten så snart båda står på marken. */
   rasande = false;
   private fran: P3[] = [[0, 0, 0], [0, 0, 0]];
@@ -237,32 +244,46 @@ export class Jakten extends Del {
     this.luft[n] = 0;
     h.antalHopp++;
     this.bygg.hand('dino:skutt', h.x, h.y, h.z, i);
+    if (this.bytet === n) (this.undan = 0), this.ihopMed(n, i);
   }
   private tryck(n: number, h: HundLage, i: H) {
     h.antalFormaga++;
     if (this.bytet >= 0 && this.bytet !== n && !this.upp[this.nu]) return void (this.sparat = this.nu);
+    if (this.bytet === n) (this.undan = 0), this.ihopMed(n, i);
     const k = this.nasta('faglar'), q = this.d.trad[k], latt = this.latt(k);
     // Fåglarna hör henne på långt håll, men först när de har satt sig.
     if (n || !q || this.upp[k] > 0) return;
     const bort = this.z - q.z;
     if (bort > N.horn[0] / latt && bort < N.horn[1] * latt && this.fall[k] >= 0.6 / latt) this.skram(k, i);
   }
+  /** Lockade den ena och hoppade den andra undan på en gång? Med datorn räknas det när spelaren gör sin del just när gapet är som störst, och då gör datorns hund sin i samma ögonblick. */
+  private ihopMed(n: number, i: H) {
+    const k = this.nu, q = this.d.trad[k], van = (1 - i) as H;
+    if (this.dubbel === k || this.duckar >= 0 || !dubbelt(this.v, i, this.lockade - this.undan, (this.z - q.z - N.gap.slag) / Math.max(4, this.fart))) return;
+    this.dubbel = k;
+    if (this.bytet !== n) this.luft[1 - n] < 0 && this.hoppa(1 - n, this.v.hundar[van], van);
+    else if (!this.upp[k]) this.locka(k, van);
+    this.bygg.hand('dubbel', this.mitt, 3.2, this.z + this.avst - 3.4);
+  }
   /** Något får den att vackla. Den tappar fart och hamnar längre bak, och sedan ryter den och tar in på dem igen. */
   private vacklar(k: number) {
-    const { typ } = this.d.trad[k], tid = typ === 'glod' || typ === 'jatten' ? 0 : N.snubbel[typ];
+    const { typ } = this.d.trad[k], ner = this.dubbel === k, tid = typ === 'glod' || typ === 'jatten' ? 0 : ner ? N.snubbel.ramlar : N.snubbel[typ];
     if (this.snubblat[k] || !tid) return;
     this.snubblat[k] = true;
     // I ett hugg har den redan ny fart, och stocken före ett kast vill den ha i munnen.
     if (this.bytet >= 0 || this.d.trad[k + 1]?.typ === 'kast') return;
     this.snubbel = Math.max(this.snubbel, tid);
     this.snubblade = k;
-    this.bygg.hand('dino:vacklar', this.mitt, 1, this.z + this.avst, undefined, k);
+    this.ramlar = ner;
+    this.bygg.hand(ner ? 'dino:ramlar' : 'dino:vacklar', this.mitt, 1, this.z + this.avst, undefined, k);
   }
   /** Vännen har fått den att titta åt sitt håll, och käkarna slår ihop i luften. */
   private locka(k: number, i: H) {
     const h = this.v.hundar[i];
     this.upp[k] = 0.01;
+    this.lockade = 0;
     this.bygg.hand('dino:lockar', h.x, 1.2, h.z, i, this.nr(i));
+    this.ihopMed(this.nr(i), i);
     this.bygg.framsteg();
   }
   private skram(k: number, i?: H) {
@@ -338,11 +359,13 @@ export class Jakten extends Del {
     const [f0, f1] = N.fart, hugger = this.bytet >= 0 ? this.fall[this.nu] * (1 - this.upp[this.nu]) : 0, k = this.nu, q = trad[k], vill = (f0 + ((f1 - f0) * k) / (trad.length - 1)) / (0.55 + 0.45 * this.latt());
     this.fart += (vill - this.fart) * Math.min(1, 2.6 * DT);
     this.z -= this.fart * DT;
+    this.lockade += DT;
+    this.undan += DT;
     // Den tar in på dem hela vägen, och i ett hugg är den alldeles bakom. När den vacklar tappar den det mesta av farten.
     const B = N.snubbel;
     if (hugger) this.snubbel = 0;
     if (this.snubbel > 0 && (this.snubbel = Math.max(0, this.snubbel - DT)) === 0) this.bygg.hand('dino:ikapp', this.mitt, 4, this.z + this.avst);
-    const dit = Math.max(N.gap.minst, N.avst - N.tarIn * (k / (trad.length - 1)) - N.gap.fram * hugger) + (this.snubbel > 0 ? B.bort : 0);
+    const dit = Math.max(N.gap.minst, N.avst - N.tarIn * (k / (trad.length - 1)) - N.gap.fram * hugger) + (this.snubbel > 0 ? (this.ramlar ? B.ramlarBort : B.bort) : 0);
     this.avst += Math.min(B.bromsar * this.fart * DT, (dit - this.avst) * Math.min(1, (hugger ? 3.4 : this.snubbel > 0 ? 3 : B.ikapp) * DT));
     trad.forEach((t, m) => { if (this.klart[m] && (t.typ === 'stock' || t.typ === 'lian' || t.typ === 'kast') && this.z + this.avst < t.z + (t.typ === 'kast' ? 2.6 : 3.4)) this.vacklar(m); });
     trad.forEach((t, m) => {
@@ -353,6 +376,9 @@ export class Jakten extends Del {
         if (m !== k || bort > N.gap.siktar * this.latt()) return;
         if (!fore2) this.bygg.hand('dino:siktar', d.spar[t.pa === 'stor' ? 1 : 0], 3, this.z + this.avst, undefined, t.pa === 'stor' ? 1 : 0);
         this.fall[m] = Math.max(fore2, klam(1 - bort / (N.gap.siktar * this.latt()), 0.01, 1));
+        // Gapet är som störst och det blänker i tänderna. Det är ögonblicket för en dubbelträff.
+        const kvar = bort - N.gap.slag - INST.dubbel.syns * this.fart;
+        if (kvar <= 0 && kvar + this.fart * DT > 0) this.bygg.hand('glimt', this.mitt + (this.bytet ? 1.3 : -1.3), 2.6, this.z + this.avst - 4.4);
         if (this.sparat === m && this.lockas) this.locka(m, t.pa === 'stor' ? this.liten : this.stor);
         if (this.upp[m]) this.upp[m] = Math.min(1, this.upp[m] + DT / N.gap.vander);
         return;
@@ -445,7 +471,8 @@ export class Jakten extends Del {
     this.upp.fill(0);
     this.klart.fill(false);
     this.snubblat.fill(false);
-    this.sparat = -1;
+    this.sparat = this.dubbel = -1;
+    this.ramlar = false;
   }
   private ivag(fart: number) {
     this.byt('springer');

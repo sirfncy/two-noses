@@ -322,11 +322,12 @@ export function stjarnan(m: Man): Stjarnvyn {
       n.g.visible = med;
       if (!med) return void (barn[i].klar = false);
       const w = t * 0.9 + i * PI, R = (3.5 + i * 0.4) * hel;
-      a.set(x + sin(w) * R, y + (0.9 + 1.1 * sin(t * 1.3 + i * 2) + i * 0.5) * hel, z - 1.2 + cos(w) * 0.8);
+      // Platsen räknas från den stora, och hela varvet ligger bakom den. Annars blir de efter i farten och far rakt igenom ansiktet.
+      a.set(sin(w) * R, (0.9 + 1.1 * sin(t * 1.3 + i * 2) + i * 0.5) * hel, cos(w) * 0.8 - 1.9);
       n.g.scale.setScalar(max(0.001, hel));
       if (!barn[i].klar) (barn[i].klar = true), p.copy(a).add(b.set(i ? 9 : -9, 9, -5));
-      p.lerp(a, min(1, dt * (flyger ? 5 : 2.6)));
-      n.g.position.copy(p);
+      p.lerp(a, min(1, dt * 2.6));
+      n.g.position.set(x, y, z).add(p);
       n.g.rotation.set(0, klam(-sin(w) * 0.5, -0.5, 0.5), sin(t * 2.2 + i) * 0.16);
       n.rita(t, dt, true);
     });

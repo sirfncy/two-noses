@@ -200,8 +200,8 @@ export function lamporna({ vy, pensel, k, liten, stor }: Scen): Del {
     overK0.g.position.copy(over[0].g.position);
     overK0.rita(t, dt, !q.oppna[0] && q.tur === stor, vid(stor));
     ropen.rita(t, dt, !q.oppna[0], vid(q.tur), false, [Math.ceil(q.vackt / 2), Math.floor(q.vackt / 2)]);
-    // Hjärtat ritas fram punkt för punkt och svävar sedan bort.
-    const hs = q.oppna[1] ? q.sedan[1] - 0.9 : -1, syns = klam(hs * 1.4) * klam((5.5 - hs) / 1.2);
+    // Hjärtat ritas fram punkt för punkt och svävar sedan bort. Springer hundarna vidare krymper det i tid, annars far det förbi som stora rosa prickar alldeles framför kameran.
+    const hs = q.oppna[1] ? q.sedan[1] - 0.9 : -1, syns = klam(hs * 1.4) * klam((5.5 - hs) / 1.2) * klam((kam.z - hjarta.position.z - 5.5) / 3.5);
     hjarta.visible = syns > 0.02;
     if (hjarta.visible) {
       for (let i = 0; i < HJ; i++) { const a = (i / HJ) * P * 2, x = 16 * sin(a) ** 3, y = 13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a), f = klam(hs * 20 - i * 0.7); o.position.set(x * 0.075, y * 0.075 + Math.max(0, hs - 3.5) * 0.8, 0); o.rotation.set(0, 0, 0); o.scale.setScalar(Math.max(0.001, f * syns * (1.15 + 0.35 * sin(t * 6 + i)))); o.updateMatrix(); punkter.m.setMatrixAt(i, o.matrix); }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { farga, ihop, ogat, type Farg } from './former';
 import { pulsen, VEMFARG } from './ringar';
+import { synsNu } from './undan';
 
 type P2 = [number, number];
 type Vem = keyof typeof VEMFARG;
@@ -38,9 +39,11 @@ export class Handlingsknapp {
   private syns = 0;
   private nara = 0;
   private har = new THREE.Vector3();
+  readonly undan = new THREE.Vector2();
+  readonly rakt = false;
 
   /** `langst` är hur långt från kameran knappen syns, i meter. */
-  constructor(vem: Vem, r = 0.86, private langst = 40) {
+  constructor(vem: Vem, readonly r = 0.86, private langst = 40) {
     const c = new THREE.Color(VEMFARG[vem]), ljus = new THREE.Color(TOPP[vem]), mork = c.clone().multiplyScalar(0.56), ut = new THREE.Color(), inre = new THREE.Group();
     const material = () => new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthTest: false, transparent: true });
     // Kanten under syns när knappen är uppe.
@@ -70,5 +73,6 @@ export class Handlingsknapp {
     this.g.scale.setScalar(this.syns);
     inre.position.copy(this.har).sub(this.g.position).divideScalar(this.syns);
     inre.position.y += Math.abs(Math.sin(t * 3.2)) * 0.34 * (1 - this.nara);
+    synsNu(this);
   }
 }

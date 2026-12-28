@@ -95,7 +95,9 @@ export function roddbaten(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sand
     m.receiveShadow = true;
     g.add(m);
     vy.lagg(g, px, 0.07, pz);
-    vy.lagg(knapp.g, px + (n ? 0.5 : -0.5), 4.35, pz);
+    // Knappen sitter utanför båtens ände, bredvid vägen dit. Rakt ovanför platsen hamnar den på hunden som simmar in över stenarna.
+    vy.lagg(knapp.g, px + (n ? 1.5 : -1.5), 4.6, pz);
+    knapp.g.name = 'batknapp';
     return { g, knapp, ring: vy.ring(1.15, vem, 'flera', px, 0.06, pz, INST.hav.pussel.batPustar), px, pz, mal: new THREE.Vector3(), forr: 9, vobbel: 0, syns: q.loss ? 0 : 1, luft: q.luft[n] };
   });
   let borta = q.loss, ryck = 0, fria = q.fri;
@@ -150,7 +152,8 @@ export function roddbaten(vy: Varldsvy, hav: Havet, bubblor: Bubblor, moln: Sand
       p.g.scale.setScalar(p.syns);
       p.ring.rita(t, dt, { visa: !klar && Math.abs(h.z - z) < 16, nara: pa_, fyllt: l * INST.hav.pussel.batPustar });
       // Den som är klar ser sin knapp slockna, så att det syns vem som är kvar.
-      p.knapp.rita(t, dt, !klar && Math.hypot(h.x - p.px, h.z - p.pz) < 11 && l < 0.99, pa_);
+      // Knappen kommer fram först när hunden har simmat över stenarna och är på väg ner, annars far den förbi rakt framför den.
+      p.knapp.rita(t, dt, !klar && Math.hypot(h.x - p.px, h.z - p.pz) < (h.y < 3.4 ? 11 : 3) && l < 0.99, pa_);
       p.mal.set(e * 1.65, 0.3, 0.35).applyMatrix4(lut.matrixWorld);
       if (q.pust[n] < p.forr) {
         const f: P3 = [h.x, h.y + (n ? 1.75 : 1.2), h.z - 0.35];

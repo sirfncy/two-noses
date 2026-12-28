@@ -40,10 +40,15 @@ export function robotrummen({ vy, pensel, k, liten, stor }: Scen): Del {
   const grupp = (z: number, d: number, ...m: THREE.Object3D[]) => { const g = new THREE.Group(); g.add(...m); vy.rot.add(g); vy.bitar.push({ g, z, d }); return g; };
 
   // ---------- Väggarna ----------
+  const [r, h] = [KRUKA.r, KRUKA.topp];
+  const blad = (n: number, fro: number): G[] => Array.from({ length: n }, (_, i) => { const a = (i / n) * P * 2 + slump(i, fro), l = 1.3 + slump(i, fro + 1) * 0.9; return pa(storblad(l, 0.5 + slump(i, fro + 2) * 0.35, ['#4da06a', '#6cb877', '#3f8f6a'][i % 3], [8, 6]), sin(a) * 0.16, h - 0.16, cos(a) * 0.16, [0.3 + slump(i, fro + 3) * 0.35, a, 0]); });
   const TYG = ['#6fa893', '#e09a72', '#a08cc4'] as const, XH = 13.98;
   VAGGAR.forEach(({ z, x, b }, n) => {
     const v = x - b / 2, h = x + b / 2, sving = n === 2;
-    skarm(vy, z, 1.2, [
+    // Växterna i de två krukorna hör ihop med den första väggen, så att de får titthål utan att kosta något ritanrop: den stora gräver bakom dem.
+    const [f, b1] = n ? [z + 0.6, z - 0.6] : [KRUKOR[0].z + 2, KRUKOR[1].z - 2];
+    skarm(vy, (f + b1) / 2, f - b1, [
+      ...(n ? [] : KRUKOR.map((p, i) => pa(ihop(blad(9, 30 + i * 7)), p.x + 0.42, 0, p.z - 0.24))),
       ...skarmar(z, -XH, v - 0.12, TYG[n], n * 10), ...skarmar(z, h + 0.12, XH, TYG[n], n * 10 + 5),
       // Karmen runt öppningen, och lådan som jalusin rullas upp i.
       ...[v - 0.14, h + 0.14].map((px) => pa(lada(0.34, sving ? 2.86 : BOX, 0.56, K.vit, 0.12), px, (sving ? 2.86 : BOX) / 2, z)),
@@ -77,11 +82,9 @@ export function robotrummen({ vy, pensel, k, liten, stor }: Scen): Del {
   pensel.smatt(W.z - 2.4, sladd([[W.x + 1.5, 0.05, W.z - 0.5], [W.x + 2.6, 0.06, W.z - 1.2], [hx + 0.4, 0.06, W.z - 2.6], [hx + 0.1, 0.06, VAGGAR[0].z + 0.62], [hx, 0.5, VAGGAR[0].z + 0.36], [hx, 1.4, VAGGAR[0].z + 0.3], [hx, BOX - 0.25, VAGGAR[0].z + 0.26]], 0.055, KABEL, 44));
 
   // ---------- Krukorna ----------
-  const [r, h] = [KRUKA.r, KRUKA.topp], kruka = (f: string): G => svarv([[0, 0], [r * 0.66, 0], [r * 0.72, 0.05], [r * 0.93, h - 0.34], [r, h - 0.32], [r + 0.02, h - 0.02], [r - 0.06, h], [r - 0.15, h - 0.03], [r - 0.18, h - 0.2], [0, h - 0.14]], (x, y) => (Math.abs(x) < r - 0.17 && y > h - 0.23 ? JORD : y > h - 0.33 ? f : y > h * 0.42 && y < h * 0.6 ? '#fff0d8' : '#d9805a'), 36);
-  const blad = (n: number, fro: number): G[] => Array.from({ length: n }, (_, i) => { const a = (i / n) * P * 2 + slump(i, fro), l = 1.3 + slump(i, fro + 1) * 0.9; return pa(storblad(l, 0.5 + slump(i, fro + 2) * 0.35, ['#4da06a', '#6cb877', '#3f8f6a'][i % 3], [8, 6]), sin(a) * 0.16, h - 0.16, cos(a) * 0.16, [0.3 + slump(i, fro + 3) * 0.35, a, 0]); });
+  const kruka = (f: string): G => svarv([[0, 0], [r * 0.66, 0], [r * 0.72, 0.05], [r * 0.93, h - 0.34], [r, h - 0.32], [r + 0.02, h - 0.02], [r - 0.06, h], [r - 0.15, h - 0.03], [r - 0.18, h - 0.2], [0, h - 0.14]], (x, y) => (Math.abs(x) < r - 0.17 && y > h - 0.23 ? JORD : y > h - 0.33 ? f : y > h * 0.42 && y < h * 0.6 ? '#fff0d8' : '#d9805a'), 36);
   KRUKOR.forEach((p, n) => {
     pensel.stort(p.z, pa(kruka(n ? '#e8a06c' : '#c96a48'), p.x, 0, p.z), ...Array.from({ length: 7 }, (_, i) => pa(boll(0.1 + slump(i, n) * 0.08, JORD, 8), p.x + sin(i * 2.4 + n) * 0.6, h - 0.13, p.z + cos(i * 2.4 + n) * 0.6, [0, 0, 0], [1, 0.6, 1])));
-    pensel.vaxt(p.z, { stort: [pa(ihop(blad(9, 30 + n * 7)), p.x + 0.42, 0, p.z - 0.24)], smatt: [] });
   });
   // Den tredje har vält. Jorden har runnit ut över golvet, och växten ligger på sidan.
   const [vx, vz] = JORDEN.kruka, J = JORDEN;

@@ -55,6 +55,9 @@ export class Snokanonvy {
   private plattor: Narflock[];
   private hyllor: Narflock;
   private pulser: Narflock;
+  private bollar: Narflock;
+  private prickar: Narflock;
+  private pekar = 0;
   private pa: { k: number; f: number }[] = [];
   private slangar: THREE.CatmullRomCurve3[];
   private tag;
@@ -64,6 +67,7 @@ export class Snokanonvy {
   private pumptass: Golvtass[];
   private skjuter = [0, 0];
   private anga = 0;
+  private mal: P3 = [0, 0, 0];
 
   constructor(private vy: Varldsvy, pensel: Kallpensel, private klumpar: Klumpar, private rok: Snorok) {
     const { d } = this.q, y = d.y, [z0, z1] = d.kant;
@@ -72,6 +76,9 @@ export class Snokanonvy {
     const HOJD = y - this.sten;
     this.hyllor = new Narflock(vy, [{ g: hyllform(HOJD), kant: 0.045, material: klumpfarg }], d.hyllor.length);
     this.pulser = new Narflock(vy, [{ g: kall(farga(new THREE.SphereGeometry(0.2, 14, 10), LJUSJARN)), kant: 0.03 }], 8);
+    // Snöbollarna ur den bortre kanonen, och prickarna som visar var nästa landar. De har färgen på den som siktar.
+    this.bollar = new Narflock(vy, [{ g: kall(klump(0.62, 0.62, 0.62, 21)), kant: 0.04, material: klumpfarg }], 2);
+    this.prickar = new Narflock(vy, [{ g: kall(farga(new THREE.SphereGeometry(0.23, 12, 8), BLA)), kant: 0.05 }], 12);
     this.tag = d.kanoner.map((q, k) => { const [x, z] = this.q.handtag(k); return paSno(vy.ring(k ? 0.62 : 0.85, q.siktar, 'hall', x, y + 0.05, z)); });
     this.tassar = d.hyllor.map(([x, z]) => ({ liten: new Golvtass(vy, 'skall', x, y + 0.02, z, 1.1), stor: new Golvtass(vy, 'klibb', x, y + 0.02, z, 1.35) }));
     this.pumptass = d.kanoner.map((q) => new Golvtass(vy, q.siktar === 'klibb' ? 'skall' : 'klibb', q.pump[0], y + 0.3, q.pump[1], q.siktar === 'klibb' ? 0.9 : 1.1));
@@ -112,16 +119,19 @@ export class Snokanonvy {
     const stank = (n: number, r: number, tyngd: number) => { for (let i = 0; i < n; i++) { const a = (i / n) * 2 * P + i, u = 0.7 + (i % 3) * 0.5; this.klumpar.kasta([h.x, h.y, h.z], [h.x + Math.sin(a) * u * r, this.q.d.vatten - 0.2, h.z + Math.cos(a) * u * r], tyngd, 0.8, 0.09 + (i % 4) * 0.035); } };
     if (h.typ === 'fjall:pumpar') this.pa.push({ k: h.nr ?? 0, f: 0 });
     if (h.typ === 'fjall:kallan') runt(12, 1.9, 2.6, 0.4), stank(16, 1.3, 1.9);
-    if (h.typ === 'fjall:hyllan') runt(10, 1.7, 0.7);
+    if (h.typ === 'fjall:hyllan') runt(10, 1.7, 0.7), stank(10, 1.5, 0.8);
+    // Skottet: en ring av snörök ur mynningen.
+    if (h.typ === 'fjall:skott') runt(9, 1.5, 0.6, 0.3), this.rok.puff([h.x, h.y, h.z], [0, 0.6, 3], 0.4, 0.8, 0.6, 2.4, 1);
+    if (h.typ === 'fjall:kulplums') runt(10, 1.4, 2.2, 0.34), stank(12, 1.1, 1.5);
     if (h.typ === 'fjall:sjunker' || h.typ === 'fjall:smalter') runt(12, 1.5, 0.3, 0.34), stank(14, 1.6, 0.5);
   }
 
   rita(hundar: readonly Hund[], t: number, dt: number) {
     const { q, vy } = this, { d } = q, { film, v } = vy, [z0, z1] = d.kant, o = new THREE.Matrix4(), e = new THREE.Euler(), Q = new THREE.Quaternion();
-    const flockar = [...this.kanoner, ...this.plattor, this.hyllor, this.pulser], nara = !film && v.hundar.some((h) => h.z < z0 + 22 && h.z > z1 - 16), L = v.hundar[v.med('skall')], over = q.over(L);
+    const flockar = [...this.kanoner, ...this.plattor, this.hyllor, this.pulser, this.bollar, this.prickar], nara = !film && v.hundar.some((h) => h.z < z0 + 22 && h.z > z1 - 16), L = v.hundar[v.med('skall')], over = q.over(L);
     flockar.forEach((f) => f.borja());
     d.kanoner.forEach((p, k) => {
-      const a = q.sikte[k], skak = q.stral[k] * Math.sin(t * 41 + k) * 0.012, [px, pz] = p.pump, bak = q.stral[k] * 0.05 + q.tag[k] * 0.04;
+      const a = q.sikte[k], skak = q.stral[k] * Math.sin(t * 41 + k) * 0.012, [px, pz] = p.pump, bak = k ? 0.42 * q.rekyl ** 2 : q.stral[k] * 0.05 + q.tag[k] * 0.04;
       const th = p.mot < 0 ? -a : P + a;
       this.kanoner[k].lagg(p.z, o.compose(new V3(p.x + Math.sin(th) * bak, d.y, p.z + Math.cos(th) * bak), Q.setFromEuler(e.set(skak, th + skak, 0)), new V3(1, 1 + skak * 2, 1)));
       this.plattor[k].lagg(pz, o.makeTranslation(px, d.y + 0.23 - q.tag[k] * 0.11, pz));
@@ -155,6 +165,18 @@ export class Snokanonvy {
       // Den som håller på att smälta droppar.
       if (nara && y.bar && !q.klar && y.kvar < 5 && Math.random() < dt * 14) { const a = Math.random() * 2 * P; this.klumpar.kasta([x + Math.sin(a) * 1.6, d.y - 0.25, z + Math.cos(a) * 1.6], [x + Math.sin(a) * 1.7, d.vatten, z + Math.cos(a) * 1.7], 0.02, 0.55, 0.075, 0, true); }
     });
+    for (const b of q.kulor) if (b.pa) {
+      this.bollar.lagg(b.z, o.compose(new V3(b.x, b.y, b.z), Q.setFromEuler(e.set(t * 9, t * 4, 0)), new V3(1, 1, 1)));
+      if (Math.random() < dt * 40) this.rok.puff([b.x, b.y, b.z], [0, 0.2, 0], 0.26, 0.6, 0.5, 1.6, 1);
+    }
+    // Prickar i en båge från mynningen dit nästa snöboll landar. De blir stora när den kommer att träffa en hylla som behöver det.
+    const siktar = q.haller[1] && !q.klar && !film, traffar = siktar && q.last >= 0 && !q.hyllor[q.last].hard;
+    this.pekar += ((traffar ? 1 : siktar ? 0.45 : 0) - this.pekar) * Math.min(1, dt * 12);
+    if (siktar) q.nedslag.forEach((m, n) => (this.mal[n] += (m - this.mal[n]) * Math.min(1, dt * 16)));
+    if (this.pekar > 0.03) {
+      const [a, b] = [q.mynning, this.mal], l = Math.hypot(b[0] - a[0], b[2] - a[2]), antal = Math.min(11, Math.max(4, Math.round(l / 1.15))), hog = 4 * (0.66 + l / K.kula.fart);
+      for (let n = 1; n <= antal; n++) { const f = (n - 0.5 + ((t * 1.4) % 1) * 0.999) / antal; if (f > 0.96) continue; const s = this.pekar * Math.min(1, f * 7, (0.98 - f) * 7) * (0.75 + 0.35 * f); this.prickar.lagg(a[2] + (b[2] - a[2]) * f, o.compose(new V3(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f + hog * f * (1 - f), a[2] + (b[2] - a[2]) * f), Q.identity(), new V3(s, s, s))); }
+    }
     // Ångan stiger ur källan hela tiden.
     if (nara) for (this.anga += dt * 14; this.anga > 1; this.anga--) { const r = Math.random; this.rok.puff([(r() - 0.5) * 21, d.vatten + 0.2, z0 - 1.4 - r() * (z0 - z1 - 2.8)], [(r() - 0.5) * 0.5, 1.5 + r() * 0.7, 0.1], 0.7 + r() * 0.5, 3.2, 0.34, 2.8, -0.15); }
     flockar.forEach((f) => f.klar());

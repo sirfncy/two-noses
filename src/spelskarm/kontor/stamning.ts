@@ -5,6 +5,7 @@ import { klam } from '../../regler/kontor/grund';
 import { MAGEN } from '../../regler/kontor/garnet';
 import type { KungKatt } from '../../regler/kontor/katten';
 import { CHEFEN, UTGANG, type Kattkropp, STOLEN } from '../../regler/kontor/kattkropp';
+import { HYLLOR } from '../../regler/kontor/raseriet';
 import { FLAKT } from '../../regler/kontor/flakten';
 import { HISS } from '../../regler/kontor/hissen';
 import { PORTAR } from '../../regler/kontor/stolsracet';
@@ -146,6 +147,8 @@ const SKOTT = {
   tassar: () => [[[-3, 12.4, CHEFEN.z0 - 31], [3, 12.4, CHEFEN.z0 - 31], [TEJPEN.x[0] - 2.4, 0, TEJPEN.z + 1.4], [TEJPEN.x[1] + 2.4, 0, TEJPEN.z + 1.4]], 0.17, 12, 0.11],
   // Han står på golvet.
   star: (k) => [[[k.x - 2.4, 9.6, k.z + 3], [k.x + 2.4, 9.6, k.z + 3]], 0.44, 14, 0.12],
+  // Han vrålar och en bokhylla välter: hela han, lamporna och platsen där den slår i golvet.
+  ras: (k, { ras: R }) => { const n = Math.min(R.nr, HYLLOR.length - 1), { s, z } = HYLLOR[n]; return [[[k.x - 3, k.y + 10.4, k.z + 2], [k.x + 3, k.y + 10.4, k.z + 2], [s * 12.2, 7.4, z], [s * 11.4, 0, z + 2.6], [s * 4.6, 0, z + 3.4]], 0.27, 12, 0.07]; },
   // Den lilla springer runt honom med garnet: snett uppifrån, så att man ser att det är en hund som springer. Bakom honom syns den i hålet.
   traden: (k, { garn: G }) => { const v = Math.atan2(G.nystan.x - k.x, G.nystan.z - k.z) + (G.bar ? Math.sign(G.summa || 1) * 0.55 : 0); return [[[G.nystan.x, 0.4, G.nystan.z], [G.ande.x, 0.4, G.ande.z], [k.x, 7.4, k.z + 2], [k.x + Math.sin(v) * 7.6, 2.4, k.z + Math.cos(v) * 7.6]], 0.64, 14, 0.1]; },
   // På magen. Bilden vidgas redan innan de når så högt.
@@ -161,6 +164,7 @@ type Skott = keyof typeof SKOTT;
 function skottet(q: KungKatt): Skott {
   const G = q.garn, L = q.laser;
   if (q.del < 1) return 'in';
+  if (q.ras.pa) return 'ras';
   if (q.del === 1) return 'tassar';
   if (q.del === 2) return G.lage === 'trad' ? 'traden' : G.lage === 'biten' ? 'ner' : G.lage === 'valter' || G.lage === 'mage' ? 'magen' : 'star';
   if (q.del === 3) return L.lage === 'reser' ? 'ner' : L.lage === 'yr' || L.lage === 'glider' || L.lage === 'ruskar' ? 'star' : 'jakten';

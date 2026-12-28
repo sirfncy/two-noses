@@ -58,14 +58,16 @@ const applet = (): G => ihop([
   rena(svarv([[0, -0.15], [0.07, -0.18], [0.14, -0.14], [0.19, -0.02], [0.195, 0.07], [0.15, 0.155], [0.08, 0.17], [0, 0.12]], '#e23b2e', 14)), rena(pa(boll(0.06, '#ff8d72', 7), -0.1, 0.06, 0.13, [0, 0, 0], [0.8, 1.3, 0.5]), false),
   rena(ror([[0, 0.12, 0], [0.01, 0.2, 0], [0.04, 0.27, 0]], 0.02, '#6b4a2c', 4, 5), false), rena(pa(boll(0.085, '#79b44a', 7), 0.11, 0.23, 0, [0, 0, -0.5], [1.2, 0.3, 0.7]), false),
 ]);
-/** En flätad korg med ett blått band med prickar, och remmen som sitter runt magen på den som bär den. Står korgen på marken är remmen under jorden. */
+/** Så sitter korgen på ryggen: lite mindre än på marken, långt bak och bakåtlutad, så att nacken går fri även när hunden tittar upp eller skäller. `vaja` är hur mycket den ger efter när huvudet böjs bakåt. */
+const PA_RYGGEN = { z: -0.28, storlek: 0.7, lut: 0.24, vaja: 0.13 };
+/** En flätad korg med ett blått band med prickar, och remmen som sitter runt magen på den som bär den. Remmen sitter framför korgen, där hunden är tjockast. Står korgen på marken är remmen under jorden. */
 const korgen = (): G => {
   const { h, r } = KORGEN, vid = (y: number) => r * (0.76 + 0.2 * (y / h));
   return ihop([
     svarv([[0, 0.02], [vid(0) - 0.02, 0.02], [vid(h) - 0.03, h], [vid(h) - 0.07, h], [vid(0) - 0.07, 0.07], [0, 0.07]], '#8a5f38', 20),
     ...Array.from({ length: 5 }, (_, i) => { const y = 0.04 + i * 0.075; return i === 2 ? pa(cyl(vid(y) + 0.035, vid(y) + 0.025, 0.1, BLA, 24), 0, y + 0.005, 0) : pa(ring(vid(y), 0.042, TRA[i % 3], P * 2, [6, 22]), 0, y, 0, [P / 2, 0, 0]); }),
     ...Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * P * 2; return pa(boll(0.026, LJUS, 6), Math.cos(a) * (vid(0.19) + 0.035), 0.195, Math.sin(a) * (vid(0.19) + 0.035)); }),
-    ...[-1, 1].map((s) => pa(ring(0.075, 0.022, TRA[1], P, [5, 12]), s * (r - 0.02), h - 0.01, 0, [0, P / 2, 0])), pa(ring(0.27, 0.035, BLA, P * 2, [5, 24]), 0, -0.23, 0, [0, 0, 0], [1, 1, 1.6]),
+    ...[-1, 1].map((s) => pa(ring(0.075, 0.022, TRA[1], P, [5, 12]), s * (r - 0.02), h - 0.01, 0, [0, P / 2, 0])), pa(ring(0.31, 0.045, BLA, P * 2, [5, 24]), 0, -0.32, 0.1, [PA_RYGGEN.lut, 0, 0], [1, 1, 1.6]),
   ]);
 };
 /** Tråget med halm i, och en plats på framsidan för varje äpple. */
@@ -150,6 +152,7 @@ class Akerbild {
     this.applen.m.setColorAt(0, new THREE.Color('#ffffff'));
     this.marken = new THREE.InstancedMesh(tassmarke('skall', 1.35), malat, 4);
     this.korg = utanSkugga(sak(korgen(), 0.03));
+    this.korg.name = 'korgen';
     this.rot.add(this.gris, this.ben.m, this.ben.k, this.applen.m, this.applen.k, this.marken, this.korg);
     this.ben.m.castShadow = false;
     for (const m of [this.ben.m, this.ben.k, this.applen.m, this.applen.k, this.marken]) m.frustumCulled = false;
@@ -269,12 +272,12 @@ class Akerbild {
     korg.rotation.set(0, 0.4, 0);
     if (f > 0) {
       h.g.updateMatrixWorld();
-      h.g.localToWorld(this.p.set(0, KORGEN.rygg, -0.06));
       const tipp = q.tommer ? Math.sin(klam(q.tommer / A.tommer) * P) * 0.95 : 0;
+      h.g.localToWorld(this.p.set(0, KORGEN.rygg, PA_RYGGEN.z - (Math.max(0, -0.1 - h.huvud.rotation.x) + tipp * 0.7) * PA_RYGGEN.vaja));
       korg.position.lerp(this.p, f).y += Math.sin(f * P) * 0.5;
-      korg.rotation.set(h.g.rotation.x + tipp, mellan(0.4, h.g.rotation.y, f), h.g.rotation.z, 'YXZ');
+      korg.rotation.set(h.g.rotation.x + tipp - PA_RYGGEN.lut * f, mellan(0.4, h.g.rotation.y, f), h.g.rotation.z, 'YXZ');
     }
-    korg.scale.setScalar(1);
+    korg.scale.setScalar(mellan(1, PA_RYGGEN.storlek, f));
     korg.updateMatrixWorld();
   }
   private sist: 0 | 1 = 0;
@@ -301,7 +304,7 @@ class Akerbild {
       const lager = i > 2 ? 1 : 0, v = (i / (lager ? 2 : 3)) * P * 2 + i, r = lager ? 0.1 : 0.15;
       this.korg.localToWorld(p.set(Math.cos(v) * r, 0.24 + lager * 0.17, Math.sin(v) * r));
       const f = mjuk(a.tid / 0.16), u = klam((q.tommer - 0.12 - i * 0.07) / 0.34), x = mellan(a.fran.x, p.x, f), y = mellan(a.fran.y, p.y, f), z = mellan(a.fran.z, p.z, f), [tx, ty, tz] = this.plats(i);
-      satt(mellan(x, tx, u), mellan(y, ty, u) + Math.sin(u * P) * 0.75, mellan(z, tz, u), mellan(1, 0.72, Math.max(f - u, 0)), i * 1.7, u * 5);
+      satt(mellan(x, tx, u), mellan(y, ty, u) + Math.sin(u * P) * 0.75, mellan(z, tz, u), mellan(1, 0.57, Math.max(f - u, 0)), i * 1.7, u * 5);
     });
     for (const a of q.applen) {
       if (a.lage === 'korg') continue;

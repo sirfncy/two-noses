@@ -1,6 +1,6 @@
 import { INST } from '../../installningar';
 import { klam, kurva, vand, type P3, type Skuttare } from '../fjallvagar';
-import { ga, Ihop } from '../samspel';
+import { dubbelt, ga, Ihop, medDatorn } from '../samspel';
 import type { Styrning } from '../styrning';
 import type { Byggare, Kroppen } from '../tillagg';
 import type { HundLage, Varld } from '../varld';
@@ -52,6 +52,9 @@ export class Oasritten {
   private vag: P3[];
   private meter: number[] = [0];
   private extra = 0;
+  /** Så mycket högre än vanligt blir hoppet: efter en dubbelträff far den upp över palmerna. */
+  hog = 1;
+  private slagFore = 9;
   private kroppar: Kroppen[];
 
   constructor(private v: Varld, private bygg: Byggare, readonly d: Rittplan, private skutt: Skuttare) {
@@ -78,6 +81,10 @@ export class Oasritten {
   /** Meter kvar tills den tar sats inför nästa lina. */
   get kvar() {
     return this.nasta < this.linor.length ? this.linor[this.nasta] - N.ansats - this.s : 99;
+  }
+  /** Sekunder från det rätta ögonblicket för en dubbelträff, strax innan den stannar vid linan. Minus är före. Farten sjunker på slutet, därför inte bara vägen genom farten. */
+  get slag() {
+    return N.slag + (this.star || -this.kvar / (2.4 + this.kvar));
   }
   /** Är det dags att säga till? */
   get dags() {
@@ -133,7 +140,15 @@ export class Oasritten {
     if (this.ryckt[i] < 0.2) return;
     this.ryckt[i] = 0;
     this.bygg.hand(this.nr(i) ? 'oken:rycker' : 'oken:hojtar', h.x, h.y + 0.6, h.z, i);
-    if (this.dags) this.ihop.tryck(i);
+    if (this.dags) {
+      const van = i ? 0 : 1;
+      if (dubbelt(this.v, i, this.ihop.sedan[van], this.slag)) {
+        this.hog = N.hog;
+        if (medDatorn(this.v)) (this.ryckt[van] = 0), this.ihop.tryck(van);
+        this.bygg.hand('dubbel', this.kropp.x, 6.4, this.kropp.z);
+      }
+      this.ihop.tryck(i);
+    }
     else if (this.f < 0) this.extra = Math.min(N.extra, this.extra + N.knuff);
   }
   steg() {
@@ -169,17 +184,22 @@ export class Oasritten {
   private rid() {
     const { x, z } = this.kropp;
     if (this.f >= 0) {
-      this.f = Math.min(1, this.f + DT / N.hopp[2]);
-      this.y = 4 * N.hopp[1] * this.f * (1 - this.f);
-      this.s += (N.hopp[0] / N.hopp[2]) * DT;
+      const tid = N.hopp[2] * Math.sqrt(this.hog);
+      this.f = Math.min(1, this.f + DT / tid);
+      this.y = 4 * N.hopp[1] * this.hog * this.f * (1 - this.f);
+      this.s += (N.hopp[0] / tid) * DT;
       if (this.f < 1) return;
       this.f = -1;
       this.y = 0;
+      this.hog = 1;
       this.nasta++;
       this.fart = N.fart;
       this.bygg.hand(this.hojd < -0.05 ? 'oken:sjohov' : 'oken:hov', x, 0, z, undefined, 1);
       return this.bygg.framsteg();
     }
+    const slag = this.slag + INST.dubbel.syns, { x: lx, z: lz } = this.plats(this.linor[Math.min(this.nasta, this.linor.length - 1)]);
+    if (this.dags && slag >= 0 && this.slagFore < 0) this.bygg.hand('glimt', lx, 1.9, lz);
+    this.slagFore = slag;
     if (this.dags && this.ihop.bada) (this.laddad = true), this.ihop.glom();
     this.extra = Math.max(0, this.extra - N.avtar * DT);
     if (this.kvar <= 0.02) {

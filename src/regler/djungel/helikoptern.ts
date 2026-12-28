@@ -1,6 +1,6 @@
 import { INST } from '../../installningar';
 import { klam, kurva, mjuk, vand, type P3, type Skuttare } from '../fjallvagar';
-import { ga, Ihop, Lugnet } from '../samspel';
+import { ga, Ihop, Lugnet, stjarnsmall } from '../samspel';
 import type { Styrning } from '../styrning';
 import type { Byggare, Kroppen } from '../tillagg';
 import type { HundLage, Varld } from '../varld';
@@ -182,6 +182,7 @@ export class Helikoptern extends Del {
       this.p[1] = d.plats[1] + 0.9 * f + Math.sin(this.tid * 3) * 0.06;
       this.ihop.steg();
       if (!this.ihop.bada || !v.hundar.every((h) => this.vidKanten(h))) return;
+      stjarnsmall(v, this.bygg, this.ihop.sedan, ...this.p);
       this.ihop.glom();
       this.bygg.hand('dino:hopparpa', ...this.p);
       this.bygg.framsteg();

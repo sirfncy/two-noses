@@ -116,6 +116,8 @@ export class Varldsvy {
   sank: (hund: number) => number = () => 0;
   /** Var godis och guldben syns som kapitlets egna regler delar ut (`egen`). null är inte alls. `ligger` är åt vilket håll ett litet ben ligger när någon bär det, i stället för att snurra. */
   egenplats: (vad: 'godis' | 'ben', n: number) => readonly [x: number, y: number, z: number, ligger?: number] | null = () => null;
+  /** Hur mycket av ett ben vid `z` som syns, från 0 till 1. Där golvet har tonat ut i mörkret bakom hundarna ska inget sväva kvar. */
+  imorkret: (z: number) => number = () => 1;
   /** Hur mycket marken lutar här, i radianer uppför mot kameran. */
   backe(x: number, y: number, z: number) {
     const q = this.v.bana.block.find((q) => q.slutt !== undefined && Math.abs(z - q.z) < q.d / 2 - 0.1 && Math.abs(x - q.x) < q.b / 2 && y > q.slutt - 0.3 && y < q.topp + 0.3);
@@ -673,7 +675,7 @@ gl_FragColor=vec4(f,1.);
           d.rotation.set(0, k.vrid, k.lutar + f * P * 4);
         }
         if (!syns) return;
-        const narhet = mjukt(i, dt, nara(d.position));
+        const narhet = mjukt(i, dt, nara(d.position) * this.imorkret(d.position.z));
         d.scale.setScalar(1.45 * stor[i] * (1 - tagen[i]) * narhet);
         krymp.setX(antal, narhet);
         d.updateMatrix();
@@ -704,7 +706,7 @@ gl_FragColor=vec4(f,1.);
         g.rotation.set(0, t * 1.6, 0);
         if (b.under) (g.position.x = b.x), (g.position.z = b.z);
         if (tung && !tung.klar) sticker(tung, g, 1.3);
-        g.scale.setScalar(last || (b.egen && !egen) ? 0 : 2.6 * (1 - borta) * mjukt(-1 - i, dt, nara(g.position, 1.3)));
+        g.scale.setScalar(last || (b.egen && !egen) ? 0 : 2.6 * (1 - borta) * mjukt(-1 - i, dt, nara(g.position, 1.3) * this.imorkret(g.position.z)));
         // Det som är krympt till inget ska inte heller kosta något att rita.
         for (const del of g.children) del.visible = g.scale.x > 0;
       });

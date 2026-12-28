@@ -56,12 +56,17 @@ test('två som kan bygger trappan två gånger och är över på en halv minut',
 test.each([L, S] as const)('en långsam spelare kommer över med datorn som hund %i', async (dat) => {
   for (const s of [0.2, 0.35, 0.5]) {
     const r = await over(dat === L ? [dator(), sen(s)] : [sen(s), dator()]);
-    expect({ s, klar: r.klar, lang: r.tid > 75 }).toEqual({ s, klar: true, lang: false });
+    expect({ s, klar: r.klar, lang: r.tid > 45 }).toEqual({ s, klar: true, lang: false });
   }
 });
 test('två långsamma kommer också över, även om de alltid svänger för långt med kanonen', async () => {
-  const r = await over([sen(0.4), sen(0.4)]), slarv = await over([sen(0.35, true), sen(0.35, true)], 200);
-  expect({ klar: r.klar, lang: r.tid > 90, slarv: slarv.klar }).toEqual({ klar: true, lang: false, slarv: true });
+  const r = await over([sen(0.4), sen(0.4)]);
+  expect({ klar: r.klar, lang: r.tid > 50 }).toEqual({ klar: true, lang: false });
+  // Den som alltid svänger för långt sveper förbi hyllorna i samma takt som vännen stampar. Då hittar snöbollen rätt själv efter några missar.
+  for (const s of [0.35, 0.45, 0.55]) for (const spel of [[sen(s, true), sen(s, true)], [sen(s, true), dator()], [dator(), sen(s, true)]] as [Spel, Spel][]) {
+    const slarv = await over(spel, 100);
+    expect({ s, klar: slarv.klar, lang: slarv.tid > 80 }).toEqual({ s, klar: true, lang: false });
+  }
 });
 test('den som trycker på allt, eller inte gör något alls, kan ändå ta sig över sedan', async () => {
   for (const fro of [1, 2, 3, 4]) {
@@ -139,3 +144,30 @@ test('den som har stannat längst ut på kanten går tillbaka till sin plats', a
     expect({ i, x, klar: r.klar }).toEqual({ i, x, klar: true });
   }
 }, 240000);
+test('varje stamp på den tunga pumpen skjuter en snöboll, och en träff packar hyllan så att den bär den stora', async () => {
+  const { v, q } = await borja(), stampa = (sikte: number) => {
+    // Den lilla håller i den bortre kanonen, och den stora hoppar en gång på sin pump.
+    q.sikte[1] = sikte;
+    const [hx, hz] = q.handtag(1), typer: string[] = [];
+    stall(v, L, hx, hz, d.y);
+    stall(v, S, d.kanoner[1].pump[0], d.kanoner[1].pump[1], d.y + 0.3);
+    for (let n = 0; n < 60 * 2.6; n++) {
+      v.handelser.length = 0;
+      v.steg([{ ...STILLA, hallerFormaga: true }, { ...STILLA, hopp: n === 40 ? 1 : 0 }]);
+      typer.push(...v.handelser.map((h) => h.typ));
+    }
+    return { skott: typer.filter((t) => t === 'fjall:skott').length, plums: typer.filter((t) => t === 'fjall:kulplums').length };
+  };
+  const { a } = q.till(1, 2);
+  expect(stampa(a + 0.05)).toEqual({ skott: 1, plums: 0 });
+  expect(q.hyllor[2]).toMatchObject({ bar: true, hard: true });
+  expect(q.hyllor[0].bar).toBe(false);
+  // Pekar den mellan hyllorna plumsar snöbollen i källan, och det räknas som en miss.
+  const missar = q.missar;
+  expect(stampa(0.6)).toEqual({ skott: 1, plums: 1 });
+  expect(q.missar).toBe(missar + 1);
+  // Efter några missar hittar den rätt själv.
+  q.missar = INST.fjall.kanon.kula.sjalv;
+  expect(stampa(0.6)).toEqual({ skott: 1, plums: 0 });
+  expect(q.hyllor.filter((y) => y.hard).length).toBe(2);
+});

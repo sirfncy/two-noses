@@ -9,7 +9,7 @@ import { spelare, stall } from './spela';
 /** Den som alltid trycker för sent. Hjälpen växer för varje försök, så att det går till slut hur sen man än är. */
 const { skapa, vidSkal } = spelare(manen), DT = INST.steg;
 const SENA: [moment: string, skal: number, sen: number, vem: (0 | 1)[], hogst: number][] = [
-  ['landaren', 0, 1.5, [0], 30], ['bilen', 0, 0.7, [0], 95], ['meteorerna', 1, 1.5, [0], 60], ['meteorerna', 1, 1.8, [0], 65], ['meteorerna', 1, 0.8, [1], 80], ['meteorerna', 1, 0.8, [0, 1], 85],
+  ['landaren', 0, 1.5, [0], 30], ['bilen', 0, 0.7, [0], 95], ['bilen', 0, 1.4, [0], 95], ['meteorerna', 1, 1.5, [0], 60], ['meteorerna', 1, 1.8, [0], 65], ['meteorerna', 1, 0.8, [1], 80], ['meteorerna', 1, 0.8, [0, 1], 85],
   ['lyktan', 1, 0.8, [0], 20], ['hoppbanan', 2, 0.6, [1], 55], ['hoppbanan', 2, 0.8, [1], 65], ['hoppbanan', 2, 1.2, [1], 65], ['svansen', 1, 1.2, [0], 30], ['svansen', 1, 0.6, [0, 1], 30], ['lyktan2', 2, 1.5, [0], 30], ['tefatet', 3, 1.2, [0, 1], 25], ['bron', 2, 0.5, [1], 25], ['bron', 2, 1, [1], 30], ['bron', 2, 2, [1], 35], ['bron', 2, 1.5, [0], 25], ['vackning3', 3, 1.5, [0], 45], ['vackning3', 3, 1, [0, 1], 45], ['fyren', 4, 1.5, [0], 25], ['fyren', 4, 1, [1], 25],
 ];
 test.each(SENA)('%s från skål %i går att klara %f s för sent för hund %j på högst %i s', async (moment, skal, sen, vem, hogst) => {
