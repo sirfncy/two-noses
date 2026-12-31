@@ -5,7 +5,7 @@ import { kantad, pa, slump } from '../former';
 import type { Scen } from './del';
 import { Stilla } from '../oken/stilla';
 import { BERG, F, GRON, VULKAN, vulkansten } from './farg';
-import { avstand, OARNA, VATTEN, golvet, yta } from './mark';
+import { avstand, GYTTJOR, iGyttja, OARNA, VATTEN, golvet, yta } from './mark';
 import { mossalangs, runt, stenlangs, tvars } from './oform';
 import { P, blomklunga, jatteblomma, jattetrad, lian, lov, mossten, ormbunke, stenvagg, storblad_, svamp, tradormbunke, type G } from './vaxter';
 
@@ -20,7 +20,7 @@ export function lunden({ vy, fast }: Scen) {
   const smatt = [blomklunga(5, 0.8, [F.rosa, F.vit], 1), blomklunga(5, 0.8, [F.gul, F.orange], 2), blomklunga(5, 0.8, [F.lila, F.bla], 3)], svampar = [svamp(0.8, 0.62, F.rod), svamp(0.5, 0.45, F.orange), svamp(1.1, 0.75, F.lila)], stenar = [0, 1, 2].map((n) => mossten(0.9 + n * 0.3, 0.8 + n * 0.3, n * 4));
   // Längs sidorna, tätt närmast vägen och glesare inåt skogen. Lavan har inga växter.
   for (let k = 0, z = 34; z > STRANDEN[1] + 13; k++, z -= 2.55) for (const s of [-1, 1]) {
-    const r = (n: number) => slump(k * 2 + (s > 0 ? 1 : 0), n), vatten = VATTEN.some(([a, b]) => z < a + 0.6 && z > b - 0.6) || (z < -697 && z > -756), torr = z < -803, x0 = vatten ? 26 : 14.6, zz = z + r(1) * 1.8;
+    const r = (n: number) => slump(k * 2 + (s > 0 ? 1 : 0), n), vatten = VATTEN.some(([a, b]) => z < a + 0.6 && z > b - 0.6) || iGyttja(z), torr = z < -803, x0 = vatten ? 26 : 14.6, zz = z + r(1) * 1.8;
     const x = s * (x0 + r(2) * 1.9), v = r(3) * P * 2, val = Math.floor(r(4) * 10);
     if (paStigen(zz, 0.9)) continue;
     if (val < 4) S(orm[val], x, zz, v, 0.85 + r(5) * 0.5); else if (val < 6) S(blad[val - 4], x, zz, v, 0.9 + r(5) * 0.4); else if (val < 7) S(hog[k % 2], x + s * 0.8, zz, v); else if (val < 9 && !torr) S(blom[(k + (s > 0 ? 2 : 0)) % 4], x, zz, v, 0.9 + r(5) * 0.35); else S(buske[k % 2], x, zz, v, 0.9 + r(5) * 0.4, yta(x, zz) + 0.45);
@@ -49,7 +49,7 @@ export function lunden({ vy, fast }: Scen) {
   for (let k = 0, z = 20; z > STRANDEN[1] + 15; k++, z -= 17) {
     const s = k % 2 ? 1 : -1, r = (n: number) => slump(k, n + 40);
     // Vid ravinerna står träden längre ut. Där följer lianerna med, annars sticker de upp ur klipporna utan att hänga i något.
-    const ut = s * ([RAVIN, [-697, -756]].some(([a, b]) => z - 7 < a && z > b) ? 11.4 : 0);
+    const ut = s * ([RAVIN, ...GYTTJOR].some(([a, b]) => z - 7 < a && z > b) ? 11.4 : 0);
     Q(lian([s * 21, 13 + r(1) * 3, 0], [s * 15.5, 11 + r(2) * 3, -7], 3 + r(3) * 2, 0.12, 8, k), ut, z, 0, 1, 0);
     Q(lian([s * 17, 14, -2], [s * 16.4, 3.5 + r(4) * 2, -2.6], 0, 0.09, 7, k + 3), ut, z, 0, 1, 0);
   }

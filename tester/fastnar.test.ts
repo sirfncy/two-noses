@@ -29,7 +29,7 @@ function vidare(v: Varld, klar: () => boolean, k = [new Kompis(true), new Kompis
 
 // Den ena är över, och den andra har ramlat i och är tillbaka vid starten.
 test.each([
-  ['blommorna', TRADGARDEN, 'blommorna', -24.6, -14], ['bågen', TRADGARDEN, 'bagen', -51, -35], ['bågen, ytterst på kanten', TRADGARDEN, 'bagen', -51, -36.2], ['pumpblommorna', AKERN, 'pumpblommorna', -244.6, -231],
+  ['blommorna', TRADGARDEN, 'blommorna', -24.6, -14], ['bågen', TRADGARDEN, 'bagen', -46, -35], ['bågen, ytterst på kanten', TRADGARDEN, 'bagen', -46, -36.2], ['pumpblommorna', AKERN, 'pumpblommorna', -244.6, -231],
 ] as const)('%s: den som är kvar kommer också över', async (_, bana, id, over, kvar) => {
   for (const i of [0, 1] as const) {
     const { v, m } = await vid(bana, id);
@@ -94,7 +94,7 @@ test('datorns hund som trampar på samma ställe hämtas till spelaren, men en s
   for (const ledare of [false, true]) {
     const { v } = await vid(TRADGARDEN, 'bagen'), k = new Kompis(ledare);
     // Vattnet är emellan, och ingen kan öppna blommorna.
-    stall(v, 1, 0, -53);
+    stall(v, 1, 0, -48);
     stall(v, 0, 6, -34.6);
     let hamtad = false;
     for (let t = 0; t < 12; t += INST.steg) {
@@ -120,16 +120,16 @@ test('sitter spelaren redan på maskinen hämtas datorns hund dit, om den har k�
 });
 
 test('är vännen ute på blommorna bärs den som står fast tillbaka till land', async () => {
-  const { v } = await vid(TRADGARDEN, 'bagen'), { inre } = v as unknown as { inre: { trygg: number[] }[] }, [b1, , b3] = v.blommor.filter((q) => q.b.id.startsWith('b'));
+  const { v } = await vid(TRADGARDEN, 'bagen'), { inre } = v as unknown as { inre: { trygg: number[] }[] }, [b1, b2] = v.blommor.filter((q) => q.b.id.startsWith('b'));
   for (const q of v.blommor) q.kvar = 99;
-  stall(v, 0, b3.b.x, b3.b.z, b3.b.y + 0.4);
+  stall(v, 0, b2.b.x, b2.b.z, b2.b.y + 0.4);
   stall(v, 1, b1.b.x, b1.b.z, b1.b.y + 0.4);
   [inre[0].trygg, inre[1].trygg] = [[0, 0, -35], [2, 0, -35]];
   for (let t = 0; t < 7; t += INST.steg) v.steg([STILLA, { ...STILLA, hamtas: t < 0.5 }]);
   expect(v.hundar[1]).toMatchObject({ bubbla: 0, paMarken: true });
   expect(Math.hypot(v.hundar[1].x - 2, v.hundar[1].z + 35)).toBeLessThan(1);
   // Echo står kvar och väntar.
-  expect(v.hundar[0].z).toBeCloseTo(b3.b.z, 0);
+  expect(v.hundar[0].z).toBeCloseTo(b2.b.z, 0);
 });
 
 test('ett bo släpper bara in den lilla: är vännen därinne landar den storas bubbla utanför, och hamnar den ändå inne hämtas den ut', async () => {

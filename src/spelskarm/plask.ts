@@ -6,27 +6,31 @@ import type { Varldsvy } from './varldsvy';
 type P3 = [number, number, number];
 /** Vattenytan ligger på samma höjd nästan överallt. Traktoråkerns första dike är högre, se `vattenyta` i vyn. */
 export const YTA = -1.15;
-const P = Math.PI, FLIKAR = 9, DROPPAR = 14, RINGTID = 3.4, LINJE = '#2f8fc0';
+const P = Math.PI, FLIKAR = 9, DROPPAR = 14, RINGTID = 3.4;
+/** Det som plaskar upp: kronans färger uppifrån och ner och på insidan, dropparna, linjen runt om och ringarna på ytan. */
+interface Vatska { topp: string; mitt: string; botten: string; inne: string; droppe: [ljus: string, mellan: string, mork: string]; linje: string; ring: string; kant: string }
+const VATTNET: Vatska = { topp: '#f2fcff', mitt: '#9fe0f6', botten: '#4db4e0', inne: '#d3f3fc', droppe: ['#ffffff', '#a9e5f8', '#6fcaec'], linje: '#2f8fc0', ring: '#effbff', kant: '#9adcf3' };
+const GYTTJAN: Vatska = { topp: '#f0c59a', mitt: '#cf9468', botten: '#a96c48', inne: '#e2ae80', droppe: ['#f6d3ac', '#d29a6e', '#b07450'], linje: '#6d4230', ring: '#e8b98c', kant: '#9a6242' };
 /** Vattnet i luften har sina egna färger rakt av, utan skuggor, som ytan det kommer ifrån. */
 const vatten = new THREE.MeshBasicMaterial({ vertexColors: true });
 
 /** Vattenkronan: en skål med runda flikar som lutar utåt, och en droppe på väg att släppa från varje flik. Radien är 1 vid ytan. */
-function krona() {
+function krona(f: Vatska) {
   const BIT = 10, N = FLIKAR * BIT, hojd = (nr: number) => 0.52 + slump(nr % FLIKAR, 4) * 0.42, ut = (h: number) => 0.96 + 0.4 * h * h + 0.08 * h;
   const rad = (f: number, in_: number): P3[] => Array.from({ length: N }, (_, i) => {
     const a = (i / N) * 2 * P, flik = Math.sin(((i % BIT) / BIT) * P) ** 0.62, h = f * (0.3 + flik * hojd(Math.floor(i / BIT))), r = ut(h) - in_ * (0.15 - 0.06 * f) + (f === 1 ? 0.03 * (1 - 2 * in_) : 0);
     return [Math.cos(a) * r, h + (f === 1 ? 0.03 : 0), Math.sin(a) * r];
   });
-  const topp = new THREE.Color('#f2fcff'), mitt = new THREE.Color('#9fe0f6'), botten = new THREE.Color('#4db4e0'), inne = new THREE.Color('#d3f3fc'), c = new THREE.Color();
+  const topp = new THREE.Color(f.topp), mitt = new THREE.Color(f.mitt), botten = new THREE.Color(f.botten), inne = new THREE.Color(f.inne), c = new THREE.Color();
   const ton = (y: number) => (y < 0.4 ? c.copy(botten).lerp(mitt, y / 0.4) : c.copy(mitt).lerp(topp, Math.min(1, (y - 0.4) / 0.42)));
   const yttre = farga(hud([rad(0, 0), rad(0.3, 0), rad(0.6, 0), rad(0.86, 0), rad(1, 0), rad(1, 1)], true, false), (_x, y) => ton(y)), inre = farga(hud([rad(1, 1), rad(0.7, 1), rad(0.35, 1), rad(0, 1)], true, false), (_x, y) => ton(y).lerp(inne, 0.6));
-  const droppar = Array.from({ length: FLIKAR }, (_, n) => { const a = ((n + 0.5) / FLIKAR) * 2 * P, h = 0.36 + hojd(n), r = ut(h) + 0.02; return pa(farga(new THREE.SphereGeometry(0.085 + slump(n, 8) * 0.05, 10, 8), (_x, y) => (y > 0.02 ? '#ffffff' : '#bfecfa')), Math.cos(a) * r, h, Math.sin(a) * r); });
+  const droppar = Array.from({ length: FLIKAR }, (_, n) => { const a = ((n + 0.5) / FLIKAR) * 2 * P, h = 0.36 + hojd(n), r = ut(h) + 0.02; return pa(farga(new THREE.SphereGeometry(0.085 + slump(n, 8) * 0.05, 10, 8), (_x, y) => (y > 0.02 ? f.droppe[0] : f === VATTNET ? '#bfecfa' : f.droppe[1])), Math.cos(a) * r, h, Math.sin(a) * r); });
   return konturform(ihop([yttre, inre, ...droppar]));
 }
 
 /** Ringarna på ytan, målade med bred pensel som spricker upp ju längre ut de kommer. */
-function ringyta() {
-  const uniformer = { alder: { value: 0 }, kraft: { value: 1 } }, m = new THREE.MeshBasicMaterial({ color: '#effbff' });
+function ringyta(f: Vatska) {
+  const uniformer = { alder: { value: 0 }, kraft: { value: 1 } }, m = new THREE.MeshBasicMaterial({ color: f.ring });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniformer);
     s.vertexShader = 'varying vec2 vP;varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position.xz;vW=(modelMatrix*vec4(position,1.)).xyz;');
@@ -42,9 +46,9 @@ if(drag<.2+liv*.75){ljus=max(ljus,1.-step(b,d));bla=max(bla,1.-step(b+.13,d-.05)
 float skum=1.-step(min(1.,alder*7.)*1.5*kraft,r);
 if(skum>.5&&n3(vec3(vW.x*2.4,alder*1.3,vW.z*2.4))<.86-alder*.62)ljus=1.;
 if(max(ljus,bla)<.5)discard;
-diffuseColor.rgb=mix(${glsl('#9adcf3')},diffuseColor.rgb,ljus);`);
+diffuseColor.rgb=mix(${glsl(f.kant)},diffuseColor.rgb,ljus);`);
   };
-  m.customProgramCacheKey = () => 'ringyta';
+  m.customProgramCacheKey = () => 'ringyta' + f.kant;
   return { m, uniformer };
 }
 
@@ -53,7 +57,7 @@ export class Plask {
   private g = new THREE.Group();
   private krona = new THREE.Group();
   private ring: THREE.Mesh;
-  private yta = ringyta();
+  private yta;
   private droppar: THREE.InstancedMesh;
   private kant: THREE.InstancedMesh;
   private dropp = Array.from({ length: DROPPAR }, () => ({ x: 0, y: -9, z: 0, vx: 0, vy: 0, vz: 0, s: 0 }));
@@ -61,13 +65,14 @@ export class Plask {
   private tid = 9;
   private kraft = 1;
 
-  constructor() {
-    const form = krona(), droppe = konturform(pa(boll(0.15, (x, y) => (y - x * 0.7 > 0.07 ? '#ffffff' : y > -0.06 ? '#a9e5f8' : '#6fcaec'), 10), 0, 0, 0, [0, 0, 0], [1, 1.4, 1]));
-    this.krona.add(new THREE.Mesh(form, vatten), new THREE.Mesh(form, kontur(0.03, LINJE)));
+  constructor(f: Vatska = VATTNET) {
+    this.yta = ringyta(f);
+    const form = krona(f), droppe = konturform(pa(boll(0.15, (x, y) => f.droppe[y - x * 0.7 > 0.07 ? 0 : y > -0.06 ? 1 : 2], 10), 0, 0, 0, [0, 0, 0], [1, 1.4, 1]));
+    this.krona.add(new THREE.Mesh(form, vatten), new THREE.Mesh(form, kontur(0.03, f.linje)));
     this.ring = new THREE.Mesh(new THREE.PlaneGeometry(17, 17).rotateX(-P / 2), this.yta.m);
     this.ring.position.y = 0.03;
     this.droppar = new THREE.InstancedMesh(droppe, vatten, DROPPAR);
-    this.kant = new THREE.InstancedMesh(droppe, kontur(0.024, LINJE), DROPPAR);
+    this.kant = new THREE.InstancedMesh(droppe, kontur(0.024, f.linje), DROPPAR);
     this.kant.instanceMatrix = this.droppar.instanceMatrix;
     this.droppar.frustumCulled = this.kant.frustumCulled = false;
     this.g.add(this.krona, this.ring, this.droppar, this.kant);
@@ -146,10 +151,10 @@ export function porlet(vy: Varldsvy) {
   });
 }
 
-/** Banans plask. Två räcker: hundarna kan ramla i samtidigt. */
+/** Banans plask. Två räcker: hundarna kan ramla i samtidigt. Finns det gyttja i banan (`gyttja` i vyn) har den två egna. */
 export function plasken(vy: Varldsvy) {
-  const alla = [new Plask(), new Plask()];
+  const vatten = [new Plask(), new Plask()], lera = vy.gyttja ? [new Plask(GYTTJAN), new Plask(GYTTJAN)] : [], alla = [...vatten, ...lera];
   for (const q of alla) vy.rot.add(q.bild);
   vy.uppdatera.push((_, dt) => alla.forEach((q) => q.rita(dt)));
-  return (x: number, z: number, kraft: number, hog = true) => (alla.find((q) => q.ledig) ?? alla[0]).slag(x, z, kraft, hog, vy.vattenyta(x, z));
+  return (x: number, z: number, kraft: number, hog = true) => { const de = vy.gyttja?.(z) ? lera : vatten; (de.find((q) => q.ledig) ?? de[0]).slag(x, z, kraft, hog, vy.vattenyta(x, z)); };
 }

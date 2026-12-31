@@ -113,3 +113,14 @@ test('en sparning från djungeln före ravinen hamnar vid rätt skål efter den'
   expect(sparat(5, [...fore, 'chilin', 'lianerna'])).toBe(6);
   expect(sparat(5, [...fore, 'flygodlorna'])).toBe(5);
 });
+test('en sparning från djungeln före svamparna hamnar vid rätt skål efter dem', () => {
+  const l = lager(), jakten = ['melonvagen', 'skallran', 'gungan', 'sten0', 'sten1', 'sten2', 'klubban', 'ritten', 'agget', 'flygodlorna', 'rovodlorna', 'lianerna', 'krokodilerna', 'rexen', 'jakten'], sparat = (skal: number, losta: string[]) => (spara({ v: 2, bana: 'djungeln', skal, losta, godis: [], ben: [], klar: false }, l), hamta(l)?.skal);
+  // Vid vulkanen, sparat innan svamparna fanns: skålen har ett nytt nummer.
+  expect(sparat(7, [...jakten, 'lavan', 'plattan'])).toBe(8);
+  expect(sparat(8, [...jakten, 'lavan', 'plattan', 'bonorna'])).toBe(9);
+  // En ny sparning vid skålen före svamparna, och en efter dem, är som den är.
+  expect(sparat(7, jakten)).toBe(7);
+  expect(sparat(8, [...jakten, 'svamparna', 'lavan', 'plattan'])).toBe(8);
+  // Före jakten har inget ändrats.
+  expect(sparat(6, jakten.slice(0, 13))).toBe(6);
+});

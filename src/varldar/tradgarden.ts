@@ -25,7 +25,7 @@ const BATBEN = [[-3.2, -120.9], [-3.2, -122.4], [3.2, -126.6], [3.2, -128.1], [0
 const godis: Godis[] = [
   // 1. Gräsdjungeln
   vid(0, 0, 0.7, -3), vid(0, 1.4, 0.7, -6), vid(0, -1, 0.7, -12), vid(0, -0.5, 1, -17.5), vid(0, 0.5, 1, -20.9), vid(0, 1, 0.7, -26.6),
-  vid(0, 1.3, 1.6, -41.4), vid(0, -1.3, 1.6, -44.6), vid(0, -1, 0.7, -54), vid(0, 0, MUR.topp + 0.7, -70.1),
+  vid(0, -0.8, 1.1, -38.5), vid(0, 0.8, 1.15, -41.9), vid(0, -1, 0.7, -54), vid(0, 0, MUR.topp + 0.7, -70.1),
   vid(0, 10, HYLLA[0] + 0.7, -7), vid(0, 10, HYLLA[1] + 0.7, -10.2), vid(0, -11, 0.7, -9), ...[-1, 0, 1].map((i) => vid(0, 10.5 + i, 0.7, -57 - Math.abs(i) * 0.5)), vid(0, -10, HYLLA[0] + 0.7, -55), vid(0, -10.4, HYLLA[1] + 0.7, -58.1),
   vid(0, 12, 0.7, -27), vid(0, -6.4, 0.7, -56.4, { jord: true }), vid(0, 4.5, 0.7, -12, { jord: true }),
   // 2. Grönsakslandet
@@ -60,7 +60,7 @@ const PLATTOR = [{ x: -8.7, z: -169.6, r: 1.35, vem: 'liten' }, { x: -5.3, z: -1
 const moment: Moment[] = [
   { ...blomvag('blommorna', 0, -15, -24, ['a1', 'a2'], 6) },
   { id: 'droppen', scen: 0, z: -29, klar: (v) => v.tung('droppe').klar, skall: () => ({ x: 4, z: -27.5 }), klibb: (v, i) => knuffa(v, i, 'droppe') },
-  { ...blomvag('bagen', 0, -36, -50, ['b1', 'b2', 'b3', 'b4'], 7) },
+  { ...blomvag('bagen', 0, -36, -45, ['b1', 'b2'], 7) },
   (() => {
     // Först upp på skalet, sedan upp på muren och till sist ner för slänten på andra sidan, en i taget.
     const upp = (v: Varld, i: H, sida: number): Mal => {
@@ -218,7 +218,7 @@ export const tradgarden = tomBana({
   scener: ['Gräsdjungeln', 'Grönsakslandet', 'Vattenkannan', 'Humlan'],
   block: [
     // Hörnen är olika mycket rundade, så att ingen ö har samma form som den före.
-    mark(11, -15, 0, [4, 1.5, 0, 0]), mark(-24, -36, 0, [2.6, 4, 1.6, 2.4]), mark(-50, -78, 0, [0, 2, 3, 2.2]), mark(-88, -114, 0, [4, 3, 3.4, 1.6]), mark(-136, -183, 0, [0, 0, 1.8, 3.6]), mark(-183, -198, 4.2, [4.2, 1.5, 0, 0]), mark(-312, -347, 0, [0, 0, 3, 4]),
+    mark(11, -15, 0, [4, 1.5, 0, 0]), mark(-24, -36, 0, [2.6, 4, 1.6, 2.4]), mark(-45, -78, 0, [0, 2, 3, 2.2]), mark(-88, -114, 0, [4, 3, 3.4, 1.6]), mark(-136, -183, 0, [0, 0, 1.8, 3.6]), mark(-183, -198, 4.2, [4.2, 1.5, 0, 0]), mark(-312, -347, 0, [0, 0, 3, 4]),
     ...hack(-30, [-1.7, 1.7]), ...hack(SNIGEL.z, [-1.7, 1.7]),
     // Den gamla stenmuren, och slänten bakom den.
     { x: 0, topp: MUR.topp, z: (MUR.fram + MUR.bak) / 2, b: BREDD, h: MUR.topp + 0.5, d: MUR.fram - MUR.bak, typ: 'hylla', form: 'stenmur' }, { x: 0, topp: MUR.topp, slutt: 0, z: (MUR.bak + MUR.slut) / 2, b: BREDD, h: MUR.topp + 0.5, d: MUR.bak - MUR.slut, typ: 'hylla', form: 'slant' },
@@ -232,7 +232,7 @@ export const tradgarden = tomBana({
   ],
   blommor: [
     { id: 'a1', x: -0.5, y: 0.1, z: -17.5, r: 1.05, tid: 6 }, { id: 'a2', x: 0.5, y: 0.1, z: -20.9, r: 1.05, tid: 6, vackare: 'klibb' },
-    { id: 'b1', x: -0.9, y: 0.2, z: -38.3, r: 1.05, tid: 7 }, { id: 'b2', x: 1.3, y: 0.7, z: -41.4, r: 1.05, tid: 7, vackare: 'klibb' }, { id: 'b3', x: -1.3, y: 0.7, z: -44.6, r: 1.05, tid: 7 }, { id: 'b4', x: 0.6, y: 0.2, z: -47.7, r: 1.05, tid: 7, vackare: 'klibb' },
+    { id: 'b1', x: -0.8, y: 0.2, z: -38.5, r: 1.05, tid: 7, vackare: 'klibb' }, { id: 'b2', x: 0.8, y: 0.25, z: -41.9, r: 1.05, tid: 7 },
     { id: 'c1', x: 0.9, y: 0.1, z: -80, r: 1, tid: 1, rot: 'rot', vackare: 'klibb' }, { id: 'c2', x: -0.9, y: 0.1, z: -83, r: 1, tid: 1, rot: 'rot', vackare: 'klibb' }, { id: 'c3', x: 0.9, y: 0.1, z: -86, r: 1, tid: 1, rot: 'rot', vackare: 'klibb' },
     { id: 'tulpan', x: -9, y: 0, z: -27.8, r: 0.9, tid: 1, tulpan: true },
   ],
@@ -262,7 +262,7 @@ export const tradgarden = tomBana({
   ben: [{ x: -9, y: 0.8, z: -27.8, i: 'tulpan' }, { x: 10.5, y: 0.7, z: -167, under: 'kruka2' }, { x: -2, y: 8, z: -296 }],
   skalar: [
     // En per ö.
-    { x: 0, y: 0, z: 3, scen: 0 }, { x: 2.5, y: 0, z: -26, scen: 0 }, { x: 2.5, y: 0, z: -53, scen: 0 }, { x: -2.5, y: 0, z: -91, scen: 1 }, { x: 2.5, y: 0, z: -139, scen: 2 }, { x: 2.5, y: 0, z: -319, scen: 3 },
+    { x: 0, y: 0, z: 3, scen: 0 }, { x: 2.5, y: 0, z: -26, scen: 0 }, { x: 2.5, y: 0, z: -50, scen: 0 }, { x: -2.5, y: 0, z: -91, scen: 1 }, { x: 2.5, y: 0, z: -139, scen: 2 }, { x: 2.5, y: 0, z: -319, scen: 3 },
   ],
   hyss: [{ typ: 'svamp', x: -6, z: -7, r: 1.2 }, { typ: 'pol', x: -9, z: -1.5, r: 2.2 }, { typ: 'groda', x: 7.8, z: -91.6, r: 1 }, { typ: 'svamp', x: 10.3, z: -103.8, r: 1.2 }, { typ: 'pol', x: 7, z: -151.5, r: 2.4 }, { typ: 'groda', x: -7, z: -321, r: 1 }, { typ: 'svamp', ...SVAMP, r: 1.5, hopp: [2.4, 6.2] }],
   sak: HANDSKEN, runda: [...fyndkropp('handske', HANDSKEN), { x: 6.5, z: -90.4, r: 0.66, h: 0.5, typ: 'kropp' }, { x: ORMBUNKEN[0], z: ORMBUNKEN[1], r: 0.26, h: 1.3, typ: 'kropp' }], staket: -340.8,

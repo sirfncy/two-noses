@@ -3,7 +3,7 @@ import type { Handelse, Varld } from '../../regler/varld';
 import { type Later, spelaLater } from '../handelseljud';
 import { runt, spela } from '../inspelat';
 import { brus, ljud, tonen } from '../ljud';
-import { BORTOM } from '../../varldar/djungeln';
+import { BORTOM, DJUNGEL, KLIPPA, RAVIN, SVAMPARNA } from '../../varldar/djungeln';
 import type { Underlag } from '../underlag';
 import type { Varldsvy } from '../varldsvy';
 import { klam, mjuk } from './del';
@@ -220,6 +220,17 @@ export const LJUD: Record<string, Rad> = {
   krock: () => ({ in: [['tra-duns', 0.6, 0, { fart: 0.8 }], ['studs', 0.5, 0.05, { fart: 0.7 }]], annars: () => ljud.duns(0.5), ton: () => glid(440, 165, 0.34, 0.14) }),
   dyker: () => ({ in: [['svep', 0.7, 0, { fart: 0.45 }]], annars: () => brus(0.9, 600, 0.4), ton: () => glid(784, 262, 0.9, 0.12) }),
   jatten: () => ({ in: [['tra-duns', 1, 0, { fart: 0.4 }], ['sten-duns', 0.8, 0.02, { fart: 0.5 }], ['jordras', 0.5, 0.1]], annars: () => ljud.duns(1), ton: () => duns(0.5, 60) }),
+  // ---------- Svamparna ----------
+  // En ton uppåt för varje steg: den lilla ljust och den stora två oktaver under. Hoppar de i takt blir det en slinga.
+  svamp: (h, liten) => ({ in: [['studs', 0.44, 0, { fart: liten ? 1.35 : 0.95 }], ['plopp', 0.24, 0.03, { fart: liten ? 0.8 : 0.6 }]], annars: () => ljud.duns(0.3), ton: () => stav(s((liten ? 5 : 0) + ((h.nr ?? 1) - 1) * 0.8), 0, 0.22) }),
+  svampstuds: (_, liten) => ({ in: [['studs', 0.32, 0, { fart: liten ? 1.35 : 0.95 }]], ton: () => stav(liten ? s(5) : s(0), 0, 0.12) }),
+  svampupp: (h) => ({ in: [['plopp', 0.4, 0.05, { fart: 0.7 + (h.nr ?? 0) * 0.1 }]], ton: () => glid(196, 392, 0.22, 0.1) }),
+  svamptom: () => ({ in: [['svep', 0.3, 0, { fart: 0.7 }], ['klafs', 0.34, 0.08]], annars: () => brus(0.4, 700, 0.3), ton: () => glid(330, 131, 0.5, 0.12) }),
+  jatteupp: () => ({ in: [['plopp', 0.7, 0, { fart: 0.45 }], ['klafs', 0.5, 0.05]], annars: () => brus(0.5, 500, 0.5), ton: () => (glid(98, 262, 0.4, 0.16), spel([s(3), s(5), s(8)], 0.2, 0.08)) }),
+  jattesvamp: (h, liten) => ({ in: [['studs', 0.6, 0, { fart: liten ? 1 : 0.7 }]], annars: () => ljud.duns(0.4), ton: () => spel(h.nr ? [s(8), s(10), s(13)] : [s(5), s(8)], 0, 0.06, 0.2) }),
+  svampladdar: () => ({ in: [['klafs', 0.4, 0, { fart: 0.6 }], ['svep', 0.3, 0.05, { fart: 0.5 }]], annars: () => brus(0.4, 400, 0.3), ton: () => glid(392, 131, 0.5, 0.14) }),
+  svampskjuter: () => ({ in: [['studs', 0.7, 0, { fart: 0.6 }], ['svep', 0.6, 0.02, { fart: 0.8 }]], annars: () => (ljud.duns(0.6), brus(0.5, 900, 0.5)), ton: () => (glid(131, 1046, 0.5, 0.18), spel([s(5), s(7), s(8), s(10), s(12)], 0.1, 0.07, 0.2)) }),
+  svampklar: () => ({ in: [['glitter', 0.5, 0.05]], ton: () => spel([s(8), s(10), s(12), s(13), s(15)], 0.05, 0.08, 0.24) }),
   // ---------- Lavan ----------
   bullrar: (h) => ({ in: [['jordras', 0.24 + 0.07 * (h.nr ?? 1), 0, { fart: 0.6 }], ['bubblor', 0.4, 0.1, { fart: 0.5 }]], annars: () => brus(0.9, 260, 0.5), ton: () => glid(58 + 9 * (h.nr ?? 1), 46, 0.9, 0.2) }),
   svallar: () => ({ in: [['bubblor', 0.8, 0, { fart: 0.45 }], ['sten-duns', 0.8, 0, { fart: 0.5 }], ['anga', 0.6, 0.1, { fart: 0.8, langd: 1.2 }]], annars: () => ljud.duns(1), ton: () => (duns(0.46, 58), glid(196, 587, 0.5, 0.13, 0.05)) }),
@@ -263,12 +274,13 @@ export function spelaDjungeln(v: Varld, h: Handelse, liten: boolean): boolean {
 let skri = 3, blubb = 1, steg = -1, stilla = 0, dunkar = 0;
 /** Det som går runt: vattnet, lavan, elden, helikoptern och djuren i dungen. Anropas i varje bild. */
 export function slingorna(vy: Varldsvy, dt: number) {
-  const v = vy.v, d = iDjungeln(v), [A, B] = v.hundar, z = (A.z + B.z) / 2, i = (a: number, b: number, k = 8) => mjuk(-z, a - k, a) * (1 - mjuk(-z, b, b + k));
+  const v = vy.v, d = iDjungeln(v), [A, B] = v.hundar, z = (A.z + B.z) / 2, i = (a: number, b: number, k = 8) => mjuk(-z, a - k, a) * (1 - mjuk(-z, b, b + k)), vid = (fran: number, till: number, k = 8) => i(-fran, -till, k);
   stilla = v.stegNr === steg ? stilla + dt : 0;
   steg = v.stegNr;
   const lava = mjuk(-z, 498 + BORTOM, 516 + BORTOM), heli = d.heli.rotor * mjuk(-z, 590 + BORTOM, 606 + BORTOM);
-  runt('porla', 0.13 * Math.max(i(70, 84), i(300, 330)), 1, 0.6);
-  runt('fors', Math.max(0.26 * i(368, 388, 12), d.fors.far ? 0.2 : 0.24 * d.heli.stiger * +(d.heli.lava < 1)), i(368, 388, 12) ? 0.95 : 0.62, 0.6);
+  const S = DJUNGEL.krok.strander, faller = vid(DJUNGEL.fall.z + 8, DJUNGEL.fall.z - 6, 12), djupt = vid(RAVIN[0], RAVIN[1]);
+  runt('porla', 0.13 * Math.max(vid(KLIPPA.c1, KLIPPA.d), vid(DJUNGEL.agg.stockar.z0, DJUNGEL.agg.land), vid(S[0][1], S[2][0])), 1, 0.6);
+  runt('fors', Math.max(0.26 * faller, 0.13 * djupt, d.fors.far ? 0.2 : 0.24 * d.heli.stiger * +(d.heli.lava < 1)), faller ? 0.95 : djupt ? 0.75 : 0.62, 0.6);
   runt('miljo-vind', 0.09 * Math.max(lava, 0.7 * mjuk(-z, 500, 530)), 0.6, 0.8);
   runt('motor-gang', 0.24 * heli, 0.9 + 0.35 * d.heli.rotor, 0.2);
   runt('flakt', 0.3 * heli, 0.7 + 0.5 * d.heli.rotor, 0.2);
@@ -282,7 +294,7 @@ export function slingorna(vy: Varldsvy, dt: number) {
     else brum(0.9 + Math.random() * 0.4, 0.022, 0, 1.4);
   }
   if ((blubb -= dt) < 0) {
-    const lera = i(406, 480, 4);
+    const lera = Math.max(vid(DJUNGEL.lian.plan[0].z1, DJUNGEL.lian.plan[3].z0, 4), vid(SVAMPARNA[0][1], SVAMPARNA[2][0], 4));
     blubb = 0.5 + Math.random() * 1.4;
     if (lera > 0.2) glid(110 + Math.random() * 60, 240 + Math.random() * 120, 0.12, 0.06 * lera);
     if (lava > 0.2) glid(62 + Math.random() * 30, 130 + Math.random() * 40, 0.2, 0.1 * lava), brus(0.3, 300, 0.09 * lava);

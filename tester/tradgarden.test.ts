@@ -216,7 +216,7 @@ test('jordhögar och pölar ligger aldrig i vägen för ett pussel', () => {
 
 test('mellan blommorna måste man hoppa, och det räcker med ett hopp', () => {
   const land = tradgarden.block.filter((b) => b.typ === 'mark').flatMap((b) => [b.z + b.d / 2, b.z - b.d / 2]);
-  const rader = [['a1', 'a2'], ['b1', 'b2', 'b3', 'b4'], ['c1', 'c2', 'c3']].map((r) => r.map((id) => tradgarden.blommor.find((b) => b.id === id)!));
+  const rader = [['a1', 'a2'], ['b1', 'b2'], ['c1', 'c2', 'c3']].map((r) => r.map((id) => tradgarden.blommor.find((b) => b.id === id)!));
   for (const rad of rader) {
     const glapp = rad.slice(1).map((b, i) => Math.hypot(b.x - rad[i].x, b.z - rad[i].z) - b.r - rad[i].r);
     const strand = [rad[0], rad.at(-1)!].map((b) => Math.min(...land.map((z) => Math.abs(z - b.z))) - b.r);
@@ -227,7 +227,7 @@ test('mellan blommorna måste man hoppa, och det räcker med ett hopp', () => {
   }
 });
 test('blommorna turas om: varje väg på tid behöver båda hundarnas knapp', async () => {
-  for (const rad of [['a1', 'a2'], ['b1', 'b2', 'b3', 'b4']]) expect(new Set(rad.map((id) => tradgarden.blommor.find((b) => b.id === id)!.vackare ?? 'skall')).size).toBe(2);
+  for (const rad of [['a1', 'a2'], ['b1', 'b2']]) expect(new Set(rad.map((id) => tradgarden.blommor.find((b) => b.id === id)!.vackare ?? 'skall')).size).toBe(2);
   for (const i of [0, 1] as const) {
     const v = await skapa();
     v.auto[0] = v.auto[1] = false;
@@ -524,7 +524,7 @@ test('stenen tippar över kanten, plaskar i och ligger sedan kvar på botten dä
     expect({ id, x, hande: hande.filter((h) => h !== 'plums'), nere: q.fallet?.nere }).toEqual({ id, x, hande: ['kantar', 'stenplask', 'stenbotten'], nere: true });
     expect({ id, x, efter: hande.indexOf('plums') < 0 || hande.indexOf('plums') > hande.indexOf('stenplask') }).toEqual({ id, x, efter: true });
     const topp = q.fallet!.y + 2 * stenradie(q.t);
-    expect({ id, x, syns: topp > -1.05 && topp < 0 && strand - q.z > q.t.r + 0.6, djupast: djupast < -1.5 }).toEqual({ id, x, syns: true, djupast: true });
+    expect({ id, x, syns: topp > -1.05 && topp < 0 && strand - kant(tradgarden, strand, q.x) - q.z > q.t.r + 0.6, djupast: djupast < -1.5 }).toEqual({ id, x, syns: true, djupast: true });
     for (const b of tradgarden.blommor) expect({ id, x, blomma: b.id, fri: Math.hypot(b.x - q.x, b.z - q.z) > b.r + 0.6 }).toEqual({ id, x, blomma: b.id, fri: true });
     for (const t of tradgarden.tunga) if (t.bro) expect(Math.abs(t.bro.z - q.z) > t.bro.d / 2 || Math.abs(t.bro.x - q.x) > t.bro.b / 2 + q.t.r * 0.6).toBe(true);
     // Den går att hoppa ner på och stå på.

@@ -162,6 +162,8 @@ export class Varldsvy {
   readonly plask: ReturnType<typeof plasken>;
   /** Hur högt vattnet står på en plats. */
   vattenyta: (x: number, z: number) => number = () => YTA;
+  /** Är det gyttja i stället för vatten här? Då stänker det brunt. */
+  gyttja: ((z: number) => boolean) | null = null;
 
   /** Fjärilar och pollen som följer med längs banan. Två ritanrop. */
   private luften() {

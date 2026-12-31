@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { INST } from '../../installningar';
 import { iDjungeln } from '../../regler/djungeln';
 import type { Varld } from '../../regler/varld';
-import { HYLLOR, BORTOM, STRANDEN, TOPPEN } from '../../varldar/djungeln';
+import { HYLLOR, BORTOM, STRANDEN, SVAMPARNA, TOPPEN } from '../../varldar/djungeln';
 import { dimma } from '../former';
 import type { Bilden } from '../kapitelvy';
 import type { Varldsvy } from '../varldsvy';
@@ -92,7 +92,9 @@ const LAGEN: Lage[] = [
   [-469, 0.42, 2.2, 5, 40], [-480, 0.34, 1.2, 7, 44], [-606, 0.34, 1.2, 7, 44], [-620, 0.4, 2, 4, 34], [-629, 0.5, 1.6, 2, 30],
   [-671, 0.62, 0.8, 2, 26], [-691, 0.56, 1.4, 2, 34], [-699, 0.4, 3.4, 5, 36], [-753, 0.4, 3.4, 5, 36], [-762, 0.92, 0.5, 3, 34], [-798, 0.92, 0.5, 3, 34], [-807, 0.4, 3, 3, 40], [-819, 0.36, 3.6, 5.5, 34], [-833, 0.42, 2.6, 4, 34],
   // Jakten: bakom dem och lågt, så att träden framför syns hela och tyrannosaurien är med i bilden till höger.
-  [-842, 0.4, 1.9, 6, 36], [STRANDEN[0] + 11, 0.38, 1.9, 6, 38], [STRANDEN[0], 0.5, 1.6, 5, 32],
+  [-842, 0.4, 1.9, 6, 36], [-1110, 0.38, 1.9, 6, 38],
+  // Svamparna: ganska högt, så att man ser var hattarna ligger och var hunden landar.
+  [SVAMPARNA[0][0] - 6, 0.7, 1, 4, 34], [SVAMPARNA[0][1], 0.82, 0.7, 1.8, 36], [SVAMPARNA[2][0] + 14, 0.82, 0.7, 1.8, 36], [SVAMPARNA[2][0] + 2, 0.5, 1.8, 5, 34], [STRANDEN[0] - 3, 0.5, 1.6, 5, 32],
   ...([[-841, 0.6, 1, 3, 28], [-895, 0.6, 1, 3, 30], [-911, 0.5, 2, 3.5, 30], [-935, 0.5, 2, 3.5, 30], [-941, 0.4, 2.2, 3, 40], [-969, 0.36, 1.6, 4, 50]] as Lage[]).map(([z, ...q]): Lage => [z - BORTOM, ...q]),
 ];
 function laget(z: number) {

@@ -5,7 +5,7 @@ import { iDjungeln } from '../src/regler/djungeln';
 import { Kompis } from '../src/regler/kompis';
 import { STILLA } from '../src/regler/styrning';
 import type { Varld } from '../src/regler/varld';
-import { djungeln } from '../src/varldar/djungeln';
+import { djungeln, SVAMPARNA } from '../src/varldar/djungeln';
 import { mot, spelare, stall } from './spela';
 
 /** Varje ben i djungeln syns från början, och för vart och ett finns det ett prov här som visar att det går att ta. */
@@ -18,7 +18,7 @@ test('det är 85 små och 3 stora, och inget är gömt', async () => {
   expect(G.filter((_g, n) => !v.finns('godis', n))).toEqual([]);
 });
 test('två som går omvägarna tar alla tre stora ben', async () => {
-  const { v } = await spela({ extra: true, sekunder: 420 });
+  const { v } = await spela({ extra: true, sekunder: 480 });
   expect(v.klar).toBe(true);
   expect([...v.ben].sort()).toEqual([0, 1, 2]);
   v.godis.forEach((n) => tagna.add(n));
@@ -67,6 +67,14 @@ test('i lavaforsen tar de benen som ligger vid sidan när de styr mot dem', asyn
   }
   expect(F.lage).toBe('framme');
   expect(mina.filter((n) => !v.godis.has(n)).map((n) => `${n}: ${G[n].x} ${G[n].z}`)).toEqual([]);
+  v.godis.forEach((n) => tagna.add(n));
+});
+test('på svamparna tar de benen när var och en hoppar på sina', async () => {
+  const S = G.flatMap((g, n) => (g.scen === 4 && g.z < SVAMPARNA[0][1] && g.z > SVAMPARNA[2][0] && !(g.z < SVAMPARNA[1][0] && g.z > SVAMPARNA[1][1]) ? [n] : [])), skal = djungeln.skalar.findIndex((s) => s.z < SVAMPARNA[0][0] && s.z > SVAMPARNA[0][1]);
+  const v = await skapa(vidSkal(skal, lostaFore(djungeln, skal))), k = [new Kompis(true), new Kompis(true)];
+  expect(S.length).toBe(5);
+  for (let t = 0; t < 40 && iDjungeln(v).svamp.lage !== 'klar'; t += INST.steg) v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+  expect(S.filter((n) => !v.godis.has(n))).toEqual([]);
   v.godis.forEach((n) => tagna.add(n));
 });
 test.each([0, 1, 2, 3, 4, 5, 6])('scen %i: resten når en hund med vanliga steg och hopp', async (scen) => {

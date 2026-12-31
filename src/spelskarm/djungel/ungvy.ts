@@ -3,9 +3,9 @@ import { Samling } from '../kontor/samling';
 import { solhatt } from '../solhatt';
 import { blanda, klam, mjuk, mot, type Del, type Scen } from './del';
 import { SKINN, smadino, stallben, type Dino } from './dinos';
-import { STRANDEN } from '../../varldar/djungeln';
+import { STRANDEN, SVAMPARNA } from '../../varldar/djungeln';
 import { nackrosblad } from './langhalsvy';
-import { FLODYTA, golvet } from './mark';
+import { FLODYTA, golvet, SVAMPYTA } from './mark';
 import { Springare } from './rittvy';
 import { P } from './vaxter';
 
@@ -20,8 +20,8 @@ export let ungen: Unge | null = null;
 
 export function unge(s: Scen): Del {
   const { vy, d, stor } = s, H = vy.v.hundar, { agg } = d, [bx, bz] = agg.d.bo, sam = new Samling(0.034), q = smadino(sam, SKINN.unge, 1), gar = new Springare(q, 1, 0.9);
-  // Näckrosbladet som den landar på när hundarna hoppar på krokodilerna. Annars står den mitt i vattnet.
-  const blad = sam.sak(nackrosblad(0.78, 3)), dar = { x: 0, z: 0, s: 0 }, vattnet = (x: number, z: number) => z < -760 && z > -805 && golvet(x, z) < -1;
+  // Näckrosbladet som den landar på när hundarna hoppar på krokodilerna eller svamparna. Annars står den mitt i vattnet.
+  const blad = sam.sak(nackrosblad(0.78, 3)), dar = { x: 0, z: 0, s: 0 }, leran = (z: number) => z < SVAMPARNA[0][1] && z > SVAMPARNA[2][0], vattnet = (x: number, z: number) => ((z < -760 && z > -805) || leran(z)) && golvet(x, z) < -1, ytan = (z: number) => (leran(z) ? SVAMPYTA : FLODYTA);
   blad.visible = false;
   vy.rot.add(q.g, blad);
   sam.bygg(vy, -707, 1146);
@@ -49,11 +49,12 @@ export function unge(s: Scen): Del {
   const upptaget = (x: number, y: number, z: number) => saker.some(([a, b, c]) => Math.abs(b - y) < 1 && Math.hypot(a - x, c - z) < 1.15);
   /** Där den kan landa bredvid hunden: ute vid sidorna av ön, så att den inte är i vägen när de ska vidare därifrån. */
   const landar = (h: { x: number; y: number; z: number }, halv: number, flott: boolean) => {
-    const z = h.z + 0.5, sidor = flott ? [] : [-6, -5.4, -4.8, -4.2, -3.4, -2.2, 2.2, 3.4, 4.2, 4.8, 5.4, 6].filter((x) => Math.abs(golvet(x, z) - h.y) < 0.3 && !upptaget(x, h.y, z));
+    // Bredvid svamparna, aldrig på dem.
+    const z = h.z + 0.5, sidor = flott ? [] : leran(h.z) && golvet(5.6, z) < -1 ? [-7.6, -6.8, -6, 6, 6.8, 7.6] : [-6, -5.4, -4.8, -4.2, -3.4, -2.2, 2.2, 3.4, 4.2, 4.8, 5.4, 6].filter((x) => Math.abs(golvet(x, z) - h.y) < 0.3 && !upptaget(x, h.y, z));
     return fritt(sidor.length ? sidor : [1.7, -1.7, 2.7, -2.7, 3.6, -3.6].map((k) => klam(h.x + k, -halv, halv)), h.y, z);
   };
   /** Där det är gyttja, lava eller hyllor går det inte att springa. */
-  const farligt = (z: number) => (z < -695 && z > -805) || z < STRANDEN[1] + 3;
+  const farligt = (z: number) => (z < -695 && z > -805) || (z < SVAMPARNA[0][1] + 2 && z > SVAMPARNA[2][0] - 2) || z < STRANDEN[1] + 3;
   return {
     rita(bild, t, dt) {
       kam.copy(bild.kam.position);
@@ -97,7 +98,7 @@ export function unge(s: Scen): Del {
           if (luften) {
             luften.t += dt;
             const e = klam(luften.t / luften.tid);
-            const hoj = vattnet(luften.x, sist.z + 0.5) ? FLODYTA + 0.09 : sist.y;
+            const hoj = vattnet(luften.x, sist.z + 0.5) ? ytan(sist.z + 0.5) + 0.09 : sist.y;
             // Hundarna flyttar sig medan den seglar. Byter den hund att följa svänger den dit, i stället för att hoppa.
             vart.set(luften.x, fast2 ? hoj : luften.y ?? hoj, flott ? F.z - F.r * 0.74 : sist.z + 0.5);
             if (flott) vart.x = F.x + Math.sign(luften.x - F.x || 1) * F.r * 0.3;
@@ -139,7 +140,7 @@ export function unge(s: Scen): Del {
       if (vill && dar.s < 0.03) (dar.x = vill.x), (dar.z = vill.z);
       dar.s = mot(dar.s, +samma, samma ? 5 : 11, dt);
       blad.visible = dar.s > 0.03;
-      blad.position.set(dar.x, FLODYTA + 0.01 + Math.sin(t * 1.7) * 0.02, dar.z);
+      blad.position.set(dar.x, ytan(dar.z) + 0.01 + Math.sin(t * 1.7) * 0.02, dar.z);
       blad.scale.setScalar(Math.max(0.01, dar.s));
       ylar = mot(ylar, +(yl < 1.6), 7, dt);
       yl += dt;

@@ -24,6 +24,8 @@ const kanterna = (K: Klippa, D: Djungelplan, lavan: number, flyg: Ravin, [s0, s1
     // Krokodilfloden: rakt där krokodilerna ligger och simmar.
     [s0[1], [-9, 5, -1.3], [8.4, 5.4, 1.7]],
     [s1[1], [-8.2, 5.2, 1.6], [11.6, 3.6, 1.9]],
+    // Gyttjan med svamparna: rakt där de hoppar ut och landar.
+    [D.svamp.strander[0][1], [-9.6, 4.6, 1.9], [7.4, 2.8, -1.3], [11.2, 2.4, 1.2]],
     [lavan, [-10.8, 4.6, 2.4], [10, 3.8, -1.5], [14, 2.8, 1.8]],
   ],
   fram: [
@@ -35,6 +37,7 @@ const kanterna = (K: Klippa, D: Djungelplan, lavan: number, flyg: Ravin, [s0, s1
     [flyg[1], [-11.4, 3.6, 1.7], [11, 3.6, -1.3]],
     [s1[0], [-8.4, 5, 1.8], [8.2, 5.2, -1.2]],
     [s2[0], [-12.2, 3.6, 2.1], [11.6, 3.2, 1.5]],
+    [D.svamp.strander[2][0], [-9.8, 4.8, -1.3], [9.2, 4.6, 2], [-14, 2.6, 1.4]],
   ],
 });
 
@@ -51,6 +54,8 @@ const kullarna = ([, a, b]: Djungelplan['lian']['plan']): Form[] => {
   const [m, n] = [a, b].map((p) => (p.z0 + p.z1) / 2);
   return [[[[2.4, 2.1], [2.2, 1.7], [1.9, 2], [2.4, 1.6]], ['v', m - 0.2, 1.9, 0.9], ['h', m + 0.3, 1.8, 0.5], ['fram', 0, 3, 0.35]], [[[1.6, 1.4], [2.5, 2.2], [2.1, 1.4], [2.7, 1.9]], ['h', n - 0.3, 1.7, 1.1], ['v', n, 1.8, 0.3]]];
 };
+/** Ön mitt i svamparna: en rund mosskulle, rak på mitten där de hoppar till och från den. */
+const svampon = ([, [z0, z1]]: Djungelplan['svamp']['strander']): Form => { const m = (z0 + z1) / 2; return [[[1.5, 1.5], [2, 1.3], [1.3, 1.6], [1.8, 1.2]], ['v', m - 0.2, 1.7, 1], ['h', m + 0.3, 1.6, 0.6]]; };
 /** Hyllorna uppför vulkanen. Baktill sitter de ihop med nästa, så där är hörnen kvar. */
 const hyllorna = (h: Djungelplan['bonor']['hyllor']): Form[] => h.map(({ z0, z1 }, n): Form => {
   const m = (z0 + z1) / 2, halv = (z0 - z1) / 2, sist = n === h.length - 1;
@@ -65,6 +70,7 @@ export function djungelkust(block: Block[], K: Klippa, D: Djungelplan, flyg: Rav
   const breda = kanterna(K, D, D.fors.z0, flyg), nara = (a: number, b: number) => Math.abs(a - b) < 0.01;
   const sma = new Map<string, Form>(), nyckel = (z0: number, z1: number, topp: number) => [z0, z1, topp].map((q) => q.toFixed(2)).join();
   kullarna(D.lian.plan).forEach((f, n) => sma.set(nyckel(D.lian.plan[n + 1].z0, D.lian.plan[n + 1].z1, 0), f));
+  sma.set(nyckel(D.svamp.strander[1][0], D.svamp.strander[1][1], 0), svampon(D.svamp.strander));
   hyllorna(D.bonor.hyllor).forEach((f, n) => { const h = D.bonor.hyllor[n]; sma.set(nyckel(h.z0, h.z1, h.topp), f); });
   return block.map((b) => {
     const [z0, z1] = [b.z + b.d / 2, b.z - b.d / 2], form = b.x === 0 && b.typ !== 'mur' ? sma.get(nyckel(z0, z1, b.topp)) : undefined;
