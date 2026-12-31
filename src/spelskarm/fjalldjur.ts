@@ -1,6 +1,7 @@
 import type { Fjallet } from '../regler/fjallet';
 import type { Handelse } from '../regler/varld';
 import { ALGEN } from '../varldar/norrskensfjallet';
+import { SPRICKOR } from './backmark';
 import type { Klumpar } from './fjallflock';
 import type { Fjallhundar } from './fjallhund';
 import { slump } from './former';
@@ -271,12 +272,14 @@ export class Fjalldjur {
       const bak = alg && n === 1 ? Math.max(a[1], q.avst + 6) : a[1], z = z0 + bak + (b[1] - bak) * f * f * (3 - 2 * f), fart = klam((s.z - z) / Math.max(dt, 0.004), 0, 14), x = sida * (ut + 0.35 * Math.sin(z * 0.21 + i * 2));
       s.vinkel = Math.PI + klam((x - s.x) / Math.max(0.02, s.z - z), -0.35, 0.35) * -1;
       Object.assign(s, { x, z });
-      s.y = this.yta(x, z);
+      // Över sprickorna hoppar de, från kant till kant.
+      s.y = Math.max(this.yta(x, z), (this.yta(x, z + 1.6) + this.yta(x, z - 1.6)) / 2);
+      const skutt = 1 - klam(Math.min(...SPRICKOR.map((k) => Math.abs(z - k))) / 2.8);
       s.fas += (fart * dt) / (art.galopp * s.skala);
       s.gar += (klam(fart / 2) - s.gar) * Math.min(1, dt * 8);
       s.galopp += (klam(fart / 4) - s.galopp) * Math.min(1, dt * 8);
       // Ett skutt då och då, kalven oftast.
-      s.hopp = Math.max(0, Math.sin(z * (i === KALV ? 0.62 : 0.4) + i * 2.1) - 0.72) * 1.7 * s.galopp;
+      s.hopp = Math.max(0, Math.sin(z * (i === KALV ? 0.62 : 0.4) + i * 2.1) - 0.72, 0.4 * skutt * (2 - skutt)) * 1.7 * s.galopp;
       s.nick += (0.05 - s.nick) * Math.min(1, dt * 5);
       s.vrid += (0 - s.vrid) * Math.min(1, dt * 5);
       const r = this.renar[Math.min(i, KALV)];

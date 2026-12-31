@@ -35,7 +35,7 @@ const VIDD = 40, KANT = 13.9, HOGT = 19;
 /** Så långt från mitten möts stränderna runt den varma källan. */
 const KALLAN = 17;
 /** Väggarna i istunnlarna: kanten de utgår från, och hur långt ut en hund når med hela kroppen. */
-export const TUNNEL = { vagg: 14.6, nar: 13.9 };
+export const TUNNEL = { vagg: 14.6, nar: 13.9, fran: -92.6, till: -182.4 };
 const rutavstand = ([x0, x1, z0, z1]: Yta4, x: number, z: number, r = 0) => {
   const u = Math.max(x0 - x, x - x1) + r, w = Math.max(z0 - z, z - z1) + r;
   return (u > 0 && w > 0 ? Math.hypot(u, w) : Math.max(u, w)) - r;
@@ -133,7 +133,7 @@ export class Marken {
     }
     // Klipporna på båda sidor om istunnlarna, med taket som har rasat in. Isen buktar in en bit framför kanten, och hundarna når ut till `TUNNEL.nar`: där nere får den aldrig stå närmare än så.
     for (const s of [-1, 1]) {
-      const r: Yta4 = s < 0 ? [-VIDD, -TUNNEL.vagg, -182.4, -92.6] : [TUNNEL.vagg, VIDD, -182.4, -92.6];
+      const r: Yta4 = s < 0 ? [-VIDD, -TUNNEL.vagg, TUNNEL.till, TUNNEL.fran] : [TUNNEL.vagg, VIDD, TUNNEL.till, TUNNEL.fran];
       const inat = (z: number) => brus(z * 0.21, 3 + s, 1) * 1.1 - 0.4;
       this.lagg({ rutor: [r], d: (x, z) => rutavstand(r, x, z) + inat(z), topp: (x, z) => (z > -105 ? 10.5 : 12.8) + 5.6 + brus(x * 0.18, 7, z * 0.23) * 2.2 + Math.max(0, Math.abs(x) - 15) * 0.24, ut: 1.5, tjock: 1.9, rund: 0.9 });
     }

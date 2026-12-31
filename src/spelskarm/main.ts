@@ -55,6 +55,7 @@ platser.franText(sessionStorage.getItem(PLATSER));
 const vard = new Vard(kod, platser, () => sessionStorage.setItem(PLATSER, platser.tillText()));
 const tangenter = new Tangentbord();
 const vy = new Vy(el<HTMLCanvasElement>('duk'), HUNDAR);
+if (arTelefon()) vy.narbild.mest = INST.telefonspel.nara;
 /** Öppnas spelet på en telefon eller en surfplatta ligger spaken och knapparna på själva spelskärmen. Den som spelar så väljer sin hund, och en vän kan ta den andra med sin telefon. */
 const liten = arTelefon(), platta = arSurfplatta(), pek = liten || platta ? new Pekstyrning(platta, () => tillbaka()) : null, staende = matchMedia('(orientation: portrait)');
 if (pek) document.documentElement.classList.add('pekskarm', platta ? 'surfplatta' : 'telefon');

@@ -16,6 +16,7 @@ import { Skarpa } from './skarpa';
 import { Blank, Dubbelsmall } from './dubbelsmall';
 import { Skallstreck } from './skallstreck';
 import { Doftspar } from './spar';
+import { helaBilden, Narbild } from './narbild';
 import { gaUndan } from './undan';
 import type { Vink } from './vinken';
 import { underlag } from './underlag';
@@ -196,6 +197,8 @@ export class Vy {
   /** Så långt ner i bilden når skylten när ett kapitel är klart, från 0 till 1. Då lutar kameran uppåt, så att hundarna syns under den. */
   skylt = 0;
   private lutar = 0;
+  /** På en telefon visas bara mitten av bilden, förstorad. */
+  readonly narbild = new Narbild();
   private vidd = 1;
   /** Där hundarna ritades senast. Ett kapitel kan ha flyttat dem sist av allt, som när de sitter i helikoptern. */
   private ritade: THREE.Vector3[] = [];
@@ -223,6 +226,7 @@ export class Vy {
     this.nyss = true;
     this.skylt = 0;
     this.lutar = 0;
+    this.narbild.borjaOm();
     this.vidd = 1;
     this.ritade = [];
     const { dis, luft: [upp, ner, ljus], sol, horn } = LANDSKAP[v.bana.miljo];
@@ -308,7 +312,9 @@ export class Vy {
       const varld = this.varld, kapitel = KAPITELVYER[v.bana.miljo];
       if (kapitel?.rita) tryggt(kapitel, () => kapitel.rita!(varld, { scen: this.scen, kam: this.kam, sol: this.sol, luft: this.luft, hundar: this.hundar }, t, dt));
       if (v.bana.miljo !== 'kontor' && !varld.film) this.mjukhopp.rita(this.hundar, dt);
-      gaUndan(this.kam, this.hundar.map((h, i) => ({ g: h.f.g, hojd: this.karaktarer[i].kropp.hojd })), dt);
+      const dem = this.hundar.map((h, i) => ({ g: h.f.g, hojd: this.karaktarer[i].kropp.hojd }));
+      gaUndan(this.kam, dem, dt);
+      if (!ut) this.narbild.steg(this.kam, dem, varld.film || v.klar || this.skylt > 0 || helaBilden(v), dt);
       this.strecken.forEach((q, i) => q.rita(this.hundar[i].munnen(this.a), this.vink?.dit ?? null, this.kam, dt));
       this.small.rita(this.kam, dt);
       this.blank.rita(this.kam, dt);
@@ -437,7 +443,8 @@ export class Vy {
     this.lutar += (ner - this.lutar) * mjukt;
     this.vidd += (vidd - this.vidd) * mjukt;
     if (this.vidd > 1) this.kam.fov = (Math.atan(Math.tan((this.kam.fov * Math.PI) / 360) * this.vidd) * 360) / Math.PI;
-    this.kam.setViewOffset(innerWidth, innerHeight, 0, -innerHeight * this.lutar, innerWidth, innerHeight);
+    if (ut) this.narbild.borjaOm();
+    this.narbild.visa(this.kam, innerWidth, innerHeight, this.lutar);
     // Solens skuggor och det som ritas hör till det bilden visar. I spelet är det hundarna.
     const sx = mix(utsikt?.x ?? x, x, hem), sz = mix(utsikt?.z ?? z, z, hem);
     const vand = KAPITELVYER[v.bana.miljo]?.vand?.(v) ?? 0;

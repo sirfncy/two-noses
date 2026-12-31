@@ -3,6 +3,7 @@ import type { Handelse } from '../regler/varld';
 import type { Fjallet } from '../regler/fjallet';
 import { ELDEN, HOJD } from '../varldar/norrskensfjallet';
 import { storm } from './blastvy';
+import { TUNNEL } from './fjallmark';
 import { type Later, type Rad, spelaLater } from './handelseljud';
 import { runt, spela } from './inspelat';
 import { brus, klang, ljud, tonen } from './ljud';
@@ -418,12 +419,12 @@ export class Fjallslingor {
     const eld = 1 - Math.min(1, Math.hypot((a.x + o.x) / 2 - ELDEN[0], z - ELDEN[2]) / 13);
     if (eld > 0 && this.dags('eld', 0.04, 0.24)) brus(slumpa(0.008, 0.03), slumpa(1500, 4600), 0.22 * eld);
     // Det droppar i tunneln, och varje droppe får ett eko.
-    if (z < -92 && z > -146 && this.dags('droppe', 1.2, 4)) {
+    if (z < TUNNEL.fran && z > TUNNEL.till && this.dags('droppe', 1.2, 4)) {
       const hz = slumpa(900, 1500), pan = slumpa(-0.6, 0.6);
       for (const [om, s] of [[0, 1], [0.2, 0.4], [0.42, 0.16]]) if (!spela('plopp', { styrka: 0.1 * s, om, fart: hz / 700, pan, dovt: 2600 })) sinus(hz, hz * 1.5, 0.05, 0.05 * s, om);
     }
     // Norrskenet sjunger långsamt, två och två. Håller någon i det sjunger det tätare.
-    const uppe = z < -152 && z > -320 && storm.value < 0.4 && Math.min(a.y, o.y) > HOJD.R3 - 5, hallen = f.sken.bagar.some((q) => q.haller);
+    const uppe = z < TUNNEL.till - 4 && z > -320 && storm.value < 0.4 && Math.min(a.y, o.y) > HOJD.R3 - 5, hallen = f.sken.bagar.some((q) => q.haller);
     if (uppe && this.dags('sken', hallen ? 1.3 : 2.6, hallen ? 1.7 : 3.6)) {
       const [k1, k2] = [[-10, -7], [-8, -5], [-6, -3], [-7, -4]][Math.floor(slumpa(0, 4))];
       skenklang(k1, hallen ? 0.05 : 0.034, 0, 3, 1.1);

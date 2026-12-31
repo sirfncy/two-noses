@@ -237,7 +237,7 @@ export class Fjallkamera {
       kam.lookAt(n[3], n[4], n[5]);
       kam.fov = n[6];
       // Den här vyn är redan gjord för skylten. Bildens egen lutning räknar på en annan kamera och skulle trycka ner hundarna under kanten.
-      if (namn === 'slutet' && kam.view) kam.view.offsetY = 0;
+      if (namn === 'slutet' && kam.view) kam.view.offsetY = kam.userData.rak ?? 0;
       kam.updateProjectionMatrix();
       kam.updateMatrixWorld();
     }

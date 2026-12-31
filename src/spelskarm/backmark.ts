@@ -9,13 +9,20 @@ const klam = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mjukt = (
 const { lavin: L, lift: U } = FJALL;
 /** Från kanten där den börjar till platån där liften slutar. */
 export const BACKENS = [L.start - 0.6, U.topp - 1] as const;
-const SPRICKOR = L.hinder.filter((q) => q.typ === 'spricka').map((q) => q.z);
+export const SPRICKOR = L.hinder.filter((q) => q.typ === 'spricka').map((q) => q.z);
 
+/** Hur långt sprickan `k` ringlar sig åt sidan vid `x`. */
+const ringel = (x: number, k: number) => (brus(x * 0.7, k, 2) - 0.5) * (0.35 + mjukt(4, 8, Math.abs(x)) * 2.2);
+/** Markens rader följer sprickan när den ringlar sig, annars blir kanten hackig. */
+function raden(x: number, z: number) {
+  const k = SPRICKOR.find((q) => Math.abs(q - z) < 5);
+  return k === undefined ? z : z - ringel(x, k) * (1 - mjukt(1.2, 5, Math.abs(z - k)));
+}
 /** Hur djup sprickan är här. Mitt i backen är den rak, och ute vid vallarna ringlar den sig och tar slut. */
 function sprickan(x: number, z: number) {
-  const k = SPRICKOR.find((q) => Math.abs(q - z) < 2);
+  const k = SPRICKOR.find((q) => Math.abs(q - z) < 3);
   if (k === undefined) return 0;
-  const u = Math.abs(x), zz = z + (brus(x * 0.7, k, 2) - 0.5) * (0.35 + mjukt(4, 8, u) * 2.2);
+  const u = Math.abs(x), zz = z + ringel(x, k);
   return 1.9 * (1 - mjukt(0.42, 0.86, Math.abs(zz - k))) * (1 - mjukt(6.4, 8.6, u));
 }
 /** Marken i backen, i dalen och under liften. Mitt i är den precis så hög som reglerna säger. */
@@ -28,7 +35,7 @@ export function backtopp(x: number, z: number) {
 
 /** Bygger ytan i bitar, med raderna närmast först, precis som `markbitar`. */
 export function backbitar(slag: Slag, langd = 38): Markbit[] {
-  const X: number[] = [], ut: Markbit[] = [], [z0, z1] = [BACKENS[0] - 0.4, BACKENS[1] + 0.4], Z: number[] = [];
+  const X: number[] = [], ut: Markbit[] = [], [z0, z1] = [BACKENS[0] + 0.5, BACKENS[1] - 0.5], Z: number[] = [];
   for (let x = 0, s = 0.55; x < 42; x += s, s = x < 8 ? 0.55 : Math.min(3.4, s * 1.12)) X.push(x);
   const kol = [...X.slice(1).reverse().map((x) => -x), ...X], nx = kol.length;
   for (let z = z0; z > z1; z -= SPRICKOR.some((q) => z < q + 1.5 && z > q - 1.4) ? 0.17 : 0.66) Z.push(z);
@@ -38,7 +45,8 @@ export function backbitar(slag: Slag, langd = 38): Markbit[] {
     while (b < Z.length - 1 && Z[a] - Z[b] < langd) b++;
     const P: number[] = [], N: number[] = [], S: number[] = [], I: number[] = [], e = 0.24;
     for (let j = a; j <= b; j++) for (const x of kol) {
-      const z = Z[j], y = backtopp(x, z), n = new THREE.Vector3(backtopp(x - e, z) - backtopp(x + e, z), 2 * e, backtopp(x, z - e) - backtopp(x, z + e)).normalize();
+      // Avsatserna i båda ändar har en rundad kant. Den ska ligga under backens yta, annars syns den som ett streck tvärs över snön.
+      const z = raden(x, Z[j]), y = backtopp(x, z) + 0.03 * Math.max(mjukt(z0 - 2, z0 - 1, z), mjukt(z1 + 2, z1 + 1, z)), n = new THREE.Vector3(backtopp(x - e, z) - backtopp(x + e, z), 2 * e, backtopp(x, z - e) - backtopp(x, z + e)).normalize();
       P.push(x, y, z);
       N.push(n.x, n.y, n.z);
       const q = slag(x, y, z, n.y);

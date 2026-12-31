@@ -942,7 +942,12 @@ export const INST = {
   yta: { bredd: 20, djup: 12 }, // m
   spak: { radie: 56, dodzon: 0.14 }, // radie i css-pixlar
   /** Spelet på en pekskärm: smalare sida än så här räknas som telefon och annars som surfplatta, så långt dras spaken för full fart på en telefon och en surfplatta, och så många bildpunkter på höjden ska bilden minst ha på en telefon när det går trögt. De två första i css-pixlar. */
-  telefonspel: { bredd: 500, radie: [44, 62], minst: 430 },
+  telefonspel: {
+    bredd: 500, radie: [44, 62], minst: 430,
+    // Så mycket närmare är bilden på en telefon (`narbild.ts`), luften runt hundarna i bild, hur mycket högre upp mitten ligger, och hur fort den går närmare och längre bort.
+    nara: 1.3, kant: 0.17, ovan: 0.14, under: 0.19, upp: 0.04, in: 0.9, ut: 2.2, vantar: 1.6,
+    horn: [[0.62, 1.2], [0.66, 0.9]], // så långt in och upp når spaken och knapparna, i halva bilder
+  },
   /** Hundens skall ur telefonen: hur starkt det ljusa i det är, hur högt topparna får gå innan de trycks ihop, och minsta tiden mellan två, i sekunder. */
   telefonskall: { styrka: 0.28, topp: 1.6, mellan: 0.12 },
   skarm: {

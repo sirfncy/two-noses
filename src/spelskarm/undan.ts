@@ -17,6 +17,8 @@ export interface Marke {
 const nu = new Set<Marke>();
 /** Säger till att märket syns i den här bilden. */
 export const synsNu = (m: Marke) => void nu.add(m);
+/** Var märkena hamnade i den senaste bilden: åt sidan, uppåt och radien, delat med avståndet. */
+export const marken: [x: number, y: number, r: number][] = [];
 
 const R = new THREE.Vector3(), U = new THREE.Vector3(), F = new THREE.Vector3(), p = new THREE.Vector3(), vag = new THREE.Vector3(), skala = new THREE.Vector3(), M3 = new THREE.Matrix3(), oga = new THREE.Vector3();
 /** Luften mellan hunden och märket, i meter, och hur stor del av höjden som hunden är bred. */
@@ -24,6 +26,7 @@ const LUFT = 0.06, BRED = 0.56;
 
 /** Flyttar märkena som syns. `hundar` är grupperna som ritas och hur höga hundarna är. */
 export function gaUndan(kam: THREE.PerspectiveCamera, hundar: { g: THREE.Object3D; hojd: number }[], dt: number) {
+  marken.length = 0;
   if (!nu.size) return;
   kam.updateWorldMatrix(true, false);
   kam.matrixWorld.extractBasis(R, U, F);
@@ -53,6 +56,7 @@ export function gaUndan(kam: THREE.PerspectiveCamera, hundar: { g: THREE.Object3
       const hogst = Math.max(tak - r * 1.05, q.y);
       if (y > hogst) (y = hogst), (x = c.x + (x < c.x ? -1 : 1) * Math.sqrt(Math.max(0, ihop * ihop - (y - c.y) ** 2)));
     }
+    if (q.d > 0.5) marken.push([x, y, r]);
     // Ett märke som just kommer fram börjar på rätt plats. Sedan glider det.
     const k = m.g.scale.x < 0.2 ? 1 : 1 - Math.exp(-dt * 14);
     m.undan.x += ((x - q.x) * q.d - m.undan.x) * k;
