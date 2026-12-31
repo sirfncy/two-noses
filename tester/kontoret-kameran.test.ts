@@ -30,7 +30,7 @@ test('hos Kung Katt är båda hundarna i bild var de än är, och kameran står 
   for (const [namn, satt] of LAGEN) {
     const v = await skapa(fore('katten'));
     satt(v);
-    for (const [e, s] of [[[3, -949.5], [6.8, -951]], [[3, -951], [13.4, -951]], [[-3, -951], [-13.4, -951]], [[-13, -951], [13, -951]], [[-13, -975], [-13, -972]], [[13, -979], [12, -962]], [[-13, -951], [13, -985]], [[0, -950], [0, -986]]] as const) {
+    for (const [e, s] of [[[3, -999.5], [6.8, -1001]], [[3, -1001], [13.4, -1001]], [[-3, -1001], [-13.4, -1001]], [[-13, -1001], [13, -1001]], [[-13, -1025], [-13, -1022]], [[13, -1029], [12, -1012]], [[-13, -1001], [13, -1035]], [[0, -1000], [0, -1036]]] as const) {
       stall(v, 0, e[0], e[1], 0), stall(v, 1, s[0], s[1], 0), (v.stegNr += 60);
       const k = await kameran(v), var_ = `${namn} ${e} | ${s}`;
       if (!k) { fel.push(`${var_}: ingen egen kamera`); continue; }
@@ -45,7 +45,7 @@ test('ramlar den stora ner medan den lilla är inne i låset följer kameran med
   const v = await skapa(fore('laset')), q = laget(v).las;
   q.del = 1;
   Object.assign(v.hundar[0], { x: 1, y: 8.35, z: SISTA.z + 0.68 });
-  stall(v, 1, -4.4, -936, 0);
+  stall(v, 1, -4.4, -986, 0);
   const { kameran: egen } = await import('../src/spelskarm/kontor/stamning');
   // Då är det hundarna som bestämmer var den står, inte låset.
   expect((egen(v) as { z?: number } | null)?.z).toBeUndefined();

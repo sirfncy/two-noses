@@ -18,7 +18,8 @@ const FALL: [namn: string, bana: Bana, skal: number, moment: string, mest: numbe
   ['grävmaskinen', storbygget, 2, 'gravaren', 0.04],
   ['ubåten', korallrevet, 3, 'ubaten', 0.025],
   ['månbilen', manen, 0, 'bilen', 0.07],
-  ['mattan', oken, 4, 'mattan', 0.04],
+  ['kamelerna', oken, 2, 'kamelryggar', 0.05],
+  ['mattan', oken, 5, 'mattan', 0.04],
   ['krokodilerna', djungeln, 5, 'krokodilerna', 0.07],
   ['stenen i lavaforsen', djungeln, 6, 'plattan', 0.06, VID_FORSEN],
   ['pappersflygplanet', kontoret, 2, 'flygturen', 0.04, UPP],
@@ -40,7 +41,7 @@ test.each(FALL)('den lilla syns bakom den stora: %s', async (_, bana, skal, mome
   for (let n = 0; n < 100 * 60 && !(dar && v.moment()?.id !== moment); n++) {
     dar ||= v.moment()?.id === moment;
     w.steg([k[0].las(v, 0), k[1].las(v, 1)]);
-    if (!dar || n % 6 || (moment !== 'krokodilerna' && !v.hundar[e].ombord)) continue;
+    if (!dar || n % 6 || (!['krokodilerna', 'kamelryggar'].includes(moment) && !v.hundar[e].ombord)) continue;
     w.scen.updateMatrixWorld(), w.kam.updateMatrixWorld();
     const [E, S] = [w.hundar[e].f.g, w.hundar[s].f.g];
     bilder++;

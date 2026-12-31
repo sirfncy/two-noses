@@ -86,7 +86,7 @@ export function karavanen(s: Scen): Del {
   const stolpklase = new THREE.Vector3(STOLPE[0] + 0.66 * cos(-0.5), 1.86, STOLPE[1] + 0.66 * sin(0.5)), p = new THREE.Vector3(...q.klase), mun = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
   vy.grepp.set('dadlarna', () => ({ p: [p.x, p.y + 0.05, p.z] as const, r: 0.03, ut: 0.12 }));
   // Benen på sadlarna går med kamelerna.
-  const rygg = new Map(o.ryggben());
+  const rygg = new Map(o.ryggben().flatMap(([n, k, ritt]) => (ritt === o.ritt ? [[n, k] as const] : [])));
   vy.egenplats = (vad, n) => { const k = rygg.get(n); if (vad !== 'godis' || k === undefined) return null; const [x, y, z] = paRyggen(o.ritt.djur[k], 0.05); return [x, y + 0.72, z]; };
 
   // ---------- Pilarna och knapparna ----------

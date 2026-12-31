@@ -92,7 +92,7 @@ export function kvar(g: G): G {
   return g;
 }
 const PRICKAR = 'float bpr2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}\n';
-const BORTA = (W: string) => `if(borta>0.&&vColor.b<1.002&&${W}.z>dar-.4&&${W}.z<${(Z0 - 1.6).toFixed(2)}&&bpr2(gl_FragCoord.xy*.25)*.0625+bpr2(gl_FragCoord.xy*.5)*.25+bpr2(gl_FragCoord.xy)<borta)discard;`;
+const BORTA = (W: string) => `if(borta>0.&&(vColor.b<1.002||borta>1.9)&&${W}.z>dar-.4&&${W}.z<${(Z0 - 1.6).toFixed(2)}&&bpr2(gl_FragCoord.xy*.25)*.0625+bpr2(gl_FragCoord.xy*.5)*.25+bpr2(gl_FragCoord.xy)<borta)discard;`;
 
 /** Golv, sidoväggar och stenar. */
 export const bergfarg = bakom(varmt('okenberg', `if(vColor.r>1.5)diffuseColor.rgb=vec3(1.);${BORTA('vQ')}${STENEN('vQ')}`, { huvud: HUVUD + PRICKAR, uniformer: UNI, horn: ['uniform float bak;\n', HANGER] }, LJUS('vQ')), 'vQ');

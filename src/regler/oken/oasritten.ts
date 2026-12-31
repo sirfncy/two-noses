@@ -42,6 +42,8 @@ export class Oasritten {
   over = false;
   /** Galoppen: heltal är när hovarna slår i. */
   takt = 0;
+  /** Den vita kommer först när karavanen är framme. Så länge är det `kamelryggar.ts` som har den. */
+  borta = false;
   readonly kropp: Kamelkropp;
   readonly ihop = new Ihop(INST.oken.samtidigt);
   /** Sekunder sedan var och en skällde eller ryckte. */
@@ -96,7 +98,7 @@ export class Oasritten {
     return [x + Math.sin(vinkel) * u + Math.cos(vinkel) * 2 * s, z + Math.cos(vinkel) * u - Math.sin(vinkel) * 2 * s];
   }
   vid(h: HundLage) {
-    return this.lage === 'vilar' && !h.ombord && h.y < 1 && ringarna(this.kropp).some(([x, z]) => Math.hypot(h.x - x, h.z - z) < 2.5);
+    return this.lage === 'vilar' && !this.borta && !h.ombord && h.y < 1 && ringarna(this.kropp).some(([x, z]) => Math.hypot(h.x - x, h.z - z) < 2.5);
   }
   /** Sadeln: platsen på ryggen, med hoppet och sjöns botten. */
   sadel(i: 0 | 1): P3 {

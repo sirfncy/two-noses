@@ -11,7 +11,7 @@ import { spelare, stall } from './spela';
 // Stenhundarna vid pyramiden härmar hundarna: båda ska hoppa på en gång för att porten ska sjunka.
 const { skapa, vidSkal } = spelare(oken), q = (v: Varld) => iOknen(v).vakt, N = INST.oken.vakt, G = PYRAMID.golv, DT = INST.steg;
 async function framme(byt = false) {
-  const v = await skapa(vidSkal(2, lostaFore(oken, 2)));
+  const v = await skapa(vidSkal(3, lostaFore(oken, 3)));
   for (const i of [0, 1] as const) { const [x, z] = VAKTPLATTOR[byt ? 1 - i : i]; stall(v, i, x, z, G); }
   for (let n = 0; n < 20; n++) v.steg([STILLA, STILLA]);
   return v;

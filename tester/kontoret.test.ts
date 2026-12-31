@@ -21,6 +21,7 @@ import { DRAGSNORE, GLIPOR } from '../src/regler/kontor/lampor';
 import { GLAS, LURPLATS } from '../src/regler/kontor/papegojan';
 import { HAVET } from '../src/regler/kontor/papper';
 import { RACET } from '../src/regler/kontor/stolsracet';
+import { GROPEN } from '../src/regler/kontor/tangenterna';
 import { SISTA, TRAPPAN, VAGN, YLPLATS } from '../src/regler/kontor/trappan';
 import { STILLA, type Styrning } from '../src/regler/styrning';
 import type { Sparat, Varld } from '../src/regler/varld';
@@ -141,7 +142,7 @@ test('varje vattenskål går att spara vid och fortsätta från', async () => {
 });
 test('den som ramlar ner från trappan kommer upp igen, var den än landar', async () => {
   const sista = pussel.map((q) => q.id).filter((id) => id !== 'handtaget' && id !== 'katten'), q = TRAPPAN[5];
-  for (const [n, [x, z]] of ([[-3, -936], [4.5, -936], [-4.4, -929], [3.6, -929], [-4, -942], [6, -942], [0, -923], [7, -932]] as const).entries()) {
+  for (const [n, [x, z]] of ([[-3, -986], [4.5, -986], [-4.4, -979], [3.6, -979], [-4, -992], [6, -992], [0, -973], [7, -982]] as const).entries()) {
     const v = await skapa(vidSkal(TRAPP, sista)), i = (n % 2) as 0 | 1;
     stall(v, i ? 0 : 1, q.x, q.z, q.topp + 0.02);
     stall(v, i, x, z);
@@ -164,7 +165,7 @@ test('85 små ben på fri plats, ovanpå något man kan stå på', () => {
   const fel: string[] = [], runda = [...KORG.runt, [KORG.x, KORG.z, KORG.r]];
   g.forEach((q, i) => {
     // Det i luften tas från pappersflygplanet, i bubblan, uppe på trappan eller från ryggen på den jättestora.
-    const flyger = q.z < HALLEN.z0 && q.z > HALLEN.z1 || (q.y > 5 && Math.abs(q.z - MUR.z) < 5) || (q.z < DAMM.z0 && q.z > DAMM.z1) || (q.z < BLACK.z0 && q.z > BLACK.z1) || (q.z < RACET.start && q.z > RACET.mal);
+    const flyger = q.z < HALLEN.z0 && q.z > HALLEN.z1 || (q.y > 5 && Math.abs(q.z - MUR.z) < 5) || (q.z < DAMM.z0 && q.z > DAMM.z1) || (q.z < BLACK.z0 && q.z > BLACK.z1) || (q.z < GROPEN.z0 && q.z > GROPEN.z1) || (q.z < RACET.start && q.z > RACET.mal);
     const inuti = !flyger && b.block.some((k) => { const [x0, x1, z0, z1] = kanterna(k); return k.typ !== 'mark' && k.typ !== 'hylla' && k.typ !== 'hal' && q.x > x0 - 0.3 && q.x < x1 + 0.3 && q.z > z0 - 0.3 && q.z < z1 + 0.3 && q.y < k.topp && q.y > k.topp - k.h; });
     const iRunt = runda.some(([x, z, r]) => Math.hypot(x - q.x, z - q.z) < r + 0.2) || b.skalar.some((s) => Math.hypot(skalX(s) - q.x, s.z - q.z) < 1);
     const toppar = [
@@ -297,8 +298,8 @@ test('hissen kommer upp även om ingen trycker, och två som trycker i takt är 
 test('vagnen rullar ut igen om ingen håller i den, och går att knuffa tillbaka varifrån som helst', async () => {
   const v = await skapa(vidSkal(TRAPP, [...lostaFore(kontoret, TRAPP), 'parmarna'])), f = laget(v).final;
   Object.assign(f.vagn, { x: TRAPPAN[2].x, inne: true });
-  stall(v, 0, -6, -919);
-  stall(v, 1, 6, -919);
+  stall(v, 0, -6, -969);
+  stall(v, 1, 6, -969);
   for (let t = 0; t < 9; t += DT) v.steg([STILLA, STILLA]);
   expect(f.vagn.x).toBeGreaterThan(TRAPPAN[2].x + 3);
   for (const x of [TRAPPAN[2].x + 0.6, 4, VAGN.x + 1.6]) {
@@ -335,7 +336,7 @@ test('ingen fastnar i ett hörn, en springa eller ute på en udde', async () => 
   const stallen: [id: string, skal: number, hund: 0 | 1, plats: [x: number, z: number, y?: number], van?: [x: number, z: number]][] = [
     ['svangdorren', 0, 1, [-13.5, -11.9]], ['sparrarna', 0, 1, [-13.5, -42.8], [0, -36]], ['sparrarna', 0, 1, [-11.4, -31.7], [0, -30]], ['glasdorrarna', 0, 0, [-12.6, -57.9], [0, -47]], ['glasdorrarna', 0, 1, [13.2, -57.8], [0, -47]], ['glasdorrarna', 0, 1, [12.8, -69.2], [0, -62]], ['glasdorrarna', 0, 0, [-13.3, -75.6], [0, -62]],
     ['blommorna', 1, 0, [-12.6, -94.4]], ['blommorna', 1, 0, [-13.6, -87.9]], ['halslagaren', 1, 1, [-11.2, -105], [0, -107]], ['bubblorna', 2, 0, [5.4, -170.5]], ['pappret', 2, 1, [-4.4, -184.4, 1.4], [0, -181]],
-    ['flakten', 2, 1, [-13.5, -201.2], [0, -198]], ['dominon', 4, 1, [4.85, -391.83]], ['dominon', 4, 0, [7.4, -400]], ['bockerna', TRAPP, 1, [9.6, -931.2, 3.3]], ['overst', TRAPP, 1, [-4.4, -931]],
+    ['flakten', 2, 1, [-13.5, -201.2], [0, -198]], ['dominon', 4, 1, [4.85, -391.83]], ['dominon', 4, 0, [7.4, -400]], ['bockerna', TRAPP, 1, [9.6, -981.2, 3.3]], ['overst', TRAPP, 1, [-4.4, -981]],
     ['blommorna', 1, 1, [0.788, -93.492], [0.5, -92.6]], ['lampa1', 1, 0, [-1.9, -125.6], [-1.1, -125.7]],
     ['dominon', 4, 1, [4.456, -393.34]], ['dominon', 4, 1, [-12.842, -394.84]], ['pappret', 2, 0, [-13.634, -186.77], [0, -183.4]],
   ];

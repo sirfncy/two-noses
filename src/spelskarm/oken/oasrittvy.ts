@@ -17,7 +17,7 @@ const { sin } = Math, TOPP = 2.6;
 export function oasrittvyn({ vy, o, liten, stor, fast }: Scen): Del {
   const q = o.oasritt, H = vy.v.hundar, djur = new Samling(0.05), K = new Ridkamel(kamelen(djur, 8, q.d.k), q.kropp);
   vy.rot.add(K.b.g);
-  djur.bygg(vy, -226, 44);
+  djur.bygg(vy, -286, 44);
   // Vimplarna har båda hundarnas färger, för där behövs båda.
   for (const l of OKEN.oasritt.linor) {
     const [[x0, z0], [x1, z1]] = l.stolpar, hang = TOPP - 0.15 - l.h, langd = Math.hypot(x1 - x0, z1 - z0), y = (f: number) => TOPP - 0.15 - 4 * hang * f * (1 - f), del: G[] = [], n = Math.round(langd / 0.62), vrid = -Math.atan2(z1 - z0, x1 - x0);
@@ -33,7 +33,8 @@ export function oasrittvyn({ vy, o, liten, stor, fast }: Scen): Del {
 
   return {
     rita(bild, t, dt) {
-      if (!(rep.g.visible = nara(vy, -186, -262, 34, 16))) return;
+      if (!(rep.g.visible = nara(vy, -246, -322, 34, 16))) return;
+      K.b.g.visible = !q.borta;
       const rider = q.lage === 'rider', hopp = q.f >= 0 ? sin(q.f * P) : 0, sno = klam(1 - stannat / 0.9);
       stannat += dt;
       landat += dt;
@@ -68,7 +69,7 @@ export function oasrittvyn({ vy, o, liten, stor, fast }: Scen): Del {
       rep.klar();
 
       hund.forEach((i, n) => {
-        const h = H[i], ombord = h.ombord === 'oasritt', [x, z] = q.uppstig(i), vilar = q.lage === 'vilar' && !ombord, langt = Math.hypot(h.x - x, h.z - z);
+        const h = H[i], ombord = h.ombord === 'oasritt', [x, z] = q.uppstig(i), vilar = q.lage === 'vilar' && !q.borta && !ombord, langt = Math.hypot(h.x - x, h.z - z);
         upp[n].g.position.set(x, 0.03, z);
         upp[n].rita(t, dt, vilar && langt < 12, q.vid(h));
         // Knappen: över kamelen när det är dags att hoppa upp, och över var och en när linan är nära.

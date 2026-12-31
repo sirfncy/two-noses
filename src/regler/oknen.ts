@@ -7,6 +7,7 @@ import { Formorkelsen, type Solport } from './oken/formorkelsen';
 import { Grottan, type Grottplan } from './oken/grottan';
 import { Kamelerna, type Kamelplan } from './oken/kameler';
 import { Kaktussaft, type Saftplan } from './oken/kaktussaft';
+import { Kamelryggar, type Ryggplan } from './oken/kamelryggar';
 import { Karavanen, type Karavanplan } from './oken/karavan';
 import { Lossanden, type Losplan } from './oken/lossanden';
 import { Mattan, type Mattplan } from './oken/mattan';
@@ -38,6 +39,7 @@ export interface Okenplan {
   saft: Saftplan;
   dyn: Dynplan;
   grotta: Grottplan;
+  ryggar: Ryggplan;
   kameler: Kamelplan;
   oasritt: Rittplan;
   oas: Oasplan;
@@ -65,6 +67,7 @@ export class Oknen implements Tillagg {
   readonly saft: Kaktussaft;
   readonly dyn: Dynen;
   readonly grotta: Grottan;
+  readonly ryggar: Kamelryggar;
   readonly kameler: Kamelerna;
   readonly oasritt: Oasritten;
   readonly oas: Oasen;
@@ -92,8 +95,9 @@ export class Oknen implements Tillagg {
     this.saft = new Kaktussaft(v, bygg, plan.saft);
     this.dyn = new Dynen(v, bygg, plan.dyn, this.sol);
     this.grotta = new Grottan(v, bygg, plan.grotta);
+    this.ryggar = new Kamelryggar(v, bygg, plan.ryggar, this.skutt, new Oasritten(v, bygg, plan.oasritt, this.skutt));
     this.kameler = new Kamelerna(v, bygg, plan.kameler, this.skutt);
-    this.oasritt = new Oasritten(v, bygg, plan.oasritt, this.skutt);
+    this.oasritt = this.ryggar.oasritt;
     this.oas = new Oasen(v, bygg, plan.oas);
     this.ritt = new Ryggarna(v, bygg);
     this.vilar = new Vilkamelerna(v, bygg, plan.vila, this.ritt);
@@ -114,11 +118,11 @@ export class Oknen implements Tillagg {
   styr(h: HundLage, i: 0 | 1, s: Styrning): boolean {
     this.vila[i] -= DT;
     this.ping.styr(h, i, s);
-    return this.skutt.steg(h, i) || this.karavan.styr(h, i, s) || this.ritt.styr(h, i, s) || this.solur.styr(h, i, s) || this.grotta.styr(h, i, s) || this.kameler.styr(h, i, s) || this.oasritt.styr(h, i, s) || this.los.styr(h, i, s) || this.orm.styr(h, i, s) || this.glas.styr(h, i, s) || this.matta.styr(h, i, s);
+    return this.skutt.steg(h, i) || this.ryggar.styr(h, i, s) || this.karavan.styr(h, i, s) || this.ritt.styr(h, i, s) || this.solur.styr(h, i, s) || this.grotta.styr(h, i, s) || this.kameler.styr(h, i, s) || this.oasritt.styr(h, i, s) || this.los.styr(h, i, s) || this.orm.styr(h, i, s) || this.glas.styr(h, i, s) || this.matta.styr(h, i, s);
   }
   /** Den som just skuttade tillbaka från den heta sanden pustar ut ett ögonblick, så att den inte springer rakt ut igen. */
   spaken(h: HundLage, i: 0 | 1, s: Styrning): Styrning | null {
-    return this.sol.vilar(i) ? { ...s, x: 0, z: 0, hopp: 0 } : this.grotta.spaken(h, i, s) ?? this.ritt.spaken(h, i, s);
+    return this.sol.vilar(i) ? { ...s, x: 0, z: 0, hopp: 0 } : this.grotta.spaken(h, i, s) ?? this.ryggar.spaken(h, i, s) ?? this.ritt.spaken(h, i, s);
   }
 
   /** Saften gör en hund snabb, och skarabén gör den lilla stark. */
@@ -129,13 +133,15 @@ export class Oknen implements Tillagg {
   // ---------- Knappen ----------
   formaga(h: HundLage, i: 0 | 1, vad: 'skall' | 'klibb') {
     if (this.glas.vidHandtag(h, i)) return this.glas.dra(h, i);
-    if (vad === 'skall') this.solur.skall(h, i), this.saft.skall(h, i), this.boll.skall(h, i), this.grotta.skall(h), this.vilar.skall(h, i), this.orm.skall(i), this.glas.skall(i), this.matta.skall();
+    if (vad === 'skall') this.solur.skall(h, i), this.saft.skall(h, i), this.boll.skall(h, i), this.grotta.skall(h), this.ryggar.kalla(i), this.vilar.skall(h, i), this.orm.skall(i), this.glas.skall(i), this.matta.skall();
     else this.matta.hugg();
     this.port.formaga(h, i, vad);
     this.ping.formaga(i, vad);
     this.los.formaga(h, i, vad);
   }
   handling(h: HundLage, i: 0 | 1): Extract<Handling, { typ: 'egen' }> | null {
+    // På kamelryggarna drar den stora i tygeln med munnen. Skallet är den lillas vanliga knapp.
+    if (this.ryggar.ritt.pa[i]) { const p = this.ryggar.tygel(i); return p && { typ: 'egen', id: 'tygeln', bett: p }; }
     const klase = this.karavan.handling(h, i);
     if (klase) return { typ: 'egen', id: klase, ...(klase === 'klasen' && { bett: { x: this.karavan.d.mur.klase[0], z: this.karavan.d.mur.klase[1], y: this.karavan.d.mur.topp + 0.8 } }) };
     if (this.ritt.pa[i]) return null;
@@ -146,6 +152,7 @@ export class Oknen implements Tillagg {
   gor(h: HundLage, i: 0 | 1, id: string) {
     if (this.vila[i] > 0) return;
     if (id === 'dynen') return this.dyn.gor(h, i);
+    if (id === 'tygeln') return this.ryggar.kalla(i);
     this.vila[i] = 0.35;
     if (['fackla', 'nosa', 'hog', 'gnag'].includes(id)) this.grotta.gor(h, i, id);
     else if (id === 'lyft') return;
@@ -168,10 +175,11 @@ export class Oknen implements Tillagg {
     this.solur.steg();
     this.port.steg();
     this.saft.steg();
-    for (const i of [0, 1] as const) this.sol.skydd[i] = this.saft.skyddad(i);
+    for (const i of [0, 1] as const) this.sol.skydd[i] = this.saft.skyddad(i) || this.ryggar.iKaravanen(i);
     this.sol.steg();
     this.dyn.steg();
     this.grotta.steg();
+    this.ryggar.steg();
     const lopp = this.kameler.antal;
     this.kameler.steg();
     this.oasritt.steg();
@@ -192,13 +200,13 @@ export class Oknen implements Tillagg {
     this.matta.steg();
     this.maskin.steg();
   }
-  /** Varje kamel i karavanen har ett ben på sadeln. Det går med, och den som kommer upp får det. */
-  ryggben(): [godis: number, kamel: number][] {
-    return this.v.bana.godis.flatMap((g, n): [number, number][] => (g.egen ? [[n, this.karavan.forsta + g.y]] : []));
+  /** Varje kamel i karavanen har ett ben på sadeln. Det går med, och den som kommer upp får det. Några av dem som går genom den heta sanden har också ett. */
+  ryggben(): [godis: number, kamel: number, ritt: Ryggarna][] {
+    return this.v.bana.godis.flatMap((g, n): [number, number, Ryggarna][] => (!g.egen ? [] : g.z > this.plan.ryggar.slut[1] ? [[n, g.y, this.ryggar.ritt]] : [[n, this.karavan.forsta + g.y, this.ritt]]));
   }
   private parygg() {
-    for (const [n, kamel] of this.ryggben()) {
-      const i = this.ritt.pa.findIndex((r) => r?.kamel === kamel && Math.abs(r.u) < 0.75);
+    for (const [n, kamel, ritt] of this.ryggben()) {
+      const i = ritt.pa.findIndex((r) => r?.kamel === kamel && Math.abs(r.u) < 0.75);
       if (i < 0 || this.v.godis.has(n)) continue;
       this.v.godis.add(n);
       this.bygg.hand('godis', this.v.hundar[i].x, this.v.hundar[i].y + 0.7, this.v.hundar[i].z);
@@ -217,14 +225,14 @@ export class Oknen implements Tillagg {
     return this.matta.framme;
   }
   losta() {
-    return [...this.port.losta(), ...this.grotta.losta(), ...this.orm.losta(), ...this.vakt.losta(), ...this.ping.losta(), ...this.glas.losta(), ...this.matta.losta()];
+    return [...this.port.losta(), ...this.grotta.losta(), ...this.ryggar.losta(), ...this.orm.losta(), ...this.vakt.losta(), ...this.ping.losta(), ...this.glas.losta(), ...this.matta.losta()];
   }
 
   // ---------- Datorns hund ----------
   kompis(i: 0 | 1, s: Styrning, ledare: boolean, tarExtra: boolean): Styrning | null {
     if (this.skutt.nu[i]) return s;
     const [mx, mz] = this.plan.mumie.marke, van = this.v.hundar[i ? 0 : 1], h = this.v.hundar[i], vill = !this.v.ben.has(2) && h.y > 5 && h.z < this.plan.sal.dorr.z - 1.4 && (ledare ? tarExtra && this.ping.klar && Math.abs(h.z - mz) < 12 : Math.hypot(van.x - mx, van.z - mz) < 3);
-    return this.solur.kompis(i, s) ?? this.vakt.kompis(i, s, ledare) ?? this.saft.kompis(i, s, ledare) ?? this.grotta.kompis(i, s) ?? this.kameler.kompis(i, s, ledare) ?? this.oasritt.kompis(i, s, ledare, !!this.ritt.pa[i]) ?? this.kamelerna(i, s, ledare, tarExtra) ?? (ledare && tarExtra ? this.oasritt.tillFots(i, s) : null) ?? (this.los.paHuvudet ? null : this.rygg.kompis(this.v, i, s)) ?? this.los.kompis(i, s, ledare) ?? this.orm.kompis(i, s) ?? this.boll.kompis(i, s, ledare) ?? this.ping.kompis(i, s, ledare) ?? this.mumie.kompis(i, s, vill) ?? this.glas.kompis(i, s, ledare) ?? this.matta.kompis(i, s, ledare);
+    return this.solur.kompis(i, s) ?? this.vakt.kompis(i, s, ledare) ?? this.saft.kompis(i, s, ledare) ?? this.grotta.kompis(i, s) ?? this.ryggar.kompis(i, s, ledare) ?? this.kameler.kompis(i, s, ledare) ?? this.oasritt.kompis(i, s, ledare, !!this.ritt.pa[i]) ?? this.kamelerna(i, s, ledare, tarExtra) ?? (ledare && tarExtra ? this.oasritt.tillFots(i, s) : null) ?? (this.los.paHuvudet ? null : this.rygg.kompis(this.v, i, s)) ?? this.los.kompis(i, s, ledare) ?? this.orm.kompis(i, s) ?? this.boll.kompis(i, s, ledare) ?? this.ping.kompis(i, s, ledare) ?? this.mumie.kompis(i, s, vill) ?? this.glas.kompis(i, s, ledare) ?? this.matta.kompis(i, s, ledare);
   }
   private rygg = new PaRyggen();
   /** Datorns hund vid de vilande kamelerna och i karavanen. Den är med när spelaren är det, och släpper dadlarna när spelaren har gått vidare. */
@@ -252,7 +260,7 @@ export class Oknen implements Tillagg {
   }
   runt(): [number, number, number][] {
     const k = this.plan.orm.korg;
-    return [...this.plan.hetta.socklar.map(([x, z, r]): [number, number, number] => [x, z, r]), ...this.plan.hinder.map((q): [number, number, number] => [q.x, q.z, q.r]), ...this.saft.runt(), ...this.grotta.runt(), ...this.kameler.runt(), ...this.oasritt.runt(), ...this.oas.runt(), ...this.ritt.runt(), ...this.boll.runt(), [k[0], k[1], k[2]], ...this.mumie.runt()];
+    return [...this.plan.hetta.socklar.map(([x, z, r]): [number, number, number] => [x, z, r]), ...this.plan.hinder.map((q): [number, number, number] => [q.x, q.z, q.r]), ...this.saft.runt(), ...this.grotta.runt(), ...this.ryggar.runt(), ...this.kameler.runt(), ...this.oasritt.runt(), ...this.oas.runt(), ...this.ritt.runt(), ...this.boll.runt(), [k[0], k[1], k[2]], ...this.mumie.runt()];
   }
 }
 

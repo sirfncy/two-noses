@@ -108,6 +108,17 @@ export const LJUD: Record<string, Rad> = {
   mumlar: () => ({ in: [['snoras', 0.14, 0, { fart: 0.7, langd: 0.5 }]], ton: () => brol(1.1, 0.05) }),
   mumsar: () => ({ in: [['mums', 0.4, 0, { fart: 0.75 }]], annars: () => ljud.knak(2) }),
   karavansteg: (h) => ({ in: [['tass-sand', 0.24, 0, { fart: 0.7 }], ['bjallror', 0.05, 0, { fart: 1 + (h.nr ?? 0) * 0.12, langd: 0.4 }]] }),
+  // ---------- Kamelryggarna i den heta sanden ----------
+  // Varje kamel har sin ton, så att det blir en visa ju längre de kommer.
+  kamelrygg: (h, liten) => { const n = (h.nr ?? 0) % 5; return { in: [['studs', 0.32, 0, { fart: liten ? 1.25 : 0.9 }], ['bjallror', 0.12, 0.04, { fart: 1 + n * 0.08, langd: 0.5 }]], ton: () => (glid(liten ? 330 : 220, liten ? 494 : 330, 0.15, 0.09), strang(s(2 + n * 2), liten ? 0.02 : 0, 0.13)) }; },
+  kallad: (_, liten) => ({ in: liten ? [['grus', 0.22, 0.05]] : [['rep-knak', 0.34, 0, { fart: 1.3 }], ['bjallror', 0.12], ['grus', 0.2, 0.1]], ton: () => brol(liten ? 0.95 : 1.2, 0.06, 0.12) }),
+  vitan: () => ({ in: [['bjallror', 0.16, 0, { fart: 0.85 }], ['snoras', 0.12, 0.05, { fart: 0.8, langd: 0.4 }]] }),
+  gick: () => ({ in: [['snoras', 0.12, 0, { fart: 0.75, langd: 0.5 }]], ton: () => glid(330, 247, 0.22, 0.06) }),
+  brann: (_, liten) => ({ in: [['anga', 0.3, 0, { fart: 1.5, langd: 0.5 }], ['studs', 0.24, 0.02]], annars: () => brus(0.2, 3200, 0.3), ton: () => glid(liten ? 620 : 420, liten ? 1240 : 880, 0.16, 0.13) }),
+  karavanreser: () => ({ in: [['snoras', 0.16, 0, { fart: 0.8, langd: 0.6 }], ['bjallror', 0.2, 0.2]], ton: () => (brol(1, 0.08), brol(1.2, 0.06, 0.25)) }),
+  karavangar: () => ({ in: [['bjallror', 0.26], ['tass-sand', 0.5, 0, { fart: 0.7 }]], ton: () => luta([s(4), s(4), s(7)], 0, 0.16, 0.16) }),
+  skenar: () => ({ in: [['bjallror', 0.36], ['grus', 0.4], ['svep', 0.3, 0.1, { fart: 0.7 }]], ton: () => (brol(1.3, 0.11), luta([s(4), s(7), s(9), s(11)], 0.05, 0.09, 0.18)) }),
+  framme: () => ({ in: [['tass-sand', 0.5, 0, { fart: 0.6 }], ['glitter', 0.24], ['bjallror', 0.2, 0.1]], ton: () => luta([s(4), s(7), s(9), s(11), s(14)], 0.05, 0.1, 0.17) }),
   // ---------- Oasen, skarabén och den lösa sanden ----------
   hatt: () => ({ in: [['plopp', 0.4, 0, { fart: 0.9 }]], ton: () => glid(330, 784, 0.18, 0.12) }),
   kliar: () => ({ in: [['grus', 0.2, 0, { fart: 1.4, langd: 0.3 }]], ton: () => brol(1.4, 0.05) }),
@@ -211,7 +222,7 @@ export function slingorna(vy: Varldsvy, dt: number) {
   const inne = mjuk(-z, 97, 106) * (1 - mjuk(-z, 170, 178)), pyr = mjuk(-z, -PYRAMID.port, -PYRAMID.port + 8) * (y > 30 && o.matta.s > o.matta.vag.upp ? 0 : y > 40 ? 0 : 1), uppe = y > 38 ? 1 : 0, M = o.matta, flyger = M.lage === 'flyger' ? klam(M.fart / 13, 0, 1) : 0;
   runt('miljo-vind', Math.max(0.11 * (1 - inne) * (1 - pyr) * (1 + 0.6 * uppe), 0.05 * pyr, 0.34 * flyger), flyger ? 0.8 + 0.5 * flyger : pyr > 0.5 ? 0.55 : 0.85, 0.6);
   // Vattnet i oasen, sanden som rinner i timglaset och bollen eller mattan som far.
-  runt('porla', 0.13 * klam(1 - (Math.abs(z + 213) - 14) / 12, 0, 1) + 0.04 * inne, 1, 0.5);
+  runt('porla', 0.13 * klam(1 - (Math.abs(z + 273) - 14) / 12, 0, 1) + 0.04 * inne, 1, 0.5);
   const rinner = o.glas.lage === 'klattrar' && o.glas.rinner.some(Boolean) ? 1 : 0;
   runt('slade', 0.2 * rinner + 0.24 * mjuk(o.glas.lage === 'vander' ? 1 : 0, 0, 1), 1.3, 0.15);
   if (stilla > 0.2) return;
@@ -234,14 +245,14 @@ export function ekar(h: Handelse, liten: boolean) {
 }
 /** Musiken: nästan tyst i mörkret, svag medan kobran sjunger, och full fart på mattan. */
 export function musiken(v: Varld): number {
-  const o = iOknen(v), z = (v.hundar[0].z + v.hundar[1].z) / 2, inne = mjuk(-z, 97, 108) * (1 - mjuk(-z, 170, 180)), visa = o.orm.vers < OKEN.orm.verser.length ? mjuk(-z, 299, 304) * (1 - mjuk(-z, 312, 318)) : 0;
+  const o = iOknen(v), z = (v.hundar[0].z + v.hundar[1].z) / 2, inne = mjuk(-z, 97, 108) * (1 - mjuk(-z, 170, 180)), visa = o.orm.vers < OKEN.orm.verser.length ? mjuk(-z, 359, 364) * (1 - mjuk(-z, 372, 378)) : 0;
   return 1 - 0.86 * inne * (1 - 0.35 * klam(o.grotta.laga, 0, 1)) - 0.72 * visa - 0.35 * o.sol.mork * (1 - inne);
 }
 /** Vad de går på när det inte är sand. */
 export function underlaget(v: Varld, i: number): Underlag | undefined {
   const h = v.hundar[i];
-  if (h.ombord === 'matta' || (h.y < 9.3 && h.y > 0.6 && h.z > -260 && h.ombord)) return 'lov';
+  if (h.ombord === 'matta' || iOknen(v).ryggar.ritt.pa[i] || (h.y < 9.3 && h.y > 0.6 && h.z > -320 && h.ombord)) return 'lov';
   if (h.z < -98 && h.z > -174) return 'sten';
-  if (h.y > 8.6 && h.z < -322) return h.ombord === 'glas' ? 'sand' : 'sten';
+  if (h.y > 8.6 && h.z < -382) return h.ombord === 'glas' ? 'sand' : 'sten';
   return h.z > -53 && h.z < -40 && Math.abs(h.x) < 5 ? 'sten' : undefined;
 }

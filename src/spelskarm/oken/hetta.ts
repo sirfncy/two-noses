@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { OKEN } from '../../varldar/oknen';
+import { GLODEN, OKEN } from '../../varldar/oknen';
 import { dimma, slump, tiden } from '../former';
 import { nara, type Del, type Scen } from './del';
 
@@ -32,7 +32,7 @@ vec4 mv=viewMatrix*vec4(plats.x+v,.12+f*.75+y*${H.toFixed(2)},plats.y,1.);mv.x+=
   let nu = 0;
   return {
     rita(_b, _t, dt) {
-      m.visible = nara(vy, -10, -84, 40, 6);
+      m.visible = nara(vy, -10, -84, 40, 6) || nara(vy, GLODEN.z0, GLODEN.z1, 40, 6);
       if (!m.visible) return;
       const a = styrka.array as Float32Array, sol = 1 - o.sol.mork;
       // Några åt gången, det räcker gott.

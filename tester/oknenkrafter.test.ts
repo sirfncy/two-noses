@@ -81,7 +81,7 @@ test('efter några missar räcker saften hela vägen', async () => {
 const B = OKEN.boll;
 /** Båda bakom bollen. */
 async function vidBollen() {
-  const v = await skapa(vidSkal(2, ['solporten', 'grottan']));
+  const v = await skapa(vidSkal(3, ['solporten', 'grottan', 'kamelryggar']));
   stall(v, L, B.x - 0.72, B.z + B.r + 0.4);
   stall(v, S, B.x + 0.72, B.z + B.r + 0.6);
   return v;

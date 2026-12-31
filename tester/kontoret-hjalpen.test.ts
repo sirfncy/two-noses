@@ -57,7 +57,7 @@ test('städroboten: för varje misslyckat försök stängs grindarna långsammar
 test('böckerna: landar den ena för sent får de längre tid på sig nästa gång', async () => {
   const { v, k } = await borja('bockerna'), q = TRAPPAN[3], f = k.final, landar = (i: 0 | 1) => { stall(v, i, q.x + (i ? 0.8 : -0.8), q.z, q.topp + 0.5); };
   Object.assign(f, { bocker: 1 });
-  const forsok = (sen: number) => { stall(v, 0, -6, -920), stall(v, 1, 6, -920), kor(v, 0.5), landar(0), kor(v, sen), landar(1), kor(v, 0.6); return f.overst >= 0; };
+  const forsok = (sen: number) => { stall(v, 0, -6, -970), stall(v, 1, 6, -970), kor(v, 0.5), landar(0), kor(v, sen), landar(1), kor(v, 0.6); return f.overst >= 0; };
   const gick = [1.5, 1.5, 1.5, 1.5].map(forsok);
   expect(gick[0]).toBe(false);
   expect(gick).toContain(true);

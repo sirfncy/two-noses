@@ -181,7 +181,7 @@ export function mattan({ vy, o, liten, stor }: Scen): Del {
     const vid = M.framme ? 1 : mjuk(ks, upp + 10.5, upp + 29), mitt = duk.g.visible ? punkt(0, 0, luftp) : slut.p;
     if (vid > 0) {
       oga.lerp(golvet.set(1.2 + mitt.x * 0.16, PYRAMID.tak + 5.6, D.upp[2][2] + 21 * smal), vid);
-      dit.lerp(golvet.set(mitt.x * 0.66, PYRAMID.tak + 2.4 + (mitt.y - PYRAMID.tak) * 0.6, mitt.z * 0.5 - 464 * 0.5), vid);
+      dit.lerp(golvet.set(mitt.x * 0.66, PYRAMID.tak + 2.4 + (mitt.y - PYRAMID.tak) * 0.6, mitt.z * 0.5 - 524 * 0.5), vid);
       ku.lerp(UPP, vid);
     }
     skakning *= exp(-dt * 5.5);
@@ -216,7 +216,7 @@ export function mattan({ vy, o, liten, stor }: Scen): Del {
       if (h.typ === 'oken:slungas' || h.typ === 'oken:lyfter' || h.typ === 'oken:ratar') for (let i = 0; i < 9; i++) vy.kasta(p.x, p.y, p.z, (slump(i, 5) - 0.5) * 5, 1 + slump(i, 6) * 3, (slump(i, 7) - 0.5) * 5, i % 2 ? '#ffd46a' : '#fff0b0', 0.8);
     },
     rita(bild, t, dt) {
-      const L = (a: number, b: number) => a + (b - a) * vy.andel, nara = M.lage !== 'rullad' || H.some((h) => h.z < -384), flyger = M.lage === 'flyger';
+      const L = (a: number, b: number) => a + (b - a) * vy.andel, nara = M.lage !== 'rullad' || H.some((h) => h.z < -444), flyger = M.lage === 'flyger';
       tiden = t;
       ryck[0] += dt; ryck[1] += dt;
       const sover = M.lage === 'rullad', vid = H.every((h, i) => M.vidTofs(h, i as 0 | 1));

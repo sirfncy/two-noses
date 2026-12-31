@@ -10,7 +10,7 @@ import { kontoret } from '../src/varldar/kontoret';
 import { spelare } from './spela';
 
 const { skapa, vidSkal } = spelare(kontoret), DT = INST.steg, HUND = [0, 1] as const;
-const SKAL = kontoret.skalar.findIndex((s) => s.z < -515), vidStart = () => skapa(vidSkal(SKAL, lostaFore(kontoret, SKAL)));
+const SKAL = kontoret.skalar.findIndex((s) => s.z < RACET.start + 12), vidStart = () => skapa(vidSkal(SKAL, lostaFore(kontoret, SKAL)));
 const slumpen = (fro: number) => () => { fro = (fro * 1103515245 + 12345) % 2147483648; return fro / 2147483648; };
 type Spelare = (v: Varld, i: 0 | 1) => Styrning;
 const dator = (): Spelare => { const k = new Kompis(true); return (v, i) => k.las(v, i); };
@@ -109,10 +109,10 @@ test('ett barn som trycker på allt hela tiden kommer också fram', async () => 
 });
 test('dörren öppnas bara av ett skall i rätt tid, och rampen kräver båda', async () => {
   // Skäller han alldeles för tidigt har dörren hunnit falla igen när de kommer fram.
-  const tidigt = await racet((v, i) => { const s = { ...forare[0](v, i) }, r = laget(v).race; return r.fas !== 'star' ? { ...s, formaga: r.z < -558.6 && r.z > -559 ? 1 : 0 } : s; }, (v, i) => forare[1](v, i), 25);
+  const tidigt = await racet((v, i) => { const s = { ...forare[0](v, i) }, r = laget(v).race; return r.fas !== 'star' ? { ...s, formaga: r.z < -608.6 && r.z > -609 ? 1 : 0 } : s; }, (v, i) => forare[1](v, i), 25);
   expect(tidigt.logg[0]).toMatch(/^dorr0/);
   for (const jag of HUND) {
-    const k = [dator(), dator()], r = await racet((v, i) => { const s = { ...k[0](v, i) }; return !jag && laget(v).race.z < -776 ? { ...s, hopp: 0 } : s; }, (v, i) => { const s = { ...k[1](v, i) }; return jag && laget(v).race.z < -776 ? { ...s, hopp: 0 } : s; }, 60);
+    const k = [dator(), dator()], r = await racet((v, i) => { const s = { ...k[0](v, i) }; return !jag && laget(v).race.z < -826 ? { ...s, hopp: 0 } : s; }, (v, i) => { const s = { ...k[1](v, i) }; return jag && laget(v).race.z < -826 ? { ...s, hopp: 0 } : s; }, 60);
     expect(r.logg[0]).toMatch(/^ramp0/);
   }
 });

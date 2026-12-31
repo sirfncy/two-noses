@@ -62,7 +62,7 @@ export function trappan({ vy, pensel, k, liten, stor }: Scen): Del {
     bok(3.8, 1.5, 2.7, '#3f7fc4'), bok(3.7, 1.4, 2.6, '#ff8a3c'), bok(3.8, 1.5, 2.7, '#3f9a7a'),
     sagobok(3.8, TRAPPAN[4].topp, 2.7, '#5a56a8', '#484489', 6, 2.3), sagobok(TRAPPAN[5].b, TRAPPAN[5].topp, TRAPPAN[5].d, '#c2475c', '#9c3549', 9, 3.2),
     vagnen(), ...[0, 1, 2, 3].map(hjulet),
-  ], -931, 26, 0.05, VAGG);
+  ], -981, 26, 0.05, VAGG);
   forstaVaggen.bocker = stel.g;
   // Märket på golvet där lådan ska stå.
   const m = BP.b / 2 - 0.1, n = BP.d / 2 - 0.1, plats = lagg(vy, [-1, 1].flatMap((sx) => [-1, 1].flatMap((sz) => [pa(lada(0.9, 0.03, 0.17, '#ffd35c', 0.01), sx * (m - 0.36), 0.02, sz * n), pa(lada(0.17, 0.03, 0.9, '#ffd35c', 0.01), sx * m, 0.02, sz * (n - 0.36))])), BP.x, 0, BP.z, { kant: 0, skugga: false });
@@ -86,7 +86,7 @@ export function trappan({ vy, pensel, k, liten, stor }: Scen): Del {
   const start: Record<number, number> = {};
   return {
     rita(_b, t, dt) {
-      if (!nara(vy, -920, -946, 46, 10)) return;
+      if (!nara(vy, -970, -996, 46, 10)) return;
       const H = vy.v.hundar, S1 = H[stor], L1 = H[liten];
       vick.forEach((v, i) => (vick[i] = v + dt));
       // Hyllorna lutar när bandet dras, och studsar tillbaka när det som stod där har glidit ner.

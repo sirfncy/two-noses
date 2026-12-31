@@ -7,52 +7,52 @@ import type { Krafterna } from './krafterna';
 
 const R = INST.kontor.stolsrace;
 /** Banan genom den långa korridoren: startdörren, målet, och hur långt ut stolens mitt kan komma åt sidorna. */
-export const RACET = { start: -531, mal: -918, halv: 5.2 } as const;
+export const RACET = { start: -581, mal: -968, halv: 5.2 } as const;
 /** Här står stolen från början och till sist, och så bred är den, räknat från mitten. */
-export const STOLEN = { x: 0, z: -527.6, r: 0.95, sits: 1.15 } as const, PARKERAD = { x: -8.4, z: -919.6 } as const;
+export const STOLEN = { x: 0, z: -577.6, r: 0.95, sits: 1.15 } as const, PARKERAD = { x: -8.4, z: -969.6 } as const;
 /** Där hundarna ställer sig för att kliva på: den lilla vid sidan av sitsen och den stora bakom. */
 export const UPP: { liten: P2; stor: P2 } = { liten: [-1.9, STOLEN.z + 0.2], stor: [0.2, STOLEN.z + 2.3] };
 
 /** En öppning som stolen ska igenom, mellan skärmar eller bordsben. `z` är framkanten, `d` hur djup den är och `halv` halva bredden. */
 export interface Port { id: string; z: number; d: number; x: number; halv: number; typ: 'skarm' | 'bord' }
 export const PORTAR: readonly Port[] = [
-  { id: 'port0', z: -583, d: 0.5, x: -2.6, halv: 2.3, typ: 'skarm' },
-  { id: 'bord0', z: -616, d: 9, x: -2.5, halv: 2.2, typ: 'bord' }, { id: 'bord1', z: -637, d: 9, x: 2.5, halv: 2.1, typ: 'bord' },
-  { id: 'port1', z: -681, d: 0.5, x: -2.7, halv: 2.2, typ: 'skarm' }, { id: 'port2', z: -693, d: 0.5, x: 2.8, halv: 2.2, typ: 'skarm' },
-  { id: 'port3', z: -846, d: 0.5, x: 2.8, halv: 2.1, typ: 'skarm' }, { id: 'port4', z: -857.5, d: 0.5, x: -2.8, halv: 2.1, typ: 'skarm' }, { id: 'port5', z: -870.5, d: 0.5, x: 2.2, halv: 2.3, typ: 'skarm' },
+  { id: 'port0', z: -633, d: 0.5, x: -2.6, halv: 2.3, typ: 'skarm' },
+  { id: 'bord0', z: -666, d: 9, x: -2.5, halv: 2.2, typ: 'bord' }, { id: 'bord1', z: -687, d: 9, x: 2.5, halv: 2.1, typ: 'bord' },
+  { id: 'port1', z: -731, d: 0.5, x: -2.7, halv: 2.2, typ: 'skarm' }, { id: 'port2', z: -743, d: 0.5, x: 2.8, halv: 2.2, typ: 'skarm' },
+  { id: 'port3', z: -896, d: 0.5, x: 2.8, halv: 2.1, typ: 'skarm' }, { id: 'port4', z: -907.5, d: 0.5, x: -2.8, halv: 2.1, typ: 'skarm' }, { id: 'port5', z: -920.5, d: 0.5, x: 2.2, halv: 2.3, typ: 'skarm' },
 ];
 /** Runda saker mitt i vägen, bara i den första sträckan. */
 export const RUNDA: readonly { id: string; x: number; z: number; r: number; typ: 'korg' | 'vaxt' }[] = [
-  { id: 'rund0', x: -1.9, z: -545, r: 1.1, typ: 'korg' }, { id: 'rund1', x: 2.1, z: -553.5, r: 1.2, typ: 'vaxt' }, { id: 'rund2', x: -1.9, z: -562, r: 1.1, typ: 'korg' },
+  { id: 'rund0', x: -1.9, z: -595, r: 1.1, typ: 'korg' }, { id: 'rund1', x: 2.1, z: -603.5, r: 1.2, typ: 'vaxt' }, { id: 'rund2', x: -1.9, z: -612, r: 1.1, typ: 'korg' },
 ];
 /** Dörrarna som den lilla skäller upp. De far upp, hänger så här många sekunder och faller igen. */
 export const DORRAR: readonly { id: string; z: number; x: number; halv: number; haller: number }[] = [
-  { id: 'dorr0', z: -573, x: 0, halv: 2.6, haller: 0.85 }, { id: 'dorr1', z: -597, x: 2.4, halv: 2.3, haller: 0.7 },
-  { id: 'dorr2', z: -709, x: 0, halv: 2.5, haller: 0.52 }, { id: 'dorr3', z: -769, x: 2.3, halv: 2.2, haller: 0.46 },
-  { id: 'dorr4', z: -818, x: -2.2, halv: 2.2, haller: 0.42 }, { id: 'dorr5', z: -897, x: 1.6, halv: 2.2, haller: 0.39 },
+  { id: 'dorr0', z: -623, x: 0, halv: 2.6, haller: 0.85 }, { id: 'dorr1', z: -647, x: 2.4, halv: 2.3, haller: 0.7 },
+  { id: 'dorr2', z: -759, x: 0, halv: 2.5, haller: 0.52 }, { id: 'dorr3', z: -819, x: 2.3, halv: 2.2, haller: 0.46 },
+  { id: 'dorr4', z: -868, x: -2.2, halv: 2.2, haller: 0.42 }, { id: 'dorr5', z: -947, x: 1.6, halv: 2.2, haller: 0.39 },
 ];
 /** Backarna: vägen upp, den svagt lutande toppen och vägen ner. Vid krönet måste den stora hoppa på. */
 export const BACKAR: readonly { id: string; upp: number; topp: number; kron: number; ner: number; h: number }[] = [
-  { id: 'kron0', upp: -653, topp: -663, kron: -672, ner: -701, h: 3.4 }, { id: 'kron1', upp: -822, topp: -832, kron: -838.5, ner: -877, h: 3.9 },
+  { id: 'kron0', upp: -703, topp: -713, kron: -722, ner: -751, h: 3.4 }, { id: 'kron1', upp: -872, topp: -882, kron: -888.5, ner: -927, h: 3.9 },
 ];
 /** Ramperna av pärmar: där de börjar, kanten där båda ska hoppa, var stolen landar och hur höga de är. */
 export const RAMPER: readonly { id: string; z0: number; kant: number; land: number; h: number; fonster: number; hojd: number }[] = [
-  { id: 'ramp0', z0: -779, kant: -785.5, land: -795, h: 1.5, fonster: 0.42, hojd: 1.5 }, { id: 'ramp1', z0: -901, kant: -907.5, land: -917.4, h: 1.6, fonster: 0.36, hojd: 1.5 },
+  { id: 'ramp0', z0: -829, kant: -835.5, land: -845, h: 1.5, fonster: 0.42, hojd: 1.5 }, { id: 'ramp1', z0: -951, kant: -957.5, land: -967.4, h: 1.6, fonster: 0.36, hojd: 1.5 },
 ];
 /** Städrobotarna som sopar fram och tillbaka tvärs över vägen, och öppningen i skärmen framför dem. */
 export const SOPARE: readonly { id: string; z: number; ut: number; varv: number; fas: number }[] = [
-  { id: 'sopare0', z: -729, ut: 3.7, varv: 3.7, fas: 0 }, { id: 'sopare1', z: -745, ut: 3.7, varv: 3.3, fas: 0.3 }, { id: 'sopare2', z: -753, ut: 3.7, varv: 3.3, fas: 0.62 }, { id: 'sopare3', z: -888.5, ut: 3.7, varv: 3, fas: 0.5 },
+  { id: 'sopare0', z: -779, ut: 3.7, varv: 3.7, fas: 0 }, { id: 'sopare1', z: -795, ut: 3.7, varv: 3.3, fas: 0.3 }, { id: 'sopare2', z: -803, ut: 3.7, varv: 3.3, fas: 0.62 }, { id: 'sopare3', z: -938.5, ut: 3.7, varv: 3, fas: 0.5 },
 ];
 export const SOPAREN = { r: 1.25, halv: 2.6, fore: 2.2 } as const;
 /** Muren av tomma flyttlådor som de far rakt igenom på slutet. */
-export const LADORNA = { z: -912.6 } as const;
+export const LADORNA = { z: -962.6 } as const;
 /** Hit kommer de tillbaka efter en krock. Det är aldrig mer än fem sekunder till nästa. Mitt i en backe står den stora kvar på stolen. */
-export const STARTER = [STOLEN.z - 5.4, -549.2, -566, -587, -608, -629, -650.5, -667, -703, -716, -735.5, -758.5, -773, -798, -811, -826.5, -851.5, -879, -899] as const;
+export const STARTER = [STOLEN.z - 5.4, -599.2, -616, -637, -658, -679, -700.5, -717, -753, -766, -785.5, -808.5, -823, -848, -861, -876.5, -901.5, -929, -949] as const;
 /** Den bästa vägen: z och x. Datorns hund styr mot den, och benen ligger längs den. */
 const LEDEN: readonly P2[] = [
-  [-533, 0], [-541, 1.9], [-547, 1.7], [-551.5, -1.9], [-556, -1.7], [-560, 1.9], [-564, 1.6], [-571, 0], [-575, -1.4], [-581, -2.6], [-585, -2.4], [-595, 2.4], [-599, 2.2],
-  [-613, -2.5], [-626, -2.5], [-634, 2.5], [-647, 2.4], [-653, 0], [-672, -1], [-679.5, -2.7], [-682.5, -2.6], [-691.5, 2.8], [-694.5, 2.6], [-705, 0], [-762, 0.2], [-767, 2.3], [-771, 2.1], [-778, 0], [-808, 0], [-816, -2.2], [-820, -1.8], [-828, 0], [-838, 1.2],
-  [-844.5, 2.8], [-847, 2.7], [-856, -2.8], [-858.5, -2.7], [-869, 2.3], [-871.5, 2.2], [-879, 0], [-889, 0], [-895, 1.6], [-898.5, 1.5], [-903, 0], [-918, 0],
+  [-583, 0], [-591, 1.9], [-597, 1.7], [-601.5, -1.9], [-606, -1.7], [-610, 1.9], [-614, 1.6], [-621, 0], [-625, -1.4], [-631, -2.6], [-635, -2.4], [-645, 2.4], [-649, 2.2],
+  [-663, -2.5], [-676, -2.5], [-684, 2.5], [-697, 2.4], [-703, 0], [-722, -1], [-729.5, -2.7], [-732.5, -2.6], [-741.5, 2.8], [-744.5, 2.6], [-755, 0], [-812, 0.2], [-817, 2.3], [-821, 2.1], [-828, 0], [-858, 0], [-866, -2.2], [-870, -1.8], [-878, 0], [-888, 1.2],
+  [-894.5, 2.8], [-897, 2.7], [-906, -2.8], [-908.5, -2.7], [-919, 2.3], [-921.5, 2.2], [-929, 0], [-939, 0], [-945, 1.6], [-948.5, 1.5], [-953, 0], [-968, 0],
 ];
 export function racleden(z: number): number {
   let n = 0;

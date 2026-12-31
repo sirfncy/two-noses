@@ -23,7 +23,7 @@ test('den som missar varannan gång får också hjälp till slut', () => {
 });
 
 test('visan: efter några missar börjar versen om vid tonen som missades', async () => {
-  const v = await skapa(vidSkal(2, ['visaren', 'timmarna', 'dynen', 'solporten', 'saften', 'facklan', 'hogen', 'gallret', 'fladdermossen', 'dagsljuset', 'skaraben', 'lossanden'])), O = iOknen(v).orm, ai = new Kompis(true), missat: number[] = [];
+  const v = await skapa(vidSkal(3, ['visaren', 'timmarna', 'dynen', 'solporten', 'saften', 'facklan', 'hogen', 'gallret', 'fladdermossen', 'dagsljuset', 'kamelryggar', 'skaraben', 'lossanden'])), O = iOknen(v).orm, ai = new Kompis(true), missat: number[] = [];
   stall(v, 0, ...(O.d.liten as [number, number]));
   stall(v, 1, ...(O.d.stor as [number, number]));
   let fran = -1;
@@ -40,7 +40,7 @@ test('visan: efter några missar börjar versen om vid tonen som missades', asyn
 
 test('visan: datorns Kåda går fram till strängen igen om han har hamnat en bit ifrån den', async () => {
   for (const [dx, dz] of [[1.4, 0], [-1.4, 0], [0, 1.4], [1, 1]]) {
-    const v = await skapa(vidSkal(2, ['visaren', 'timmarna', 'dynen', 'solporten', 'saften', 'facklan', 'hogen', 'gallret', 'fladdermossen', 'dagsljuset', 'skaraben', 'lossanden'])), O = iOknen(v).orm, k = [new Kompis(true), new Kompis()], las = () => [k[0].las(v, 0), k[1].las(v, 1)] as [Styrning, Styrning];
+    const v = await skapa(vidSkal(3, ['visaren', 'timmarna', 'dynen', 'solporten', 'saften', 'facklan', 'hogen', 'gallret', 'fladdermossen', 'dagsljuset', 'kamelryggar', 'skaraben', 'lossanden'])), O = iOknen(v).orm, k = [new Kompis(true), new Kompis()], las = () => [k[0].las(v, 0), k[1].las(v, 1)] as [Styrning, Styrning];
     stall(v, 0, ...(O.d.liten as [number, number]));
     stall(v, 1, ...(O.d.stor as [number, number]));
     for (let n = 0; n < steg(20) && O.lage !== 'spelar'; n++) v.steg(las());
@@ -55,7 +55,7 @@ test('visan: datorns Kåda går fram till strängen igen om han har hamnat en bi
 });
 
 test('timglaset: datorns Kåda håller i snöret var hon än står under det', async () => {
-  const v = await skapa(vidSkal(3, [])), G = iOknen(v).glas;
+  const v = await skapa(vidSkal(4, [])), G = iOknen(v).glas;
   for (const x of [0.9, 1.5, 2.1]) {
     G.lage = 'klattrar';
     G.inne[0] = { x: -3, y: G.d.start, vx: 0, vy: 0, mark: true, sand: 0, plopp: 0, a: 0, fran: [-3, G.d.start] };
@@ -82,7 +82,7 @@ test('solporten: mörkret tar slut av sig självt, och går att göra om', async
 
 test('lössanden: datorns Echo går längs kanten till pelaren, var den än kommer ifrån', async () => {
   for (const x of [8, 0, -10]) {
-    const v = await skapa(vidSkal(2, lostaFore(oken, 2).concat('skaraben'))), L = iOknen(v).los, k = [new Kompis(true), new Kompis(true)];
+    const v = await skapa(vidSkal(3, lostaFore(oken, 3).concat('skaraben'))), L = iOknen(v).los, k = [new Kompis(true), new Kompis(true)];
     stall(v, 0, x, L.d.z0 + 2);
     stall(v, 1, -3, L.d.z0 + 1);
     let n = 0;
@@ -128,8 +128,8 @@ test('dammen: den som ramlar i hämtas av en bubbla, var i vattnet det än är',
   }
 });
 
-test.each([['vid svansen', -3.1, -303.6], ['under hyllan', 0.9, -323.4]])('trappan: Echo är %s när spelaren står på hyllan, och kommer mjukt uppför ormen', async (_, ex, ez) => {
-  const v = await skapa(vidSkal(2, lostaFore(oken, 2).concat('skaraben', 'lossanden'))), O = iOknen(v).orm, [e, k] = [new Kompis(), new Kompis(true)];
+test.each([['vid svansen', -3.1, -363.6], ['under hyllan', 0.9, -383.4]])('trappan: Echo är %s när spelaren står på hyllan, och kommer mjukt uppför ormen', async (_, ex, ez) => {
+  const v = await skapa(vidSkal(3, lostaFore(oken, 3).concat('skaraben', 'lossanden'))), O = iOknen(v).orm, [e, k] = [new Kompis(), new Kompis(true)];
   Object.assign(O, { lage: 'uppe', vers: O.d.verser.length, rest: 1, tid: 9 });
   const [x, , z] = O.d.vag[0];
   stall(v, 0, ex, ez);
@@ -197,7 +197,7 @@ async function ryck(skal: number, moment: string, sekunder: number, spela: (v: V
 }
 
 test('mattan: hundarna byter aldrig plats med varandra uppe i schaktet', async () => {
-  const { mest, v } = await ryck(4, 'mattan', 90);
+  const { mest, v } = await ryck(5, 'mattan', 90);
   expect(iOknen(v).matta.framme).toBe(true);
   expect(mest).toBeLessThan(0.6);
 });
@@ -205,7 +205,7 @@ test('mattan: hundarna byter aldrig plats med varandra uppe i schaktet', async (
 test('timglaset: den som har begravts far mjukt upp ur sanden', async () => {
   // Echo ställer sig still så fort sanden rinner.
   let begravd = 0;
-  const { mest } = await ryck(3, 'timglaset', 90, (v, i, s) => {
+  const { mest } = await ryck(4, 'timglaset', 90, (v, i, s) => {
     const g = iOknen(v).glas, q = g.inne[0];
     if (q && q.plopp > 0) begravd++;
     return i === 0 && begravd < 90 && g.lage === 'klattrar' ? STILLA : s;
@@ -216,9 +216,9 @@ test('timglaset: den som har begravts far mjukt upp ur sanden', async () => {
 
 test('kamelritten: sitter spelaren redan på kamelen kommer datorns hund, även från den andra kamelens rygg', async () => {
   for (const jag of [0, 1] as const) for (const bubbla of [false, true]) {
-    const v = await skapa(vidSkal(2, lostaFore(oken, 2))), R = iOknen(v).oasritt, annan = jag ? 0 : 1, ai = new Kompis();
+    const v = await skapa(vidSkal(3, lostaFore(oken, 3))), R = iOknen(v).oasritt, annan = jag ? 0 : 1, ai = new Kompis();
     v.ensam = jag;
-    stall(v, annan, 9.51, -192.6, 1.1);
+    stall(v, annan, 9.51, -252.6, 1.1);
     const [x, z] = R.uppstig(jag), styr = (s: Styrning, a: Styrning): [Styrning, Styrning] => (jag ? [a, s] : [s, a]);
     stall(v, jag, x, z);
     for (let n = 0; n < steg(4) && !v.hundar[jag].ombord; n++) v.steg(styr({ ...STILLA, formaga: +(n % 30 === 10) }, STILLA));
@@ -231,7 +231,7 @@ test('kamelritten: sitter spelaren redan på kamelen kommer datorns hund, även 
 });
 
 test('muren rasar undan åt vänster när bollen slår igenom, så att hundarna syns på andra sidan', async () => {
-  const v = await skapa(vidSkal(2, lostaFore(oken, 2))), B = iOknen(v).boll, k = [new Kompis(true), new Kompis()], hojd = (x: number) => v.golvet(0, x, RAMUR.z, 6);
+  const v = await skapa(vidSkal(3, lostaFore(oken, 3))), B = iOknen(v).boll, k = [new Kompis(true), new Kompis()], hojd = (x: number) => v.golvet(0, x, RAMUR.z, 6);
   // Innan står den hel, hela vägen fram till sprickorna.
   expect(hojd(-3)).toBeCloseTo(RAMUR.lag, 1);
   expect(hojd(5)).toBeCloseTo(RAMUR.topp, 1);
@@ -246,7 +246,7 @@ test('muren rasar undan åt vänster när bollen slår igenom, så att hundarna 
 });
 
 test('bilden på väggen: datorns Echo som står tätt intill Kåda backar, tar sats och kommer upp', async () => {
-  const v = await skapa(vidSkal(3, [...lostaFore(oken, 3), 'solsalen'])), M = iOknen(v).mumie, k = [new Kompis(true, true), new Kompis(true, true)], [x, z] = OKEN.mumie.marke;
+  const v = await skapa(vidSkal(4, [...lostaFore(oken, 4), 'solsalen'])), M = iOknen(v).mumie, k = [new Kompis(true, true), new Kompis(true, true)], [x, z] = OKEN.mumie.marke;
   stall(v, 1, x - 0.1, z + 0.07, OKEN.mumie.golv);
   stall(v, 0, x + 0.55, z + 0.45, OKEN.mumie.golv);
   let uppe = false;

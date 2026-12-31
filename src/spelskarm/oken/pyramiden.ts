@@ -94,7 +94,7 @@ export function pyramiden({ vy, o, fast }: Scen): Del {
     for (const s of [-1, 1]) inne.lagg(kantad(block(0.6, forst ? 11.9 : 14, l), 0), s * (VAGGX + 0.3), G0, m);
     z -= l;
   }
-  for (const [i, z] of [-336.6, -344.5, -352.4, -360.3, -368.2, -376.6, -384.4, -394, -407, -415, -423].entries()) for (const s of [-1, 1]) fast.sten.lagg(tempelpelare(11.6, 0.95, [[F.lapis, F.turkos, F.korall], [F.turkos, F.lapis, F.guldmork]][i % 2] as [string, string, string]), s * (VAGGX + 0.85), G0, z);
+  for (const [i, z] of [-396.6, -404.5, -412.4, -420.3, -428.2, -436.6, -444.4, -454, -467, -475, -483].entries()) for (const s of [-1, 1]) fast.sten.lagg(tempelpelare(11.6, 0.95, [[F.lapis, F.turkos, F.korall], [F.turkos, F.lapis, F.guldmork]][i % 2] as [string, string, string]), s * (VAGGX + 0.85), G0, z);
   // Bakväggen i mattans kammare, med det runda hålet som mattan flyger ut genom.
   const sida = new THREE.Shape().moveTo(-VAGGX, 0).lineTo(VAGGX, 0).lineTo(VAGGX, 14).lineTo(-VAGGX, 14).lineTo(-VAGGX, 0);
   sida.holes.push(new THREE.Path().absarc(0, HAL.y - G0, HAL.r, 0, P * 2, true));
@@ -118,9 +118,9 @@ export function pyramiden({ vy, o, fast }: Scen): Del {
       const mz = (H[0].z + H[1].z) / 2, uppe = H.every((h) => h.y > PYRAMID.tak - 2 && !h.ombord), flyger = o.matta.lage === 'flyger', ut = flyger && o.matta.s > o.matta.vag.upp - 2;
       uteluft = mot(uteluft, uppe || ut || o.matta.lage === 'framme' ? 1 : 0, 2, dt);
       // Mörkret börjar vid porten. När solbollen har smält dörren är det lite ljusare, för då är det soligt i salen.
-      const syns = mz < -292;
-      MORKPORT.uniforms.syns.value = mjuk(mz, -330.5, -323.5);
-      svart.visible = MORKPORT.uniforms.syns.value > 0.01 && mz < -232;
+      const syns = mz < -352;
+      MORKPORT.uniforms.syns.value = mjuk(mz, -390.5, -383.5);
+      svart.visible = MORKPORT.uniforms.syns.value > 0.01 && mz < -292;
       if (syns) morker(0.56 * (1 - uteluft), portz + 0.2, -9e4);
       // Väggarna öppnas när båda är igenom. Öppningen siktar en bit framför hundarna, annars blir stolparna närmast kvar som ihåliga lådor.
       const bak = Math.max(H[0].z, H[1].z), igenom = (z: number) => mjuk(z - bak, 0.2, 2.6);

@@ -10,7 +10,7 @@ const lagret = (l?: Lager): Lager => l ?? localStorage;
 const GAMLA_SKALAR = [0, 1, 2, 2, 3, 3, 4, 4, 4, 5];
 
 /** Skålar som har kommit till mitt i ett kapitel: numret som skålen efter dem hade, och pusslet som alla nyare sparningar därifrån känner till. Ligger det pusslet efter den nya skålen behövs också ett som redan fanns där, och som en ny sparning vid den nya skålen inte har löst än. */
-const NYA_SKALAR: Record<string, [fran: number, pussel: string, forr?: string][]> = { djungeln: [[2, 'sten0'], [5, 'flygodlorna'], [7, 'svamparna', 'plattan']] };
+const NYA_SKALAR: Record<string, [fran: number, pussel: string, forr?: string][]> = { oken: [[2, 'kamelryggar', 'ormen']], djungeln: [[2, 'sten0'], [5, 'flygodlorna'], [7, 'svamparna', 'plattan']], kontoret: [[6, 'tangenterna', 'stolsracet']] };
 
 export function lasSparat(text: string | null): Sparat | null {
   try {

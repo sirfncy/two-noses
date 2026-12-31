@@ -50,7 +50,7 @@ export function vilkamelerna(s: Scen): Del {
 
   return {
     rita(_bild, t, dt) {
-      if (!nara(vy, -186, -236, 34, 14)) return;
+      if (!nara(vy, -246, -296, 34, 14)) return;
       const L = H[liten], S = H[stor], till = (n: number, h: typeof L) => Math.hypot(h.x - q.djur[n].x, h.z - q.djur[n].z);
       // ---------- Kamelerna ----------
       nojd = mot(nojd, oas.kliar < 1.6 ? 1 : 0, 6, dt);

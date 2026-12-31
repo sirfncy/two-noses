@@ -74,7 +74,8 @@ export class Ryggarna {
   private med: [[number, number] | null, [number, number] | null] = [null, null];
   private vila = [0, 0];
 
-  constructor(private v: Varld, private bygg: Byggare) {}
+  /** `landat` är händelsen när någon landar, och `far` säger vem som får landa på vilken kamel. */
+  constructor(private v: Varld, private bygg: Byggare, private landat: 'oken:rygg' | 'oken:kamelrygg' = 'oken:rygg', private far?: (i: 0 | 1, kamel: number) => boolean) {}
 
   liten(i: 0 | 1) {
     return this.v.typer[i].storlek === 'liten';
@@ -131,18 +132,23 @@ export class Ryggarna {
   private landa(h: HundLage, i: 0 | 1): Ritt | null {
     if (this.vila[i] > 0 || h.vy > 0.6 || h.y < 0.2) return null;
     for (const [kamel, q] of this.djur.entries()) {
+      if (this.far && !this.far(i, kamel)) continue;
       if (Math.abs(h.x - q.x) > 2.4 * q.k || Math.abs(h.z - q.z) > 2.4 * q.k) continue;
       const [u, b] = lokalt(q, h.x, h.z), ute = this.v.typer[i].kropp.radie * 0.5 / q.k;
       if (u < -1.05 - ute || u > BOG + 0.12 + ute || Math.abs(b) > 0.45 + ute) continue;
       const y = paRyggen(q, klam(u, -1, BOG))[1];
       if (h.y < y - N.under || h.y > y + 0.16) continue;
-      const tung = this.liten(i) ? 1 : 1.7;
-      q.fart += klam(-h.vy * 0.12, 0.5, 1.3) * tung / Math.sqrt(q.k);
-      this.med[i] = null;
-      this.bygg.hand('oken:rygg', h.x, y, h.z, i, kamel);
-      return (this.pa[i] = { kamel, u: klam(u, -1, BOG), b: klam(b, -0.4, 0.4), tid: 0, ut: 0 });
+      return this.satt(h, i, kamel);
     }
     return null;
+  }
+  /** Hunden landar på ryggen där den är just nu. */
+  satt(h: HundLage, i: 0 | 1, kamel: number): Ritt {
+    const q = this.djur[kamel], [u, b] = lokalt(q, h.x, h.z), tung = this.liten(i) ? 1 : 1.7;
+    q.fart += klam(-h.vy * 0.12, 0.5, 1.3) * tung / Math.sqrt(q.k);
+    this.med[i] = null;
+    this.bygg.hand(this.landat, h.x, paRyggen(q, klam(u, -1, BOG))[1], h.z, i, kamel);
+    return (this.pa[i] = { kamel, u: klam(u, -1, BOG), b: klam(b, -0.4, 0.4), tid: 0, ut: 0 });
   }
   /** Den som går på marken går aldrig in under en kamel. */
   spaken(h: HundLage, i: 0 | 1, s: Styrning): Styrning | null {

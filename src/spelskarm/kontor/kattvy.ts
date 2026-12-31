@@ -128,7 +128,7 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
     synfalt.setFromProjectionMatrix(vyn.multiplyMatrices(kam.projectionMatrix, kam.matrixWorldInverse));
     const syns = rutor.some((r) => synfalt.intersectsBox(r));
     for (const m of [allt, saker, ...figur.slangar]) m.visible = syns;
-    fritt.castShadow = syns || kam.position.z > -980;
+    fritt.castShadow = syns || kam.position.z > -1030;
   };
   // ---------- Det som visar vad man ska göra ----------
   const skuggor = [tasskugga(rum), tasskugga(rum)], platser = TEJPEN.x.map((x, i) => new Tassplats(vy, i ? 'klibb' : 'skall', x, 0.08, TEJPEN.z)), nr = (r: number, vem: 'skall' | 'klibb', hur: 'hall' | 'klick') => { const g = new Ring(r, vem, hur); rum.add(g.g); return g; };
@@ -144,7 +144,7 @@ export function kungkatten({ vy, k, liten, stor }: Scen): Del {
   rum.add(sken);
   const G_ = kattglans(rum);
 
-  const tass = [new V(-3, 4, -976), new V(3, 4, -976)], tvinkel = [new V(), new V()], gang = { fas: 0, x: B.x, z: B.z }, min_: Min = { blund: 1, arg: 0, gap: 0, glad: 0, yr: 0, pupill: 0.5 };
+  const tass = [new V(-3, 4, -1026), new V(3, 4, -1026)], tvinkel = [new V(), new V()], gang = { fas: 0, x: B.x, z: B.z }, min_: Min = { blund: 1, arg: 0, gap: 0, glad: 0, yr: 0, pupill: 0.5 };
   const drag_ = [0, 0], bollsyn = bollar.map(() => 0);
   const forr = tradp.map(() => new V());
   const bandbyte = bandp.map((p) => ({ form: -1, tid: 1, forr: p.map(() => new V()) }));

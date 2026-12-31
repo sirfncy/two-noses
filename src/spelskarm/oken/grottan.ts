@@ -17,6 +17,7 @@ import { Korn } from './korn';
 import { Lagor } from './lagor';
 import { blandning, dagsljus, Ogon } from './morkret';
 import { okenvatten } from './soluret';
+import { mynning } from './mark';
 import { bytljus, UTSOL } from './stamning';
 import { oppna } from './tempel';
 
@@ -125,11 +126,12 @@ export function grottan(s: Scen): Del {
     return m;
   };
   // Väggarna tvärs över.
+  let sista: THREE.Mesh | null = null;
   const vaggar = portar.map((_, i) => bergvagg(MALADE[i]));
   portar.forEach((p, i) => {
     if (!i) return;
     const [, , x0, x1] = rummet(p.z);
-    mur(tvarvagg(valv(i), x0 - 0.6, x1 + 0.6, 7.9, i * 3.1), p.z, 3, vaggar[i]);
+    sista = mur(tvarvagg(valv(i), x0 - 0.6, x1 + 0.6, 7.9, i * 3.1), p.z, 3, vaggar[i]);
   });
   // ---------- Utsidan: klippan, och stenhunden som sover med öppen mun ----------
   const v0 = valv(0), fram = portar[0].z + portar[0].d / 2, sten = stenhund();
@@ -208,7 +210,7 @@ vec3 fv=normalize(normalize(cameraPosition-vQ)+normalize(fackla.xyz-vQ));bv+=vec
   for (const r of [...grav, bett, lyfter]) vy.rot.add(r.g);
   const ta = knappover(vy, 'klibb', fat[0][0], 2.75, fat[0][1]), hallknapp = knappover(vy, 'klibb', 0, 0, 0, 0.6), har = new Tassplats(vy, 'klibb', GA.x + 1.35, 0, GA.z0 - 0.4);
 
-  let agde = false, laga = 0, lyser = 0, vaknat = q.tagen ? 1 : 0, syntes = q.over, blixt = q.over ? 9 : -1, bytt = false, mork = 0, ute = q.over ? 1 : 0, fallit = q.bron > 0 ? 9 : 0, hissad = 1, legat = 0, ruckel = 9, glimt = 0;
+  let agde = false, laga = 0, lyser = 0, vaknat = q.tagen ? 1 : 0, syntes = q.over, blixt = q.over ? 9 : -1, bytt = q.over, mork = 0, ute = q.over ? 1 : 0, fallit = q.bron > 0 ? 9 : 0, hissad = 1, legat = 0, ruckel = 9, glimt = 0;
   const langt = new THREE.Vector3(), ljusa = new THREE.Vector3();
 
   return {
@@ -230,9 +232,13 @@ vec3 fv=normalize(normalize(cameraPosition-vQ)+normalize(fackla.xyz-vQ));bv+=vec
       ute = mot(ute, bytt || q.over ? 1 : 0, 2.5, dt);
       const bak = Math.min(sist, sist + (Z1 - 3.6 - sist) * ute * (1 - mjuk(sist, Z1 + 2, Z1 + UTSOL)));
       berg.bak.value = bak;
+      // Den som står i mynningen och har solen på sig ser sand under sig, och ingen flisa av väggen.
+      const solen = ute > 0.9 && bak <= Z1;
+      if (mynning.g) mynning.g.visible = solen && mz > Z1 - 26;
+      if (sista) sista.visible &&= !solen;
       const har_ = rum.findIndex((r) => bak <= r[0] && bak > r[1]);
       berg.dar.value = har_ < 0 ? (bak < Z1 ? Z1 - 9 : 1e5) : rum[har_][0];
-      berg.borta.value = har_ < 0 ? 1.4 : 1.4 * mjuk(berg.dar.value - bak, 0.1, 1.5);
+      berg.borta.value = har_ < 0 ? (solen ? 2 : 1.4) : 1.4 * mjuk(berg.dar.value - bak, 0.1, 1.5);
       const igenom = (z: number) => mjuk(z - bak, 0.2, 2.6);
       // Öppningen siktar längre och längre in, så att hela väggen ligger mellan den och kameran när hundarna är igenom. Annars blir flisor kvar nere vid golvet.
       portar.forEach((p, i) => { const w = igenom(p.z - (i ? 0 : 0.6)); if (Math.abs(p.z - mz) < 90) oppna(vaggar[i], w, p.x, 2, bak - 6 * w, i ? 17 : 26); });

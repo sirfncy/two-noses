@@ -19,7 +19,7 @@ export const TRA = '#b8693f';
 /** Sängjärnet sitter till vänster, och handtaget vrids runt sitt fäste till höger. Måtten räknas från gångjärnet. */
 export const HANGE = { x: -D.b / 2, z: D.z } as const, FASTE = { x: 3, y: H.y - 0.22 } as const;
 /** Lamporna sitter i par. De bortre är släckta tills någon svarar på ylet. */
-const LAMPOR = [-378, -386, -394, -402, -410, -422.5, -430, -439, -448, -456, -465, -473, -480.4, -489, -497.5, -507, ...Array.from({ length: 24 }, (_, i) => -523 - i * 16.4), -919.5, -925, -933, -941], LX = 13.5, LY = 4.7;
+const LAMPOR = [-378, -386, -394, -402, -410, -422.5, -430, -439, -448, -456, -465, -473, -480.4, -489, -497.5, -507, -523.2, -540, -556.6, ...Array.from({ length: 24 }, (_, i) => -573 - i * 16.4), -969.5, -975, -983, -991], LX = 13.5, LY = 4.7;
 /** Så långt är det från hundarna till dörren, och en bit till. */
 const MORKT = YLPLATS.kant - RACET.start - 20;
 /** Teckningarna på väggarna: hela resan i ordning, var och en med tejp i hörnen. */

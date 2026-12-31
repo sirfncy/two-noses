@@ -149,7 +149,7 @@ test('facklan lyser längre när hon lyfter den, men då brinner den dubbelt så
   expect(q.radie).toBeGreaterThan(r + 1.5);
 });
 test('den som börjar efter grottan har redan gått igenom den, och går hon ut i solen igen ställer hon tillbaka facklan', async () => {
-  const v = await skapa(vidSkal(2, ['solporten', 'grottan']));
+  const v = await skapa(vidSkal(3, ['solporten', 'grottan', 'kamelryggar']));
   expect({ over: g(v).over, hog: g(v).hog, del: g(v).del }).toEqual({ over: true, hog: [N.hog, N.hog], del: 3 });
   const { v: w, q } = await vidFatet(0);
   kor(w, 2, () => [{}, { z: 1 }]);

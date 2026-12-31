@@ -24,9 +24,9 @@ test('två som går omvägarna tar alla tre stora ben och många små', async ()
   v.godis.forEach((n) => tagna.add(n));
 });
 test('i timglaset tar den stora sina ben när hon springer på sanden som stiger', async () => {
-  const v = await skapa(vidSkal(3, [...lostaFore(oken, 3), 'solsalen'])), k = [new Kompis(true), new Kompis(true)], q = iOknen(v).glas;
-  stall(v, 0, -3, -394, 9);
-  stall(v, 1, 3, -394, 9);
+  const v = await skapa(vidSkal(4, [...lostaFore(oken, 4), 'solsalen'])), k = [new Kompis(true), new Kompis(true)], q = iOknen(v).glas;
+  stall(v, 0, -3, -454, 9);
+  stall(v, 1, 3, -454, 9);
   for (let t = 0; t < 70 && !q.klart; t += INST.steg) {
     const s = ([0, 1] as const).map((i) => k[i].las(v, i)), stor = q.inne[1];
     if (stor && q.gong > 0) s[1] = { ...s[1], x: stor.x < 6.8 ? 1 : 0.4 - 0.8 * (v.stegNr % 2), hallerFormaga: false };

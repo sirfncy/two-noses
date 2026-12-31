@@ -115,26 +115,26 @@ export function oasen(s: Scen): Del {
   sjon(s);
   // ---------- Palmerna, marknaden och lyktorna ----------
   const fram: G[] = [], bak: G[] = [], langst: G[] = [], smatt: G[] = [];
-  PALMER.forEach(([x, z, h, lutar], i) => { const p = palm(h, lutar, i); (z > -205 ? fram : z > -234 ? bak : langst).push(flytta(p.stam, x, -0.05, z), flytta(p.blad, x, -0.05, z)); });
+  PALMER.forEach(([x, z, h, lutar], i) => { const p = palm(h, lutar, i); (z > -265 ? fram : z > -294 ? bak : langst).push(flytta(p.stam, x, -0.05, z), flytta(p.blad, x, -0.05, z)); });
   TALT.forEach(([x, z], i) => { const v = Math.atan2(-x, 6); fram.push(flytta(talt(i), x, 0, z, v)); smatt.push(...varor(i).map((g) => flytta(kantad(g), x, 0, z, v))); });
   // Snörena med lyktor hänger längs gatans båda sidor, och tvärs över där man kommer in.
-  const sto: V3[] = [-1, 1].flatMap((k) => [-179.4, -190.2, -201.4].map((z): V3 => [k * 14.65, 4.9, z]));
+  const sto: V3[] = [-1, 1].flatMap((k) => [-239.4, -250.2, -261.4].map((z): V3 => [k * 14.65, 4.9, z]));
   sto.forEach(([x, , z]) => fram.push(flytta(stolpe(5), x, 0, z)));
   for (const k of [0, 3]) for (const n of [0, 1]) smatt.push(...girlang(sto[k + n], sto[k + n + 1], 0.9, 5, k + n * 2));
-  smatt.push(...girlang([-14.65, 4.9, -179.4], [14.65, 4.9, -179.4], -0.9, 11, 1));
+  smatt.push(...girlang([-14.65, 4.9, -239.4], [14.65, 4.9, -239.4], -0.9, 11, 1));
   // Marknaden är bakom kameran när de har kommit runt sjön. Då behövs inte dess skuggor heller.
   // Det som ligger på borden och hänger i snörena är så litet att skuggan inte syns, men den kostar lika mycket som sakerna själva.
-  const marknaden = [skarm(vy, -193, 26, fram, 0.05, LUFT), skarm(vy, -193, 26, smatt, 0.05, LUFT, false)];
-  skarm(vy, -219, 28, bak, 0.05, LUFT);
-  skarm(vy, -249, 22, langst, 0.05, LUFT);
+  const marknaden = [skarm(vy, -253, 26, fram, 0.05, LUFT), skarm(vy, -253, 26, smatt, 0.05, LUFT, false)];
+  skarm(vy, -279, 28, bak, 0.05, LUFT);
+  skarm(vy, -309, 22, langst, 0.05, LUFT);
   // Utanför banan, på dynerna.
   for (let i = 0; i < 15; i++) {
-    const sida = i % 2 ? 1 : -1, z = -180 - i * 4.4 - slump(i, 2) * 2, x = sida * (16.4 + slump(i, 5) * 6.5), y = yta(x, z) - 0.1;
+    const sida = i % 2 ? 1 : -1, z = -240 - i * 4.4 - slump(i, 2) * 2, x = sida * (16.4 + slump(i, 5) * 6.5), y = yta(x, z) - 0.1;
     if (i % 5 === 3) fast.pynt.lagg(kaktus(1.5 + slump(i, 1), i), x, y, z, i);
     else { const p = palm(4.6 + slump(i, 8) * 2.4, -sida * (0.6 + slump(i, 9)), i); fast.pynt.lagg(p.stam, x, y, z).lagg(p.blad, x, y, z); }
     fast.pynt.lagg(tuva(0.45, 0.9, 7, [F.bladmork, F.bladljus], i), x + sida * 1.1, yta(x + sida * 1.1, z + 0.7) - 0.05, z + 0.7);
   }
-  for (const [i, [x, z]] of ([[-14.2, -186.2], [14.3, -182.4], [14.4, -196], [-14.3, -193.6], [-14.3, -200.6], [14.2, -206.4]] as const).entries()) fast.pynt.lagg(kruka(0.4 + (i % 3) * 0.08, 0.9 + (i % 2) * 0.35, [F.korall, F.lapisljus, F.turkos][i % 3], F.vit, (['tand', 'vag', 'prick'] as const)[i % 3]), x, 0, z, i);
+  for (const [i, [x, z]] of ([[-14.2, -246.2], [14.3, -242.4], [14.4, -256], [-14.3, -253.6], [-14.3, -260.6], [14.2, -266.4]] as const).entries()) fast.pynt.lagg(kruka(0.4 + (i % 3) * 0.08, 0.9 + (i % 2) * 0.35, [F.korall, F.lapisljus, F.turkos][i % 3], F.vit, (['tand', 'vag', 'prick'] as const)[i % 3]), x, 0, z, i);
 
   // ---------- Ståndet med hattar ----------
   const [sx, sz] = OKEN.oas.stand, hattar: G[] = [flytta(talt(1, 1.05), 0, 0, 0)];
@@ -149,8 +149,8 @@ export function oasen(s: Scen): Del {
   return {
     rita(bild, t, dt) {
       [liten, stor].forEach((i, n) => hatt[n].rita(bild.hundar[i], q.hatt[i], q.bytte[i]));
-      if (Math.max(H[0].z, H[1].z) < -204.5) for (const g of marknaden) g.visible = false;
-      if (!nara(vy, -178, -282, 34, 14)) return;
+      if (Math.max(H[0].z, H[1].z) < -264.5) for (const g of marknaden) g.visible = false;
+      if (!nara(vy, -238, -342, 34, 14)) return;
       for (const v of vagor) v.z = Math.min(9, v.z + dt * 1.3);
       // Tassarna gör ringar i vattnet.
       H.forEach((h, i) => {

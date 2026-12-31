@@ -26,6 +26,11 @@ const PALSAR: Pals[] = [
   { ljus: '#ffe7c2', mellan: '#f1cc97', mork: '#c99258', mage: '#fff6e4', tacke: ['#6fcf7c', '#ff9ec2'], sadel: '#3c9a52' },
   // Den stora vita som bär båda har bådas färger på täcket.
   { ljus: '#fffaf0', mellan: '#ece0cc', mork: '#c7b291', mage: '#ffffff', tacke: ['#2f74d6', '#ffbe2e'], sadel: '#7a3f8f' },
+  // De som går genom den heta sanden: blått täcke i den lillas rad och gult i den storas.
+  { ljus: '#ffe9c6', mellan: '#efcd9a', mork: '#c1905a', mage: '#fff6e4', tacke: ['#2f8fe0', '#e6f4ff'], sadel: '#1f5fae' },
+  { ljus: '#c98a58', mellan: '#ac6f41', mork: '#724528', mage: '#e6b588', tacke: ['#2f74d6', '#9fd4ff'], sadel: '#1b4a98' },
+  { ljus: '#f3ddb4', mellan: '#dcbd88', mork: '#a97f4c', mage: '#fff2d8', tacke: ['#f2a91e', '#fff3d0'], sadel: '#b5720f' },
+  { ljus: '#dd9f68', mellan: '#c4844d', mork: '#8a5530', mage: '#f0c797', tacke: ['#ffbe2e', '#fff8e8'], sadel: '#c9801a' },
 ];
 /** Formerna räknas ut en gång och färgas om för varje kamel. `glomFormerna` släpper dem när alla är klara. */
 const FORMER = new Map<string, G>();
@@ -37,9 +42,9 @@ export const glomFormerna = () => FORMER.clear();
 const LARBEN = 0.56, UNDERBEN = 0.56;
 export interface Kamelbild { g: THREE.Group; kropp: THREE.Group; hals: THREE.Object3D; huvud: THREE.Object3D; kake: THREE.Object3D; lock: THREE.Object3D[]; ben: { lar: THREE.Object3D; under: THREE.Object3D; fram: boolean; v: boolean }[]; svans: THREE.Object3D }
 
-/** Med `klockor` pinglar täcket: små klockor av mässing längs kanten. */
-export function kamelen(s: Samling, nr: number, k = 1, klockor = false): Kamelbild {
-  const p = PALSAR[nr], g = new THREE.Group(), kr = new THREE.Group(), rent = (q: G, t = 1) => kantad(q, t), grovt = klockor ? 1.32 : 1.08;
+/** Med `klockor` pinglar täcket: små klockor av mässing längs kanten. `grov` är hur grov formen är: de som går många tillsammans är grövre. */
+export function kamelen(s: Samling, nr: number, k = 1, klockor = false, grov = klockor ? 1.32 : 1.08): Kamelbild {
+  const p = PALSAR[nr], g = new THREE.Group(), kr = new THREE.Group(), rent = (q: G, t = 1) => kantad(q, t), grovt = grov;
   g.scale.setScalar(k);
   g.add(kr);
   // Kroppen, med puckeln bakom sadeln.
@@ -156,7 +161,7 @@ export function kamelloppet({ vy, o, liten, stor, fast }: Scen): Del {
 
   return {
     rita(bild, t, dt) {
-      if (!nara(vy, -180, -238, 30, 12)) { ringar.forEach((r) => (r.g.visible = false)); return; }
+      if (!nara(vy, -240, -298, 30, 12)) { ringar.forEach((r) => (r.g.visible = false)); return; }
       const N = INST.oken.kamel;
       [liten, stor].forEach((i, n) => {
         const k = q.k[i], d = DJUR[n], { x, z, vinkel } = q.plats(i, vy.andel < 1 ? k.forr.s + (k.s - k.forr.s) * vy.andel : k.s), y = k.forr.y + (k.y - k.forr.y) * vy.andel, spring = q.lage === 'lopp';

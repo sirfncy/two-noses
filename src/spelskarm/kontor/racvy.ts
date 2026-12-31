@@ -341,13 +341,13 @@ export function stolsracet(s: Scen): Del {
     vid = mot(vid, star || q.klar ? 0 : 8.5, q.klar ? 6 : 14, dt);
     iris.value.set(q.x, q.y + 1.4, q.z + 0.4, vid);
     // De två höga väggarna, vid starten och i mål, tunnas ut helt när de far igenom. Mitten ligger bakom väggen, annars delas den snett där hundarna är.
-    const borjan = q.z > -700 && !q.klar, forbi = borjan ? !star && q.z < RACET.start + 1.4 : (q.fas === 'mal' && q.z < RACET.mal + 3.4) || (q.klar && H.some((h) => h.z > RACET.mal - 18));
+    const borjan = q.z > -750 && !q.klar, forbi = borjan ? !star && q.z < RACET.start + 1.4 : (q.fas === 'mal' && q.z < RACET.mal + 3.4) || (q.klar && H.some((h) => h.z > RACET.mal - 18));
     borta = mot(borta, +forbi, borjan ? 4 : 7, dt);
     bort.set(borjan ? q.x : (H[0].x + H[1].x) / 2, 1.6, (borjan ? RACET.start : RACET.mal) - 6, 26 * borta * borta);
     if (borjan) malet.iris.value.copy(bort);
     else malet.iris.value.copy(iris.value).lerp(bort.setW(26), borta);
     [liten, stor].forEach((i, n) => {
-      const e = tassar[n], h = H[i], [x, z] = n ? UPP.stor : UPP.liten, visa = star && !q.pa[i] && k.jalusin.klar;
+      const e = tassar[n], h = H[i], [x, z] = n ? UPP.stor : UPP.liten, visa = star && !q.pa[i] && k.tangent.fall >= 1;
       e.tass.g.visible = true;
       e.tass.rita(t, dt, visa, hypot(h.x - x, h.z - z) < 1.3);
       e.knapp.rita(t, dt, visa, hypot(h.x - x, h.z - z) < 1.3);

@@ -56,7 +56,7 @@ function fonster(s: number): G {
   return ihop(del);
 }
 /** Var porträtten hänger längs väggarna, och hur högt lamporna över dem sitter. */
-const LAMPZ = [-957.5, -967.8, -978.1], LAMPY = 13.9;
+const LAMPZ = [-1007.5, -1017.8, -1028.1], LAMPY = 13.9;
 /** Hur starkt var och en av lamporna lyser, räknat från dörren. Slocknar de försvinner ljuset på väggen. */
 export const lampornas = { vanster: { value: new THREE.Vector3(1, 1, 1) }, hoger: { value: new THREE.Vector3(1, 1, 1) } };
 /** Var lysröret under en lampa sitter. */

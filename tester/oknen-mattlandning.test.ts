@@ -10,7 +10,7 @@ import { spelare } from './spela';
 
 /** När mattan har landat hoppar hundarna av, och då glider den undan på en gång. Annars ligger den mellan kameran och den som springer till skålen. */
 test('mattan skymmer inte hundarna när den har landat', async () => {
-  const { skapa, vidSkal } = spelare(oken), alla = lostaFore(oken, oken.skalar.length - 1), v = await skapa(vidSkal(4, alla.slice(0, alla.indexOf('mattan')))), k = [new Kompis(true), new Kompis(true)], w = await visad(v), M = iOknen(v).matta;
+  const { skapa, vidSkal } = spelare(oken), alla = lostaFore(oken, oken.skalar.length - 1), v = await skapa(vidSkal(5, alla.slice(0, alla.indexOf('mattan')))), k = [new Kompis(true), new Kompis(true)], w = await visad(v), M = iOknen(v).matta;
   for (let n = 0; n < 100 * 60 && !M.framme; n++) w.steg([k[0].las(v, 0), k[1].las(v, 1)]);
   expect(M.framme).toBe(true);
   let matta!: THREE.Mesh;

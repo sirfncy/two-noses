@@ -669,6 +669,16 @@ export const INST = {
     jalusin: { kaffe: 6, fart: 6, upp: 0.3, uppe: 0.44, ner: 0.35, lugnare: 1.5,
       /** Pennorna på bandet: så långt är det mellan två, så lång tid tar det för en att falla ner från hyllan, så tjocka är de, och efter så många missar kommer det inga fler. Sekunder och meter. */ pennor: { mellan: 0.92, faller: 0.5, tjock: 0.42, sista: 4 } },
     ihop: { fonster: 0.35, efter: 2, lugnare: 1.8, /** Så mycket lugnare till för varje miss efter det, högst så många gånger. */ vaxer: 0.6, flest: 5, sent: 0.5, svarar: 0.12, datorer: 0.45 },
+    /** Tangentbordet. Sekunder, meter och meter per sekund. */
+    tangent: {
+      /** Så länge bär tangenterna när nästa är framme, en i taget. Det går fortare och fortare. Så långt sjunker de under tiden, och så fort sjunker de under fel hund. */ haller: [2.8, 2.5, 2.2, 2, 1.8, 1.6, 1.45, 1.3], sjunk: 0.4, fel: 0.4, tom: 1.1,
+      /** Så lång tid tar det för en tangent att tändas och åka upp. */ reser: 0.28,
+      /** Den som är på väg ner dras så här mycket mot sin tangent, och farten tar slut så här länge efter landningen. Det andra talet läggs till för den som har ramlat i så många gånger. */ drar: [0.9, 4], mjuk: [0.24, 0.42], missar: 5,
+      /** Efter så många plums kommer man tillbaka till tangenten man stod på. */ kvar: 3,
+      /** Datorns hund tar ett andetag på varje tangent. */ andas: 0.2,
+      /** Enter: så nära i tid måste de landa, och så mycket längre får de på sig för varje gång det inte blev ihop. */ fonster: 0.42, vidare: 0.11,
+      /** Så länge efter att Enter har gått ner faller skärmen, och så lång tid tar det. */ tands: 1.1, faller: 1.15,
+    },
     /** Kontorsstolsracet. Meter, sekunder och meter per sekund. */
     stolsrace: {
       /** Så många missar på samma ställe innan just det blir lättare, hur mycket, när det nästan går av sig själv, och hur många missar på andra likadana ställen som räknas som en här. */ efter: 2, lugnare: 1.6, sjalv: 3, minns: 2,
@@ -848,6 +858,16 @@ export const INST = {
     rygg: { fart: 4.4, glider: 2.4, under: 0.42, av: 0.28, fjader: [130, 10], hals: 0.85, duck: 1.3 },
     /** De vilande kamelerna: hur länge de reser sig och lägger sig, hur mycket längre under den som är tung, hur länge de står efter dadlarna och efter ett skall, hur långt skallet når, hur långt från korgen man tar dadlarna, och antal skall innan den spottar. */
     vila: { reser: 1.3, lagger: 1.5, tung: 1.6, star: 3.5, skall: 6.5, hor: 4.6, korg: 2.5, spott: 4 },
+    /**
+     * Kamelryggarna genom den heta sanden. Meter mellan kamelerna när ingen har ropat, när nästa står intill och när den vita gör det. Hur långt den första går och hur långt varje kamel går innan den stannar och väntar.
+     * Farten: när de går, när en skyndar sig till nästa, som mest, och bakåt när vännen skäller eller drar i tygeln. Sekunder som nästa står intill, steg för steg, hur mycket längre efter `missar` missar, och hur länge den sedan inte hör.
+     * Så tätt ska de ropa på den vita. Farten i galoppen och hur den bromsar, sekunder de reser och lägger sig, hur mycket man dras mot sadeln i hoppet (och mer efter missar), och hur länge datorns hund hämtar andan.
+     */
+    ryggar: {
+      langt: 6, nara: 2.3, vitan: 1.7, forst: 4.4, vidare: 7.6,
+      gang: 1.9, skyndar: 3.6, fort: 3.4, stannar: 1.7, backar: 2.8, star: [2.1, 1.7, 1.35, 1.05, 1.9], mer: 2.2, missar: 5, vilar: 0.7,
+      ihop: 0.7, skenar: 8, bromsar: 7, reser: 1.1, lagger: 1.1, drar: [0.7, 3.9], andas: 0.3,
+    },
     /** Karavanen: farten i sin egen slinga och efter dadlarna, hur snävt den svänger (m), hur långt från dadlarna den stannar, hur länge den tuggar och innan det finns nya dadlar, och hur fort den stora går med dem. */
     karavan: { gang: 1.35, foljer: 2.7, svang: 2.6, stannar: 4.1, mumsar: 1.7, nya: 1.3, bar: 4.1, tar: 2.4 },
     /** Ormens visa: sekunder mellan tonerna i varje vers, slag i inräkningen, hur länge ormen svarar och gäspar, och marginalen. Så långt reser den sig för varje vers, så mycket gungar den högst upp, och så fort springer man uppför den. */

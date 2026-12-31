@@ -14,10 +14,10 @@ import { hundstaty } from './statyer';
 const sag = (z: number) => (z > -50 ? 0 : z > -96 ? 1 : 2);
 function vaxter({ fast }: Scen) {
   const pynt = fast.pynt;
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 55; i++) {
     const z = 4 - i * 6.9 - slump(i, 21) * 2.6, s = i % 2 ? 1 : -1, x = s * (15.6 + slump(i, 23) * 5.4), y = yta(x, z) - 0.08, vad = Math.floor(slump(i, 25) * 6);
     // I grottan syns inga dyner, och runt oasen är det fullt redan.
-    if ((z < -92 && z > -184) || (z < -184 && z > -252)) continue;
+    if ((z < -92 && z > -184) || (z < -238 && z > -312)) continue;
     if (vad === 0) pynt.lagg(kaktus(1.3 + slump(i, 1) * 0.9, i), x, y, z, i);
     else if (vad === 1) pynt.lagg(kruka(0.42, 1, [F.korall, F.lapisljus, F.turkos][i % 3], F.vit, (['tand', 'prick', 'vag'] as const)[i % 3]), x, y - 0.16, z, [0.5 * s, i, 0.9 * s]);
     else if (vad === 2) pynt.lagg(pelare(2.5 + slump(i, 2) * 1.6, 0.52, i), x, y - 0.5, z, [0.12, i, 0.16 * s]);
@@ -28,7 +28,7 @@ function vaxter({ fast }: Scen) {
   // Vid starten: en hund av sten, stor som ett hus. Bara huvudet och tassarna är kvar ovanför sanden.
   fast.sten.lagg(hundstaty('stor', { mark: F.turkos, steg: 0.12 }), -19.4, yta(-19.4, -9) - 3.5, -9, [0.1, 0.72, -0.1], 3.1);
   fast.sten.lagg(obelisk(6.4, 0.72, 3), 19.8, yta(19.8, -22) - 1.4, -22, [0.1, 0.4, -0.34]);
-  fast.sten.lagg(hundstaty('liten', { mark: F.korall, steg: 0.15 }), 18.6, yta(18.6, -262) - 1.7, -262, [0.05, -0.75, 0.13], 2.2);
+  fast.sten.lagg(hundstaty('liten', { mark: F.korall, steg: 0.15 }), 18.6, yta(18.6, -322) - 1.7, -322, [0.05, -0.75, 0.13], 2.2);
 }
 
 /** En ökenräv, från halsen och upp. Öronen är störst. Origo är där halsen kommer upp ur sanden. */
@@ -44,7 +44,7 @@ function rav(): { huvud: G; ora: G } {
   return { huvud: ihop(ut), ora };
 }
 /** Var rävarna bor. Den sista sitter vid grottans utgång: det var dess ögon man såg där inne. */
-const RAVAR: [x: number, z: number, nyfiken: number][] = [[15.2, -12, 6], [-15.4, -64, 7], [-9.2, -180.6, 4.2], [15.3, -238, 6], [-15.6, -296, 6.5]];
+const RAVAR: [x: number, z: number, nyfiken: number][] = [[15.2, -12, 6], [-15.4, -64, 7], [-9.2, -240.6, 4.2], [15.3, -298, 6], [-15.6, -356, 6.5]];
 export function pynt(s: Scen): Del {
   const { vy } = s, H = vy.v.hundar, form = rav();
   vaxter(s);

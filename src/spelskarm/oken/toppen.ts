@@ -26,7 +26,7 @@ import { Kabin, kabinljus } from './tidsmaskin';
  */
 const { sin, cos, max } = Math, V = THREE.Vector3, Y = PYRAMID.tak, T = INST.oken.maskin, [SX, SZ, SR] = TAK.schakt, [MX, MZ] = TAK.staty, HAL = KABIN.hal;
 /** Golvets kanter. */
-const X = 14.9, Z0 = -449, Z1 = -476.4;
+const X = 14.9, Z0 = -509, Z1 = -536.4;
 /** Gångjärnen till bladen, och hur långt upp de slår. */
 const BLAD = { r: SR - 0.08, n: 8, tjock: 0.22, upp: 1.95 } as const;
 /** Statyns storlek, sockelns höjd och skivan mellan öronen. */
@@ -83,7 +83,7 @@ export function toppen({ vy, o, liten, stor }: Scen): Del {
   for (const s of [-1, 1]) mur(s * (X - 0.35), (Z0 + Z1) / 2 - 0.02, 0.7, Z0 - Z1 - 1.34, 0.62);
   const tinne = (x: number, z: number, i: number) => { still.push(kantad(pa(smalna(sten(1.05, 0.95, 0.72, i, ['#fff0d6', '#e9bd8d'], 0.1), 0.95, 0.72), x, Y + 0.6, z))); guld.push(kantad(pa(farga(new THREE.ConeGeometry(0.34, 0.5, 4).rotateY(P / 4), F.guldljus), x, Y + 1.78, z), 0.7)); };
   for (let i = 0; i < 8; i++) { const x = -12.6 + i * 3.6; if (Math.abs(x) > 1) tinne(x, Z1 + 0.35, i); }
-  for (let i = 0; i < 7; i++) for (const s of [-1, 1]) tinne(s * (X - 0.35), -453.4 - i * 3.55, i + 9 * s);
+  for (let i = 0; i < 7; i++) for (const s of [-1, 1]) tinne(s * (X - 0.35), -513.4 - i * 3.55, i + 9 * s);
   // Obeliskerna i hörnen står ett steg ner, utanför muren. Vimplarna vajar bakom statyn.
   for (const s of [-1, 1]) still.push(pa(obelisk(8.6, 0.95, s > 0 ? 3 : 8), s * (X + 1.35), Y - 2.4, Z1 - 0.9));
   for (const [x, f, g, h] of [[-9.6, F.lapis, F.guld, 7.4], [8.0, F.korall, F.vit, 7.0]] as const) {
@@ -92,7 +92,7 @@ export function toppen({ vy, o, liten, stor }: Scen): Del {
   }
   // Inläggningarna i golvet: ringarna runt hålen och en gång av guld mellan dem.
   for (const [x, z, r] of [[SX, SZ, SR + 0.16], [MX, MZ, HAL + 0.13], [MX, MZ, HAL + 0.5]]) guld.push(kantad(pa(ring(r, r > HAL + 0.4 && r < SR ? 0.1 : 0.05, F.guld, P * 2, [6, 64]).rotateX(P / 2), x, Y + 0.005, z, [0, 0, 0], [1, 0.4, 1]), 0.4));
-  for (const s of [-1, 1]) guld.push(kantad(pa(brada(0.09, 0.03, 8.4, F.guld), s * 1.7, Y + 0.012, -455.5), 0.3));
+  for (const s of [-1, 1]) guld.push(kantad(pa(brada(0.09, 0.03, 8.4, F.guld), s * 1.7, Y + 0.012, -515.5), 0.3));
   for (const [x, z] of TAK.fat) still.push(pa(eldfat(), x, Y, z, [0, -x * 0.05, 0], [1.15, 1.15, 1.15]));
   const morkt = new THREE.Mesh(new THREE.CylinderGeometry(HAL, HAL, 5, 40, 1, true).translate(MX, Y - 2.5, MZ), new THREE.MeshBasicMaterial({ color: '#241a30', side: THREE.BackSide }));
   const golvet = new THREE.Mesh(ihop(golv.map((g) => (g.index ? g.toNonIndexed() : g))), takfarg);
@@ -257,7 +257,7 @@ export function toppen({ vy, o, liten, stor }: Scen): Del {
       for (let i = 12; i < 74; i++) {
         const u = slump(i, 1), w = slump(i, 2), virvel = i < 44 && undan > 0, l = (t * (virvel ? 0.42 : 0.05) + u) % 1, va = u * 40 + l * (virvel ? 5 : 0.8), r = virvel ? 2.6 + w * 0.5 + l * 0.6 : 2 + w * 11;
         const styrka = virvel ? (1 - l) * mjuk(l, 0, 0.1) * mjuk(T0, T.skalv + 0.2, T.stiger + 0.4) * (1 - 0.75 * mjuk(T0, T.uppe, T.uppe + 1.6)) : 0.35 * mjuk(l, 0, 0.2) * (1 - mjuk(l, 0.7, 1));
-        korn.satt(i, MX + sin(va) * r, Y + 0.2 + l * (virvel ? 4.6 : 4), (virvel ? MZ : -463) + cos(va) * r, virvel ? 0.09 : 0.05, '#ffdf94', styrka);
+        korn.satt(i, MX + sin(va) * r, Y + 0.2 + l * (virvel ? 4.6 : 4), (virvel ? MZ : -523) + cos(va) * r, virvel ? 0.09 : 0.05, '#ffdf94', styrka);
       }
       korn.klart();
     },

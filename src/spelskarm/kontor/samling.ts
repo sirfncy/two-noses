@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ihop, kantad, kontur, malat } from '../former';
+import { ihop, kantad, kontur, malat, type Klipp } from '../former';
 import type { Varldsvy } from '../varldsvy';
 import type { G } from './form';
 import { klippt } from './klipp';
@@ -42,7 +42,7 @@ export class Samling {
     vy.rot.add(led);
     return led;
   }
-  /** `z` och `d` är mitten och längden på stycket, som för allt annat i `vy.bitar`. */
+  /** `z` och `d` är mitten och längden på stycket, som för allt annat i `vy.bitar`. Det som kommer tillbaka är raden där: far allt i väg tillsammans, skriv var det är nu i den. */
   bygg(vy: Varldsvy, z: number, d: number, q: Snitt | null = null) {
     const form = ihop(this.former.splice(0)), skelett = new Leder(this.leder, this.leder.map(() => new THREE.Matrix4())), g = new THREE.Group();
     for (const m of [new THREE.SkinnedMesh(form, q?.material ?? malat), new THREE.SkinnedMesh(form, q ? q.kontur(this.kant) : kontur(this.kant))]) {
@@ -55,6 +55,9 @@ export class Samling {
     kropp.castShadow = kropp.receiveShadow = true;
     linje.userData.kontur = true;
     vy.rot.add(g);
-    vy.bitar.push({ g, z, d, klipp: klippt(kropp as THREE.Mesh, z, d) });
+    const bit: { g: THREE.Object3D; z: number; d: number; klipp?: Klipp } = { g, z, d };
+    bit.klipp = klippt(kropp as THREE.Mesh, z, d, 20, bit);
+    vy.bitar.push(bit);
+    return bit;
   }
 }

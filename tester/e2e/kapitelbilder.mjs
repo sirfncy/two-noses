@@ -64,7 +64,7 @@ const BILDER = {
   },
   // På den flygande mattan högt över öknen, i kvällssolen ovanför pyramiden.
   oken: {
-    skal: 4, losta: ['solporten', 'grottan', 'ormen', 'solsalen', 'timglaset'], hundar: [[0, 0, 0, 0], [0, 0, 0, 0]], kam: [8.4, 54.5, -472.6], mot: [3.5, 54.3, -478.9], fov: 32,
+    skal: 5, losta: ['solporten', 'grottan', 'kamelryggar', 'ormen', 'solsalen', 'timglaset'], hundar: [[0, 0, 0, 0], [0, 0, 0, 0]], kam: [8.4, 54.5, -532.6], mot: [3.5, 54.3, -538.9], fov: 32,
     gor: (v) => {
       const m = v.egna.matta;
       Object.assign(m, { lage: 'flyger', tid: 9, rull: 1, s: m.vag.upp + 48, sida: 0, lut: 0.1, vikt: 0, fart: 12 });

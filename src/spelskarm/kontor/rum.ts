@@ -7,6 +7,7 @@ import { HALLEN } from '../../regler/kontor/flygning';
 import { HISS } from '../../regler/kontor/hissen';
 import { GLASDORR } from '../../regler/kontor/papegojan';
 import { RACET } from '../../regler/kontor/stolsracet';
+import { GROPEN } from '../../regler/kontor/tangenterna';
 import { SISTA, YLPLATS } from '../../regler/kontor/trappan';
 import type { Bana } from '../../regler/bana';
 import { BRUS, brada, dimma, farga, glsl, lada, malatMaterial, markkontur, pa, tiden } from '../former';
@@ -159,9 +160,9 @@ export function rummet(vy: Varldsvy, b: Bana, pensel: Pensel) {
     // Den sista korridoren är två stycken i reglerna, för skålarnas skull, men ett enda golv i bild.
     const borjar = q.z + q.d / 2;
     if (borjar < YLPLATS.kant + 0.01 && borjar > BLACK.z0) continue;
-    // Och från pappersremsan till den sista dörren likaså.
-    if (borjar < BLACK.z1 - 0.01) continue;
-    const ute = q.z + q.d / 2 > 5, z0 = q.z + q.d / 2 + (ute ? 12 : 0), z1 = Math.abs(q.z - q.d / 2 - YLPLATS.kant) < 0.01 ? BLACK.z0 : borjar < BLACK.z1 + 0.01 ? SISTA.z - 6 : q.z - q.d / 2, bredd = ute ? 64 : HALV * 2 + 1.5, g = lada(bredd, 1.4, z0 - z1, '#e8e4dc', 0.12), grupp = new THREE.Group(), m = new THREE.Mesh(g, golvfarg);
+    // Från bläcket till tangentbordet, och därifrån till den sista dörren, är det också ett enda golv.
+    if (borjar < BLACK.z1 - 0.01 && Math.abs(borjar - GROPEN.z1) > 0.01) continue;
+    const ute = q.z + q.d / 2 > 5, z0 = q.z + q.d / 2 + (ute ? 12 : 0), z1 = Math.abs(q.z - q.d / 2 - YLPLATS.kant) < 0.01 ? BLACK.z0 : borjar < GROPEN.z1 + 0.01 ? SISTA.z - 6 : borjar < BLACK.z1 + 0.01 ? GROPEN.z0 : q.z - q.d / 2, bredd = ute ? 64 : HALV * 2 + 1.5, g = lada(bredd, 1.4, z0 - z1, '#e8e4dc', 0.12), grupp = new THREE.Group(), m = new THREE.Mesh(g, golvfarg);
     m.receiveShadow = true;
     grupp.add(m, markkontur(g, 0.05));
     grupp.position.set(0, -0.7, (z0 + z1) / 2);

@@ -172,7 +172,7 @@ export function solsalen(s: Scen): Del {
     vy.lagg(sken, x, y, z + 0.1);
     return { g, av, pa_, sken, r, tand: 0, i };
   });
-  guld.bygg(vy, -362, 34, GULDSNITT);
+  guld.bygg(vy, -422, 34, GULDSNITT);
   const ray = strale(17, 1.5, 3.4), damm = new Korn(34), svans = new Korn(26), sikt = new Korn(16, false);
   vy.lagg(ray.g, D.oga[0], G0, D.oga[2] - 0.6);
   // Ljusfläcken där strålen når golvet.
@@ -220,9 +220,9 @@ export function solsalen(s: Scen): Del {
       damm.klart();
       // Ljuset i salen följer bollen. När dörren har smält lyser lamporna upp hela salen.
       const antal = q.tanda.filter(Boolean).length, i_ = klar ? borta : 0;
-      if (mz > D.dorr.z + 1) lys(0, x * (1 - i_), y * (1 - i_) + 16.5 * i_, z * (1 - i_) - 359 * i_, (0.5 + storlek * 0.95) * (1 - i_) + i_ * 1.25 + Math.exp(-traff * 6) * 0.5, 5.5 + storlek * 8 + i_ * 9);
+      if (mz > D.dorr.z + 1) lys(0, x * (1 - i_), y * (1 - i_) + 16.5 * i_, z * (1 - i_) - 419 * i_, (0.5 + storlek * 0.95) * (1 - i_) + i_ * 1.25 + Math.exp(-traff * 6) * 0.5, 5.5 + storlek * 8 + i_ * 9);
       // Runt var och en av hundarna är det alltid lite ljusare, så att de syns tydligt.
-      if (!klar) for (const n of [0, 1]) { const h = H[nr[n]]; lys(n + 1, h.x, h.y + 1.7, h.z + 0.5, (0.36 + 0.08 * antal) * mjuk(-h.z, 333, 340), 5.4); }
+      if (!klar) for (const n of [0, 1]) { const h = H[nr[n]]; lys(n + 1, h.x, h.y + 1.7, h.z + 0.5, (0.36 + 0.08 * antal) * mjuk(-h.z, 393, 400), 5.4); }
 
       // ---------- Speglarna ----------
       const vid = [q.vid(0, 3.2), q.vid(1, 3.2)], halls = q.lage === 'halls';
@@ -236,7 +236,7 @@ export function solsalen(s: Scen): Del {
         sp.hallring.rita(t, dt, { visa: haller || (n === 1 && q.del === 1 && q.lage === 'flyger' && q.sida === 0), nara: true, haller: haller && H[stor].fast === 'spegeln' });
         sp.knapp.rita(t, dt, !klar && vid[n] && ((till && kvar < 0.75) || haller || (q.lage === 'stiger' && q.tid > N.stiger)), true);
         const d = Math.hypot(H[nr[n]].x - D.platser[n][0], H[nr[n]].z - D.platser[n][1]);
-        sp.plats.rita(t, dt, !klar && d > 1.1 && mz < -336, false);
+        sp.plats.rita(t, dt, !klar && d > 1.1 && mz < -396, false);
       });
       // Den storas sikte: en rad prickar från spegeln mot lampan som hon pekar på.
       const [sx, sy, sz] = D.speglar[1];

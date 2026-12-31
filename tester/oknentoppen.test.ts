@@ -8,7 +8,7 @@ import { OKEN, oken, PYRAMID } from '../src/varldar/oknen';
 import { mot, spelare, stall } from './spela';
 
 const { skapa, vidSkal } = spelare(oken), T = 1 / INST.steg, { x, z, fram } = OKEN.maskin;
-const uppe = () => skapa(vidSkal(5, ['solporten', 'grottan', 'ormen', 'solsalen', 'timglaset', 'mattan']));
+const uppe = () => skapa(vidSkal(6, ['solporten', 'grottan', 'kamelryggar', 'ormen', 'solsalen', 'timglaset', 'mattan']));
 
 test('när de ylar kommer tidsmaskinen upp, och hundarna står framför dörren när den öppnas', async () => {
   const v = await uppe(), o = iOknen(v), ai = [new Kompis(true), new Kompis(true)], hande: string[] = [], bubblor: string[] = [];
@@ -34,7 +34,7 @@ test('när de ylar kommer tidsmaskinen upp, och hundarna står framför dörren 
 });
 
 test('kabinen går inte att gå igenom, och den som står i vägen hamnar aldrig i den', async () => {
-  for (const [ax, az, bx, bz] of [[0.2, -468.2, -1.4, -471.6], [2.4, -470.4, -2.4, -470.4], [0, -473, 9, -460]]) {
+  for (const [ax, az, bx, bz] of [[0.2, -528.2, -1.4, -531.6], [2.4, -530.4, -2.4, -530.4], [0, -533, 9, -520]]) {
     const v = await uppe();
     stall(v, 0, ax, az, PYRAMID.tak), stall(v, 1, bx, bz, PYRAMID.tak);
     v.sakHittad = v.klar = true;
@@ -49,7 +49,7 @@ test('kabinen går inte att gå igenom, och den som står i vägen hamnar aldrig
 
 test('taket går att gå på överallt, med bladen stängda över schaktet', async () => {
   const v = await uppe();
-  for (const [px, pz] of [[0, -463.6], [2.6, -462.2], [-2.8, -464.8], [12.6, -452], [-12.6, -473.6], [9, -473.8]]) {
+  for (const [px, pz] of [[0, -523.6], [2.6, -522.2], [-2.8, -524.8], [12.6, -512], [-12.6, -533.6], [9, -533.8]]) {
     stall(v, 0, px, pz, PYRAMID.tak + 0.4);
     for (let n = 0; n < 40; n++) v.steg([STILLA, STILLA]);
     expect(v.hundar[0].y, `${px}, ${pz}`).toBeCloseTo(PYRAMID.tak, 1);
