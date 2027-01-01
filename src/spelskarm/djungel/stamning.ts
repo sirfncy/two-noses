@@ -87,10 +87,10 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
 /** Kameran i de olika delarna: [z, hojd, titt, bort, mer]. */
 type Lage = [z: number, hojd: number, titt: number, bort: number, mer: number];
 const LAGEN: Lage[] = [
-  [14, 0.27, 3.9, 1.5, 54], [5, 0.33, 3.6, 2.5, 44], [-6, 0.5, 2.6, 4.5, 32], [-24, 0.56, 1.6, 4, 30], [-40, 0.52, 1.9, 3.5, 34], [-60, 0.5, 2, 3.5, 34], [-68, 0.44, 3.4, 5.5, 34], [-84, 0.36, 3.2, 3, 40], [-94, 0.7, 0.8, 4, 34], [-148, 0.6, 1.2, 4, 40], [-182, 0.34, 3.2, 4, 50],
+  [14, 0.27, 3.9, 1.5, 54], [5, 0.33, 3.6, 2.5, 44], [-6, 0.5, 2.6, 4.5, 32], [-24, 0.56, 1.6, 4, 30], [-40, 0.52, 1.9, 3.5, 34], [-60, 0.5, 2, 3.5, 34], [-68, 0.46, 1.9, 5, 34], [-84, 0.46, 1.4, 4.2, 38], [-94, 0.7, 0.8, 4, 34], [-148, 0.6, 1.2, 4, 40], [-182, 0.34, 3.2, 4, 50],
   [-194, 0.5, 1.9, 6, 34], [-253, 0.5, 1.9, 6, 34], [-261, 0.4, 2.2, 6.5, 46], [-360, 0.4, 2.2, 6.5, 46], [-370, 0.5, 1.6, 2, 36], [-384, 0.7, 0.4, 2.5, 26], [-402, 0.66, 0.6, 2.5, 26], [-429, 0.6, 1, 2, 28], [-448, 0.5, 1.4, 1.2, 30], [-459, 0.52, 1.6, 1.5, 30],
   [-469, 0.42, 2.2, 5, 40], [-480, 0.34, 1.2, 7, 44], [-606, 0.34, 1.2, 7, 44], [-620, 0.4, 2, 4, 34], [-629, 0.5, 1.6, 2, 30],
-  [-671, 0.62, 0.8, 2, 26], [-691, 0.56, 1.4, 2, 34], [-699, 0.4, 3.4, 5, 36], [-753, 0.4, 3.4, 5, 36], [-762, 0.92, 0.5, 3, 34], [-798, 0.92, 0.5, 3, 34], [-807, 0.4, 3, 3, 40], [-819, 0.36, 3.6, 5.5, 34], [-833, 0.42, 2.6, 4, 34],
+  [-671, 0.62, 0.8, 2, 26], [-691, 0.56, 1.4, 2, 34], [-699, 0.42, 2.5, 3.6, 36], [-753, 0.42, 2.5, 3.6, 36], [-762, 0.92, 0.5, 3, 34], [-798, 0.92, 0.5, 3, 34], [-807, 0.4, 3, 3, 40], [-819, 0.36, 3.6, 5.5, 34], [-833, 0.42, 2.6, 4, 34],
   // Jakten: bakom dem och lågt, så att träden framför syns hela och tyrannosaurien är med i bilden till höger.
   [-842, 0.4, 1.9, 6, 36], [-1110, 0.38, 1.9, 6, 38],
   // Svamparna: ganska högt, så att man ser var hattarna ligger och var hunden landar.
@@ -108,6 +108,12 @@ export function kameran(v: Varld) {
   const ut = { hojd: m(1), titt: m(2), bort: m(3), mer: m(4) };
   // Den lilla på långhalsens huvud och den stora vid grenen ska båda synas hela vägen.
   if (i.ombord === 'hals' && j.z > -14 && i.z > -26) return { ...ut, z: (i.z + j.z) / 2 + 1.5, bort: ut.bort + 1.5 };
+  // I lianerna står kameran still och låter hundarna gunga. Den räknar med var lianen sitter, aldrig med var hunden är just nu, annars åker den upp och ner i samma takt.
+  const gungar = v.hundar.map((h, k) => (h.ombord === 'fangad' ? 4 : h.ombord === 'lian' ? d.lian.nr(k as 0 | 1) : -1));
+  if (gungar.some((n) => n >= 0)) {
+    const [a, b] = v.hundar.map((h, k) => (gungar[k] < 0 ? h : { ...d.lian.d.lianer[gungar[k]], y: 1.4 })), langt = (s: typeof a, t: typeof a) => Math.max(0, Math.hypot(s.x - t.x, (s.z - t.z) * 1.5) - 6) * 0.75;
+    return { ...ut, x: (a.x + b.x) * 0.4, y: Math.max(0, Math.min(a.y, b.y)), z: (a.z + b.z) / 2, bort: ut.bort + 3.5 + langt(a, b) - langt(p, q) };
+  }
   // I luften i helikoptern följer kameran med lite närmare.
   if (d.heli.lage === 'flyger' || d.heli.lage === 'hatten' || d.heli.lage === 'framme') return { ...ut, hojd: 0.22, titt: 1.2, bort: 2.5 };
   // Ruinen ses uppifrån och kameran står still, så att båda ser hela banan och kan tänka.

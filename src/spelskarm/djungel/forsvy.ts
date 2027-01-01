@@ -40,10 +40,10 @@ const rannan = (l: number): { ho: G; vatten: G } => {
 };
 /** Vattnet som faller: en ridå med ljusa strimmor. Den fylls uppifrån och tunnas ut uppifrån. */
 const rida = () => {
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { tid: tiden, fall: { value: 0 }, slut: { value: 0 } }, vertexShader: 'varying vec2 vU;void main(){vU=uv;vec3 p=position;p.z+=sin(p.x*1.3)*.12;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}', fragmentShader: BRUS + `uniform float tid,fall,slut;varying vec2 vU;void main(){float y=1.-vU.y,s=n3(vec3(vU.x*34.,y*2.2-tid*5.,1.)),f=n3(vec3(vU.x*90.,y*5.-tid*9.,5.)),kant=n3(vec3(vU.x*22.,3.,tid*2.))*.16;
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { tid: tiden, fall: { value: 0 }, slut: { value: 0 }, genom: { value: 0 } }, vertexShader: 'varying vec2 vU;void main(){vU=uv;vec3 p=position;p.z+=sin(p.x*1.3)*.12;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}', fragmentShader: BRUS + `uniform float tid,fall,slut,genom;varying vec2 vU;void main(){float y=1.-vU.y,s=n3(vec3(vU.x*34.,y*2.2-tid*5.,1.)),f=n3(vec3(vU.x*90.,y*5.-tid*9.,5.)),kant=n3(vec3(vU.x*22.,3.,tid*2.))*.16;
 if(y>fall+kant-.08||y<slut-kant)discard;
 vec3 c=mix(${glsl('#3fb4e6')},${glsl('#dff8ff')},smoothstep(.42,.7,s*.7+f*.4));c=mix(c,vec3(1.),smoothstep(.12,.0,abs(y-fall-kant+.1))*.8);
-gl_FragColor=vec4(c,(.62+.3*s)*smoothstep(.0,.03,vU.x)*smoothstep(1.,.97,vU.x));
+gl_FragColor=vec4(c,(.62+.3*s)*(1.-genom*(.92-.34*smoothstep(.55,.75,s)))*smoothstep(.0,.03,vU.x)*smoothstep(1.,.97,vU.x));
 #include <colorspace_fragment>
 }` });
   return m;
@@ -215,6 +215,8 @@ export function forsen(s: Scen): Del {
           fall.position.set(0, LAVAYTA + h / 2, zz + 0.95);
           fall.scale.y = h;
           ridam.uniforms.fall.value = klam((v - 0.12) / 0.42) * 1.15;
+          // När de åker in under det hamnar det mellan dem och kameran. Då tunnas det ut, så att de syns hela vägen.
+          ridam.uniforms.genom.value = mjuk((zz + 3 - F.z) / 3.2);
           ridam.uniforms.slut.value = klam((v - 2.5) / 0.6) * 1.15;
           if ((fradga -= dt) < 0 && v > 0.5 && v < 2.8) { fradga = 0.05; vy.puff((Math.random() - 0.5) * 17, 0, zz + 0.9, '#f3f6f4', 1, 3); }
         }

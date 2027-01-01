@@ -8,6 +8,7 @@ import { CHEFEN, UTGANG, type Kattkropp, STOLEN } from '../../regler/kontor/katt
 import { HYLLOR } from '../../regler/kontor/raseriet';
 import { FLAKT } from '../../regler/kontor/flakten';
 import { HISS } from '../../regler/kontor/hissen';
+import { SJON } from '../../regler/kontor/kaffet';
 import { PORTAR } from '../../regler/kontor/stolsracet';
 import { BORDET } from '../../regler/kontor/lampor';
 import { TEJPEN } from '../../regler/kontor/tassarna';
@@ -77,7 +78,7 @@ export function ljuset(vy: Varldsvy, bild: Bilden, dt: number) {
 
 /** Kameran: lägre hos papegojan, så att den syns från båda sidor om glaset, och nära golvet när de går in under skrivbordet, som annars skulle skymma dem. */
 type Lage = [z: number, hojd: number, titt: number, bort: number, mer?: number];
-const BORD: Lage[] = [[-43, 0.68, 0, 0], [-49, 0.55, 1.1, -0.6], [-57, 0.55, 1.1, -0.6], [-63, 0.58, 0.9, -1.2], [-69, 0.6, 0.7, -1.2], [-75, 0.56, 0.8, 0.6], [-83, 0.58, 0.6, 1], [-90, 0.68, 0, 0], [-101, 0.68, 0, 0], [-109, 0.62, 0.7, 0], [-118, 0.5, 1.9, 0], [-124, 0.44, 1.6, 0], [-137, 0.44, 0.9, 0], [-144, 0.62, 0.3, 0], [-158, 0.68, 0.1, -0.4], [-169, 0.66, 0.2, 0], [-174, 0.68, 0, 0], [-322, 0.68, 0, 0], [-328, 0.5, 0.5, -1], [-335, 0.5, 0.5, -1], [-341, 0.68, 0, 0], [-344, 0.68, 0, 0], [-349, 0.92, -0.1, -1.4], [-357, 0.92, -0.1, -1.4], [-362, 0.68, 0, 0]];
+const BORD: Lage[] = [[-43, 0.68, 0, 0], [-49, 0.55, 1.1, -0.6], [-57, 0.55, 1.1, -0.6], [-63, 0.58, 0.9, -1.2], [-69, 0.6, 0.7, -1.2], [-75, 0.56, 0.8, 0.6], [-82, 0.58, 0.6, 1], [-86.5, 0.9, 0.5, -0.5], [-90.5, 0.88, 0.4, -0.5], [-96, 0.68, 0, 0], [-101, 0.68, 0, 0], [-109, 0.62, 0.7, 0], [-118, 0.5, 1.9, 0], [-124, 0.44, 1.6, 0], [-137, 0.44, 0.9, 0], [-144, 0.62, 0.3, 0], [-158, 0.68, 0.1, -0.4], [-169, 0.66, 0.2, 0], [-174, 0.68, 0, 0], [-322, 0.68, 0, 0], [-328, 0.5, 0.5, -1], [-335, 0.5, 0.5, -1], [-341, 0.68, 0, 0], [-344, 0.68, 0, 0], [-349, 0.92, -0.1, -1.4], [-357, 0.92, -0.1, -1.4], [-362, 0.68, 0, 0]];
 /** Den sista korridoren: tätt bakom dem när de tittar in i mörkret, och sedan längre bort och högre upp för varje trappsteg. */
 const KORRIDOR: Lage[] = [[-396, 0.68, 0, 0, 0], [-407.5, 0.66, 0.2, 0, 8], [-412, 0.5, 1, -2.2, 26], [-416, 0.37, 1.25, -3.2, 38], [-418, 0.38, 1.3, -2.8, 38], [-422, 0.6, 0.5, 0.4, 24], [-427, 0.72, 0, 1.6, 14], [-435, 0.76, -0.1, 2.2, 12], [-445, 0.74, -0.1, 2, 12], [-452, 0.76, 0, 3, 12], [-459, 0.7, 0.2, 1.6, 16], [-467, 0.6, 0.8, 0.4, 24], [-474, 0.66, 0.5, 0.6, 20], [-480, 0.5, 1.3, -1.2, 20], [-492, 0.5, 1.3, -1.2, 20], [-498, 0.62, 0.5, 0.4, 20], [-504, 0.62, 0.6, 2, 20], [-512, 0.62, 0.6, 1, 20], [-518, 0.62, 0.9, 0.5, 18], [-572, 0.72, 0.4, -3.2, 18], [-582, 0.6, 0.9, -1, 18], [-967, 0.6, 1.3, 2.4, 16], [-975, 0.62, 1.5, 3.4, 12], [-983, 0.58, 2, 4.4, 10], [-991, 0.5, 2.7, 4.8, 8], [-996, 0.48, 2.8, 4.8, 8]];
 /** Läget där hundarna är nu, mellan två rader. Null: som vanligt. */
@@ -226,7 +227,14 @@ export function kameran(v: Varld) {
   const under = flyg.klar && a.z < HALLEN.z1 && b.z < HALLEN.z1 ? (Math.min(hojd, 10.6 / langt) - hojd) * inne : 0;
   // Hos hamstern flyttar den sig åt andra hållet, så att hela hjulet är med.
   const hjulet = !halslag.klar ? klam(((a.z + b.z) / -2 - 98) / 6, 0, 1) * -1.6 : 0;
+  // Vid kaffesjön håller den ena i kranen medan den andra hoppar långt ut. Backade kameran för att få plats med båda skulle den hamna ovanför skrivbordet, som då täckte halva bilden. Den stannar i stället kvar under skivan och tittar ut över sjön.
+  const ut = klam((Math.max(a.z, b.z) - SJON.z0 + 6) / 4, 0, 1) * klam((SJON.z0 - 1 - Math.min(a.z, b.z)) / 4, 0, 1), sjo = ut * ut * (3 - 2 * ut);
+  if (m && sjo > 0) {
+    const mot = (p: number, q: number) => p + (q - p) * sjo, bak = mot(langt, UNDER_BORDET.bak);
+    return { x: mot((a.x + b.x) * 0.4, (a.x + b.x) * 0.36), z: mot((a.z + b.z) / 2, UNDER_BORDET.z), hojd: mot(hojd * langt, UNDER_BORDET.y) / bak, titt: mot(m(2), UNDER_BORDET.titt), bort: bak - 12.5 - isar };
+  }
   return m && { hojd: hojd + under, titt: m(2) + (upp ? 1.5 : 0), bort: m(3), ...(upp ? { x: 1.6 } : hoger ? { x: (a.x + b.x) * 0.4 + hoger } : hjulet ? { x: (a.x + b.x) * 0.4 + hjulet } : {}) };
 }
+const UNDER_BORDET = { z: -147.6, bak: 12.4, y: 6.9, titt: 0.5 } as const;
 /** I den sista korridoren syns det längre bort, så att dörren finns där redan från början. */
 export const sikten = (v: Varld) => { const { race, hiss, flyg } = kontoret(v); return race.fas !== 'star' && race.fas !== 'klar' ? 22 : hiss.aker ? 0 : flyg.fas === 'flyger' ? 14 : laget(v)?.(4) ?? 0; };

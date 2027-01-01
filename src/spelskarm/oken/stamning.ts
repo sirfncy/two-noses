@@ -140,10 +140,12 @@ const HOJD = 0.2, TITT = 2, HALV = Math.tan(Math.PI / 10);
  */
 function glasrutan(v: Varld, r: number) {
   const [p, q] = v.hundar, { glas } = iOknen(v), { vaningar, handtag } = glas.d, smal = typeof innerWidth === 'number' ? innerWidth / innerHeight : 16 / 9, w = (a: number, b: number) => a + (b - a) * r;
+  // På en telefon ligger knapparna i det nedre högra hörnet, och där står den stora. Då får bilden mer plats åt höger och nedåt.
+  const lur = klam((smal - 1.85) / 0.2);
   // Bilden siktar dit hundarna är på väg. Annars hinner den som springer utåt halvvägs ut ur den.
   const strax = (h: HundLage) => h.x + h.vx * 0.32;
-  const tak = vaningar[Math.min(glas.vaning, vaningar.length - 1)], x0 = Math.min(p.x, q.x, strax(p), strax(q), glas.avsats(Math.min(glas.vaning, vaningar.length - 1))[0]) - 2.2, x1 = Math.max(p.x, q.x, strax(p), strax(q), 3) + 1.5;
-  const y0 = Math.min(p.y, q.y) - 1.2, y1 = Math.max(p.y + 2, q.y + 2, glas.uppe ? handtag[0][1] + 1.8 : tak + 3);
+  const tak = vaningar[Math.min(glas.vaning, vaningar.length - 1)], x0 = Math.min(p.x, q.x, strax(p), strax(q), glas.avsats(Math.min(glas.vaning, vaningar.length - 1))[0]) - 2.2, x1 = Math.max(p.x, q.x, strax(p), strax(q), 3) + 1.5 + lur * 3;
+  const y0 = Math.min(p.y, q.y) - 1.2 - lur * 1.1, y1 = Math.max(p.y + 2, q.y + 2, glas.uppe ? handtag[0][1] + 1.8 : tak + 3);
   const bort = w(Math.max((y1 - y0) / 2, (x1 - x0) / 2 / smal, 3.4) / HALV, Math.max(28, 23.4 / 2 / HALV / smal));
   // Var kameran siktar i glaset när den står så långt bort, se `folj` i vy.ts.
   const k = bort / (bort + 3.2), lyft = bort * HOJD + (0.9 + TITT - bort * HOJD) * k, isar = Math.max(0, Math.hypot(p.x - q.x, (p.z - q.z) * 1.5) - 6) * 0.75;

@@ -31,7 +31,7 @@ const KANTEN: Ljus = { ...NATT, dis: '#7d9ae0', norrsken: 0.9 };
 const DAL: Ljus = { ...NATT, dis: '#4868b4', topp: '#122560', kvall: 0, luft: ['#c6d8ff', '#5268bc', 1.3], sol: ['#eef0ff', 1.55], norrsken: 0.8, berg: ['#34509a', '#b4c9f4'], hav: ['#7f9ce0', 0], sjunk: 0 };
 export const TOPPEN: Ljus = { ...NATT, dis: '#33509e', topp: '#0a1642', kvall: 0, luft: ['#bdd0ff', '#4a5fb6', 1.2], sol: ['#eef4ff', 1.55], norrsken: 0.95, hav: ['#7c98dc', 1], sjunk: 0.12 };
 /** Vid varje z gäller ett ljus, och däremellan tonar det. */
-const VAGEN: [number, Ljus][] = [[-50, SKYMNING], [-62, VAGGEN], [-74, VAGGEN], [-92, TUNNEL], [-176, TUNNEL], [-194, OARNA], [-366, OARNA], [-382, KANTEN], [-401, KANTEN], [-456, DAL], [-666, DAL], [-791, KANTEN], [-838, KANTEN], [-858, DAL], [-1066, DAL], [-1102, TOPPEN]];
+const VAGEN: [number, Ljus][] = [[-50, SKYMNING], [-62, VAGGEN], [-74, VAGGEN], [-92, TUNNEL], [-176, TUNNEL], [-194, OARNA], [-366, OARNA], [-382, KANTEN], [-401, KANTEN], [-456, DAL], [-666, DAL], [-791, KANTEN], [-834, KANTEN], [-848, DAL], [-1066, DAL], [-1102, TOPPEN]];
 
 const F = (s: string) => new THREE.Color(s);
 /** Ljuset mellan a och b, som en rad av tal. */
@@ -48,6 +48,8 @@ const rakna = (z: number): number[] => {
 
 interface Bild { scen: THREE.Scene; sol: THREE.DirectionalLight; luft: THREE.HemisphereLight }
 let nu: number[] | null = null, forra = 0;
+/** Platsen för molnhavets mängd i raden av tal. */
+const HAV = 31;
 /** Så starkt norrskenet ska lysa här, innan det flammar till. */
 export let skenet = 0.5;
 /** Det som scenen dit lägger till så länge den visar kapitlets värld: extra norrsken, och molnhavet vid horisonten bakom starten. */
@@ -56,7 +58,8 @@ export function ljuset(bild: Bild, z: number, dt: number) {
   const mal = rakna(z);
   // Kommer man långt på en gång, som när kapitlet börjar, är ljuset rätt direkt.
   const f = !nu || Math.abs(z - forra) > 30 ? 1 : Math.min(1, dt * 1.6);
-  nu = nu && f < 1 ? nu.map((q, k) => q + (mal[k] - q) * f) : mal;
+  // Molnhavet ska vara borta redan när släden tippar över kanten. Annars syns det bakom dalen, där marken slutar i diset, och då ser dalen ut som en mörk vägg.
+  nu = nu && f < 1 ? nu.map((q, k) => q + (mal[k] - q) * (k === HAV && mal[k] < q ? Math.min(1, dt * 7) : f)) : mal;
   forra = z;
   dimma.farg.value.fromArray(nu);
   sattLjus(bild, nu);

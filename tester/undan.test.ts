@@ -44,8 +44,31 @@ test('ett märke lägger sig utanför hunden men kvar i bilden, och går tillbak
     expect(b.marke.y + b.marke.r).toBeLessThan(1);
     for (const h of r.hundar) h.g.position.x += 9;
     for (let n = 0; n < 90; n++) r.bild();
-    expect(r.m.undan.length()).toBeLessThan(0.01);
+    // Så ligger det utan hundar. Det är rakt på sin plats, utom när det sticker ut utanför kanten.
+    const utan = rum();
+    for (const h of utan.hundar) h.g.position.set(60, 0, 0);
+    utan.g.position.set(x, y, z);
+    for (let n = 0; n < 90; n++) utan.bild();
+    expect(r.m.undan.distanceTo(utan.m.undan)).toBeLessThan(0.01);
   }
+});
+test('ett märke vid bildens kant glider in så att det syns helt, och ett som är långt utanför är kvar där', () => {
+  for (const [x, y] of [[0, 1], [0.3, -0.98], [1, 0.2], [-1.02, 0], [0.99, 0.99]]) {
+    const r = rum();
+    for (const h of r.hundar) h.g.position.set(60, 0, 0);
+    r.kam.updateMatrixWorld();
+    r.g.position.set(x, y, 0.5).unproject(r.kam).sub(r.kam.position).setLength(13).add(r.kam.position);
+    let b = r.bild();
+    for (let n = 0; n < 90; n++) b = r.bild();
+    expect(Math.abs(b.marke.y) + b.marke.r).toBeLessThan(1.001);
+    expect(Math.abs(b.marke.x) + b.marke.r).toBeLessThan(844 / 390 + 0.001);
+    expect(r.m.undan.length()).toBeGreaterThan(0);
+  }
+  const r = rum();
+  for (const h of r.hundar) h.g.position.set(60, 0, 0);
+  r.g.position.set(25, 1, 0);
+  for (let n = 0; n < 9; n++) r.bild();
+  expect(r.m.undan.length()).toBe(0);
 });
 test('märket hoppar aldrig när en hund springer förbi under det', () => {
   const r = rum();

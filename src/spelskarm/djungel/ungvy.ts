@@ -30,7 +30,7 @@ export function unge(s: Scen): Del {
   const u: Unge = (ungen = { q, hatt, g: q.g, plats: null, hattpa: agg.lage === 'klackt', vinka: 0, hoppa: () => (rider = 0) });
   const F = d.fors, lavan_ = { x: 0, z: 0 }, p = new THREE.Vector3(bx, 0, bz), mal = new THREE.Vector3(), vart = new THREE.Vector3(), v = new THREE.Vector3(), fran = new THREE.Vector3();
   let yl = 9, vinkel = 0, ylar = 0, skutt = 9, hopp = 0, rider = 0, hoppat = 0;
-  let luften: { t: number; tid: number; x: number; y?: number } | null = null, skarm = 0, skymt = 0, sida = 2.4;
+  let luften: { t: number; tid: number; x: number; y?: number; z: number } | null = null, skarm = 0, skymt = 0, sida = 2.4;
   const kam = new THREE.Vector3(0, 9, 99);
   /** Så långt vid sidan av linjen från kameran till närmaste hund är platsen, högst tre meter. */
   const bredvid = (x: number, y: number, z: number) => Math.min(3, ...H.map((h) => {
@@ -94,13 +94,14 @@ export function unge(s: Scen): Del {
           const l = Math.hypot(sist.x - p.x, (sist.y - p.y) * 2, sist.z - p.z);
           const halv = flott ? 2.4 : sist.z < -760 && sist.z > -805 ? 8 : 4.4;
           skymt = skymmer(p.x, p.y, p.z) ? skymt + dt : 0;
-          if (!luften && fast2 && (l > 3.3 || skymt > 0.35)) (luften = { t: 0, tid: 0.7 + Math.min(2, l / 11), x: landar(sist, halv, flott) }), fran.copy(p);
+          if (!luften && fast2 && (l > 3.3 || skymt > 0.35)) (luften = { t: 0, tid: 0.7 + Math.min(2, l / 11), x: landar(sist, halv, flott), z: sist.z + 0.5 }), fran.copy(p);
           if (luften) {
             luften.t += dt;
             const e = klam(luften.t / luften.tid);
-            const hoj = vattnet(luften.x, sist.z + 0.5) ? ytan(sist.z + 0.5) + 0.09 : sist.y;
-            // Hundarna flyttar sig medan den seglar. Byter den hund att följa svänger den dit, i stället för att hoppa.
-            vart.set(luften.x, fast2 ? hoj : luften.y ?? hoj, flott ? F.z - F.r * 0.74 : sist.z + 0.5);
+            const hoj = vattnet(luften.x, fast2 ? sist.z + 0.5 : luften.z) ? ytan(sist.z + 0.5) + 0.09 : sist.y;
+            // Hundarna flyttar sig medan den seglar. Byter den hund att följa svänger den dit, i stället för att hoppa. Den som hänger i en lian följer den inte efter, för då landar den mitt i gyttjan.
+            if (fast2) luften.z = sist.z + 0.5;
+            vart.set(luften.x, fast2 ? hoj : luften.y ?? hoj, flott ? F.z - F.r * 0.74 : luften.z);
             if (flott) vart.x = F.x + Math.sign(luften.x - F.x || 1) * F.r * 0.3;
             mal.lerp(vart, luften.t <= dt ? 1 : Math.min(1, dt * 7));
             if (fast2) luften.y = hoj;

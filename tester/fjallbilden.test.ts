@@ -72,6 +72,25 @@ test('på toppen är halsduken stor i bild när de drar, och när kapitlet är k
     expect({ i, nere: nere < 0.945, uppe: uppe > 0.77 }).toEqual({ i, nere: true, uppe: true });
   }
 }, 120000);
+test('när lavinen släpper går kameran runt hundarna en gång, aldrig in i snön, och står sedan still framför dem', async () => {
+  const v = await skapa(vidSkal(SKALNR.kronet)), b = await visad(v), k = [new Kompis(false), new Kompis(true)], { lavin } = f(v), { marken } = await import('../src/spelskarm/fjallvy'), p = b.kam.position;
+  let inne = 0, ute = 0, sida = 0, efter = 0;
+  for (let n = 0; n < 90 / INST.steg && efter < 6; n++) {
+    v.steg([k[0].las(v, 0), k[1].las(v, 1)]);
+    v.handelser.length = 0;
+    b.rita();
+    if (!lavin.pagar) continue;
+    efter += INST.steg;
+    inne = Math.max(inne, marken.yta(p.x, p.z) + 1 - p.y);
+    if (efter > 3.2) sida = Math.max(sida, Math.abs(p.x));
+    for (const i of [L, S] as const) ute += +(Math.abs(hojden(v, b, i)[0]) > 1) * INST.steg;
+  }
+  expect(efter).toBeGreaterThan(5);
+  expect(inne).toBe(0);
+  expect(sida).toBeLessThan(1.5);
+  expect(ute).toBeLessThan(0.1);
+}, 120000);
+
 test('gondolens draglina är knuten i pålen på kanten, från det att den syns tills vajern har brustit', async () => {
   const d = FJALL.gondol, v = await skapa(vidSkal(2, [...lostaFore(bana, 2), 'snokanonen', ...FJALL.bagar.map((q) => q.id), 'bjornen', 'bjornungen'])), k = [new Kompis(true), new Kompis(true)];
   stall(v, L, 3, -353, d.fran[1]), stall(v, S, 0, -353, d.fran[1]);

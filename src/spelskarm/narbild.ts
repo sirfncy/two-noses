@@ -7,13 +7,13 @@ import { marken } from './undan';
 export const HELA: Record<string, string[]> = {
   tradgarden: ['flygningen'],
   storbygget: ['rullen'],
-  bokskogen: ['smyga', 'flyget', 'stammen', 'kronan'],
+  bokskogen: ['smyga', 'stammen', 'kronan'],
   korallrevet: ['krabban', 'strommen', 'rockan', 'jakten', 'springan', 'ubaten'],
   godisfabriken: ['ballongen', 'degen', 'armen som slår', 'armen som lindar sig', 'armen som är blyg', 'armen som lyfter', 'kanan'],
   norrskensfjallet: ['kulan', 'blasten', 'bjornen', 'gondolen', 'lavinen', 'liften', 'sladen'],
   manen: ['landningen', 'landaren', 'bilen', 'meteorerna', 'hoppbanan', 'planeten', 'farden'],
   oken: ['solporten', 'karavanen', 'oasritten', 'lossanden', 'salen', 'timglaset', 'mattan'],
-  djungeln: ['ritten', 'flygodlorna', 'lianerna', 'rexen', 'jakten', 'plattan'],
+  djungeln: ['ritten', 'flygodlorna', 'rexen', 'jakten', 'plattan'],
   kontoret: ['halslagaren', 'kaffet', 'flakten', 'flygturen', 'hissen', 'stolsracet', 'katten'],
 };
 export const helaBilden = (v: Varld) => !!HELA[v.bana.id]?.includes(v.moment()?.id ?? '');
