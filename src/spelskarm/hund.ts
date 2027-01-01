@@ -165,6 +165,8 @@ export interface Hallning {
   bar?: boolean;
   /** Håller fast i något med munnen och drar bakåt, 0–1. */
   mun?: number;
+  /** Viftar extra med svansen och hela bakdelen, 0–1. */
+  glad?: number;
   /** Något att titta på: åt sidan och uppåt, i radianer från nosens riktning. */
   titta?: { sida: number; upp: number } | null;
 }
@@ -278,7 +280,7 @@ export class Rorelse {
     f.kropp.rotation.x = bojd + dricker.kropp + rygg * PA_RYGG.kropp;
     f.kropp.rotation.z = this.roll.steg(-svang * 0.028 * Math.min(1, fart * 1.5) + Math.sin(g) * 0.06 * gar, dt);
     // På rygg åmar sig hela kroppen från sida till sida.
-    f.kropp.rotation.y = Math.sin(g) * 0.07 * gar + Math.sin(t * 9) * 0.2 * rygg;
+    f.kropp.rotation.y = Math.sin(t * 21 + this.fro - 0.9) * 0.1 * (h.glad ?? 0) + Math.sin(g) * 0.07 * gar + Math.sin(t * 9) * 0.2 * rygg;
     f.kropp.position.y = this.hojd() + Math.sin(t * 2.6) * 0.012 * (1 - gar) - this.press * 0.07 - (f.kropp.userData.mage as number) * ner + skall * 0.1 * (1 - ner);
 
     // Med munnen drar den baklänges: rumpan i vädret, frambenen i backen och hela kroppen i små ryck.
@@ -318,7 +320,7 @@ export class Rorelse {
     });
 
     // Svansen viftar med hela bakdelen och släpar i svängarna.
-    f.svans.rotation.y = this.svansSida.steg(Math.sin(t * (8 + fart * 6) + this.fro * 2) * (0.62 - fart * 0.15) + svang * 0.06, dt);
+    f.svans.rotation.y = this.svansSida.steg(Math.sin(t * (8 + fart * 6) + this.fro * 2) * (0.62 - fart * 0.15) + Math.sin(t * 21 + this.fro) * 0.75 * (h.glad ?? 0) + svang * 0.06, dt);
     f.svans.rotation.x = this.svansUpp.steg((h.luft ? klam(vy * 0.09, 0.6) : -fart * 0.35 + Math.sin(g * 2) * 0.12 * gar) + (h.knuffar ? -0.3 : 0), dt);
 
     const blink = (t * 0.31 + this.fro * 0.37) % 1;
@@ -466,6 +468,9 @@ export class Hund {
   /** Hit vänder sig hela hunden medan den står still, fast bara i bild. null: som i reglerna. */
   vandMot: readonly [number, number, number] | null = null;
   private vandning = 0;
+  /** Hur glad den är över att de har klarat något, 0–1, och hur högt den skuttar just då, i meter. Bara i bild. */
+  glad = 0;
+  skutt = 0;
   /** Så djupt har den gått ner i vattnet i kanalen, i meter. */
   sank = 0;
   /** Hur marken lutar under den, i radianer. Ringen på marken följer med. */
@@ -512,9 +517,9 @@ export class Hund {
     this.nos += ((this.nosar && fart < 0.1 && !ylar && b.paMarken ? 1 : 0) - this.nos) * Math.min(1, dt * 6);
     // Den som smyger går hopkrupen, med magen nära marken.
     this.smyger += ((b.smyg ?? 0) * 0.42 - this.smyger) * Math.min(1, dt * 7);
-    const { studs, strack } = this.ror.steg({ ligger: this.smyger, fart: b.ombord && b.ombord !== 'rullen' ? 0 : fart, vy: b.ombord ? 0 : b.vy, svang: this.svang, luft: iLuften, knuffar: b.knuffar, haller: !!b.fast && !b.mun, mun: this.mun, titta: ylar || d || this.nos > 0.2 ? null : titta, dricker, rygg: rull.rygg, skakar: Math.max(rull.skakar, b.skakar ?? 0), ylar, nosar: this.nos * (0.75 + Math.sin(t * 1.3 + this.sett) * 0.25), ...this.hallning }, dt);
+    const { studs, strack } = this.ror.steg({ ligger: this.smyger, fart: b.ombord && b.ombord !== 'rullen' ? 0 : fart, vy: b.ombord ? 0 : b.vy, svang: this.svang, luft: iLuften || this.skutt > 0.02, glad: this.glad, knuffar: b.knuffar, haller: !!b.fast && !b.mun, mun: this.mun, titta: ylar || d || this.nos > 0.2 ? null : titta, dricker, rygg: rull.rygg, skakar: Math.max(rull.skakar, b.skakar ?? 0), ylar, nosar: this.nos * (0.75 + Math.sin(t * 1.3 + this.sett) * 0.25), ...this.hallning }, dt);
     const ut = this.ror.utfall;
-    f.g.position.set(L(a.x, b.x) + Math.sin(nos) * ut, y - this.sank + (b.paMarken ? studs : 0) + ut * 0.3, L(a.z, b.z) + Math.cos(nos) * ut);
+    f.g.position.set(L(a.x, b.x) + Math.sin(nos) * ut, y - this.sank + (b.paMarken ? studs : 0) + this.skutt + ut * 0.3, L(a.z, b.z) + Math.cos(nos) * ut);
     f.g.rotation.set(0, nos, b.bubbla ? Math.sin(t * 2) * 0.3 : 0);
     if (this.rullTid < INST.handling.rullTid) {
       // Ner på sidan, över på rygg, åma sig en stund, runt igen och till sist en ordentlig ruskning.

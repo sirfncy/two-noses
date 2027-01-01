@@ -33,11 +33,18 @@ function hornen(led: THREE.Object3D, scen: THREE.Object3D) {
 /** Hur djupt in något når i lådan. */
 const djupt = (L: THREE.Box3, p: THREE.Vector3) => Math.min(p.x - L.min.x, L.max.x - p.x, p.y - L.min.y, L.max.y - p.y, p.z - L.min.z, L.max.z - p.z);
 
+/** Ligger punkten innanför det som hörnen täcker i bild? Alla tal är skärmens, från -1 till 1. */
+function tackt(x: number, y: number, horn: [number, number][]) {
+  const v = horn.map(([a, b]) => Math.atan2(b - y, a - x)).sort((a, b) => a - b);
+  return v.every((a, i) => (i + 1 < v.length ? v[i + 1] : v[0] + Math.PI * 2) - a < Math.PI);
+}
+
 /** Spelar jakten. `miss` är det som de inte gör något åt, en gång var. Är `dator` satt spelar datorn den hunden, och spelaren lockar aldrig på tyrannosaurien. */
 async function spela(miss: number[], dator = -1) {
   const v = await skapa(vidSkal(skalFore('jakten'), FORE)), J = iDjungeln(v).jakt, k = [new Kompis(true), new Kompis(true)], b = await visad(v);
   const lador: THREE.Box3[] = [], p = new THREE.Vector3(), w = new THREE.Matrix4(), fel: string[] = [], utanfor: string[] = [], atna = [0, 0], kvar = [...miss];
   if (dator >= 0) v.auto[dator] = true, v.auto[1 - dator] = false;
+  const trycker = { skymd: 0, alla: 0 };
   let delar: [string, THREE.Object3D, THREE.Vector3[]][] = [], hoga = 0;
   for (let n = 0; n < 60 * 90 && J.lage !== 'framme' && !(miss.length && !kvar.length && J.lage === 'springer' && J.nu > 0); n++) {
     const ur = J.lage === 'springer' && kvar[0] === J.nu, fore = J.tagna;
@@ -58,6 +65,12 @@ async function spela(miss: number[], dator = -1) {
         for (const h of horn) { p.copy(h).applyMatrix4(w); if (p.x > s.fran && p.x < s.till) d = Math.max(d, s.r - Math.hypot(p.y, p.z)); }
         if (d > 0.08) fel.push(`${namn} i stam ${s.k} vid ${J.tid.toFixed(1)}: ${d.toFixed(1)}`);
       }
+    }
+    // I ett hugg är det den andra hunden som ska trycka. Den får inte stå gömd bakom ryggen.
+    if (q && J.lage === 'springer' && J.bytet >= 0) {
+      const i = v.typer.findIndex((k) => (k.formaga === 'skall' ? 0 : 1) !== J.bytet), led = delar[0][1], h = b.hundar[i].f.g.position, hjassa = new THREE.Vector3(h.x, h.y + v.typer[i].kropp.hojd * 0.75, h.z).project(b.kam);
+      trycker.alla++;
+      trycker.skymd += +tackt(hjassa.x, hjassa.y, delar[0][2].filter((_, n) => n % 7 === 0).map((o) => { p.copy(o).applyMatrix4(led.matrixWorld).project(b.kam); return [p.x, p.y]; }));
     }
     b.hundar.forEach(({ f }, i) => {
       const nr = v.typer[i].formaga === 'skall' ? 0 : 1, iMun = J.lage === 'slukar' && J.tid > J.tas(nr) - 0.08;
@@ -84,14 +97,16 @@ async function spela(miss: number[], dator = -1) {
       }
     });
   }
-  return { J, fel: [...new Set(fel)], utanfor: [...new Set(utanfor)], atna, hoga };
+  return { J, fel: [...new Set(fel)], utanfor: [...new Set(utanfor)], atna, hoga, trycker };
 }
 
 test('ingen hund skär i tyrannosaurien eller i träden, och båda är i bild hela vägen', async () => {
-  const { J, fel, utanfor } = await spela([]);
+  const { J, fel, utanfor, trycker } = await spela([]);
   expect([J.lage, J.tagna]).toEqual(['framme', 0]);
   expect(fel).toEqual([]);
   expect(utanfor).toEqual([]);
+  expect(trycker.alla).toBeGreaterThan(60);
+  expect(trycker.skymd / trycker.alla).toBeLessThan(0.2);
 });
 
 test.each([0, 1])('datorns hund duckar för huggen utan att käkarna skär i den: hund %i', async (dator) => {

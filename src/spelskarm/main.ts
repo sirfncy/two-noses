@@ -35,6 +35,7 @@ import { arSurfplatta, arTelefon, Pekstyrning } from './pekstyrning';
 import type { Linje } from './spar';
 import { Vy, type Resa } from './vy';
 import { tryggt } from './tryggt';
+import { Gladjen } from './gladjen';
 import { Vinken } from './vinken';
 import { kapitelbild } from './kapitelbild';
 
@@ -78,7 +79,7 @@ platser.upptagen = (i) => framme && (paSkarmen(i) || ((!pek || platta) && medTan
 let dator: HundNr | null = null;
 let kompis = new Kompis();
 /** Datorns hund visar vad han vill, när han väntar på spelaren. */
-const vinken = new Vinken();
+const vinken = new Vinken(), gladjen = new Gladjen();
 function fordela() {
   // Tar vännens telefon hunden som du hade får du den andra.
   if (pek && platser.platser[pek.hund] && !platser.platser[pek.hund ? 0 : 1]) pek.hund = pek.hund ? 0 : 1;
@@ -737,6 +738,11 @@ function varv(t: number) {
     }
     vy.vink = lage === 'spel' && rubrikTid <= 0 && !provyta ? vinken.steg(varld, dator, sagt, dt) : null;
     if (vy.vink && vinken.skall) (vy.vinkar(vy.vink.hund), ljud.skall(HUNDAR[vy.vink.hund].storlek === 'liten', 0, INST.hjalp.vink.styrka));
+    if (lage === 'spel' && rubrikTid <= 0 && !provyta) {
+      gladjen.steg(varld, dt, (i) => vy.ledig(i));
+      vy.glada(gladjen);
+      HUND.forEach((i) => gladjen.skall[i] && (vy.skaller(i), ljud.skall(HUNDAR[i].storlek === 'liten', 0, INST.gladje.styrka)));
+    } else vy.glada(null);
   }
   handelser();
   medaljerna(dt);

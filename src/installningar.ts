@@ -493,6 +493,8 @@ export const INST = {
     /** Datorns hund visar vad han vill: så länge väntar han, så mycket längre för varje gång (och högst hur många), så länge har han stått still, när han tittar på saken och när han skäller. `nara` är hur nära saken spelaren räknas som framme. */
     vink: { efter: 3.4, paus: 2.6, mest: 4, still: 0.8, nara: 0.9, sak: [0.7, 2.5], skall: 1.05, slut: 3.2, styrka: 0.5 },
   },
+  /** Hundarna blir glada när de har klarat något: hur länge, hur höga de två små skutten är och när de kommer, hur mycket senare den andra hunden är, när de skäller till och hur starkt. `igen` är minsta tiden mellan två gånger, och `skallIgen` mellan två gånger som de skäller. */
+  gladje: { tid: 1.5, skutt: [0.3, 0.2], forst: 0.16, langd: 0.3, efter: 0.09, skall: 0.2, mellan: 0.26, styrka: 0.42, igen: 6, skallIgen: 14 },
   /** Var bilden börjar blekna och var allt är borta, i meter från kameran. Det som inte syns ritas inte. */
   dimma: { nara: 21, langt: 50, flygMer: 34 },
   /** Går det trögt sänks bildens skärpa ett steg i taget. Tider i millisekunder: en bild som tar längre än `trog` är för långsam, och varje mätning tar `mat`. Har en bild inte blivit kortare än `hjalper` av vad den var så hjälpte det inte. Bilden blir aldrig lägre än `minst` bildpunkter. */

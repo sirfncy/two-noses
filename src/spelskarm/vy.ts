@@ -19,6 +19,7 @@ import { Skallstreck } from './skallstreck';
 import { Doftspar } from './spar';
 import { helaBilden, Narbild } from './narbild';
 import { gaUndan } from './undan';
+import type { Gladjen } from './gladjen';
 import type { Vink } from './vinken';
 import { underlag } from './underlag';
 import { utanSlingor } from './utskrivet';
@@ -179,6 +180,19 @@ export class Vy {
     this.strecken[hund].borja();
   }
 
+  /** Munnen går, utan streck vid nosen. */
+  skaller(hund: number) {
+    this.hundar[hund].skaller();
+  }
+  /** Har kapitlet ingen egen hållning på hunden just nu? */
+  ledig(hund: number) {
+    return !Object.keys(this.hundar[hund].hallning).length && !this.varld?.film;
+  }
+  /** Hundarna är glada för att de har klarat något ihop. null: som vanligt igen. */
+  glada(g: Gladjen | null) {
+    this.hundar.forEach((h, i) => ((h.glad = g?.hur[i] ?? 0), (h.skutt = g?.skutt[i] ?? 0)));
+  }
+
   /** Hundarna ylar ihop, eller bara en av dem. */
   yla(hund?: number) {
     this.hundar.forEach((h, i) => (hund ?? i) === i && h.yla());
@@ -305,8 +319,10 @@ export class Vy {
       }
       // Hundarna tittar på varandra ibland, och alltid när den andra gör något.
       const vink = this.vink?.hund === i ? this.vink : null;
-      this.hundar[i].vandMot = vink?.vander && !Object.keys(this.hundar[i].hallning).length ? vink.dit : null;
-      const blick = vink ? vink.dit : t < this.titta[i] || Math.sin(t * 0.55 + i * 2.4) > 0.25 ? ([van.x, van.y + this.karaktarer[i ? 0 : 1].kropp.hojd, van.z] as [number, number, number]) : null;
+      // Är de glada och står nära varandra vänder de sig mot varandra, men inte så nära att nosarna går ihop.
+      const isar = Math.hypot(van.x - b.x, van.z - b.z), mot = vink?.vander ? vink.dit : !vink && this.hundar[i].glad > 0.3 && isar > 1.7 && isar < 4 ? ([van.x, van.y, van.z] as const) : null;
+      this.hundar[i].vandMot = mot && !Object.keys(this.hundar[i].hallning).length ? mot : null;
+      const blick = vink ? vink.dit : this.hundar[i].glad > 0.3 || t < this.titta[i] || Math.sin(t * 0.55 + i * 2.4) > 0.25 ? ([van.x, van.y + this.karaktarer[i ? 0 : 1].kropp.hojd, van.z] as [number, number, number]) : null;
       // Den hittade saken luktar så gott att de måste nosa på den.
       const sak = v.sakHittad && !v.klar ? v.bana.sak : null;
       this.hundar[i].nosar = !!sak && Math.hypot(b.x - sak.x, b.z - sak.z) < 3.4;

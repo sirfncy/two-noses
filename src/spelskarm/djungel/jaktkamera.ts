@@ -29,8 +29,8 @@ export function jaktkameran(bild: Bilden, J: Jakten, film: boolean, dt: number) 
   gung += (hugg - gung) * Math.min(1, dt * 5);
   vid += ((J.lage === 'springer' ? klam((J.fart - 6) / 4.6) : 0) - vid) * Math.min(1, dt * 2);
   kam.getWorldDirection(blick).multiplyScalar(14).add(kam.position);
-  kam.position.set(blanda(kam.position.x, blanda(mitt + gung * 2.6, mitt + 10, ner), f), blanda(kam.position.y, blanda(blanda((8.6 + efter * 0.62 + fall * 0.9) * (0.5 + 0.5 * smal), 17.4 * (0.5 + 0.5 * smal) - 1.9, m), 4.6, ner), f), blanda(kam.position.z, z + blanda(blanda(11.6, 15.6, m) * smal, 6.6, ner) + bak, f));
-  kam.lookAt(blanda(blick.x, blanda(mitt + gung * 1.1, mitt - 0.2, ner), f), blanda(blick.y, blanda(blanda(1.5, 0, m), 3.9, ner), f), blanda(blick.z, z - blanda(blanda(8, 5.4, m), -2.6, ner) + bak + fall * 2.4, f));
+  kam.position.set(blanda(kam.position.x, blanda(mitt - gung * 0.5, mitt + 10, ner), f), blanda(kam.position.y, blanda(blanda((8.6 + efter * 0.62 + fall * 0.9) * (0.5 + 0.5 * smal), 17.4 * (0.5 + 0.5 * smal) - 1.9, m), 4.6, ner), f), blanda(kam.position.z, z + blanda(blanda(11.6, 15.6, m) * smal, 6.6, ner) + bak, f));
+  kam.lookAt(blanda(blick.x, blanda(mitt + gung * 0.9, mitt - 0.2, ner), f), blanda(blick.y, blanda(blanda(1.5, 0, m), 3.9, ner), f), blanda(blick.z, z - blanda(blanda(8, 5.4, m), -2.6, ner) + bak + fall * 2.4, f));
   kam.rotateZ(gung * 0.035 * f);
   kam.fov = blanda(kam.fov, blanda(blanda(48 + 8 * vid, 44, m), 56, ner), f);
   kam.updateProjectionMatrix();

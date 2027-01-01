@@ -139,7 +139,7 @@ export function jakt(s: Scen): Del {
       R.luta = mot(R.luta, 0.26 + fart * 0.72 + ramlat * 0.72 + snub * 0.42 + stot * 0.3 - ryt * 0.3 + sats * 0.25 + ned * 1.05 - uppat * 0.2 + fram * 0.4 + mot_ * 0.3 + spott * 0.25 - svaljer * 0.3 + nafsar * 0.2, ater ? 20 : at ? 14 : 7, dt);
       R.upp = mot(R.upp, -R.luta * 0.92 + 0.08 + ned * 0.35 - uppat * 0.95 + fram * 0.2 - svaljer * 0.55 - nojd * 0.42 - ryt * 0.42 + stot * 0.45, ater ? 20 : at ? 14 : 9, dt);
       // Man ser käkarna från sidan.
-      R.sida = mot(R.sida, -R.vrider * 0.62 + nafsar * Math.sin(t * 9) * 0.25 + Math.sin(t * 1.3) * 0.07 + snub * Math.sin(t * 13) * 0.42, 9 + snub * 9, dt);
+      R.sida = mot(R.sida, -R.vrider * (at ? 0.62 : 0.82) + nafsar * Math.sin(t * 9) * 0.25 + Math.sin(t * 1.3) * 0.07 + snub * Math.sin(t * 13) * 0.42, 9 + snub * 9, dt);
       R.gap = mot(R.gap, L === 'springer' ? stocken ? 0.42 : 0.34 + 0.08 * Math.sin(R.fas * P * 4) + tar * 0.95 - mjuk(lurad, 0.5, 0.8) * 0.4 + ryt * 0.95 + stot * 0.4 - snub * 0.12 : at ? oppen * 1.45 + tuggar * (0.13 + 0.13 * Math.sin(t * 24)) + mot_ * 1.3 + spott * 0.9 : nojd ? 0.16 : ryt * 1.05 + 0.25 + nafsar * (0.3 + 0.4 * Math.sin(t * 15)), 22, dt);
       R.ilska = mot(R.ilska, nojd ? 0 : tuggar ? 0.5 : 1, 7, dt);
       const stud = Math.abs(Math.sin(R.fas * P * 2)), gung = Math.sin(R.fas * P * 2);
