@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { BO } from '../regler/bana';
 import type { Varld } from '../regler/varld';
 import { BRUS, malatMaterial, recepten } from './former';
+import { framfor } from './kontor/snitt';
 
 /**
  * Titthålet i Trädgården och på Traktoråkern. Hamnar en hund bakom en sten, en stubbe eller en trädkrona öppnas ett runt hål med mjuk kant i det som skymmer,
@@ -41,7 +42,7 @@ export function skymmare(v: Varld): Skymmare[] {
 }
 
 const HUVUD = `uniform vec4 t0,t1;varying vec3 vV;
-float titt(vec4 D,float R){if(D.w<.01||vV.y<D.y-.45)return 9.;vec3 a=D.xyz-cameraPosition,q=vV-cameraPosition;float t=dot(q,a)/dot(a,a);return t>.965?9.:length(q-a*t)/(R*D.w*(.5+.5*t));}
+float titt(vec4 D,float R){if(D.w<.01||vV.y<D.y-.45||${framfor('D', 'vV')})return 9.;vec3 a=D.xyz-cameraPosition,q=vV-cameraPosition;float t=dot(q,a)/dot(a,a);return t>1.02?9.:length(q-a*t)/(R*D.w*(.5+.5*t));}
 float tp2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}
 `;
 // Ett jämnt mönster av små prickar, så att kanten bleknar i stället för att klippas av.

@@ -1,4 +1,5 @@
 import { INST } from '../installningar';
+import { skuldran } from '../varldar/fjallkust';
 import { Ankarliften, type Liftplan } from './ankarliften';
 import type { Yta } from './bana';
 import { Bjornen, type Bjornplats } from './bjornen';
@@ -124,6 +125,9 @@ export class Fjallet implements Tillagg {
   private glid: Glid;
 
   constructor(readonly v: Varld, private bygg: Byggare, readonly plan: Fjallplan) {
+    // Snön som sluttar ner runt toppen, i låga steg som går att gå på.
+    const topp = v.bana.block.find((q) => q.rund && q.b > 20);
+    if (topp) for (let ut = 0.5; ut < 5; ut += ut < 2 ? 0.5 : 0.25) bygg.rund(topp.x, topp.topp - skuldran(ut), topp.z, topp.b / 2 + ut, 4, true);
     this.kulan = new Kulan(v, bygg, plan.kula, this.skutt);
     this.slap = this.kulan.slap = new Slaprepet(v, bygg, plan.slap, plan.kula, this.kulan.lost);
     this.rep = new Repet(v, bygg, plan.repplatser, this.skutt);

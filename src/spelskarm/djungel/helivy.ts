@@ -44,7 +44,7 @@ export function helikoptern(s: Scen): Del {
   /** Hur spänd varje lian är i bild, och åt vilket håll den dras. Den släpper på en kvarts sekund, aldrig på en enda bild. */
   let visas = 'börjar', byter = 9;
   const spant = D.lianer.map(() => [0, 0, 0]);
-  const brast = D.lianer.map(() => 9), saten = [new THREE.Vector3(), new THREE.Vector3()];
+  const brast = D.lianer.map(() => 9), saten = [new THREE.Vector3(), new THREE.Vector3()], satt = [0, 0];
   let hosta = 9, lut = 0, luts = 0, forra = D.plats[0], yl = 99, rok = 0, over = false, upp_ = false;
   return {
     rita(bild, t, dt) {
@@ -147,10 +147,13 @@ export function helikoptern(s: Scen): Del {
         }
       }
       // De som sitter i lutar med. Tassarna är stilla på sätet.
-      for (const i of [0, 1] as const) if (R.ombord[i]) {
+      for (const i of [0, 1] as const) if (!R.ombord[i]) satt[i] = 0;
+      else {
+        // De sätter sig till rätta på en kvarts sekund, i stället för att hamna på kudden i en enda bild.
+        satt[i] = Math.min(1, satt[i] + dt * 4);
         const q = D.saten[i === liten ? 0 : 1], f = bild.hundar[i].f;
         saten[i].set(q[0] * 0.82, q[1] + (i === liten ? 0.62 : 0.3), q[2] + 0.12);
-        f.g.position.copy(h1.g.localToWorld(saten[i]));
+        f.g.position.lerp(h1.g.localToWorld(saten[i]), satt[i] * satt[i] * (3 - 2 * satt[i]));
         f.g.rotation.x += h1.g.rotation.x * 0.6;
         f.g.rotation.z += lut * 0.8;
         if (h1.fart > 0.5) f.oron.forEach(({ m }, k) => { m.rotation.x -= 0.35 + 0.16 * Math.sin(t * 21 + k * 2 + i); });

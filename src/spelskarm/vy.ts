@@ -14,6 +14,7 @@ import { packa } from './packa';
 import { stadigSkugga } from './skuggan';
 import { Skarpa } from './skarpa';
 import { Blank, Dubbelsmall } from './dubbelsmall';
+import { Siluett } from './siluett';
 import { Skallstreck } from './skallstreck';
 import { Doftspar } from './spar';
 import { helaBilden, Narbild } from './narbild';
@@ -76,6 +77,8 @@ export interface Resa extends Scenbild {
 /** Längre än så här, i meter, hinner ingen hund på ett steg av egen fart. */
 const LANGT = 1.5;
 
+/** Så nära bildens kant får en hund komma, från mitten räknat, innan bilden följer med. */
+const KANT = 0.88;
 /** Spelskärmens bild: en kamera, en sol och den värld som spelas just nu. */
 export class Vy {
   private r: THREE.WebGLRenderer;
@@ -98,6 +101,8 @@ export class Vy {
   private lagt = 0;
   private start = new Mjukstart();
   private startAvst = new Mjukstart();
+  private startLut = new Mjukstart();
+  private startMed = new Mjukstart();
   private a = new THREE.Vector3();
   private b = new THREE.Vector3();
   private sikt = 0;
@@ -114,10 +119,12 @@ export class Vy {
   vink: Vink | null = null;
   private strecken: Skallstreck[];
   private readonly small: Dubbelsmall;
+  /** Hunden i sin egen färg genom det som skymmer den. */
+  private readonly siluetter: Siluett[];
   private readonly blank = new Blank();
 
   constructor(canvas: HTMLCanvasElement, private karaktarer: readonly [Karaktar, Karaktar]) {
-    this.r = new THREE.WebGLRenderer({ canvas, antialias: true });
+    this.r = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true });
     utanSlingor(this.r.getContext());
     this.r.shadowMap.enabled = true;
     this.r.shadowMap.type = THREE.PCFShadowMap;
@@ -142,7 +149,8 @@ export class Vy {
     this.scen.add(this.spar.g);
     this.strecken = karaktarer.map((k) => new Skallstreck(k));
     this.small = new Dubbelsmall(karaktarer);
-    this.scen.add(...this.strecken.map((q) => q.g), this.small.g, this.blank.g);
+    this.siluetter = karaktarer.map((k, i) => new Siluett(k, this.hundar[i], i));
+    this.scen.add(...this.strecken.map((q) => q.g), ...this.siluetter.map((q) => q.g), this.small.g, this.blank.g);
   }
 
   /** Kameran börjar lågt bakom hundarna, som om den kom ut genom luckan, och stiger till sin plats. */
@@ -223,7 +231,7 @@ export class Vy {
     this.varld?.stang();
     this.varld = null;
     for (const h of this.hundar) h.klaAv();
-    this.nyss = true;
+    this.nyss = this.nyligen = true;
     this.skylt = 0;
     this.lutar = 0;
     this.narbild.borjaOm();
@@ -310,12 +318,14 @@ export class Vy {
       this.hundar.forEach((h, i) => h.munnen(this.varld!.munnar[i]));
       this.folj(v, fore, andel, t, dt, ut);
       const varld = this.varld, kapitel = KAPITELVYER[v.bana.miljo];
+      varld.utanSiluett = false;
       if (kapitel?.rita) tryggt(kapitel, () => kapitel.rita!(varld, { scen: this.scen, kam: this.kam, sol: this.sol, luft: this.luft, hundar: this.hundar }, t, dt));
       if (v.bana.miljo !== 'kontor' && !varld.film) this.mjukhopp.rita(this.hundar, dt);
       const dem = this.hundar.map((h, i) => ({ g: h.f.g, hojd: this.karaktarer[i].kropp.hojd }));
       gaUndan(this.kam, dem, dt);
       if (!ut) this.narbild.steg(this.kam, dem, varld.film || v.klar || this.skylt > 0 || helaBilden(v), dt);
       this.strecken.forEach((q, i) => q.rita(this.hundar[i].munnen(this.a), this.vink?.dit ?? null, this.kam, dt));
+      this.siluetter.forEach((q, i) => q.rita(varld.film || varld.utanSiluett, !!nu[i].ombord));
       this.small.rita(this.kam, dt);
       this.blank.rita(this.kam, dt);
       if (this.skylt) this.ritade = this.hundar.map((h) => h.f.g.position.clone());
@@ -385,6 +395,33 @@ export class Vy {
     return true;
   }
 
+  /** Så långt har bilden flyttats för att båda hundarna ska vara kvar i den. */
+  private readonly med = new THREE.Vector3();
+  /** Ett kapitels egen kamera tittar dit det händer något. Går en hund åt ett annat håll följer bilden med, precis så långt att den hunden syns. `dt` är null när ingen ska följas, som i en scen. */
+  private medDem(v: Varld, p: { x: number; y: number; z: number }[], dt: number | null) {
+    const { kam } = this, dit = this.a.set(0, 0, 0), direkt = dt === null || this.nyligen;
+    this.nyligen = false;
+    if (dt !== null && !this.varld!.film && !v.klar) {
+      kam.updateMatrixWorld();
+      const hog = Math.tan((kam.fov * Math.PI) / 360) * KANT, bred = hog * kam.aspect, m = kam.matrixWorld.elements, upp = Math.max(0.25, Math.abs(m[9])), plan = Math.hypot(m[8], m[10]) || 1;
+      const fri = v.hundar.map((h, i) => (h.bubbla || !this.hundar[i].f.g.visible ? null : i)).filter((i) => i !== null);
+      for (let varv = 0; varv < 4 && fri.length; varv++) {
+        let [hoger, vanster, ner, topp] = [-99, -99, -99, -99];
+        for (const i of fri) for (const h of [0, this.karaktarer[i].kropp.hojd]) {
+          const q = this.b.set(p[i].x, p[i].y + h, p[i].z).sub(dit).applyMatrix4(kam.matrixWorldInverse), d = Math.max(1, -q.z);
+          (hoger = Math.max(hoger, q.x - d * bred)), (vanster = Math.max(vanster, -q.x - d * bred)), (ner = Math.max(ner, -q.y - d * hog)), (topp = Math.max(topp, q.y - d * hog));
+        }
+        // Åt sidan längs bildens bredd, och framåt eller bakåt längs golvet. Ryms de inte åt båda hållen hamnar de lika långt ut.
+        const sida = Math.max(0, hoger) - Math.max(0, vanster), bak = (Math.max(0, ner) - Math.max(0, topp)) / upp;
+        if (Math.abs(sida) + Math.abs(bak) < 0.01) break;
+        (dit.x += m[0] * sida + (m[8] / plan) * bak), (dit.z += m[2] * sida + (m[10] / plan) * bak);
+      }
+      dit.clampLength(0, 16);
+    }
+    return this.startMed.steg(this.med, dit, direkt ? 1 : Math.min(1, dt * 8), dt ?? 1);
+  }
+  private nyligen = true;
+
   private folj(v: Varld, fore: HundLage[], andel: number, t: number, dt: number, ut: Flygtur | null) {
     this.storleken();
     const p = v.hundar.map((b, i) => ({ x: mix(fore[i].x, b.x, andel), y: mix(fore[i].y, b.y, andel), z: mix(fore[i].z, b.z, andel) }));
@@ -415,8 +452,10 @@ export class Vy {
     if (krocken) (mal.z -= 1.6), (bort = 7.4);
     const egen = KAPITELVYER[v.bana.miljo]?.kamera?.(v);
     if (egen) (mal.x = egen.x ?? mal.x), (mal.y = egen.y ?? mal.y), (mal.z = egen.z ?? mal.z), (bort = egen.bort ?? bort);
-    this.titt += ((krocken ? 2.2 : egen?.titt ?? 0) - this.titt) * Math.min(1, dt * 2.4);
-    this.hojd += ((egen?.hojd ?? 0.68) - this.hojd) * (this.nyss ? 1 : Math.min(1, dt * 2.4));
+    // Blicken och höjden tar också fart mjukt. Höjden räknas ungefär i meter, som den syns.
+    const lutning = this.startLut.steg(this.a.set(this.titt, this.hojd * 15, 0), this.b.set(krocken ? 2.2 : egen?.titt ?? 0, (egen?.hojd ?? 0.68) * 15, 0), this.nyss ? 1 : Math.min(1, dt * 2.4), Math.max(dt, 1e-4));
+    this.titt = lutning.x;
+    this.hojd = lutning.y / 15;
     this.langre += ((egen?.mer ?? 0) + (KAPITELVYER[v.bana.miljo]?.sikt?.(v) ?? 0) - this.langre) * (this.nyss ? 1 : Math.min(1, dt * 1.6));
     const avst = (12.5 + bort + Math.max(0, isar - 6) * 0.75) * smal, f = this.nyss || KAPITELVYER[v.bana.miljo]?.genast?.(v) ? 1 : Math.min(1, dt * (maskin ? 2.6 : 4));
     this.nyss = false;
@@ -424,7 +463,8 @@ export class Vy {
     this.avst = this.startAvst.steg(this.a.set(this.avst, 0, 0), this.b.set(avst, 0, 0), f === 1 ? 1 : f * 0.7, dt).x;
     // Under flygturen sjunker kameran ner bakom humlan. Det tar en stund, annars hoppar den flera meter när hon lyfter och landar.
     this.lagt += (luft - this.lagt) * (f === 1 ? 1 : 1 - Math.exp(-dt * 1.7));
-    const { x, y, z } = this.mitt, a = this.avst;
+    const { y } = this.mitt, a = this.avst;
+    let { x, z } = this.mitt;
     this.kam.aspect = innerWidth / innerHeight;
     this.kam.position.set(x * 0.85, y + a * (this.hojd - this.lagt * 0.42), z + a);
     if (this.glid < 1) {
@@ -433,6 +473,9 @@ export class Vy {
       this.kam.position.lerp(new THREE.Vector3(x * 0.85, y + 1.5, z + 5), nara);
     }
     this.kam.lookAt(x, y + 0.9 + this.titt, z - 3.2);
+    const med = this.medDem(v, p, ut || this.glid < 1 ? null : dt);
+    this.kam.position.add(med);
+    (x += med.x), (z += med.z);
     if (this.gungar > 0.01) (this.kam.position.y += Math.sin(t * 26) * this.gungar * 0.11), (this.gungar *= Math.exp(-dt * 7));
     // Bilden vidgas när pumpan får fart.
     this.fart += ((rullar ? v.rull.small : 0) - this.fart) * Math.min(1, dt * 7);

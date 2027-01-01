@@ -169,6 +169,8 @@ export function jakt(s: Scen): Del {
       const ner = at ? klam((T - S.tugg + 0.12) / 0.5) : 0;
       q.bula.visible = ner > 0 && ner < 1;
       if (q.bula.visible) q.bula.position.set(0, blanda(2.75, 0.5, ner), blanda(1.0, 1.35, Math.sin(ner * P * 0.6))), q.bula.scale.setScalar(0.35 + 0.65 * Math.sin(ner * P));
+      // Den som är i gapet ska inte lysa igenom det.
+      if (ater) vy.utanSiluett = true;
       if (ater) for (const n of [0, 1] as const) atas(q, bild.hundar[n ? stor : liten].f.g, n, T - J.tas(n));
       // Stjärnorna far runt ovanför ögonen så länge den vacklar.
       q.g.updateMatrixWorld(true);

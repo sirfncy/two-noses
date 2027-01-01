@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { brus } from '../karaktarer/pals';
 import type { Block } from '../regler/bana';
 import { banhojd, BOJ, djupet, rannan, type Sladbana, type Spricka } from '../regler/slade';
+import { skuldran } from '../varldar/fjallkust';
 import { FJALL } from '../varldar/norrskensfjallet';
 import { BACKENS, backtopp } from './backmark';
 
@@ -142,7 +143,7 @@ export class Marken {
     this.lagg({ rutor: [[-VIDD, VIDD, slade.hopp.fran[2] - 0.6, slade.hojd[0][0] + 2.5]], d: (x, z) => Math.max(z - slade.hojd[0][0] - 2.5, slade.hopp.fran[2] - 0.6 - z, z > -866 ? Math.abs(x) - 20 - mjukt(-832, -862, z) * 22 : -9), topp: (x, z) => this.dalen(x, z), ut: 0.4, tjock: 1.2, rund: 0.6 });
     // Den högsta toppen är en rund kulle som sluttar mjukt åt alla håll.
     const topp = block.find((q) => q.rund && q.b > 20);
-    if (topp) this.lagg({ rutor: [[topp.x - 24, topp.x + 24, topp.z - 24, topp.z + 24]], d: (x, z) => Math.hypot(x - topp.x, z - topp.z) - 17.4 - brus(x * 0.2, 1, z * 0.2), topp: (x, z) => { const d = Math.max(0, Math.hypot(x - topp.x, z - topp.z) - topp.b / 2 + 0.4); return topp.topp - 0.02 - d * d * 0.075; }, ut: 0.6, tjock: 2, rund: 0.9 });
+    if (topp) this.lagg({ rutor: [[topp.x - 24, topp.x + 24, topp.z - 24, topp.z + 24]], d: (x, z) => Math.hypot(x - topp.x, z - topp.z) - 17.4 - brus(x * 0.2, 1, z * 0.2), topp: (x, z) => topp.topp - skuldran(Math.hypot(x - topp.x, z - topp.z) - topp.b / 2), ut: 0.6, tjock: 2, rund: 0.9 });
   }
   /** En vall av is tvärs över vägen, med höga axlar vid öppningen i mitten. */
   private vall(r: Yta4, topp: number) {

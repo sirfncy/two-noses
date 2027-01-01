@@ -23,7 +23,7 @@ export function lunden({ vy, fast }: Scen) {
     const r = (n: number) => slump(k * 2 + (s > 0 ? 1 : 0), n), vatten = VATTEN.some(([a, b]) => z < a + 0.6 && z > b - 0.6) || iGyttja(z), torr = z < -803, x0 = vatten ? 26 : 14.6, zz = z + r(1) * 1.8;
     const x = s * (x0 + r(2) * 1.9), v = r(3) * P * 2, val = Math.floor(r(4) * 10);
     if (paStigen(zz, 0.9)) continue;
-    if (val < 4) S(orm[val], x, zz, v, 0.85 + r(5) * 0.5); else if (val < 6) S(blad[val - 4], x, zz, v, 0.9 + r(5) * 0.4); else if (val < 7) S(hog[k % 2], x + s * 0.8, zz, v); else if (val < 9 && !torr) S(blom[(k + (s > 0 ? 2 : 0)) % 4], x, zz, v, 0.9 + r(5) * 0.35); else S(buske[k % 2], x, zz, v, 0.9 + r(5) * 0.4, yta(x, zz) + 0.45);
+    if (val < 4) S(orm[val], x, zz, v, 0.85 + r(5) * 0.5); else if (val < 6) S(blad[val - 4], x, zz, v, 0.9 + r(5) * 0.4); else if (val < 7) S(hog[k % 2], x + s * 0.8, zz, v); else if (val < 9 && !torr) S(blom[(k + (s > 0 ? 2 : 0)) % 4], x, zz, v, 0.9 + r(5) * 0.35); else S(buske[k % 2], x + s * 1.3, zz, v, 0.9 + r(5) * 0.4, yta(x + s * 1.3, zz) + 0.45);
     // Inne i ruinen står murarna framför raden längst in.
     if (k % 2 === 0 && !(zz < RUINEN[0].kant + 8 && zz > bortom(RUINEN[RUINEN.length - 1]))) Q(orm[(k / 2) % 4], s * (x0 + 4 + r(6) * 3), zz, v, 1.3 + r(7) * 0.7);
     // Varje stam har sin krona överst, så att träden är hela även uppifrån. Några kronor hänger lägre.

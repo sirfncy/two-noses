@@ -39,3 +39,14 @@ test('varje gran, stuga och sten på fjället står på marken, och det finns ma
   for (const { x, z, s } of STUGOR) fel.push(...[-1, 1].flatMap((a) => [-1, 1].map((b) => [x + a * 1.5 * s, z + b * 1.3 * s])).filter(([a, b]) => marken.yta(a, b) < -50).map(() => `stugan ${x}, ${z}`));
   expect(fel).toEqual([]);
 }, 120000);
+
+test('snön på toppen går att gå på så långt som den syns', async () => {
+  const s = spelare(bana), v = await s.skapa(s.vidSkal(bana.skalar.length - 1));
+  await visad(v);
+  const { marken } = await import('../src/spelskarm/fjallvy'), topp = bana.block.find((q) => q.rund && q.b > 20)!, fel: string[] = [];
+  for (let n = 0; n < 72; n++) for (let r = 0; r < topp.b / 2 + 3.5; r += 0.5) {
+    const x = Math.cos((n * Math.PI) / 36) * r, z = topp.z + Math.sin((n * Math.PI) / 36) * r, y = marken.yta(x, z), g = v.golvet(0, x, z, y + 0.6);
+    if (y > topp.topp - 2 && (g === null || g < y - 0.35)) fel.push(`${x.toFixed(1)}, ${z.toFixed(1)}: snö ${y.toFixed(2)}, golv ${g?.toFixed(2)}`);
+  }
+  expect(fel).toEqual([]);
+});

@@ -35,3 +35,6 @@ export const norrskenskanten = (block: readonly Block[]) => { const g = block.fi
 export function fjallkust(h: Hojder, block: Block[]): Block[] {
   return [...block, ...fjalluddar(h, norrskenskanten(block))];
 }
+
+/** Runt den runda toppen sluttar snön ner mot molnen: så långt under krönet ligger den `ut` meter utanför kanten. Både bilden och kropparna läser den, annars sjunker man ner i snön. */
+export const skuldran = (ut: number) => 0.02 + Math.max(0, ut + 0.4) ** 2 * 0.075;

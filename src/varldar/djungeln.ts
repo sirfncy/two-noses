@@ -138,7 +138,7 @@ export const DJUNGEL: Djungelplan = {
   noje: { blommor: [[-10, -8], [10.6, -438], [10.6, -807]], gejsrar: [[0, -678], [0, -686]] },
   vaggar: [],
   // Det som har ramlat ur virveln: kontorsstolen, muggen och pennan. Sist tidsmaskinen, som gick i bitar bakom starten.
-  hinder: [{ x: -11.4, y: 0, z: -467, r: 0.7, h: 0.8 }, { x: 11.6, y: 0, z: -374, r: 0.42, h: 0.8 }, { x: -11.4, y: 0, z: -176, r: 0.16, h: 1.9 }, { x: -10.2, y: 0, z: 10.4, r: 2.4, h: 2.4 },
+  hinder: [{ x: -11.4, y: 0, z: -467, r: 0.7, h: 0.8 }, { x: 11.6, y: 0, z: -374, r: 0.42, h: 0.8 }, { x: -11.4, y: 0, z: -176, r: 0.16, h: 1.9 }, { x: -10.2, y: 0, z: 10.4, r: 3.3, h: 2.4 },
     // Trädet som håller den sista lianen.
     { x: 8.8, y: 0, z: -758, r: 0.3, h: 3 }],
 };

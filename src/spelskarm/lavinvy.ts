@@ -225,7 +225,7 @@ export class Lavinvy {
   /** Snön som ligger kvar över dem när de sticker upp huvudena, och som de skakar av sig. */
   private snohogarna(z: number, dt: number, o: THREE.Matrix4, Q: THREE.Quaternion, e: THREE.Euler) {
     const { q } = this, { v } = this.vy;
-    if (q.lage === 'vitt') this.over = q.tackt;
+    if (q.lage === 'vitt') (this.over = q.tackt), (this.vy.utanSiluett = true);
     else if (q.lage === 'skakar') this.over = 1 - mjukt((q.skakat - 0.55) / 0.25);
     else this.over = Math.max(0, this.over - dt * 3);
     if (this.over > 0.02) for (const i of [0, 1] as const) {

@@ -8,10 +8,13 @@ import { klippt } from './klipp';
  * Titthål. Väggar och bordsskivor får inte gömma hundarna, så det som står mellan kameran och en hund tunnas ut i ett runt titthål med mjuk kant.
  * Öppningen följer hunden. `iris` är en större öppning som går att öppna helt, till exempel när de går in under ett bord.
  */
+/** Är platsen `p` inte närmare kameran än hunden vid `d`, så räknas den inte som i vägen. Det mäts längs golvet, åt det håll kameran tittar. */
+export const framfor = (d: string, p: string) => `dot(${p}.xz-${d}.xz,normalize(vec2(viewMatrix[0][2],viewMatrix[2][2])))<.25`;
 const s0 = { value: new THREE.Vector3(0, -99, 0) }, s1 = { value: new THREE.Vector3(0, -99, 0) };
 const HUVUD = 'uniform vec3 s0,s1;uniform vec4 iris;varying vec3 vV;\n';
 // Bara det som är högre än hundens tassar kan skymma den. Lådan den står på ska inte få något hål.
-const HAL = `float hal(vec3 D,float R,float b){if(vV.y<D.y-R*.34)return 9.;vec3 a=D-cameraPosition,q=vV-cameraPosition;float t=dot(q,a)/dot(a,a);return t>.965?9.:length(q-a*t)/(R*(.5+.5*t))+b;}
+// Hålet går så långt in som till hunden, mätt längs golvet. Mäts det längs kamerans blick skärs väggen av på snedden framför den som står tätt bakom den.
+const HAL = `float hal(vec3 D,float R,float b){if(vV.y<D.y-R*.34||${framfor('D', 'vV')})return 9.;vec3 a=D-cameraPosition,q=vV-cameraPosition;float t=dot(q,a)/dot(a,a);return t>1.02?9.:length(q-a*t)/(R*(.5+.5*t))+b;}
 // Ett jämnt mönster av små prickar, så att kanten bleknar i stället för att klippas av.
 float pr2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}
 float prickar(vec2 a){return pr2(a*.25)*.0625+pr2(a*.5)*.25+pr2(a);}

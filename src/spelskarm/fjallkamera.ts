@@ -3,6 +3,7 @@ import type { Fjallet } from '../regler/fjallet';
 import { GONDOLMATT } from '../regler/gondolen';
 import { banhojd, FLAMMAR } from '../regler/slade';
 import type { P3 } from './mjuk';
+import { Mjukstart } from './mjukstart';
 import { storm } from './blastvy';
 import { himmel } from './fjallhimmel';
 import { dimma } from './former';
@@ -70,6 +71,7 @@ class Overgang {
  * Platsen räknas om efter den vanliga kameran och tonar över från den, utan klipp.
  */
 export class Fjallkamera {
+  private start = [new Mjukstart(), new Mjukstart()];
   private lage = new V3();
   private mal = new V3();
   private fov = 36;
@@ -116,8 +118,9 @@ export class Fjallkamera {
     if (H.dragen > 0) return { namn: 'halsduken', lage: [hx, hy + 3.3, hz + 11 * smal], mal: [hx, hy + 1.25, hz], f: 2.6, vikt: 1 };
     // Uppe på toppen ligger kameran lågt, med bergen och norrskenet rakt fram.
     if (z < -1106) {
-      const bort = (15.5 + Math.max(0, isar - 5) * 0.8) * smal, lugn = S.lage === 'landar' ? 3 : 2.2;
-      return { namn: 'toppen', lage: [x * 0.7, S.d.slut[1] + 4.5, z + bort], mal: [x * 0.85, S.d.slut[1] + 2.9, z - 4], f: lugn, vikt: 1 };
+      // Går någon ut på sluttningen runt toppen tittar den lägre och backar, så att båda är kvar i bilden.
+      const ner = Math.min(3, Math.max(0, S.d.slut[1] - 0.3 - Math.min(a.y, o.y))), bort = (15.5 + Math.max(0, isar - 5) * 0.8 + ner * 1.2) * smal, lugn = S.lage === 'landar' ? 3 : 2.2;
+      return { namn: 'toppen', lage: [x * 0.7, S.d.slut[1] + 4.5, z + bort], mal: [x * 0.85, S.d.slut[1] + 2.9 - ner * 0.6, z - 4], f: lugn, vikt: 1 };
     }
     // Snögubben får tillbaka sitt huvud: kameran tittar dit en kort stund.
     const { kulan } = v.egna as Fjallet, { x: gx, z: gz } = kulan.d.kropp;
@@ -219,11 +222,13 @@ export class Fjallkamera {
         const v = over.farten ?? ra.map(() => 0);
         this.lage.set(...q.lage).addScaledVector(new V3(v[0], v[1], v[2]), -1 / q.f);
         this.mal.set(...q.mal).addScaledVector(new V3(v[0], v[1], v[2]), -1 / q.f);
+        for (const s of this.start) s.borja(v[0], v[1], v[2]);
         this.fov = fov;
       } else {
         const f = 1 - Math.exp(-q.f * dt);
-        this.lage.lerp(new V3(...q.lage), f);
-        this.mal.lerp(new V3(...q.mal), f);
+        // Flyttar sig målet långt på en gång, som när vinschen är klar, tar kameran fart i stället för att rycka till.
+        this.start[0].steg(this.lage, new V3(...q.lage), f, dt);
+        this.start[1].steg(this.mal, new V3(...q.mal), f, dt);
         this.fov += (fov - this.fov) * Math.min(1, dt * 3);
       }
       const egen = [...this.lage.toArray(), ...this.mal.clone().sub(this.lage).setLength(BLICK).add(this.lage).toArray(), this.fov];

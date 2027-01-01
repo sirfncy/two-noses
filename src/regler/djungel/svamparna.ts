@@ -105,9 +105,10 @@ export class Svamparna extends Del {
   egen(i: H, steg: number) {
     return this.svampar.find((q) => q.i === i && q.steg === steg);
   }
-  /** Vilken svamp står hunden på? */
+  /** Vilken svamp står hunden på? Den som hänger ute på kanten sjunker ner en bit men står fortfarande där. */
   pa(h: HundLage) {
-    return h.ombord || h.bubbla ? undefined : this.svampar.find((q) => q.upp > 0.5 && Math.hypot(h.x - q.nx, h.z - q.z) < q.r + 0.3 && Math.abs(h.y - q.y) < 0.3);
+    const kant = this.v.typer[this.v.hundar.indexOf(h)]?.kropp.radie ?? 0.3;
+    return h.ombord || h.bubbla ? undefined : this.svampar.find((q) => q.upp > 0.5 && Math.hypot(h.x - q.nx, h.z - q.z) < q.r + kant && h.y - q.y < 0.3 && h.y - q.y > -0.42);
   }
   paJatten(h: HundLage) {
     const { x, z, r, topp } = this.d.jatten;

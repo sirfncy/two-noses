@@ -44,7 +44,8 @@ export class Uppblast {
 
   constructor(readonly p: Blasplan, private maneter: Manet[], private v: Varld, private bygg: Byggare, private simning: Simning) {
     this.fas = bygg.lost('uppblast') ? 'klar' : 'vantar';
-    if (this.fas === 'klar') (this.los = 99), (this.stiget = 99);
+    // Det var länge sedan. Annars tittar kameran efter ballongen den första sekunden, långt från hundarna.
+    if (this.fas === 'klar') this.los = this.stiget = this.tid = 99;
     const m = maneter.at(-1)!;
     bygg.rund(p.svamp.x, p.svamp.topp, p.svamp.z, 0.5, p.svamp.topp, true);
     // Så länge nätet ligger på är den stora maneten hoptryckt och kastar ingen.

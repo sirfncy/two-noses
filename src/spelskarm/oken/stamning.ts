@@ -46,6 +46,8 @@ export function himlen(vy: Varldsvy) {
 }
 /** Så nära utgången ska den sista vara innan solen tar över. */
 export const UTSOL = 4.5;
+/** Hur långt fram berget är borta när den sista står vid `sist`, och om det betyder att hela väggen är borta så att de står i solen. */
+export const bergets = (sist: number, ute = 1) => Math.min(sist, sist + (GROTTA.z1 - 3.6 - sist) * ute * (1 - mjuk(sist, GROTTA.z1 + 2, GROTTA.z1 + UTSOL)));
 /** Platsen i kapitlet. Uppe på taket och under flygturen är det inte hur långt in de har gått som räknas. */
 function platsen(v: Varld) {
   if (gryning.nu < 1) return 100 - 93 * gryning.nu;
@@ -55,6 +57,8 @@ function platsen(v: Varld) {
   if (M.lage === 'flyger') { const u = M.vag.upp + 4; return M.s < u ? -582 - (70 * M.s) / u : -652 - 14 * klam((M.s - u) / 8) - 16 * klam((M.s - u - 8) / 60); }
   // Ut ur grottan kommer solen med den som är först, men bara när den andra är i sista rummet. Annars står grottan där som kulisser mitt i solen.
   if (grotta.klar && m > GROTTA.z1 - 3 && forst < GROTTA.z1 - 0.2 && sist < GROTTA.z1 + UTSOL) return GROTTA.z1 - 3;
+  // Den som vänder i mynningen har solen kvar så länge väggarna är borta.
+  if (grotta.over && m > GROTTA.z1 - 3 && bergets(sist) <= GROTTA.z1) return GROTTA.z1 - 3;
   return Math.max(m, PYRAMID.kammare - 2);
 }
 /** Middagssolen står högt, snett bakom kameran. Inne i pyramiden kommer ljuset uppifrån och på taket lågt från vänster. */

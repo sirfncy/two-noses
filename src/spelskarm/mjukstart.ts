@@ -7,6 +7,8 @@ const OKAR = 45;
 export class Mjukstart {
   private fart = new THREE.Vector3();
   private vill = new THREE.Vector3();
+  /** Börjar i en fart som den redan har, i m/s. */
+  borja(x: number, y: number, z: number) { this.fart.set(x, y, z); }
   /** Flyttar `plats` en bit mot `mal`. Med `del` 1 hamnar den där direkt. */
   steg(plats: THREE.Vector3, mal: THREE.Vector3, del: number, dt: number) {
     if (del >= 1 || dt <= 0) return this.fart.set(0, 0, 0), dt <= 0 ? plats : plats.copy(mal);

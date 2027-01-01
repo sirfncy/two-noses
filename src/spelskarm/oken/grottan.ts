@@ -18,7 +18,7 @@ import { Lagor } from './lagor';
 import { blandning, dagsljus, Ogon } from './morkret';
 import { okenvatten } from './soluret';
 import { mynning } from './mark';
-import { bytljus, UTSOL } from './stamning';
+import { bytljus, bergets, UTSOL } from './stamning';
 import { oppna } from './tempel';
 
 /**
@@ -230,7 +230,7 @@ vec3 fv=normalize(normalize(cameraPosition-vQ)+normalize(fackla.xyz-vQ));bv+=vec
       const L = H[liten], S = H[stor], mz = (L.z + S.z) / 2, sist = Math.max(L.z, S.z), forst = Math.min(L.z, S.z);
       // När solen har tagit över är väggarna borta, även om någon vänder i öppningen och går in en bit igen.
       ute = mot(ute, bytt || q.over ? 1 : 0, 2.5, dt);
-      const bak = Math.min(sist, sist + (Z1 - 3.6 - sist) * ute * (1 - mjuk(sist, Z1 + 2, Z1 + UTSOL)));
+      const bak = bergets(sist, ute);
       berg.bak.value = bak;
       // Den som står i mynningen och har solen på sig ser sand under sig, och ingen flisa av väggen.
       const solen = ute > 0.9 && bak <= Z1;
@@ -255,7 +255,8 @@ vec3 fv=normalize(normalize(cameraPosition-vQ)+normalize(fackla.xyz-vQ));bv+=vec
       vy.imorkret = benlage;
       for (const g of [lagor.g, gnista.g, ogon.g, rep.g]) g.visible = true;
       ladan.value.set(0, Z0 - 3.4, 60, 0.98);
-      lyktor.slut.value = Z1 - 0.5;
+      // Är väggarna borta är mörkret det också. Annars ligger det kvar som en svart fläck på sanden för den som vänder.
+      lyktor.slut.value = Z1 - 0.5 + (solen ? 34 * klam((ute - 0.9) * 11) : 0);
       lyktor.mjuk.value = 3;
 
       // ---------- Facklan ----------
@@ -341,9 +342,10 @@ vec3 fv=normalize(normalize(cameraPosition-vQ)+normalize(fackla.xyz-vQ));bv+=vec
         h.m.visible = h.h > 0.03;
         grav[n].rita(t, dt, { visa: q.tagen && q.hog[n] < N.hog && Math.hypot(L.x - hogar[n].x, L.z - hogar[n].z) < 8 && !sl, nara: Math.abs(L.z - hogar[n].z) < 2.4 && Math.abs(L.x - hogar[n].x) < 2.3, fyllt: q.hog[n] });
       });
-      svart.visible = !bytt && forst > Z1 - 6;
+      // Går någon in igen är väggarna tillbaka, och då ska mörkret vid sidan av dem också vara det.
+      svart.visible = forst > Z1 - 6 && (!bytt || (ute > 0.95 && !solen));
       (svart.material as THREE.MeshBasicMaterial).color.copy((bild.scen.fog as THREE.Fog).color);
-      dag.g.visible = forst > Z1 - 1.2 && mz < Z1 + 44;
+      dag.g.visible = forst > Z1 - 1.2 && mz < Z1 + 44 && !solen;
       dag.u.styrka.value = (0.5 + 0.5 * dagen) * mjuk(forst, Z1 - 0.9, Z1 + 0.6);
       if (!syntes && q.klar && forst < Z1 + 0.7 && sist < Z1 + UTSOL) { syntes = true; blixt = 0; bytt = false; }
       if (blixt >= 0 && blixt < 4) {

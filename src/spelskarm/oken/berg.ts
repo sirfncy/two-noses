@@ -101,7 +101,7 @@ export const hogfarg = varmt('okenhog', `vec3 hW=vec3(vRum.x,vQ.y*1.6,vRum.y);${
 /** Kristaller som gnistrar till när ljuset från facklan sveper förbi. */
 export const kristallfarg = varmt('okenkristall', `vec3 kd=fackla.xyz-vQ;float kl=fackla.w*exp(-dot(kd,kd)*.035)+max(lyktor[1].w*(1.-smoothstep(.3,1.,distance(vQ.xz,lyktor[1].xy)/max(lyktor[1].z,.01))),0.)*.6;
 vec3 kn=normalize(cross(dFdx(vQ),dFdy(vQ)));float kg=pow(.5+.5*sin(dot(kn,vec3(41.,27.,33.))+dot(fackla.xyz,vec3(3.1,2.,2.7))),18.);
-diffuseColor.rgb*=.8+.35*kn.y;glod=diffuseColor.rgb*(.1+.55*kl)+vec3(1.,.93,.8)*kg*kl*1.5;`, { huvud: 'uniform vec4 fackla;uniform float bak,dar,borta;', uniformer: { fackla: berg.fackla, bak: berg.bak, dar: berg.dar, borta: berg.borta } });
+if(borta>1.9)discard;diffuseColor.rgb*=.8+.35*kn.y;glod=diffuseColor.rgb*(.1+.55*kl)+vec3(1.,.93,.8)*kg*kl*1.5;`, { huvud: 'uniform vec4 fackla;uniform float bak,dar,borta;', uniformer: { fackla: berg.fackla, bak: berg.bak, dar: berg.dar, borta: berg.borta } });
 {
   // De tonar ut i mörkret tillsammans med golvet som de växer ur, annars hänger de kvar i luften bakom hundarna.
   const fore = kristallfarg.onBeforeCompile;

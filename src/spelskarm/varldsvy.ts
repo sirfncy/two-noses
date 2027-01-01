@@ -112,6 +112,8 @@ export class Varldsvy {
   }
   /** En scen spelas i världen. Då visas inga ringar eller pilar. */
   film = false;
+  /** Sätts i en bild där hundarna ska vara gömda på riktigt. Då syns de inte genom det som skymmer dem (`siluett.ts`). */
+  utanSiluett = false;
   /** Hur djupt en hund har gått ner i kanalen, i meter. Reglerna ser marken som platt. */
   sank: (hund: number) => number = () => 0;
   /** Var godis och guldben syns som kapitlets egna regler delar ut (`egen`). null är inte alls. `ligger` är åt vilket håll ett litet ben ligger när någon bär det, i stället för att snurra. */
