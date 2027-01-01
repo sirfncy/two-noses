@@ -340,7 +340,8 @@ const DELAR = {
     kolla('och spelet går vidare', (await tills(() => s.locator('#avbrott').isHidden(), 4000)) !== null);
     await b2cdp.send('Debugger.disable');
     kolla('den gamla telefonen får veta att den har blivit ersatt', (await tills(() => b2.getByText(/Hunden är ledig|Båda hundarna är tagna/).isVisible())) !== null);
-    // Går man vidare utan telefon tar datorn hunden.
+    // Går man vidare utan telefon tar datorn hunden. Den gamla telefonen stängs först: står den och väntar får den annars tillbaka sin hund, och det är rätt.
+    await b2.close();
     await c.close();
     await s.locator('#avbrott .tappad').waitFor({ timeout: 10000 });
     await s.click('#vidare');
